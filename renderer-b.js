@@ -52,6 +52,7 @@
       if (['standard', 'low'].includes(next.quality)) value.quality = next.quality;
       if (['garden', 'frost'].includes(next.atmosphere)) value.atmosphere = next.atmosphere;
       if(['off','soft','strong'].includes(next.edgeBlur))value.edgeBlur=next.edgeBlur;
+      this.economyFocus=next.economyFocus===true;
       this.presentation = value;
       if (value.atmosphere !== previous.atmosphere) { this.bGroundCache.clear(); this.miniCache.clear(); this.bPlotStamp = null; }
       if (value.perspective !== previous.perspective) this.bView = null;
@@ -1069,14 +1070,15 @@
     // foreground. The fallback samples the current world on older browsers.
     edgeFocus(c,visual,player,npcs){
       const level=this.presentation.edgeBlur;
-      if(this.presentation.quality==='low'||level==='off'){this.focusCompositor?.visible(false);return;}
+      if((this.presentation.quality==='low'&&!this.economyFocus)||level==='off'){this.focusCompositor?.visible(false);return;}
       const w=this.canvas.width,h=this.canvas.height,strong=level==='strong';
       if(w<32||h<32){this.focusCompositor?.visible(false);return;}
-      if(this.focusCompositor===undefined){
+      if(this.economyFocus)this.focusCompositor?.visible(false);
+      if(!this.economyFocus&&this.focusCompositor===undefined){
         const touch=window.matchMedia?.('(pointer: coarse)')?.matches;
         this.focusCompositor=touch?null:window.EdgeFocusCompositor?.create(this.canvas)||null;
       }
-      if(this.focusCompositor){
+      if(!this.economyFocus&&this.focusCompositor){
         const started=this.measurePerformance?performance.now():0,holes=[],shift=c.getTransform();
         const protect=(x,y,rx,ry)=>{
           x+=shift.e||0;y+=shift.f||0;

@@ -65,7 +65,23 @@
       return next;
     } catch (_) {return {...presentationDefaults};}
   })();
-  function applyPresentation(){renderer?.setPresentation?.({...presentation});lastPaintKey='';}
+  let performanceStage=0, slowFrames=0;
+  function applyPresentation(){
+    const active={...presentation};
+    if(performanceStage>=1){active.quality='low';active.economyFocus=performanceStage===1;}
+    if(performanceStage>=2){active.quality='low';active.perspective=false;}
+    renderer?.setPresentation?.(active);
+    lastPaintKey='';
+  }
+  function adaptToMovement(interval,moving){
+    if(!moving||interval<80||interval>=1000){slowFrames=0;return;}
+    if(performanceStage===2||++slowFrames<8)return;
+    slowFrames=0;
+    performanceStage=performanceStage===0&&presentation.edgeBlur!=='off'&&presentation.quality!=='low'?1:2;
+    applyPresentation();
+    movementTiming.count=movementTiming.cursor=0;
+    toast(performanceStage===1?'이동이 느려 원근을 유지하고 그림 효과를 줄였습니다.':'이동 성능을 위해 경량 평면 화면으로 전환했습니다.');
+  }
   function startSpringAppearance(){presentation.atmosphere='garden';applyPresentation();storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));}
   function setPresentationOption(key){
     if(key==='perspective'||key==='lighting')presentation[key]=!presentation[key];
@@ -73,6 +89,7 @@
     else if(key==='quality')presentation.quality=presentation.quality==='low'?'standard':'low';
     else if(key==='atmosphere')presentation.atmosphere=presentation.atmosphere==='frost'?'garden':'frost';
     else return;
+    performanceStage=0;slowFrames=0;movementTiming.count=movementTiming.cursor=movementTiming.last=0;
     applyPresentation();sfx('tab');storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));
     if(modalType==='view')openViewSettings();else if(modalType==='settings')openSettings();
     if(key==='perspective')toast('원근 표현 '+(presentation.perspective?'켜짐':'꺼짐'));
@@ -101,14 +118,16 @@
   function recordMovingFrame(time,cost,moving){
     const p=movementTiming,interval=time-p.last;
     if(moving&&p.last&&interval>0&&interval<1000){p.intervals[p.cursor]=interval;p.work[p.cursor]=cost;for(const key of ['floor','scene','focus'])p[key][p.cursor]=renderer?.frameTimings?.[key]||0;p.cursor=(p.cursor+1)%180;p.count=Math.min(180,p.count+1);}
+    adaptToMovement(p.last?interval:0,moving);
     p.last=moving?time:0;
   }
   function performanceInfo(){
     const p=movementTiming;
-    if(p.count<12)return '<details class="performance-info"><summary>성능 정보</summary><p>잠시 이동한 뒤 열면 최근 이동 구간의 측정값을 볼 수 있습니다.</p></details>';
+    const mode=performanceStage===2?'자동 경량 · 평면 화면':performanceStage===1?'자동 경량 · 원근과 가장자리 흐림 유지':'사용자 설정';
+    if(p.count<12)return '<details class="performance-info"><summary>성능 정보</summary><p>'+mode+' · 잠시 이동한 뒤 열면 최근 이동 구간의 측정값을 볼 수 있습니다.</p></details>';
     let interval=0,work=0,floor=0,scene=0,focus=0;const sorted=[];
     for(let i=0;i<p.count;i++){interval+=p.intervals[i];work+=p.work[i];floor+=p.floor[i];scene+=p.scene[i];focus+=p.focus[i];sorted.push(p.intervals[i]);}sorted.sort((a,b)=>a-b);
-    return `<details class="performance-info"><summary>성능 정보</summary><p>최근 이동 ${p.count}프레임 · 평균 <b>${Math.round(1000*p.count/interval)} FPS</b><br>평균 프레임 간격 ${(interval/p.count).toFixed(1)} ms · 느린 구간 ${sorted[Math.floor((p.count-1)*.95)].toFixed(1)} ms<br>게임 계산·그리기 명령 평균 ${(work/p.count).toFixed(1)} ms<br>바닥 ${(floor/p.count).toFixed(1)} ms · 인물과 사물 ${(scene/p.count).toFixed(1)} ms · 가장자리 흐림 ${(focus/p.count).toFixed(1)} ms</p><small>이 브라우저에서 측정한 값입니다. 그리기 명령 처리 시간입니다. 브라우저 합성과 GPU 작업 완료 시간은 포함하지 않습니다.</small></details>`;
+    return `<details class="performance-info"><summary>성능 정보</summary><p>${mode} · 최근 이동 ${p.count}프레임 · 평균 <b>${Math.round(1000*p.count/interval)} FPS</b><br>평균 프레임 간격 ${(interval/p.count).toFixed(1)} ms · 느린 구간 ${sorted[Math.floor((p.count-1)*.95)].toFixed(1)} ms<br>게임 계산·그리기 명령 평균 ${(work/p.count).toFixed(1)} ms<br>바닥 ${(floor/p.count).toFixed(1)} ms · 인물과 사물 ${(scene/p.count).toFixed(1)} ms · 가장자리 흐림 ${(focus/p.count).toFixed(1)} ms</p><small>이 브라우저에서 측정한 값입니다. 그리기 명령 처리 시간입니다. 브라우저 합성과 GPU 작업 완료 시간은 포함하지 않습니다.</small></details>`;
   }
   function hudText(id,value){const v=String(value);if(hudCache[id]!==v){$(id).textContent=v;hudCache[id]=v;}}
   function hudHTML(id,value){if(hudCache[id]!==value){$(id).innerHTML=value;hudCache[id]=value;}}
@@ -1015,10 +1034,10 @@
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
       if(!isPaused||paintKey!==lastPaintKey){renderer.draw(S,{time,dt,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
-      recordMovingFrame(time,performance.now()-frameStart,!isPaused&&S.player.moving);
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}
+      recordMovingFrame(time,performance.now()-frameStart,!isPaused&&S.player.moving);
     }catch(e){if(!window.__reportedGameError){window.__reportedGameError=true;console.error(e);toast('화면 오류가 발생했습니다. 저장 후 새로고침하세요.','error');}}
     scheduleFrame();
   }
