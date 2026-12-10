@@ -15,7 +15,7 @@ SetCompressorDictSize 16
 !insertmacro MUI_LANGUAGE "Korean"
 Section
   SetOutPath "$INSTDIR"
-  File /r "@@PAYLOAD@@/*"
+  File /r "@@PAYLOAD@@"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\놀러와요 피니의 밭.lnk" "$INSTDIR\FinnysField.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "DisplayName" "놀러와요 피니의 밭"

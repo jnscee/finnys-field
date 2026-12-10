@@ -57,7 +57,7 @@ def build(source, runtime, compiler, output):
             relative = str(p.relative_to(install)).replace('/','\\')
             deletes.append(f'{"RMDir" if p.is_dir() else "Delete"} "$INSTDIR\\{relative}"')
         script = (HERE / 'setup.nsi').read_text(encoding='utf8')
-        for token, value in [('@@OUTPUT@@',nsis_path(output)),('@@PAYLOAD@@',nsis_path(install)),('@@DELETE@@','\n'.join(deletes))]:
+        for token, value in [('@@OUTPUT@@',nsis_path(output)),('@@PAYLOAD@@',nsis_path(install / '*')),('@@DELETE@@','\n'.join(deletes))]:
             script=replace_once(script,token,value)
         nsi = temp / 'installer.nsi'
         nsi.write_text(script,encoding='utf-8-sig')
