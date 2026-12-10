@@ -1,0 +1,263 @@
+/* Conversation is a layer over the paused map. Only the paper catches taps. */
+#game:has(> #dialogue:not(.hidden)) > :is(#hud,#areaBanner),
+#game:has(> #dialogue:not(.hidden)) > #toastStack .toast:not(.error) {
+  visibility:hidden;
+}
+#dialogue {
+  --sheet:linear-gradient(90deg,#eef6d8,#fffdf2 15%,#fffdf5 50%,#fffdf2 85%,#eef6d8);
+  --wave:clamp(40px,5.2vw,88px);
+  --hem:clamp(8px,1.55vh,15px);
+  --pad:max(5vw,calc(50% - 560px),env(safe-area-inset-left),env(safe-area-inset-right));
+  --speaker-offset:min(25vw,38vh);
+  --speaker-size:clamp(18px,min(1.9vw,3.1vh),27px);
+  --line-size:clamp(19px,min(2.05vw,3.45vh),31px);
+  inset:0;
+  width:auto;
+  transform:none;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr);
+  align-items:stretch;
+  overflow:hidden;
+  pointer-events:none;
+  background:linear-gradient(180deg,#112d2d26,transparent 36%,#152c201c 62%,#162c2669);
+}
+
+/* Size against the actual space left after variable-length copy and choices. */
+#dialogue .stage-cast {
+  position:relative;
+  container-type:size;
+  margin-top:env(safe-area-inset-top);
+  --figure:min(52vw,74vh);
+}
+@supports (width:1cqh) {
+  #dialogue .stage-cast {--figure:min(52cqw,100cqh)}
+}
+#dialogue .stage-cast .portrait {
+  position:absolute;
+  bottom:-3%;
+  width:var(--figure);
+  height:var(--figure);
+  margin:0;
+  transform-origin:center bottom;
+  filter:drop-shadow(0 4px 6px #1f302b4a);
+  transition:filter .18s ease, transform .18s ease;
+}
+#dialogue .stage-left {right:50%}
+#dialogue .stage-right {left:50%}
+#dialogue[data-side="solo"] .stage-right {display:none}
+#dialogue[data-side="solo"] .stage-left {right:calc(50% - var(--figure) * .5)}
+#dialogue[data-side="solo"] {--speaker-offset:0px}
+#dialogue[data-side="left"] .stage-right,
+#dialogue[data-side="right"] .stage-left {
+  transform:scale(.965);
+  filter:brightness(.87) saturate(.83) drop-shadow(0 4px 5px #1f302b38);
+}
+
+#dialogue .dialogue-box {
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(5px,.9vh,10px);
+  padding:calc(var(--speaker-size) + 6px) var(--pad) max(14px,env(safe-area-inset-bottom));
+  border:none;
+  border-image:none;
+  border-radius:0;
+  min-height:0;
+  max-height:80vh;
+  max-height:80dvh;
+  background:var(--sheet);
+  box-shadow:none;
+  pointer-events:auto;
+  cursor:pointer;
+}
+/* Two matching wave edges leave a fine sage outline above the cream paper. */
+#dialogue .dialogue-box::before,
+#dialogue .dialogue-box::after {
+  content:"";
+  position:absolute;
+  inset-inline:0;
+  height:var(--hem);
+  pointer-events:none;
+  -webkit-mask:radial-gradient(ellipse 58% 100% at 50% 100%,#000 91%,transparent 100%) center bottom / var(--wave) 100% repeat-x;
+  mask:radial-gradient(ellipse 58% 100% at 50% 100%,#000 91%,transparent 100%) center bottom / var(--wave) 100% repeat-x;
+}
+#dialogue .dialogue-box::before {bottom:100%;background:#afc995}
+#dialogue .dialogue-box::after {bottom:calc(100% - 2px);background:var(--sheet)}
+#dialogue .dialogue-name {
+  z-index:1;
+  position:absolute;
+  top:-4px;
+  left:calc(50% - var(--speaker-offset));
+  transform:translate(-50%,-50%);
+  justify-content:center;
+  gap:.8em;
+  padding:.28em 1em .31em;
+  min-width:clamp(148px,16vw,265px);
+  max-width:45vw;
+  white-space:nowrap;
+  font:400 var(--speaker-size)/1.16 var(--round);
+  letter-spacing:.055em;
+  color:#fffefa;
+  text-shadow:0 1px 2px #173c2866;
+  background:linear-gradient(172deg,#58974b,#347448 65%,#2d6945);
+  border:2px solid #f4d587;
+  border-radius:100px;
+  box-shadow:0 1px 0 1px #4a673b8a,0 3px 6px #5e583e22,inset 0 2px #fbffca3d;
+}
+#dialogue .dialogue-name::before,#dialogue .dialogue-name::after {
+  content:"";
+  flex:none;
+  width:.73em;
+  height:.41em;
+  border-radius:100% 0 100% 0;
+  background:linear-gradient(150deg,#fff5ba 46%,#edbc55 49%);
+  transform:rotate(60deg);
+}
+#dialogue .dialogue-name::after {transform:scaleX(-1) rotate(60deg)}
+#dialogue[data-side="right"] .dialogue-name {left:calc(50% + var(--speaker-offset))}
+#dialogue .dialogue-box p {
+  align-self:center;
+  width:min(100%,35em);
+  min-height:0;
+  max-height:none;
+  flex:0 1 auto;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#9bb684 transparent;
+  margin:0;
+  white-space:pre-line;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  font:400 var(--line-size)/1.47 var(--round);
+  letter-spacing:.02em;
+  color:#382e25;
+}
+#dialogue .dialogue-footer {
+  margin-top:auto;
+  flex:none;
+  min-width:0;
+}
+#dialogue .dialogue-footer span {
+  font-size:clamp(14px,1.3vw,19px);
+  color:#707255;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.05em;
+}
+#dialogue .dialogue-footer button {
+  --button:#e1efcf;
+  --under:#becfa7;
+  --text:#305d41;
+  font-size:clamp(16px,1.38vw,21px);
+  padding:.27em .44em .27em 1em;
+  min-height:36px;
+  gap:.6em;
+  justify-content:center;
+}
+#dialogue .dialogue-footer kbd {
+  font-size:.83em;
+  padding:.1em .43em;
+  border-radius:50%;
+  min-width:1.62em;
+  background:#437a4b;
+  color:#fffef0;
+}
+#dialogue #dialogueChoices {
+  align-self:center;
+  width:min(100%,820px);
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  padding:3px 0 5px;
+}
+#dialogue #dialogueChoices:empty,
+#dialogue #dialogueChoices[hidden],
+#dialogue #dialogueNext[hidden] {display:none}
+#dialogue #dialogueChoices button {
+  --button:#e5f1d6;
+  --text:#275b40;
+  --under:#b9d298;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.57em;
+  min-height:42px;
+  font-size:clamp(16px,1.5vw,21px);
+  padding:.55em 1em;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+#dialogue #dialogueChoices kbd {
+  flex:none;
+  min-width:1.65em;
+  padding:.13em 0;
+  color:#775423;
+  font-size:.86em;
+  background:#fff9db;
+  border-radius:50%;
+  box-shadow:0 1px 0 #d0b579;
+}
+#dialogue #dialogueChoices button:only-child {grid-column:1/-1}
+#dialogue #dialogueChoices button:is(:focus-visible,:enabled:hover) {
+  --button:#ffdf86;--text:#4a391f;--under:#d6a557;
+}
+#dialogue #dialogueChoices button:enabled:active {transform:translateY(1px);box-shadow:none}
+
+/* Keep the plate steady between one- and two-line exchanges. */
+@media(min-height:521px) {
+  #dialogue .dialogue-box {
+    min-height:calc(2.94 * var(--line-size) + var(--speaker-size) + 65px);
+  }
+}
+@media(max-aspect-ratio:1/1) {
+  #dialogue .stage-cast {--figure:57vw}
+  #dialogue .stage-left {right:47%}
+  #dialogue .stage-right {left:47%}
+  #dialogue .stage-cast .portrait {bottom:-1.8vw}
+  #dialogue[data-side="solo"] .stage-cast {--figure:min(86vw,53vh)}
+  @supports (width:1cqh) {
+    #dialogue .stage-cast {--figure:min(57cqw,100cqh)}
+    #dialogue[data-side="solo"] .stage-cast {--figure:min(86cqw,100cqh)}
+  }
+}
+@media(max-width:680px) {
+  #dialogue {
+    --speaker-size:17px;
+    --line-size:clamp(17px,4.75vw,21px);
+    --pad:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));
+    --wave:39px;
+    --hem:8px;
+  }
+  #dialogue .dialogue-name {min-width:34vw;gap:.56em;padding-inline:.85em}
+  #dialogue .dialogue-box {gap:7px}
+  #dialogue .dialogue-footer button {min-height:40px}
+  #dialogue #dialogueChoices {gap:8px}
+  #dialogue #dialogueChoices button {padding:.5em .65em;border-radius:19px}
+}
+@media(max-width:520px) and (min-height:521px) {
+  #dialogue #dialogueChoices {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:520px) {
+  #dialogue {
+    --speaker-size:16px;
+    --line-size:clamp(16px,4.25vh,19px);
+    --speaker-offset:min(25vw,34vh);
+    --hem:7px;
+  }
+  #dialogue .dialogue-name {min-width:130px;padding-block:.2em}
+  #dialogue .dialogue-box {
+    gap:5px;
+    padding-top:19px;
+    padding-bottom:max(9px,env(safe-area-inset-bottom));
+    min-height:0;
+  }
+  #dialogue .dialogue-box p {line-height:1.38}
+  #dialogue .dialogue-footer button {min-height:30px;font-size:15px}
+  #dialogue #dialogueChoices button {min-height:34px;padding:.34em .65em;font-size:15px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #dialogue .stage-cast .portrait,#dialogue button {transition:none}
+}

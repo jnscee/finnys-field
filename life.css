@@ -1,0 +1,192 @@
+/* The caption is a single suggestion for the front tile. It never changes input. */
+#hud #contextHint{position:static;transform:none;max-width:none;width:auto;min-height:36px;gap:8px;padding:4px 13px 4px 7px;background:#284e43f5;color:#fffde8}
+#hud #contextHint:not(:has(kbd)){padding-inline:14px}
+#contextHint kbd{border-radius:15px;background:#ffe8a0;color:#655131;box-shadow:inset 0 -2px #dfbb65}
+#farmClock #date{display:flex;align-items:center;gap:5px}
+#farmClock #date:before{content:'';width:15px;height:14px;display:block;border-radius:4px;background:radial-gradient(circle at 50% 66%,#c86d48 0 21%,transparent 25%),linear-gradient(#e88963 33%,#fff4cd 33%);box-shadow:0 0 0 1.5px #b47d52}
+#farmClock #weather svg{stroke:none}
+#farmClock:hover{background:#ffefbb}
+#hud .seed-picker{padding-left:5px;gap:5px;min-height:36px;padding-block:2px}
+.seed-picker .item-art{width:29px;height:29px}
+.seed-picker:after{content:'';border:5px solid transparent;border-top-color:#917f61;margin:6px 3px 0 2px}
+.seed-packet{display:grid;place-items:center;width:46px;height:46px;position:relative;flex:none}
+.seed-packet .item-art:first-child{width:100%;height:100%}
+#modal .seed-packet .item-art:last-child,#hud .seed-packet .item-art:last-child{position:absolute;left:35%;top:4%;width:65%;height:65%;border-radius:50%;background-color:#ffffeb;box-shadow:0 1px 2px #65482266}
+.tool-slot .seed-packet{width:89%;height:89%}
+.tool-slot .hotkey{z-index:1}
+#hud .tool-slot .seed-packet .item-art:last-child{width:73%;height:73%;left:32%;top:-3%}
+.tool-slot .tool-name{position:absolute;bottom:calc(100% + 18px);padding:7px 14px;border-radius:15px;box-shadow:var(--shelf);background:#315c51;color:#fffce5;white-space:nowrap;line-height:1.3;font-size:15px;pointer-events:none}
+.tool-slot small{display:block;font-size:13px;color:#ffdf8a}
+.tool-slot .tool-name:after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#315c51}
+@media(hover:hover) and (min-width:761px){
+ .tool-slot:is(:hover,:focus-visible) .tool-name{display:block}
+ .bottom-hud:has(.tool-slot:is(:hover,:focus-visible)) .toolbar-caption{visibility:hidden}
+}
+/* Pockets and the selected item's label */
+#modal[data-view=bag] .modal-card{width:min(844px,100%)}
+.satchel{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(245px,1fr);gap:22px;align-items:start}
+.pocket-top,.pocket-head{display:flex;align-items:center;gap:10px}
+.pocket-top{justify-content:space-between;margin:0 0 13px;color:#77674d}
+#modal [data-reorder]{padding:5px 13px;background:#f6ebc9;box-shadow:none}
+.pockets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px 5px}
+#modal .pocket{display:grid;gap:6px;justify-items:center;padding:0;border-radius:18px;background:none;box-shadow:none;min-width:0;line-height:1.2;color:#6d5b40}
+#modal .pocket-piece{position:relative;display:grid;place-items:center;background:#f3ebd3;box-shadow:inset 0 3px 0 #eddfbf;border-radius:50%;width:min(100% - 6px,74px);aspect-ratio:1}
+#modal .pocket-piece :is(.seed-packet,.item-art,svg){width:83%;height:83%}
+#modal .seed-packet .item-art:first-child{height:100%;width:100%}
+#modal .pocket[aria-pressed=true]{color:#137668}
+#modal .pocket[aria-pressed=true] .pocket-piece{background:#bcebd6;box-shadow:inset 0 3px #94d7b8,0 0 0 3px #3dba9d}
+#modal .pocket-piece :is(i,b){position:absolute;border-radius:99px;font-size:14px;min-width:1.35em;height:1.35em;line-height:1.35em;padding-inline:4px;font-weight:400;font-style:normal}
+.pocket-piece b{bottom:-1px;right:-2px;background:#396c59;color:#fff}
+.pocket-piece i{top:0;left:-2px;background:#ffdc89;color:#71482f}
+#pocketDetail,.crop-dates{background:#f5ebcd;border-radius:26px 28px 32px 25px;padding:16px 18px}
+#pocketDetail{position:sticky;top:2px}
+.pocket-art{display:grid;place-items:center;flex:none;width:74px;height:74px;border-radius:50%;background:var(--paper)}
+.pocket-art :is(.seed-packet,.item-art,svg){width:88%;height:88%}
+#modal .pocket-head h3{font-size:1.35rem;margin:0}
+#modal .pocket-head span:not([class]),.pocket-head small{color:#277964;font-size:.95rem}
+#modal :is(.pocket-art,.pocket-piece,.slot-sheet) svg{fill:#fff7d4;stroke:#89623f;stroke-width:1.6px;stroke-linejoin:round;stroke-linecap:round}
+.pocket-facts{list-style:none;display:flex;gap:8px;padding:0;margin:13px 0 9px}
+.pocket-facts li{display:flex;flex-direction:column;flex:1;text-align:center;border-radius:18px;background:#fff9e9;color:#927049;padding:7px 3px;font-size:14px}
+.pocket-facts b,#pocketDetail em{color:var(--pine);font-style:normal;font-size:17px}
+#modal #pocketDetail p,#modal .crop-dates p{font-size:15px;line-height:1.5;color:#70593d;margin:10px 2px}
+.pocket-use{display:flex;flex-wrap:wrap;gap:10px 6px;padding:3px 0 6px}
+#modal .pocket-use button{flex:1 0 auto;background-color:#ffdb82;box-shadow:0 3px #e0bc69;padding:8px 12px}
+#modal .pocket-use .primary{background-color:var(--teal);box-shadow:0 3px #0e675b}
+#modal .pocket-use button:disabled{background:#e7dcc2;box-shadow:none}
+#modal .pocket-use [data-register]{background:transparent;box-shadow:none;color:var(--pine);border:2px dashed #b2bd8b;padding:6px 10px}
+#modal .pocket-use [data-register]:hover{background:#fff5ce}
+#modal .empty-state .item-art{width:83px;height:83px}
+#modal[data-view=seeds] .modal-card,#modal[data-view=slotAssign] .modal-card{width:min(650px,100%)}
+.seed-catalog,.slot-sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:4px 4px 8px}
+#modal .seed-catalog button,#modal .slot-sheet [data-assign]{display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;padding:12px 5px;border-radius:22px;background-color:#f7edce}
+#modal .seed-catalog button[aria-pressed=true]{background-color:#c8eed7;box-shadow:0 0 0 3px #43b698}
+.seed-catalog .item-art,.slot-sheet :is(.item-art,.seed-packet,svg){width:62px;height:62px}
+.seed-catalog small{font-size:14px}
+.seed-catalog strong{font-size:18px}
+.seed-catalog b{color:#146758}
+#modal .seed-catalog button:disabled{opacity:.71;color:#786952}
+#modal .seed-catalog button:disabled .item-art{filter:grayscale(.7)}
+.slot-sheet{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.slot-sheet>div{display:grid;justify-items:center;align-items:start;align-content:start;gap:12px;min-width:0}
+#modal .slot-sheet [data-assign]{width:100%;height:100%;min-height:120px;justify-content:center}
+#modal .slot-sheet [data-clear-slot]{padding:3px 11px;font-size:14px}
+#modal .slot-sheet b{position:absolute;left:0;top:0;padding:2px 7px;border-radius:50%;background:#ffd36a}
+#modal .slot-sheet strong{font-size:1.8rem;line-height:62px;color:#ac9967}
+.assign-note{display:flex;gap:5px;align-items:center;margin-bottom:10px}
+.assign-note strong{font-size:19px;color:var(--pine)}
+@media(hover:hover){
+ #modal .pocket:hover .pocket-piece,#modal .slot-sheet [data-assign]:hover,#modal .seed-catalog button:not(:disabled):hover{background-color:#ffe28a}
+}
+
+/* Field notebook. Each plot has both a state colour and a mark. */
+.crop-spread{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+.crop-keys{display:flex;gap:7px;margin-bottom:15px;flex-wrap:wrap}
+.crop-keys span{display:flex;gap:6px;align-items:center;padding:5px 12px;border-radius:18px;color:#5d492c;font-size:15px}
+.crop-keys b{font-size:18px}
+.crop-book .dry{background:#ffd4ad}
+.crop-book .wet{background:#bee8ef}
+.crop-book .ready{background:#ffe786}
+.crop-book .bare{background:#e4ccae}
+.crop-book .idle{background:#ebe5d4}
+#modal .crop-book h3{margin:0 0 10px;color:var(--pine)}
+.field-beds{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:3px;max-width:calc(var(--cols)*45px);margin:0 0 18px}
+.field-beds>span{position:relative;display:grid;place-items:center;border-radius:8px;aspect-ratio:1;box-shadow:inset 0 2px #694e3612}
+.field-beds .item-art{width:92%;height:92%}
+.field-beds>span:after{position:absolute;bottom:0;right:0}
+.field-beds :is(.wet,.ready,.dry):after,.crop-keys :is(.wet,.dry,.ready):before{content:'';width:10px;height:10px;display:block;box-shadow:0 0 0 1px #fffce8}
+.crop-book .wet:after,.crop-keys .wet:before{border-radius:70% 0 70% 70%;rotate:-45deg;background:#267da9}
+.crop-book .ready:after,.crop-keys .ready:before{border-radius:2px;rotate:45deg;background:#ce8733}
+.crop-book .dry:after,.crop-keys .dry:before{border-radius:50%;background:#de6241}
+.yield-row{display:flex;align-items:baseline;gap:12px;padding:5px 0;border-bottom:2px dotted #d1c59b}
+.yield-row b{min-width:65px;color:var(--pine)}
+.yield-row span{display:inline-flex;align-items:center;margin-right:8px}
+.yield-row .item-art{vertical-align:middle}
+#modal .crop-dates button{display:inline-flex;align-items:center;gap:7px;margin:3px 7px 5px 0;background:#ffdb80;padding:7px 12px}
+.crop-dates button svg{width:18px;height:18px}
+@media(max-width:780px){
+ .satchel{gap:14px;grid-template-columns:1.4fr minmax(220px,1fr)}
+ .pockets{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .crop-spread{gap:12px}
+ #pocketDetail,.crop-dates{padding:12px}
+ .pocket-art{width:54px;height:54px}
+ #modal .pocket-head h3{font-size:18px}
+}
+@media(max-width:620px){
+ .satchel,.crop-spread{grid-template-columns:1fr}
+ .pockets{grid-template-columns:repeat(5,minmax(0,1fr));max-height:min(30vh,245px);overflow:auto;padding:5px 2px}
+ .pocket-top{margin-bottom:3px}
+ #modal .pocket{font-size:13px}
+ .pocket-facts{margin:8px 0}
+ .pocket-facts li{flex-direction:row;align-items:center;justify-content:center;gap:5px;padding:5px 3px}
+ #modal .pocket-piece :is(i,b){font-size:12px}
+ #modal .pocket-use button{font-size:14px;padding:7px 9px}
+ .pocket-use{gap:6px}
+ #modal .pocket-use [data-register]{padding:5px 7px}
+ #modal .seed-catalog button,#modal .slot-sheet [data-assign]{padding:9px 2px}
+ .seed-catalog{gap:11px 6px}
+ .seed-catalog .item-art,.slot-sheet :is(.item-art,.seed-packet,svg){width:46px;height:46px}
+ .seed-catalog strong{font-size:15px}
+ .seed-catalog small,#modal .slot-sheet [data-assign]{font-size:13px}
+ .slot-sheet{grid-template-columns:repeat(2,1fr)}
+ #modal .slot-sheet [data-assign]{min-height:91px}
+ .crop-keys{gap:4px}
+ .crop-keys span{padding:3px 8px;font-size:13px;gap:4px}
+ .crop-keys b{font-size:15px}
+ .field-beds{max-width:calc(var(--cols)*37px)}
+ .field-beds>span:after{scale:.75}
+ #hud #contextHint{max-width:62vw;font-size:13px;min-height:30px;padding:4px 9px;gap:4px}
+ #hud .seed-picker{min-height:30px;padding:0 5px}
+ #hud .seed-picker .item-art{width:24px;height:24px}
+ #hud .seed-picker:after{margin-right:0}
+ .toolbar-caption{gap:5px}
+ .tool-label{font-size:13px}
+}
+@media(max-width:370px){.pockets{grid-template-columns:repeat(4,minmax(0,1fr))}.seed-picker>span:not(.item-art){display:none}}
+@media(max-height:550px){#hud #contextHint{min-height:27px;height:auto;padding-block:3px;max-width:58vw}#hud .seed-picker{min-height:28px}#hud .seed-picker .item-art{display:none}.pockets{max-height:unset}}
+@media(max-height:410px){#hud .tool-label:not(.hidden){display:flex;min-height:25px}}
+
+/* The first five keys are fixed. The last four show the real saved bindings. */
+.pocket-rack{margin-top:21px;border-top:2px dashed #e6dabc;padding:13px 4px 5px}
+.pocket-rack>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:11px;color:var(--pine)}
+.pocket-rack>div:first-child span{font-size:14px;color:#837253}
+.quick-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#modal .quick-row [data-rack]{position:relative;display:grid;place-items:center;height:58px;border-radius:19px;padding:2px;background:#f2ead0;box-shadow:0 3px #e6d8b4;color:#a59464;font-size:23px}
+#modal .quick-row [data-rack]:is(:hover,.drop-to){background:#ffdf80;box-shadow:0 3px #d1ac50}
+#modal .quick-row [data-rack]>*{pointer-events:none}
+#modal .quick-row :is(.item-art,.seed-packet,svg){height:48px;width:min(48px,100%)}
+#modal .quick-row :is(b,i){position:absolute;padding:1px 5px;font:14px var(--round);border-radius:22px;left:-2px;top:-3px;color:#715128;background:#ffda86}
+#modal .quick-row b{inset:auto -2px -2px auto;background:#346b57;color:var(--paper)}
+#modal [draggable=true]{cursor:grab}
+#modal [draggable=true]:active{cursor:grabbing}
+#hudMode{padding-inline:9px}
+#hudMode svg{height:18px;width:18px;stroke-width:2.5}
+#hud.compact :is(.quest-panel,.place-panel,.minimap-frame,.slot-badge,.avatar,.player-name,.save-status,#viewBtn){display:none}
+#hud.compact .player-panel{width:167px;padding:6px 11px;border-radius:20px}
+#hud.compact .extra-info{top:calc(var(--top) + 62px)}
+#hud.compact .clock-panel{width:auto;padding:5px 12px;align-items:center;gap:8px;flex-direction:row}
+#hud.compact .calendar-line{gap:0;padding:0}
+#hud.compact #time{font-size:23px}
+#hud.compact :is(.gold,#weather){display:none}
+#hud.compact .menu-rail{top:calc(var(--top) + 44px);gap:5px}
+#hud.compact .menu-rail button{width:31px;height:31px}
+#hud.compact .menu-rail button svg{width:19px;height:19px}
+#hud.compact .menu-rail button:after{display:none}
+#hud.compact .toolbar{max-width:483px;gap:6px;padding:8px 11px}
+@media(max-width:760px),(pointer:coarse){
+ .pocket-rack>div:first-child span{font-size:0}
+ .pocket-rack>div:first-child span:before{content:'물건을 고르고 빈 칸을 누르세요';font-size:13px}
+ #modal .quick-row [data-rack]{height:45px}
+ #modal .quick-row :is(.item-art,.seed-packet,svg){height:40px;width:min(40px,100%)}
+ #hudMode kbd{display:none}
+ #hud.compact .player-panel{width:146px}
+ #hud.compact .extra-info{top:calc(var(--top) + 50px)}
+}
+@media(max-width:620px){
+ .pocket-rack{margin-top:8px;padding:6px 4px 4px}
+ .pocket-rack>div:first-child{margin-bottom:5px}
+ .quick-row{gap:8px}
+ .pockets{max-height:min(23vh,190px)}
+}
+@media(max-height:550px){#hud.compact .extra-info{display:flex}#hud.compact .toolbar{gap:5px;padding:6px 9px}}
+@media(max-width:430px){#hudMode{display:none}.extra-info:has(#hudMode[aria-pressed=true]) #hudMode{display:flex}}
+@media(max-width:380px){#hud.compact .menu-rail{gap:4px}#hud.compact .menu-rail button{width:27px;height:27px}}

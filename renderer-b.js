@@ -1,0 +1,1287 @@
+/* Projected pixel floor with upright sprites and compositor-only edge focus.
+ * The Canvas fallback is retained for browsers without masked backdrop filters. */
+(function () {
+  'use strict';
+  const Base = window.WorldRenderer, T = 48;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const noise = (x, y = 0) => {
+    let n = Math.imul((x | 0) + 374761393, 668265263) ^ Math.imul((y | 0) + 2317, 1274126177);
+    n = Math.imul(n ^ n >>> 13, 1274126177);
+    return ((n ^ n >>> 16) >>> 0) / 4294967295;
+  };
+  const fill = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  const oval = (c, x, y, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
+  const polygon = (c, pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.fill(); };
+  const canvas = (w, h) => { const e = document.createElement('canvas'); e.width = w; e.height = h; return e; };
+
+  // Shared by drawing and mouse inversion. Perspective changes depth along y;
+  // collision and tool targeting continue to use the unchanged world plane.
+  function project(view, x, y) {
+    const dy = y - view.y, k = 1 / (1 - dy / view.focal);
+    return { x: view.ox + (x - view.x) * view.zoom * k, y: view.oy + dy * view.zoom * view.pitch * k, scale: view.zoom * k };
+  }
+  function unproject(view, x, y) {
+    const py = (y - view.oy) / (view.zoom * view.pitch);
+    const dy = py / (1 + py / view.focal), k = 1 / (1 - dy / view.focal);
+    return { x: view.x + (x - view.ox) / (view.zoom * k), y: view.y + dy };
+  }
+
+  class GardenRendererB extends Base {
+    constructor(target, model) {
+      super(target, model, { loadLegacyMaps: false });
+      this.presentation = { edgeBlur:'soft', perspective: true, lighting: true, quality: 'standard', atmosphere: 'garden' };
+      this.bGroundCache = new Map(); this.bSceneCache = new Map(); this.bShadowCache=new Map(); this.bCropCache=new Map(); this.bFrames = new Map();
+      this.bArt = {}; this.bView = null; this.bOutdoor = false; this.bLabels = []; this.focusMarks=[];
+      this.measurePerformance=false; this.frameTimings=null;
+      const files = { manor: 'b-manor.webp', garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp', ornaments: 'v8-garden-atlas.webp' };
+      const loading = Object.entries(files).map(([key, file]) => new Promise(resolve => {
+        const img = new Image(); img.onload = () => { this.bArt[key] = img; resolve(true); }; img.onerror = () => resolve(false);
+        img.src = 'assets/' + file + '?v=8';
+      }));
+      const originalReady = this.ready;
+      this.ready = Promise.all([originalReady, ...loading]).then(() => {
+        this.bFrame('manor', 0); for (let i = 0; i < 4; i++) { this.bFrame('garden', i); this.bFrame('buildings', i); this.bFrame('ornaments', i); }
+      });
+    }
+    getPresentation() { return { ...this.presentation }; }
+    setPresentation(next = {}) {
+      const previous = this.presentation;
+      const value = { ...previous };
+      if (typeof next.perspective === 'boolean') value.perspective = next.perspective;
+      if (typeof next.lighting === 'boolean') value.lighting = next.lighting;
+      if (['standard', 'low'].includes(next.quality)) value.quality = next.quality;
+      if (['garden', 'frost'].includes(next.atmosphere)) value.atmosphere = next.atmosphere;
+      if(['off','soft','strong'].includes(next.edgeBlur))value.edgeBlur=next.edgeBlur;
+      this.presentation = value;
+      if (value.atmosphere !== previous.atmosphere) { this.bGroundCache.clear(); this.miniCache.clear(); this.bPlotStamp = null; }
+      if (value.perspective !== previous.perspective) this.bView = null;
+      return this.getPresentation();
+    }
+    resize() { super.resize(); this.bView = null; }
+    destroy() { this.focusCompositor?.destroy(); super.destroy(); }
+    projectGround(x, y) {
+      if (!this.bOutdoor || !this.bView) return super.worldToScreen(x, y);
+      return project(this.bView, x, y);
+    }
+    worldToScreen(x, y) { return this.projectGround(x, y); }
+    // Pointer sampling and the floor drawing use the exact same *displayed*
+    // transform. Do not pick against the player's eventual camera destination.
+    gardenPoint(x, y) {
+      if (!this.bOutdoor || !this.bView || this.lastMap !== 'garden') return null;
+      return unproject(this.bView, x - (this.bShiftX || 0), y - (this.bShiftY || 0));
+    }
+    screenToWorld(clientX, clientY) {
+      if (!this.bOutdoor || !this.bView) return super.screenToWorld(clientX, clientY);
+      const box = this.canvas.getBoundingClientRect();
+      return unproject(this.bView, clientX - box.left, clientY - box.top);
+    }
+    visible(x, y, pad = 140) {
+      if (this.bakingGround) return true;
+      if (!this.bOutdoor || !this.bView) return super.visible(x, y, pad);
+      const p = project(this.bView, x, y);
+      return p.x > -pad && p.x < this.width + pad && p.y > -pad && p.y < this.height + pad;
+    }
+    bFrame(key, index = 0) {
+      const id = key + ':' + index;
+      if (this.bFrames.has(id)) return this.bFrames.get(id);
+      const src = this.bArt[key]; if (!src) return null;
+      const cols = key === 'manor' ? 1 : 2, rows = cols;
+      const sw = Math.floor(src.naturalWidth / cols), sh = Math.floor(src.naturalHeight / rows);
+      const tmp = canvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
+      c.drawImage(src, (index % cols) * sw, Math.floor(index / cols) * sh, sw, sh, 0, 0, sw, sh);
+      const rgba = c.getImageData(0, 0, sw, sh).data;
+      let x0 = sw, y0 = sh, x1 = 0, y1 = 0;
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (rgba[(y * sw + x) * 4 + 3] > 80) {
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      }
+      if (x0 > x1) return null;
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+      const max = key === 'manor' ? 560 : ['garden', 'ornaments'].includes(key) ? 180 : 270;
+      const ratio = Math.min(1, max / Math.max(cw, ch));
+      const img = canvas(Math.max(1, Math.round(cw * ratio)), Math.max(1, Math.round(ch * ratio)));
+      const d = img.getContext('2d'); d.imageSmoothingEnabled = false;
+      d.drawImage(tmp, x0, y0, cw, ch, 0, 0, img.width, img.height);
+      const silhouette = canvas(img.width, img.height), s = silhouette.getContext('2d');
+      s.drawImage(img, 0, 0); s.globalCompositeOperation = 'source-in'; fill(s, 0, 0, img.width, img.height, '#142525');
+      const value = { img, shadow: silhouette, w: img.width, h: img.height };
+      this.bFrames.set(id, value); return value;
+    }
+    background(map) {
+      if (map.interior || !this.bGroundCache) return super.background(map);
+      return this.ground(map);
+    }
+    ground(map) {
+      const frost = this.presentation.atmosphere === 'frost', key = map.id + ':' + map.w + 'x' + map.h + ':' + frost;
+      if (this.bGroundCache.has(key)) return this.bGroundCache.get(key);
+      const out = canvas(map.w * 24, map.h * 24), c = out.getContext('2d'); c.scale(.5, .5); c.imageSmoothingEnabled = false;
+      const forest = map.id !== 'garden';
+      this.turf(c, out.width, out.height, forest, frost);
+      const routes = [], path = (points, width) => routes.push([points, width]);
+      const pave = () => this.paths(c, routes, out.width, out.height, forest, frost);
+      if (map.id === 'garden') {
+        path([[0, 9.15], [39.8, 9.15]], 1.9);
+        path([[20.7, 7.8], [20.7, 39.25]], 1.85);
+        path([[7.1, 8.4], [7.1, 18], [20.7, 18], [33.1, 18], [33.1, 23.7]], 1.55);
+        path([[7.1, 18], [7.1, 22.6], [20.7, 22.6]], 1.4);
+        path([[17.7, 12.3], [20.7, 12.3]], 1.05);
+        // Small destinations sit beside the working routes, leaving crop cells
+        // and the future expansion entirely available to the player.
+        path([[33, 9.15], [33, 11.2]], 1.05);
+        path([[14.7, 18], [14.7, 19.25]], 1.1);
+        path([[30.3, 23.8], [30.3, 25.5], [24.7, 25.5]], .8);
+        // Wide working lanes join the vegetable, flower and orchard entrances.
+        path([[12, 28], [20.7, 28], [27, 28]], 1.6);
+        path([[12, 28], [12, 29.2]], 1.35);
+        path([[27, 28], [27, 29.2]], 1.35);
+        path([[20.7, 36.4], [35, 36.4]], 1.4);
+        path([[23, 33.9], [23, 39.25], [35, 39.25], [35, 33.9]], 1.0);
+        path([[20.7, 37], [12, 37], [12, 35.8]], 1.3);
+        // A continuation of the lane is visible when the roof fades.
+        path([[5.2, 4.4], [7.1, 4.4], [7.1, 3.0], [33.5, 3.0]], 1.15);
+        pave();
+        this.gardenCourt(c, 29.8 * T, 10.95 * T, 5.8 * T, 1.95 * T);
+        this.gardenCourt(c, 9.6 * T, 19.05 * T, 8.8 * T, 2.7 * T);
+        this.flowerBorder(c, 9.45 * T, 10.22 * T, 9.0 * T, .36 * T, 'rose');
+        this.flowerBorder(c, 22.7 * T, 10.22 * T, 8.9 * T, .36 * T, 'rose');
+        this.flowerBorder(c, 9.65 * T, 18.85 * T, 3.5 * T, .32 * T, 'white');
+        this.flowerBorder(c, 16.3 * T, 18.85 * T, 2.05 * T, .32 * T, 'white');
+        this.flowerBorder(c, 9.65 * T, 21.65 * T, 8.7 * T, .32 * T, 'rose');
+        this.flowerBorder(c, 29.9 * T, 12.65 * T, 5.55 * T, .28 * T, 'white');
+        this.flowerBorder(c, 29.9 * T, 10.9 * T, 1.35 * T, .3 * T, 'rose');
+        this.flowerBorder(c, 34.6 * T, 10.9 * T, .85 * T, .3 * T, 'rose');
+        this.flowerBorder(c, 2.2 * T, 22.25 * T, 2.2 * T, .52 * T, 'herb');
+        this.flowerBorder(c, 8.0 * T, 23.3 * T, 1.15 * T, 2.0 * T, 'herb');
+        this.flowerBorder(c, 10.0 * T, 24.0 * T, 3.4 * T, 1.0 * T, 'rose');
+        this.flowerBorder(c, 15.05 * T, 24.0 * T, 3.4 * T, 1.0 * T, 'white');
+        for (const x of [24.725, 27.525, 30.325]) {
+          oval(c, x * T, 24.85 * T, 43, 28, frost ? '#bacfc4' : '#769c78');
+          oval(c, x * T, 24.85 * T, 35, 22, '#ad9471');
+          oval(c, x * T - 2, 24.85 * T - 2, 30, 18, '#bdab83');
+        }
+        this.groundBed(c, 8.78 * T, 10.82 * T, 8.44 * T, 5.36 * T);
+        // The reserved extension is part of the same readable ground grid.
+        // Tint the future plot subtly while keeping its grass and groundcover.
+        fill(c, 21.85 * T, 10.85 * T, 5.3 * T, 6.3 * T, '#79904c28');
+        // Quiet rectangular beds leave soil states and the wide gates readable.
+        this.flowerBedEdge(c,23.8*T,28.8*T,6.4*T,4.4*T);
+        fill(c,7.8*T,28.8*T,8.4*T,7.4*T,'#71895426');
+        for(const [x,y] of [[7.8,28.8],[16,28.8],[7.8,36],[16,36]]){
+          fill(c,x*T,y*T,12,10,'#626f52');fill(c,x*T,y*T-2,12,6,'#c0b79a');
+        }
+        for(const o of map.objects||[])if(o.kind==='orchard'){
+          oval(c,o.x*T,o.y*T,30,19,'#64835c');
+          oval(c,o.x*T,o.y*T-1,25,15,'#ae9068');
+          oval(c,o.x*T-2,o.y*T-3,20,11,'#c1a57a');
+        }
+        for (const o of map.solids) if (o.kind === 'wall') {
+          this.retaining(c, o.x * T, o.y * T + 16, o.w * T, 4, frost);
+        }
+        for (const o of map.solids) if (['mansion', 'shed', 'greenhouse'].includes(o.kind)) {
+          fill(c, o.x * T, o.y * T, o.w * T, o.h * T, frost ? '#b4cdc8' : '#789783');
+          this.retaining(c, o.x * T, (o.y + o.h) * T - 12, o.w * T, 1, frost);
+          const xx = (o.x + o.w / 2) * T, yy = (o.y + o.h) * T;
+          for (let j = 0; j < 3; j++) {
+            const ww = (o.kind === 'mansion' ? 116 : 56) + j * 8;
+            fill(c, xx - ww / 2, yy + j * 7, ww, 8, '#766554');
+            fill(c, xx - ww / 2, yy + j * 7, ww, 5, '#bea88b');
+            fill(c, xx - ww / 2, yy + j * 7, ww, 2, '#e9d4ac');
+          }
+        }
+      } else if (map.id === 'woods') {
+        path([[0, 14.6], [8, 14.6], [13, 10], [21, 10], [26, 13], [40, 12.2]], 2);
+        path([[14, 10], [15, 21], [29, 22]], 1.25); path([[26, 13], [29, 6], [34, 4]], 1.05);
+      } else {
+        // Scuffed clearing. Keep the turf visible through compacted lanes.
+        for (let i = 0; i < 220; i++) {
+          const angle = noise(i, 162) * Math.PI * 2, reach = Math.sqrt(noise(i, 531));
+          const x = (17 + Math.cos(angle) * reach * 9) * T, y = (13 + Math.sin(angle) * reach * 7) * T;
+          oval(c, x, y, 23 + i % 47, 15 + i % 25, frost ? '#c9c8ad4a' : '#ba955b42');
+          fill(c, x, y, 8 + i % 8, 4, '#7d753b4c');
+        }
+        path([[0, 12.2], [30, 12.2]], 2.5); path([[16, 12], [16, 7]], 1.8);
+      }
+      if (forest) pave();
+      const ponds = map.solids.filter(o => o.kind === 'pond');
+      if (ponds.length) this.pool(c, ponds, frost);
+      this.retaining(c, 0, 6, map.w * T, 1, frost);
+      this.canopyShade(c, out.width, out.height, forest);
+      this.bGroundCache.set(key, out); return out;
+    }
+    gardenCourt(c, x, y, w, h) {
+      fill(c, x - 4, y - 4, w + 8, h + 8, '#658a77');
+      fill(c, x - 2, y - 2, w + 4, h + 4, '#d2cbb0');
+      fill(c, x, y, w, h, '#b5b6a1');
+      // Large quiet paving blocks, baked once rather than detailed texture.
+      for (let yy = y + 3, row = 0; yy < y + h - 3; yy += 29, row++) {
+        for (let xx = x + 3; xx < x + w - 3; xx += 43) {
+          const ww = Math.min(40, x + w - 3 - xx), hh = Math.min(26, y + h - 3 - yy);
+          fill(c, xx, yy, ww, hh, (row + Math.round((xx - x) / 43)) % 2 ? '#d8d3b9' : '#c9c8b2');
+          fill(c, xx, yy, ww, 2, '#e7dfc5');
+        }
+      }
+    }
+    flowerBedEdge(c,x,y,w,h){
+      fill(c,x-4,y-3,w+8,h+7,'#5f785a');
+      fill(c,x-2,y-2,w+4,h+4,'#817f6b');
+      fill(c,x,y,w,h,'#cdc6ac');
+      fill(c,x+6,y+6,w-12,h-12,'#9f7858');
+      fill(c,x+8,y+8,w-16,h-16,'#bb916b');
+      // A single light edge and widely spaced joints define low stone coping.
+      fill(c,x,y,w,2,'#eee3c5');fill(c,x,y,2,h,'#e4dcc0');
+      fill(c,x+2,y+h-2,w-4,2,'#9c977f');
+      for(let xx=x+25;xx<x+w-5;xx+=34){
+        fill(c,xx,y+2,2,4,'#98947f');fill(c,xx,y+h-6,2,4,'#98947f');
+      }
+      for(let yy=y+26;yy<y+h-5;yy+=34){
+        fill(c,x+2,yy,4,2,'#98947f');fill(c,x+w-6,yy,4,2,'#98947f');
+      }
+    }
+    flowerBorder(c, x, y, w, h, kind = 'rose') {
+      const frost = this.presentation.atmosphere === 'frost';
+      fill(c, x - 3, y - 3, w + 6, h + 6, '#63806a');
+      fill(c, x - 1, y - 1, w + 2, h + 2, '#c8c2a2');
+      fill(c, x + 2, y + 2, w - 4, h - 4, frost ? '#829888' : '#6b8b65');
+      const colors = kind === 'rose' ? ['#b67b87', '#d8a8ac', '#edc9c4'] : kind === 'white' ? ['#d6d6b4', '#f0ebd2', '#e4ddb7'] : ['#6c9270', '#97b590', '#b3c9a3'];
+      for (let yy = y + 7, row = 0; yy < y + h - 3; yy += 15, row++) {
+        for (let xx = x + 8 + (row % 2) * 6; xx < x + w - 5; xx += 19) {
+          const n = noise(xx, yy), xx2 = 2 * Math.round(xx / 2), yy2 = 2 * Math.round(yy / 2);
+          fill(c, xx2 - 9, yy2 - 1, 18, 8, '#365f3c');
+          fill(c, xx2 - 6, yy2 - 3, 12, 8, '#6a974c');
+          fill(c, xx2 - 8, yy2 - 4, 4, 4, '#9db356');
+          fill(c, xx2 + 3, yy2 - 4, 4, 4, '#9db356');
+          if (kind !== 'herb' && n > .28) {
+            fill(c, xx2 + 2, yy2 - 5, 6, 6, colors[0]);
+            fill(c, xx2 + 4, yy2 - 7, 4, 4, colors[2]);
+          }
+          fill(c, xx2 - 5, yy2, 11, 5, frost ? '#648c7d' : '#4d795d');
+          fill(c, xx2 - 3, yy2 - 3, 7, 9, frost ? '#86b1a0' : '#83a878');
+          fill(c, xx2 - 1, yy2 - 5, 4, 5, colors[0]);
+          fill(c, xx2 - 3, yy2 - 4, 7, 3, colors[1]);
+          if (n > .32) fill(c, xx2, yy2 - 4, 3, 2, colors[2]);
+        }
+      }
+    }
+    // Everything in this section is built at two world pixels per texel.
+    // Cluster the colour changes so grass reads as patches, even in the distance.
+    turf(c, w, h, forest, frost) {
+      const shades = frost ? ['#8ab4b2','#99bfbb','#a7cbc5','#b6d6d0','#c5e1da','#d4e9e1','#dfeee6','#eaf3e9','#f2f6e9']
+        : forest ? ['#285348','#366251','#417258','#4e805a','#5d8c5d','#71995f','#84a565','#9bb46c','#b6c879']
+        : ['#44745a','#52855f','#679960','#79a862','#8ab465','#9bbe6c','#acc876','#bad37e','#cadd8c'];
+      const tex = c.createImageData(w, h);
+      if (!tex) { fill(c, 0, 0, w * 2, h * 2, shades[4]); return; }
+      const rgb = shades.map(s => parseInt(s.slice(1), 16)), data = tex.data;
+      // Two scales of interpolated colour with short strokes along the grain.
+      const field = new Float32Array(w * h);
+      for (const [step, depth] of [[58, 4.3], [16, 2.15], [5, 1.65]]) {
+        for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+          const a = (noise(x, y + step * 11) - .5) * depth;
+          const b = (noise(x + step, y + step * 11) - .5) * depth;
+          const d = ((noise(x, y + step * 12) - .5) * depth - a) / step;
+          const e = ((noise(x + step, y + step * 12) - .5) * depth - b) / step;
+          const lastX = x + step < w ? x + step : w, lastY = y + step < h ? y + step : h;
+          for (let j = y; j < lastY; j++) {
+            let v = a + d * (j - y);
+            const slope = (b + e * (j - y) - v) / step;
+            for (let k = j * w + x, end = j * w + lastX; k < end; k++, v += slope) field[k] += v;
+          }
+        }
+      }
+      let seed = 73519;
+      for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w;) {
+        seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+        let run = 1 + (seed & 3);
+        const level = field[i] + 4.55 + ((seed >> 4 & 15) - 7.5) * .09;
+        const col = rgb[level < 0 ? 0 : level > 8 ? 8 : level | 0];
+        while (x < w && run-- > 0) {
+          const k = i++ * 4;
+          data[k] = col >> 16; data[k + 1] = col >> 8 & 255; data[k + 2] = col & 255; data[k + 3] = 255; x++;
+        }
+      }
+      // Sparse blades, clover, and a few wildflowers. These are never tall
+      // enough to be confused with the collectible herbs.
+      const clumps = canvas(16 * 16, 13), g = clumps.getContext('2d');
+      const shade = frost ? '#83b3ac' : forest ? '#395e4b' : '#5f8d50';
+      const leaf = frost ? '#b8d8c9' : forest ? '#739751' : '#9ec659';
+      const tip = frost ? '#fffef0' : forest ? '#b3bd65' : '#d1e27a';
+      for (let i = 0; i < 16; i++) {
+        const dx = i * 16;
+        fill(g, dx + 3, 9, 11, 2, '#25453635');
+        for (let j = 0; j < 5; j++) {
+          const x = dx + 4 + 2 * j, y = 9 - (j % 2), height = 1 + Math.floor(noise(i, j) * (i < 6 ? 2 : 5));
+          const bend = Math.sign(j - 2);
+          fill(g, x, y - height + 1, 2, height, shade);
+          fill(g, x + bend, y - height, 2, Math.ceil(height / 2), leaf);
+          fill(g, x + bend * 2, y - height - 1, 1 + (j % 2), 1, tip);
+        }
+        if (i >= 12) {
+          const col = ['#fffad9','#ffdb62','#ffe1d8','#d3c4f5'][i - 12];
+          fill(g, dx + 7, 4, 1, 5, shade);
+          fill(g, dx + 5, 4, 5, 2, '#8c824b');
+          fill(g, dx + 5, 3, 5, 2, col); fill(g, dx + 6, 2, 3, 4, col);
+          fill(g, dx + 7, 3, 1, 2, '#eaa23f'); fill(g, dx + 6, 2, 1, 1, '#ffffed');
+        }
+      }
+      // Stamp from one tiny atlas directly into the pending colour buffer,
+      // avoiding thousands of draw calls on first entering the area.
+      const blades = g.getImageData(0, 0, clumps.width, clumps.height).data;
+      for (let i = 0; i < w * h / 580; i++) {
+        const x = noise(i, 43) * w, y = noise(i, 76) * h, size = noise(i, 820);
+        for (let j = 0; j < 1 + size * 2.8; j++) {
+          const id = size > .9 && j < 2 && !frost ? 12 + (i % 4) : (i * 17 + j) % 12;
+          const xx = Math.floor(x + noise(i, j) * 29), yy = Math.floor(y + noise(j + 17, i) * 17);
+          for (let row = 0; row < 13 && yy + row < h; row++) {
+            let k = ((yy + row) * w + xx) * 4, source = (row * 256 + id * 16) * 4;
+            for (let col = 0; col < 16 && xx + col < w; col++, k += 4, source += 4) {
+              const opacity = blades[source + 3];
+              if (!opacity) continue;
+              for (let channel = 0; channel < 3; channel++) {
+                data[k + channel] += (blades[source + channel] - data[k + channel]) * (opacity / 255);
+              }
+            }
+          }
+        }
+      }
+      c.putImageData(tex, 0, 0);
+    }
+    // A single mask gives all the paths a continuous paving pattern. The
+    // corners and crossings share grout and trim, without end caps across them.
+    paths(c, routes, w, h, forest, frost) {
+      const mask = canvas(w, h), m = mask.getContext('2d', { willReadFrequently: true });
+      m.lineJoin = 'round'; m.lineCap = 'round';
+      const stroke = (delta, col) => {
+        m.strokeStyle = col;
+        for (const [pts, width] of routes) {
+          m.lineWidth = width * 24 + delta; m.beginPath();
+          pts.forEach(([x, y], i) => i ? m.lineTo(x * 24, y * 24) : m.moveTo(x * 24, y * 24)); m.stroke();
+        }
+      };
+      stroke(8, '#32573d48'); stroke(4, frost ? '#e6efe5' : forest ? '#778454' : '#897e60');
+      stroke(2, forest ? '#948458' : '#d9c79e'); stroke(-1, forest ? '#a58b63' : '#796f60');
+      c.drawImage(mask, 0, 0, w * 2, h * 2);
+      m.clearRect(0, 0, w, h); stroke(-3, '#fff');
+      const tiles = canvas(192, 176), d = tiles.getContext('2d');
+      fill(d, 0, 0, 192, 176, forest ? '#ab8e62' : '#716d5e');
+      const stones = frost ? ['#9ca5aa','#8c9aa2','#87949b','#80949c','#98a5a6'] : ['#a99b82','#a79c88','#b2a890','#a89f90','#98958a'];
+      // Staggered, chipped flagstones in the garden, packed earth in the woods.
+      if (!forest) for (let y = 0; y < 176; y += 11) {
+        const shift = (y % 2) * 12;
+        for (let x = -shift; x < 192; x += 24) {
+          const n = noise((x + 192) % 192, y);
+          const col = stones[Math.floor(n * stones.length)];
+          fill(d, x + 2, y, 20, 10, col); fill(d, x + 1, y + 1, 22, 8, col);
+          fill(d, x, y + 2, 1, 6, '#bcb298');
+          fill(d, x + 2, y, 19, 1, frost ? '#bcd1d4' : '#d2c6a9');
+          fill(d, x + 3, y, 3 + n * 7, 1, '#ffebc49c');
+          fill(d, x + 2, y + 9, 20, 1, '#463e373f'); fill(d, x + 21, y + 2, 2, 7, '#554b391b');
+          for (let j = 0; j < 5; j++) {
+            const p = noise(x + j, y + 9);
+            fill(d, x + 2 + Math.floor(p * 12), y + 2 + (j * 3) % 7, 1 + (p * 11) % 6, 1 + j % 2, p < .5 ? '#fff5d11f' : '#463e3714');
+          }
+          if (n > .84) { fill(d, x + 17, y, 2, 2, '#766f5d'); fill(d, x + 16, y + 2, 1, 1, '#82775c'); }
+          if (n < .12 && !frost) { fill(d, x + 4, y + 9, 7, 2, '#7e844b'); fill(d, x + 8, y + 8, 2, 2, '#a3ab5c'); }
+        }
+      }
+      if (forest) for (let i = 0; i < 960; i++) {
+        const x = noise(i, 90) * 192, y = noise(i, 54) * 176;
+        fill(d, x, y, 2 + i % 6, 1 + i % 3, i % 2 ? '#e5c78d55' : '#7f694436');
+        if (i % 13 === 0) { fill(d, x, y, 3, 2, '#826d51'); fill(d, x, y, 2, 1, '#e4c093'); }
+      }
+      m.globalCompositeOperation = 'source-in';
+      m.fillStyle = m.createPattern(tiles, 'repeat'); m.fillRect(0, 0, w, h);
+      c.drawImage(mask, 0, 0, w * 2, h * 2);
+      // Find only exposed edges of the union. Vegetation never crosses a junction.
+      const data = m.getImageData(0, 0, w, h).data;
+      for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+        const i = (y * w + x) * 4 + 3;
+        if (!data[i] || (data[i - 4] && data[i + 4] && data[i - w * 4] && data[i + w * 4])) continue;
+        const n = noise(x >> 2, y >> 2), p = noise(x, y);
+        if (n > (forest ? .38 : .66)) {
+          const dx = !data[i - 4] ? -1 : !data[i + 4] ? 1 : 0, dy = !data[i - w * 4] ? -1 : !data[i + w * 4] ? 1 : 0;
+          const px = x * 2 + dx * 4, py = y * 2 + dy * 4;
+          fill(c, px + 2, py, 4 + 2 * (p > .4), 4, '#475f41');
+          fill(c, px, py - 2, 4, 4, frost ? '#c9dad1' : forest ? '#758c52' : '#8ea855');
+          if (p > .5) fill(c, px, py - 4, 2, 4, frost ? '#eef3ea' : '#b9cc68');
+        }
+      }
+    }
+    // Mortared courses sit only on existing collision footprints or below the
+    // perimeter. Never span a doorway, opening in a fence or the northern lane.
+    retaining(c, x, y, w, rows, frost) {
+      const h = rows * 12;
+      fill(c, x, y, w, h + 4, '#435440');
+      for (let row = 0; row < rows; row++) {
+        let left = x;
+        while (left < x + w - 2) {
+          const n = noise(left, y + row), yy = y + row * 12;
+          const width = Math.min(x + w - left, 14 + Math.floor(n * 10) * 2);
+          fill(c, left + 2, yy, width - 2, 10, n < .4 ? '#777865' : n > .8 ? '#8b8a70' : '#717764');
+          fill(c, left + 2, yy, width - 4, 2, '#aaa585');
+          fill(c, left + 2, yy + 2, 2, 4, '#b5ab85');
+          fill(c, left + 2, yy + 8, width - 4, 2, '#565f4e');
+          fill(c, left + 4, yy + 4, 4 + n * 6, 2, '#bbae834c');
+          left += width;
+        }
+      }
+      fill(c, x, y - 6, w, 8, '#636545');
+      fill(c, x, y - 8, w, 6, frost ? '#c5dcd5' : '#aaa266');
+      for (let i = 0; i < w - 4; i += 4) {
+        const n = noise(i >> 4, y), p = noise(i, y + 34);
+        if (p * .5 + n < .55) continue;
+        const drop = 2 + Math.floor(n * p * (h / 2 + 3)) * 2;
+        fill(c, x + i, y - 6, 4, drop + 4, '#3e5936');
+        fill(c, x + i, y - 8, 4, drop + 2, '#688443');
+        fill(c, x + i, y - 10, 4, 4 + 2 * (p > .5), frost ? '#eef6f0' : '#aabb54');
+        if (p < .6) fill(c, x + i, y - 12, 2, 4, frost ? '#fff' : '#d4d97d');
+        if (drop > 10) fill(c, x + i, y + drop - 8, 2, 4, '#9ba750');
+      }
+    }
+    // Fold the two rectangles the player collides with into one continuous
+    // shoreline. Only shallow corner rounding is used, leaving the bench dry.
+    pool(c, ponds, frost) {
+      const left = Math.floor(Math.min(...ponds.map(p => p.x)) * 24), top = Math.floor(Math.min(...ponds.map(p => p.y)) * 24);
+      const right = Math.ceil(Math.max(...ponds.map(p => p.x + p.w)) * 24), bottom = Math.ceil(Math.max(...ponds.map(p => p.y + p.h)) * 24);
+      const w = right - left, h = bottom - top, pool = canvas(w + 12, h + 12), d = pool.getContext('2d');
+      const shade = [0x274849,0x2b5557,0x326667,0x367576,0x418789,0x4d9895,0x57a19d,0x6eada0];
+      const water = d.createImageData(w, h);
+      const bounds = ponds.map(p => ({ x: p.x * 24 - left, y: p.y * 24 - top, r: (p.x + p.w) * 24 - left, b: (p.y + p.h) * 24 - top }));
+      d.translate(6, 6);
+      for (let x = 0; x < w; x++) {
+        let start = h, end = 0;
+        for (const o of bounds) {
+          const gap = Math.min(x - o.x, o.r - x);
+          if (gap < -1) continue;
+          const cut = Math.max(0, 7 - gap);
+          start = Math.min(start, o.y + cut); end = Math.max(end, o.b - cut);
+        }
+        const z = noise(x >> 2, 821), startY = Math.floor(start + z * 3), endY = Math.floor(end - z * 2);
+        const wallH = 12 + Math.round(z * 4);
+        if (water) for (let y = startY + wallH; y < endY; y++) {
+          const dist = Math.min(x, w - x, y - startY - wallH, endY - y);
+          const wave = noise(x >> 3, y >> 1);
+          const reflection = noise((x + Math.floor(wave * 4)) >> 4, y >> 5);
+          const shadeId = Math.floor(clamp(1.15 + dist / 7 + (reflection - .5) * 2.25 + (wave - .5) * 1.85, 0, 7));
+          const tone = wave > .96 && noise(x >> 1, y) < .36 ? 0xb2e3cb : shade[shadeId];
+          const i = (y * w + x) * 4;
+          water.data[i] = tone >> 16; water.data[i + 1] = tone >> 8 & 255; water.data[i + 2] = tone & 255; water.data[i + 3] = 255;
+        }
+        fill(d, x, startY - 2, 1, wallH + 2, '#3b4d3e');
+        for (let row = 0; row < 3; row++) {
+          const yy = startY + row * 5, n = noise((x + row * 7) >> 4, row);
+          if ((x + row * 7) % 16 === 1) continue;
+          fill(d, x, yy, 1, 4, n < .5 ? '#56624e' : '#6c7359');
+          fill(d, x, yy, 1, 1, row === 0 ? '#c4ac7d' : '#8f8767');
+        }
+        const drop = 1 + Math.floor(noise(x >> 3, 852) * noise(x, 84) * 14);
+        fill(d, x, startY - 2, 1, drop + 1, '#516d39');
+        fill(d, x, startY - 3, 1, 1 + Math.floor(drop / 3), frost ? '#dbece4' : '#bbca5c');
+        fill(d, x, endY - 3, 1, 4, '#3b5d46'); fill(d, x, endY, 1, 3, frost ? '#e0ebe2' : '#9bb555');
+        if (x % 9 === 0 && z > .36) {
+          fill(d, x - 2, endY - 6, 6, 5, '#576c58'); fill(d, x - 1, endY - 7, 5, 4, '#aba98a');
+          fill(d, x, endY - 7, 3, 1, '#ded3a8');
+        }
+      }
+      if (water) {
+        const waves = canvas(w, h); waves.getContext('2d').putImageData(water, 0, 0);
+        d.globalCompositeOperation = 'destination-over'; d.drawImage(waves, 0, 0); d.globalCompositeOperation = 'source-over';
+      }
+      for (let i = 0; i < 4; i++) {
+        const xx = Math.floor((i % 2 ? .78 : .2) * w), yy = Math.floor((i < 2 ? .41 : .75) * h);
+        for (let j = 0; j < 5; j++) {
+          const x = xx + Math.round(noise(i, j) * 28 - 14), y = yy + Math.round(noise(j + 215, i) * 12 - 6);
+          fill(d, x - 6, y, 13, 4, '#285954'); fill(d, x - 5, y - 2, 10, 5, '#549455');
+          fill(d, x - 6, y - 1, 12, 2, '#659f57'); fill(d, x - 4, y - 3, 6, 1, '#b5cf68');
+          fill(d, x + 2, y, 4, 1, '#2c6b52');
+          if (j === 4 && i % 3 === 0) { fill(d, x - 3, y - 5, 7, 4, '#db7892'); fill(d, x - 1, y - 7, 3, 5, '#fff0e8'); fill(d, x - 3, y - 4, 4, 2, '#ffb2bd'); }
+        }
+      }
+      c.drawImage(pool, (left - 6) * 2, (top - 6) * 2, pool.width * 2, pool.height * 2);
+    }
+    groundBed(c, x, y, w, h) {
+      // A low, irregular earthen berm, feathered into the lawn on both sides.
+      fill(c, x - 4, y, w + 8, h + 4, '#677b41');
+      fill(c, x, y - 2, w, h + 4, '#916c45');
+      fill(c, x + 2, y + 2, w - 4, h - 4, '#bf8852');
+      fill(c, x + 4, y + 2, w - 8, 2, '#e0b578');
+      for (let side = 0; side < 4; side++) for (let i = 0; i < (side < 2 ? w : h); i += 4) {
+        const xx = x + (side < 2 ? i : side === 2 ? 0 : w - 2), yy = y + (side < 2 ? side * h : i);
+        const n = noise(xx, yy);
+        if (n > .46) {
+          fill(c, xx - 2, yy - 2, 6, 6, '#7b8444');
+          fill(c, xx - 2, yy - 4, 4, 4, '#a9bd58');
+          if (n > .88) fill(c, xx, yy - 6, 2, 4, '#e0df84');
+        } else fill(c, xx, yy - 2, 4, 4, '#c89558');
+      }
+    }
+    fallow(c, plot, rain) {
+      const x = plot.x * T, y = plot.y * T;
+      const salt = x * 37 + y;
+      const light = rain ? '#b98a5f' : '#e6b57d', dark = rain ? '#805b45' : '#ac7146';
+      const center = rain ? '#a57b56' : ['#cd945e','#ce9862','#d29961','#cd965e'][(noise(x, y) * 4) | 0];
+      fill(c, x + 2, y + 2, 44, 44, center);
+      fill(c, x + 4, y, 40, 48, center); fill(c, x, y + 4, 48, 40, center);
+      fill(c, x + 6, y, 34, 2, light); fill(c, x, y + 4, 2, 24, light);
+      fill(c, x + 34, y + 46, 8, 2, dark); fill(c, x + 46, y + 36, 2, 8, dark);
+      // Broken bands and small stones make a connected, unworked bed.
+      for(let k=0;k<7;k++){
+        const dx=x+2+2*Math.floor(noise(k+11,salt)*12),dy=y+4+k*6;
+        const w=6+2*Math.floor(noise(salt,k+8)*6);
+        fill(c,dx,dy,w,4,'#99472416');
+        fill(c,dx+4,dy+4,w-2,2,'#ffe6ab34');
+      }
+      for (let i = 0; i < 16; i++) {
+        const xx = x + 4 + 2 * Math.floor(noise(i, salt) * 17), yy = y + 4 + 2 * Math.floor(noise(salt, i) * 18);
+        const n = noise(xx, yy);
+        fill(c, xx, yy, 2 + 2 * (i % 3), 2, n > .5 ? '#f5c47d65' : '#89512e35');
+        if (n > .78) {
+          fill(c, xx, yy + 2, 6, 2, dark);
+          fill(c, xx, yy, 4, 2, light);
+        }
+        if (i === 2 && n > .48 && !rain) {
+          fill(c, xx, yy + 2, 6, 2, '#95623a'); fill(c, xx, yy - 2, 2, 4, '#758645');
+          fill(c, xx + 2, yy, 2, 2, '#586c35'); fill(c, xx + 4, yy - 2, 2, 2, '#a4b85a');
+        }
+      }
+    }
+    // Low-frequency foliage shade is baked once with the terrain. Large
+    // strokes fall away from the work area to keep crop states readable.
+    canopyShade(c, w, h, forest) {
+      const sw = w >> 1, sh = h >> 1, layer = canvas(sw, sh), d = layer.getContext('2d');
+      const ink = d.createImageData(sw, sh);
+      if (!ink) return;
+      const pixels = ink.data;
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+        const i = (y * sw + x) * 4, u = x * .081 - y * .038;
+        const edge = Math.max(0, 1 - Math.min(x, y, sw - x, sh - y) / 68);
+        const band = Math.sin(u) + Math.sin(u * .4 + y * .063) + .58 * Math.cos(y * .118 + u * .68);
+        const leaves = noise(x >> 2, y >> 2) + .7 * noise(x, y) - .85;
+        const shade = band * .72 + leaves * 1.1 + edge * 2.7 + (forest ? .7 : .08);
+        const lit = shade < 0;
+        pixels[i] = lit ? 255 : 14; pixels[i + 1] = lit ? 228 : 47; pixels[i + 2] = lit ? 131 : 47;
+        pixels[i + 3] = lit ? -shade * 16 : shade * (20 + edge * 12);
+      }
+      d.putImageData(ink, 0, 0); c.drawImage(layer, 0, 0, w * 2, h * 2);
+    }
+    // Tree crowns beyond the playable boundary. Draw one seamless repeated
+    // pattern only when the unprojected screen extends past the map.
+    woodland(c, map) {
+      const v = this.bView, a = unproject(v, 0, 0), b = unproject(v, this.width, this.height);
+      if (a.y > 10 && b.y < map.h * T - 10 && a.x > 10 && 2 * v.x - a.x < map.w * T - 10) return;
+      const frost = this.presentation.atmosphere === 'frost';
+      const tree = this.bFrame('garden', 0);
+      if (!this.bHorizon || this.bHorizon.frost !== frost || this.bHorizon.tree !== tree) {
+        const woods = canvas(384, 198), d = woods.getContext('2d');
+        d.imageSmoothingEnabled = false;
+        fill(d, 0, 0, 384, 198, frost ? '#7ba5a3' : '#214538');
+        if (tree) for (let row = -3; row <= 6; row++) {
+          for (let i = -2; i < 9; i++) {
+            const n = noise((i + 8) % 8, (row + 6) % 6);
+            const x = i * 48 + (row & 1) * 24 - 15, y = row * 33 - 25 + n * 13;
+            d.globalAlpha = .77 + .23 * n;
+            d.drawImage(tree.img, Math.floor(x), Math.floor(y), Math.round(79 + n * 14), Math.round(89 + n * 25));
+          }
+        }
+        d.globalAlpha = 1; fill(d, 0, 0, 384, 198, frost ? '#d7eee8a8' : '#103b30cc');
+        // A darker line of tree trunks grounds the northern wall. The strip
+        // sits entirely beyond the walkable world, even in the flat view.
+        const ridge = canvas(480, 105), r = ridge.getContext('2d');
+        r.imageSmoothingEnabled = false;
+        if (tree) for (let i = -1; i <= 10; i++) {
+          const n = noise(i, 119), h = 66 + Math.round(36 * n);
+          r.drawImage(tree.img, i * 48 - 15, 112 - h, 70 + Math.floor(n * 9), h);
+        }
+        r.globalCompositeOperation = 'source-atop';
+        fill(r, 0, 0, 480, 105, frost ? '#d5e7def0' : '#102f2888');
+        this.bHorizon = { frost, tree, ridge, pattern: c.createPattern(woods, 'repeat') };
+      }
+      const x = Math.round(v.x * .22), y = Math.round(v.y * .18);
+      c.save(); c.scale(2, 2); c.translate(-x, -y);
+      c.fillStyle = this.bHorizon.pattern || '#2b5442'; c.fillRect(x, y, this.width / 2, this.height / 2); c.restore();
+      const southern = project(v, 0, map.h * T);
+      if (southern.y < this.height) {
+        const w = Math.round(960 * southern.scale), h = Math.round(210 * southern.scale);
+        for (let left = Math.round(southern.x % w) - w; left < this.width; left += w)
+          c.drawImage(this.bHorizon.ridge, left, Math.round(southern.y - h * .13), w, h);
+      }
+      const northern = project(v, 0, 0);
+      if (northern.y > 0) {
+        const w = Math.round(960 * northern.scale), h = Math.round(210 * northern.scale);
+        for (let left = Math.round(northern.x % w) - w; left < this.width; left += w)
+          c.drawImage(this.bHorizon.ridge, left, Math.ceil(northern.y - h) + 2, w, h);
+      }
+    }
+    // The only screen-space lighting pass. A small cached colour ramp avoids
+    // blur and leaves the UI, prompts and markers at their designed contrast.
+    sunlight(c, state) {
+      if (!this.presentation.lighting || this.presentation.quality === 'low') return;
+      const weather = state.weather === 'rain' || this.presentation.atmosphere === 'frost';
+      const phase = weather ? 'cool' : state.minutes < 360 || state.minutes >= 1080 ? 'night'
+        : state.minutes < 555 ? 'morning' : state.minutes < 960 ? 'noon' : 'evening';
+      if (!this.bSun || this.bSun.phase !== phase) {
+        const ramp = canvas(192, 128), d = ramp.getContext('2d');
+        const warm = phase === 'morning' || phase === 'evening';
+        const gradient = d.createRadialGradient(phase === 'evening' ? 119 : 80, 50, 8, 96, 62, 114);
+        if (!gradient) return;
+        gradient.addColorStop(0, phase === 'morning' ? '#ffdc7c25' : phase === 'evening' ? '#ffad6236' : phase === 'noon' ? '#fff9ce0f' : '#29454700');
+        gradient.addColorStop(.45, warm ? '#ffca6610' : '#36432b00');
+        gradient.addColorStop(.68,'#14282119');gradient.addColorStop(.86,'#17252049');gradient.addColorStop(1,'#0b152695');
+        d.fillStyle = gradient; d.fillRect(0, 0, 192, 128);
+        if(warm){
+          // A diagonal band of soft light, baked only when the light changes.
+          const slant=d.createLinearGradient(9,19,139,91);
+          if(slant){
+            slant.addColorStop(0,'#ffefb300');slant.addColorStop(.34,'#ffe1a12f');
+            slant.addColorStop(.40,'#fff2af18');slant.addColorStop(.44,'#fff8cd27');
+            slant.addColorStop(.62,'#f7d69108');slant.addColorStop(1,'#32312f00');
+            d.fillStyle=slant;d.fillRect(0,0,192,128);
+          }
+        }
+        this.bSun = { phase, ramp };
+      }
+      c.save(); c.imageSmoothingEnabled = true;
+      c.drawImage(this.bSun.ramp, 0, 0, this.width, this.height); c.restore();
+    }
+    updatePlotGround(map, state) {
+      if (map.id !== 'garden') return this.ground(map);
+      const stamp = map.w + 'x' + map.h + ':' + this.presentation.atmosphere + ':' + (state.weather === 'rain') + ':' + (state.flags?.gardenExpanded ? 1 : 0) + ':' + (state.quests?.gardenExtension ? 1 : 0) + ':' + state.plots.map(p => `${p.x},${p.y},${p.tilled ? 1 : 0},${p.watered ? 1 : 0}`).join(';');
+      if (stamp === this.bPlotStamp && this.bPlotGround) return this.bPlotGround;
+      const base = this.ground(map), out = this.bPlotGround || canvas(base.width, base.height);
+      if(out.width!==base.width||out.height!==base.height){out.width=base.width;out.height=base.height;}
+      const c = out.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, out.width, out.height); c.drawImage(base, 0, 0); c.scale(.5, .5);
+      if (state.flags?.gardenExpanded) this.groundBed(c, 21.85 * T, 10.85 * T, 5.3 * T, 6.3 * T);
+      if(state.quests?.gardenExtension)this.groundBed(c,7.8*T,28.8*T,8.4*T,7.4*T);
+      this.plotLookup = new Map(state.plots.map(p => [p.x + ',' + p.y, p])); this.bakingGround = true;
+      for (let i = 0; i < state.plots.length; i++) {
+        const plot = state.plots[i];
+        if (plot.tilled) super.plot(c, plot, i, state);
+        else this.fallow(c, plot, state.weather === 'rain');
+      }
+      this.bakingGround = false; this.bPlotStamp = stamp; this.bPlotGround = out; return out;
+    }
+    viewFor(map, state, visual) {
+      const zoom = this.width < 600 ? .86 : 1.04, perspective = this.presentation.perspective;
+      const width = map.w * T, height = map.h * T;
+      const cx = clamp(state.player.x, Math.min(width / 2, this.width / zoom * .44), Math.max(width / 2, width - this.width / zoom * .44));
+      const pitch = perspective ? .69 : .9, oy = this.height * .52;
+      // Follow the player far enough north that the new path behind the roof
+      // stays in frame, including on short screens and in the flat view.
+      const headroom = Math.min(200, this.height * .42);
+      const northLimit = state.player.y + (oy - headroom) / (zoom * pitch);
+      const cy = Math.min(clamp(state.player.y + 100, 450, height - 170), northLimit);
+      const desired = { x: cx, y: cy, ox: this.width * .5, oy, zoom, pitch, focal: perspective ? 2700 : Infinity };
+      const snap = !this.bView || this.lastMap !== map.id || this.lastSession !== visual.session;
+      if (snap) this.bView = desired;
+      else { const ease = 1 - Math.exp(-18 * clamp(visual.dt || 1 / 60, 1 / 240, .1)); desired.x = this.bView.x + (cx - this.bView.x) * ease; desired.y = this.bView.y + (cy - this.bView.y) * ease; this.bView = desired; }
+      this.camera.x = this.bView.x - this.width / (2 * zoom); this.camera.y = this.bView.y - this.height / (2 * zoom);
+      this.lastMap = map.id; this.lastSession = visual.session;
+    }
+    floorImage(c, image, map) {
+      const view = this.bView, step = this.presentation.quality === 'low' ? 8 : 4;
+      const worldW = map.w * T, worldH = map.h * T;
+      if (!this.presentation.perspective) {
+        const origin = project(view, 0, 0);
+        c.drawImage(image, origin.x, origin.y, worldW * view.zoom, worldH * view.zoom * view.pitch);
+        return;
+      }
+      const top = clamp(Math.floor(unproject(view, this.width / 2, -2).y), 0, worldH);
+      const bottom = clamp(Math.ceil(unproject(view, this.width / 2, this.height + 2).y), 0, worldH);
+      for (let y = Math.floor(top / step) * step; y < bottom; y += step) {
+        const y2 = Math.min(worldH, y + step), a = project(view, 0, y), b = project(view, worldW, y2), mid = project(view, 0, (y + y2) / 2);
+        const left = mid.x, width = worldW * mid.scale;
+        c.drawImage(image, 0, y * .5, image.width, (y2 - y) * .5, left, a.y, width, Math.max(.5, b.y - a.y) + .7);
+      }
+    }
+    scene(map) {
+      if (this.bSceneCache.has(map.id)) return this.bSceneCache.get(map.id);
+      const items = [], add = (kind, x, y, w, h, frame = 0, feature = null) => items.push({ kind, x: x * T, y: y * T, w, h, frame, feature });
+      for (const solid of map.solids || []) {
+        const o = solid.outdoorBase || solid;
+        if (o.kind === 'mansion') add('manor', o.x + o.w / 2, o.y + o.h, o.w * T, 440);
+        else if (o.kind === 'greenhouse') add('building', o.x + o.w / 2, o.y + o.h, o.w * T, 240, 1, 'greenhouse');
+        else if (o.kind === 'shed') add('building', o.x + o.w / 2, o.y + o.h, o.w * T, o.w * T * .95, o.x < 10 ? 0 : 2);
+        else if (o.kind === 'gardenBench') add('ornament', o.x + o.w / 2, o.y + o.h, 118, 65, 0);
+        else if (o.kind === 'birdbath') add('ornament', o.x + o.w / 2, o.y + o.h, 66, 97, 1);
+        else if (o.kind === 'teaTable') add('ornament', o.x + o.w / 2, o.y + o.h, 154, 100, 3);
+        else if (o.kind === 'orchardTree') add('tree', o.x + o.w / 2, o.y + o.h, 119, 152, 0);
+        else if (o.kind === 'archPost') continue; // One open arch spans two physical posts below.
+        else if (o.kind === 'tree') {
+          if (o.w < 2 && o.h < 2) add('tree', o.x + o.w / 2, o.y + o.h * .8, 146, 184, 0);
+          else {
+            for (let y = o.y + Math.min(.8, o.h / 2); y < o.y + o.h; y += 2) for (let x = o.x + Math.min(.75, o.w / 2); x < o.x + o.w; x += 2.45) {
+              const n = noise(x * 10, y * 10); add('tree', x + (n - .5) * .5, y, 139 + n * 26, 182 + n * 40, n > .75 ? 1 : 0);
+            }
+          }
+        } else if (o.kind === 'fence') {
+          if (o.h > o.w) {
+            // Long north/south rails must interleave with actors. Posts are
+            // separate depth layers so every shared endpoint is drawn once.
+            const count = Math.max(1, Math.ceil(o.h * T / 28)), length = o.h * T / count;
+            for (let i = 0; i < count; i++) items.push({ kind: 'fence', part: 'rail', x: o.x * T, y: o.y * T + (i + .5) * length, w: o.w * T, h: length, o });
+            for (let i = 0; i <= count; i++) items.push({ kind: 'fence', part: 'post', x: o.x * T, y: o.y * T + i * length, w: 0, h: 0, o });
+          } else items.push({ kind: 'fence', x: o.x * T, y: (o.y + o.h / 2) * T, w: o.w * T, h: o.h * T, o });
+        }
+        else if (o.kind !== 'pond' && o.kind !== 'wall') items.push({ kind: 'solid', x: (o.x + o.w / 2) * T, y: (o.y + o.h) * T, w: o.w * T, h: o.h * T, o });
+      }
+      if (map.id === 'garden') {
+        for (const [a, b] of [[9.8, 18.3], [23.0, 31]]) for (let x = a; x <= b; x += 1.7) add('shrub', x, 8.42, 79, 56, 2);
+        for (const [x, y] of [[18.4, 10.5], [22.7, 10.5], [29.75, 12.55], [35.6, 12.55], [9.5, 21.45], [18.55, 21.45], [8.95, 23.2]]) add('pot', x, y, 35, 48, 3);
+        for (const [x, y] of [[5.8, 10.1], [18.5, 17.5], [22.2, 19], [7.4, 24.3], [30, 19.4]]) add('lamp', x, y, 28, 114, 3);
+        for (const [x, y] of [[4.6, 14.4], [5.4, 15.7], [9.6, 25.1], [18.6, 25.1], [36.8, 20.4]]) add('shrub', x, y, 72, 54, 2);
+        for (const [x, y] of [[1.5, 26.7], [14.5, 27], [16, 26.6], [24, 27], [26, 26.8], [37, 26.7], [38.5, 26.6]]) add('tree', x, y, 153, 201, 0);
+        if (map.solids.some(o => o.kind === 'archPost')) add('ornament', 20.7, 25.1, 164, 154, 2);
+        for(const [x,y] of [[1.6,40.3],[4.1,40.6],[17.9,40.4],[36.8,40.5],[38.4,40.3]])add('tree',x,y,150,196,0);
+        // Follow the actual boundary. The old south arch now leads to the beds.
+        for(const wall of map.solids.filter(o=>o.kind==='wall'&&o.y>=map.h-3))
+          items.push({kind:'fence',x:wall.x*T,y:(wall.y+.3)*T,w:wall.w*T,h:0});
+      }
+      items.sort((a,b)=>a.y-b.y);
+      this.bSceneCache.set(map.id, items); return items;
+    }
+    spriteAtlasKey(item) {
+      return item.kind === 'manor' ? 'manor' : item.kind === 'ornament' ? 'ornaments' : ['tree', 'shrub', 'pot'].includes(item.kind) ? 'garden' : 'buildings';
+    }
+    sceneShadows(map,scene){
+      if(this.bShadowCache.has(map.id))return this.bShadowCache.get(map.id);
+      const items=[],fences=new Set();
+      for(const item of scene){
+        if(item.kind==='fence'&&item.part&&item.o){
+          if(fences.has(item.o))continue;
+          fences.add(item.o);const o=item.o;
+          items.push({kind:'fence',x:o.x*T,y:(o.y+o.h/2)*T,w:o.w*T,h:o.h*T,postCount:Math.max(1,Math.ceil(o.h*T/28))});
+        }else items.push(item);
+      }
+      this.bShadowCache.set(map.id,items);return items;
+    }
+    drawSceneItem(c,item,state,map){
+      if(item.kind==='fence')this.fenceB(c,item);
+      else if(item.kind==='solid'){
+        if(!this.visible(item.x,item.y,Math.max(item.w,item.h)+45))return;
+        this.billboard(c,item.x,item.y,()=>{
+          if(item.o.kind==='tent'){
+            const p=this.bBillboard.p;
+            if(this.coversPlayer(item,p,item.w*p.scale*1.44,(item.h+35)*p.scale,state.player))c.globalAlpha=.18;
+          }
+          super.solid(c,item.o,map,state);
+        });
+      }else this.sprite(c,item,state);
+    }
+    // Static scenery is sorted once. Merge only moving actors, effects and
+    // crops into that order without allocating a closure for every fence rail.
+    drawDepthLayers(c,scene,dynamic,state,map,interior=false){
+      dynamic.sort((a,b)=>a.y-b.y);
+      let i=0,j=0;
+      while(i<scene.length||j<dynamic.length){
+        const item=scene[i],depth=item&&(item.sortY??item.y);
+        if(i<scene.length&&(j===dynamic.length||depth<=dynamic[j].y)){
+          if(interior)this.interiorSprite(c,item,state);else this.drawSceneItem(c,item,state,map);
+          i++;
+        }else dynamic[j++].draw();
+      }
+    }
+    sprite(c, item, state) {
+      const key = this.spriteAtlasKey(item);
+      const frame = this.bFrame(key, item.frame);
+      const p = project(this.bView, item.x, item.y), width = item.w * p.scale, height = (item.kind === 'manor' && frame ? item.w * frame.h / frame.w : item.h) * p.scale;
+      if (p.x + width / 2 < -10 || p.x - width / 2 > this.width + 10 || p.y < -20 || p.y - height > this.height + 10) return;
+      const building = item.kind === 'manor' || item.kind === 'building';
+      const covered = this.coversPlayer(item, p, width, height, state.player);
+      if (!frame) {
+        this.billboard(c, item.x, item.y, () => {
+          if (covered) c.globalAlpha = .10;
+          this.fallback(c, item, state);
+        });
+        return;
+      }
+      const alpha = !covered ? 1 : building ? .25 : .4;
+      c.save(); c.globalAlpha = alpha; c.imageSmoothingEnabled = false;
+      c.drawImage(frame.img, Math.round(p.x - width / 2), Math.round(p.y - height), Math.round(width), Math.round(height));
+      if (item.feature === 'greenhouse' && !state.flags?.greenhouseRestored) c.drawImage(this.greenhouseDamage(item), Math.round(p.x - width / 2), Math.round(p.y - height), Math.round(width), Math.round(height));
+      c.restore();
+      if (item.kind === 'lamp' && this.presentation.lighting) {
+        const night = state.minutes >= 1050 || state.minutes < 400;
+        if (night) { c.save(); c.globalAlpha = .18; oval(c, p.x, p.y - height * .77, 20 * p.scale, 22 * p.scale, '#ffe7b4'); c.restore(); }
+      }
+    }
+    coversPlayer(item, anchor, width, height, player) {
+      if (item.y <= player.y) return false;
+      const p = project(this.bView, player.x, player.y);
+      return Math.abs(p.x - anchor.x) < width / 2 + 13 * p.scale && p.y > anchor.y - height - 3;
+    }
+    orchardTree(c,spot,state){
+      const stored=(state.orchard||[]).find(t=>t.id===spot.id);
+      const status=this.model.treeStatus?.(state,spot.id);
+      const species=status?.tree||stored?.tree;
+      const x=spot.x*T,y=spot.y*T;
+      if(!this.visible(x,y,220))return;
+      if(!species){
+        // A reserved planting site remains visibly empty until a sapling is planted.
+        this.billboard(c,x,y,()=>{
+          fill(c,x+16,y-29,4,29,'#76563e');fill(c,x+16,y-29,2,27,'#c8ab73');
+          fill(c,x+10,y-28,18,12,'#927451');fill(c,x+11,y-27,16,9,'#edddae');
+          fill(c,x-10,y-3,20,4,'#8b6c4d');fill(c,x-8,y-4,16,2,'#d2b586');
+        });
+        return;
+      }
+      const age=Math.max(0,state.day-(stored?.plantedDay??state.day));
+      const maturity=this.model.TREES?.[species]?.days||7;
+      const stage=status?.stage||(age>=maturity?'mature':age>=3?'young':'sapling');
+      const size=stage==='mature'?1:stage==='young'?.64:.34;
+      const item={kind:'tree',x,y,w:145*size,h:180*size,frame:0};
+      const p=project(this.bView,x,y),s=p.scale;
+      oval(c,p.x,p.y,31*s*size,10*s*size,'#253e314d');
+      this.sprite(c,item,state);
+      const ready=status?.ready??(age>=maturity&&state.day-(stored?.lastHarvestDay??-99)>=3);
+      if(stage!=='mature'||!ready)return;
+      const covered=this.coversPlayer(item,p,item.w*s,item.h*s,state.player);
+      c.save();c.globalAlpha=covered?.4:1;
+      for(const [dx,dy] of [[-.26,-.62],[.20,-.68],[.02,-.45],[-.26,-.37],[.29,-.37]]){
+        const xx=Math.round(p.x+dx*item.w*s),yy=Math.round(p.y+dy*item.h*s),unit=Math.max(1,Math.round(s*2));
+        if(species==='pear'){
+          fill(c,xx-unit,yy-unit*3,unit*2,unit*2,'#93812f');
+          fill(c,xx-unit*2,yy-unit,unit*4,unit*4,'#93812f');
+          fill(c,xx-unit,yy-unit,unit*3,unit*3,'#dfc65a');
+          fill(c,xx-unit,yy-unit,unit,unit*2,'#ffec9a');
+        }else{
+          fill(c,xx-unit*2,yy-unit,unit*5,unit*3,'#854735');
+          fill(c,xx-unit,yy-unit*2,unit*3,unit*5,'#854735');
+          fill(c,xx-unit,yy-unit,unit*3,unit*3,'#dc7551');
+          fill(c,xx-unit,yy-unit,unit,unit,'#ffd09a');
+        }
+      }
+      c.restore();
+    }
+    gardenSign(c,x,y,text,kind='vegetables',muted=false){
+      x*=T;y*=T;if(!this.visible(x,y,120))return;
+      this.billboard(c,x,y,()=>{
+        fill(c,x-3,y-25,6,25,'#776042');fill(c,x-3,y-25,2,25,'#c6ab77');
+        const width=text.length>5?112:78;
+        fill(c,x-width/2,y-47,width,30,'#6c6b4d');
+        fill(c,x-width/2+2,y-46,width-4,25,muted?'#c7c39e':kind==='flowers'?'#dfc2bb':'#d5dfb0');
+        fill(c,x-width/2+4,y-44,width-8,2,'#f6edcc');
+        c.font='14px "Garden Round",sans-serif';c.textAlign='center';c.textBaseline='middle';
+        c.fillStyle=muted?'#696443':kind==='flowers'?'#754c50':'#3e6149';c.fillText(text,x,y-32);
+      });
+    }
+    greenhouseDamage(item) {
+      if (this.bGreenhouseDamage) return this.bGreenhouseDamage;
+      // A small native canvas overlay preserves the generated glasshouse asset.
+      // It is omitted immediately when the actual restoration quest completes.
+      const image = canvas(Math.round(item.w / 2), Math.round(item.h / 2)), c = image.getContext('2d');
+      const w = image.width, h = image.height;
+      const shape = (pts, color) => polygon(c, pts.map(([x, y]) => ({ x: Math.round(x * w), y: Math.round(y * h) })), color);
+      shape([[.17, .56], [.25, .55], [.25, .66], [.21, .62], [.17, .68]], '#3e6367');
+      shape([[.75, .32], [.83, .37], [.83, .46], [.79, .41], [.75, .47]], '#426b72');
+      const board = pts => {
+        shape(pts, '#694f43');
+        const inset = pts.map(([x, y]) => [x + (x < .5 ? .007 : -.007), y + (y < .75 ? .006 : -.006)]);
+        shape(inset, '#aa815d');
+      };
+      board([[.355, .625], [.39, .59], [.65, .85], [.615, .885]]);
+      board([[.355, .85], [.615, .59], [.65, .625], [.39, .885]]);
+      for (const [x, y] of [[.39, .645], [.61, .835], [.39, .835], [.61, .645]]) fill(c, x * w, y * h, 2, 2, '#534c44');
+      this.bGreenhouseDamage = image; return image;
+    }
+    fallback(c, item, state) {
+      const { x, y, w, h } = item;
+      if (item.kind === 'manor') this.mansion(c, x - w / 2, y - h, w, h);
+      else if (item.kind === 'tree') this.tree(c, x, y, h / 160, true, 0);
+      else if (item.kind === 'shrub' || item.kind === 'pot') { this.bush(c, x, y, w / 60, true); if (item.kind === 'pot') fill(c, x - 12, y - 6, 24, 16, '#ac6f58'); }
+      else if (item.kind === 'lamp') { fill(c, x - 3, y - h, 6, h, '#344e56'); fill(c, x - 10, y - h, 20, 23, '#ead6a7'); }
+      else if (item.kind === 'ornament') {
+        if (item.frame === 0) {
+          for (const xx of [-w * .4, w * .4]) fill(c, x + xx, y - 28, 5, 28, '#3c5351');
+          fill(c, x - w / 2, y - 50, w, 27, '#cad2b6'); fill(c, x - w / 2 + 3, y - 46, w - 6, 3, '#e9e5cb');
+          fill(c, x - w / 2, y - 24, w, 10, '#a6b49a'); fill(c, x - w / 2, y - 24, w, 3, '#dddac0');
+        } else if (item.frame === 1) {
+          fill(c, x - 10, y - h + 22, 20, h - 25, '#c6c5b0'); fill(c, x - 6, y - h + 23, 8, h - 26, '#e6dfc5');
+          oval(c, x, y - 4, 26, 6, '#b3b5a1'); oval(c, x, y - h + 24, w * .48, 12, '#dfd8bd'); oval(c, x, y - h + 21, w * .38, 7, '#7ca1a0');
+          oval(c, x, y - h + 5, 15, 5, '#dcd5bc');
+        } else if (item.frame === 2) {
+          for (const xx of [-w * .41, w * .41]) { fill(c, x + xx - 5, y - h + 25, 10, h - 25, '#a98b72'); fill(c, x + xx - 3, y - h + 25, 3, h - 25, '#d7bd97'); }
+          fill(c, x - w * .44, y - h + 20, w * .88, 12, '#76947b'); fill(c, x - w * .32, y - h + 8, w * .64, 14, '#90ab86');
+          for (let i = 0; i < 6; i++) { const xx = x - w * .34 + i * w * .136; fill(c, xx, y - h + 13 + (i % 2) * 8, 8, 6, i % 2 ? '#e3b1b4' : '#c88e9b'); }
+        } else {
+          for (const xx of [-w * .35, w * .3]) { fill(c, x + xx, y - h + 30, 21, 34, '#8c7765'); fill(c, x + xx + 2, y - h + 31, 17, 22, '#c2c9a4'); }
+          fill(c, x - 26, y - 29, 6, 29, '#82705d'); fill(c, x + 20, y - 29, 6, 29, '#82705d');
+          oval(c, x, y - 42, w * .31, 23, '#d5cbb2'); oval(c, x, y - 46, w * .31, 20, '#f1e9d2');
+          fill(c, x - 6, y - 63, 12, 14, '#d6d9c3'); fill(c, x - 4, y - 67, 8, 4, '#a9b3a4');
+          for (const xx of [-22, 18]) { oval(c, x + xx, y - 46, 7, 3, '#a2b3ac'); fill(c, x + xx - 4, y - 52, 8, 6, '#f5ebd2'); }
+        }
+      }
+      else if (item.frame === 1) this.greenhouse(c, x - w / 2, y - h, w, h, !!state.flags?.greenhouseRestored);
+      else this.shed(c, x - w / 2, y - h + 45, w, h - 45);
+    }
+    fenceShade(c, item, dx, dy) {
+      const vertical = item.h > item.w, length = vertical ? item.h : item.w;
+      const x = item.x, y = vertical ? item.y - item.h / 2 : item.y;
+      const screenY = project(this.bView, x, y).y,endY=vertical?project(this.bView,x,y+length).y:screenY;
+      if (Math.max(screenY,endY) < -75 || Math.min(screenY,endY) > this.height + 14) return;
+      const point = (t, z) => project(this.bView, x + dx * z + (vertical ? 0 : t), y + dy * z + (vertical ? t : 0));
+      const line = (a, b, width, color) => {
+        c.lineWidth = Math.max(1, width * a.scale); c.strokeStyle = color;
+        c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      };
+      if (item.part !== 'post') {
+        line(point(0, 0), point(length, 0), 7, '#2837244b');
+        for (const z of [11, 27]) line(point(0, z), point(length, z), 3, '#16291f58');
+      }
+      if (item.part === 'rail') return;
+      const count = item.postCount??Math.round(length / 28);
+      for (let i = 0; i <= count; i++) {
+        const t = length * i / (count || 1), base = point(t, 0);
+        if(base.x<-65||base.x>this.width+65)continue;
+        line(base, point(t, 39), 7, '#18291e6c');
+        oval(c, base.x, base.y, 9 * base.scale, 4 * base.scale, '#18241c78');
+      }
+    }
+    actorShade(c, actor, dx, dy) {
+      const p = project(this.bView, actor.x, actor.y), s = p.scale;
+      const h = actor.id === 'sebastian' ? 74 : 61;
+      c.save();
+      c.translate(p.x, p.y); c.scale(s, s);
+      oval(c, 0, 0, 14, 5, '#17231c84');
+      c.transform(1, 0, dx, dy * this.bView.pitch, 0, 0);
+      c.fillStyle = '#17252280'; c.beginPath();
+      c.moveTo(-9, 0); c.lineTo(-15, h * .63); c.lineTo(-9, h * .7);
+      c.arc(0, h * .8, 12, Math.PI * 1.25, -Math.PI * .25, true);
+      c.lineTo(15, h * .63); c.lineTo(8, 0); c.closePath(); c.fill(); c.restore();
+    }
+    shadow(c, item, dx, dy) {
+      if (item.kind === 'fence') { this.fenceShade(c, item, dx, dy); return; }
+      if (item.kind === 'solid') return;
+      const key = this.spriteAtlasKey(item);
+      const frame = this.bFrame(key, item.frame); if (!frame) return;
+      const h = item.kind === 'manor' ? item.w * frame.h / frame.w : item.h;
+      const building = item.kind === 'manor' || item.kind === 'building';
+      if (building) { dx *= .48; dy *= .48; }
+      const a = project(this.bView, item.x - item.w / 2 + h * dx, item.y + h * dy);
+      const b = project(this.bView, item.x + item.w / 2 + h * dx, item.y + h * dy);
+      const d = project(this.bView, item.x - item.w / 2, item.y);
+      if (a.y < -50 || d.y > this.height + 100 || Math.max(a.x, b.x) < -100 || Math.min(a.x, b.x) > this.width + 100) return;
+      const pivot = project(this.bView, item.x, item.y);
+      c.save();
+      if (building) {
+        const span = item.w * pivot.scale;
+        fill(c, pivot.x - span / 2, pivot.y - 3, span, 10 * pivot.scale, '#101c1d66');
+      } else {
+        oval(c, pivot.x, pivot.y, item.w * pivot.scale * .35, 8 * pivot.scale, '#11241e60');
+      }
+      c.globalAlpha *= item.kind === 'manor' ? .36 : .48;
+      c.transform((b.x - a.x) / frame.w, (b.y - a.y) / frame.w, (d.x - a.x) / frame.h, (d.y - a.y) / frame.h, a.x, a.y);
+      c.drawImage(frame.shadow, 0, 0); c.restore();
+    }
+    fenceB(c, item) {
+      if (item.part === 'post') { this.fencePostB(c, item.x, item.y); return; }
+      const vertical = item.h > item.w, length = vertical ? item.h : item.w;
+      const x0 = item.x, y0 = vertical ? item.y - item.h / 2 : item.y;
+      const screenY = project(this.bView, x0, y0).y;
+      if (screenY < -65 || screenY > this.height + 75) return;
+      const a=project(this.bView,x0,y0),b=project(this.bView,x0+(vertical?0:length),y0+(vertical?length:0));
+      if(Math.max(a.x,b.x)<-16||Math.min(a.x,b.x)>this.width+16)return;
+      // A continuous rail has straight projected edges. Its posts retain their
+      // own depth layers, so a long horizontal span needs only six polygons.
+      for (const z of [10, 27]) {
+        const rail = (top, height, color) => polygon(c, [{ x: a.x, y: a.y - top * a.scale }, { x: b.x, y: b.y - top * b.scale }, { x: b.x, y: b.y - (top - height) * b.scale }, { x: a.x, y: a.y - (top - height) * a.scale }], color);
+        rail(z, 7, '#54392e'); rail(z, 5, z === 27 ? '#a76d48' : '#875036');
+        rail(z + 1, 1.5, '#eaba78');
+      }
+      if (item.part === 'rail') return;
+      const count = Math.max(1, Math.round(length / 28));
+      for (let i = 0; i <= count; i++) {
+        const t = i / count; this.fencePostB(c, x0 + (vertical ? 0 : length * t), y0 + (vertical ? length * t : 0));
+      }
+    }
+    fencePostB(c, x, y) {
+      const p = project(this.bView, x, y), s = p.scale;
+      if (p.x < -16 || p.x > this.width + 16 || p.y < -10 || p.y > this.height + 80) return;
+      const frost=this.presentation.atmosphere==='frost',key=frost?'frost':'garden';
+      this.bFencePosts??={};
+      if(!this.bFencePosts[key]){
+        const img=canvas(14,48),d=img.getContext('2d');
+        const wood=(dx,dy,w,h,col)=>fill(d,dx+7,dy+42,w,h,col);
+        wood(-5,-39,10,42,'#53372b');wood(-4,-35,7,35,'#aa6540');
+        wood(-4,-33,2,32,'#d59960');wood(1,-29,2,15,'#864731');
+        wood(-6,-40,12,5,'#663e2d');wood(-5,-39,10,3,'#b67b4d');
+        wood(-4,-41,8,3,frost?'#e8f0e2':'#f1cc87');
+        wood(-1,-26,2,3,'#573824');wood(-2,-26,2,1,'#f2d496');
+        wood(-5,-3,10,5,'#5838258f');this.bFencePosts[key]=img;
+      }
+      c.drawImage(this.bFencePosts[key],Math.round(p.x-7*s),Math.round(p.y-42*s),Math.round(14*s),Math.round(48*s));
+    }
+    billboard(c, x, y, draw, ground = false) {
+      const p = project(this.bView, x, y); c.save(); c.translate(p.x, p.y);
+      c.scale(p.scale, p.scale * (ground ? this.bView.pitch / (1 - (y - this.bView.y) / this.bView.focal) : 1));
+      c.translate(-x, -y); const previous = this.bBillboard; this.bBillboard = { x, y, p };
+      draw(); this.bBillboard = previous; c.restore();
+    }
+    label(c, x, y, text, color) {
+      if (!this.bOutdoor || !this.bBillboard) return super.label(c, x, y, text, color);
+      const a = this.bBillboard;
+      this.bLabels.push({ x: a.p.x + (x - a.x) * a.p.scale, y: a.p.y + (y - a.y) * a.p.scale, text, color });
+    }
+    drawLabels(c, state) {
+      const pp = project(this.bView, state.player.x, state.player.y);
+      c.save(); c.font = '16px "Garden Round", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (const label of this.bLabels) {
+        const width = c.measureText(label.text).width + 28;
+        let x = clamp(label.x, width / 2 + 8, this.width - width / 2 - 8), y = label.y;
+        if (Math.abs(x - pp.x) < width / 2 + 25 && y > pp.y - 96 && y < pp.y + 20) y = pp.y - 105;
+        c.beginPath();c.roundRect(x-width/2,y-15,width,30,15);
+        c.fillStyle=label.text==='!'?'#a84932':'#216655';c.fill();
+        c.strokeStyle='#fff7db';c.lineWidth=2;c.stroke();
+        c.fillStyle='#fffbea';c.fillText(label.text,x,y+1);
+      }
+      c.restore();
+    }
+    // Keep world focus on the compositor and crisp prompts on a transparent
+    // foreground. The fallback samples the current world on older browsers.
+    edgeFocus(c,visual,player,npcs){
+      const level=this.presentation.edgeBlur;
+      if(this.presentation.quality==='low'||level==='off'){this.focusCompositor?.visible(false);return;}
+      const w=this.canvas.width,h=this.canvas.height,strong=level==='strong';
+      if(w<32||h<32){this.focusCompositor?.visible(false);return;}
+      if(this.focusCompositor===undefined)this.focusCompositor=window.EdgeFocusCompositor?.create(this.canvas)||null;
+      if(this.focusCompositor){
+        const started=this.measurePerformance?performance.now():0,holes=[],shift=c.getTransform();
+        const protect=(x,y,rx,ry)=>{
+          x+=shift.e||0;y+=shift.f||0;
+          if(x+rx>0&&y+ry>0&&x-rx<w&&y-ry<h)holes.push({x,y,rx,ry});
+        };
+        const actor=p=>{const q=project(this.bView,p.x,p.y),z=Math.max(.82,q.scale);protect(q.x,q.y-42*z,86*z,105*z);};
+        actor(player);for(const p of npcs)actor(p);
+        for(const e of visual.enemies||[])if(!e.dead&&e.hp>0)actor(e);
+        if(this.interactionTarget)actor(this.interactionTarget);
+        if(this.focusPlot)protect(this.focusPlot.x,this.focusPlot.y,64*this.focusPlot.scale,62*this.focusPlot.scale);
+        for(const q of this.focusMarks)protect(q.x,q.y,35,35);
+        this.focusCompositor.visible(true);
+        this.focusCompositor.update({width:w,height:h,level,holes});
+        if(this.measurePerformance){const t=this.focusTimings||(this.focusTimings={});t.capture=0;t.mask=performance.now()-started;t.compose=0;}
+        return;
+      }
+      const key=w+'x'+h+level;
+      if(this.focusCache?.key!==key){
+        const factor=strong?8:4,small=canvas(Math.ceil(w/factor),Math.ceil(h/factor));
+        const mask=canvas(small.width,small.height),hole=canvas(96,96);
+        const m=mask.getContext('2d'),a=hole.getContext('2d'),d=small.getContext('2d');
+        d.imageSmoothingEnabled=true;d.imageSmoothingQuality='low';
+        m.scale(mask.width,mask.height);
+        const fade=m.createRadialGradient(.5,.51,0,.5,.51,.62),clear=a.createRadialGradient(48,48,0,48,48,48);
+        if(!fade||!clear)return;
+        fade.addColorStop(0,'transparent');
+        fade.addColorStop(strong?.43:.53,'transparent');
+        fade.addColorStop(.72,strong?'rgba(0,0,0,.62)':'rgba(0,0,0,.32)');
+        fade.addColorStop(.91,strong?'rgba(0,0,0,.98)':'rgba(0,0,0,.87)');
+        fade.addColorStop(1,'black');m.fillStyle=fade;m.fillRect(0,0,1,1);
+        const ends=m.createLinearGradient(0,0,0,1);
+        ends.addColorStop(0,strong?'#000e':'#000a');ends.addColorStop(strong?.26:.19,'transparent');
+        ends.addColorStop(strong?.78:.84,'transparent');ends.addColorStop(1,strong?'#000d':'#0009');
+        m.fillStyle=ends;m.fillRect(0,0,1,1);
+        clear.addColorStop(0,'#000');clear.addColorStop(.70,'#000');clear.addColorStop(1,'transparent');
+        a.fillStyle=clear;a.fillRect(0,0,96,96);
+        this.focusCache={key,small,mask,hole,context:d};
+      }
+      const {small,mask,hole,context:d}=this.focusCache;
+      const measure=this.measurePerformance,started=measure?performance.now():0;
+      // The alpha:false world fully replaces the old masked frame with ordinary
+      // source-over. Reuse the surfaces without retaining previous-frame pixels.
+      d.save();d.globalCompositeOperation='source-over';d.drawImage(this.canvas,0,0,small.width,small.height);
+      const sampled=measure?performance.now():0;
+      d.globalCompositeOperation='destination-in';d.drawImage(mask,0,0);
+      d.globalCompositeOperation='destination-out';d.scale(small.width/w,small.height/h);
+      const protect=(x,y,rx,ry)=>{
+        if(x+rx>0&&y+ry>0&&x-rx<w&&y-ry<h)d.drawImage(hole,x-rx,y-ry,rx*2,ry*2);
+      };
+      const actor=p=>{
+        const q=project(this.bView,p.x,p.y),z=Math.max(.82,q.scale);
+        protect(q.x,q.y-42*z,86*z,105*z);
+      };
+      actor(player);for(const p of npcs)actor(p);
+      for(const e of visual.enemies||[])if(!e.dead&&e.hp>0)actor(e);
+      if(this.interactionTarget)actor(this.interactionTarget);
+      if(this.focusPlot)protect(this.focusPlot.x,this.focusPlot.y,64*this.focusPlot.scale,62*this.focusPlot.scale);
+      for(const q of this.focusMarks)protect(q.x,q.y,35,35);
+      d.restore();
+      const masked=measure?performance.now():0;
+      c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.drawImage(small,0,0,w,h);c.restore();
+      if(measure){const t=this.focusTimings||(this.focusTimings={});t.capture=sampled-started;t.mask=masked-sampled;t.compose=performance.now()-masked;}
+    }
+    focusForeground(c){
+      const fx=this.focusCompositor;
+      if(!fx?.isVisible)return c;
+      const transform=c.getTransform(),d=fx.ctx;
+      c.restore();
+      d.setTransform(1,0,0,1,0,0);d.clearRect(0,0,this.width,this.height);
+      d.globalAlpha=1;d.globalCompositeOperation='source-over';d.imageSmoothingEnabled=false;
+      d.save();d.setTransform(transform);
+      return d;
+    }
+    plotTarget(c, target) {
+      // Reproject a stationary cursor after camera easing. WASD/C/X still use
+      // the player's front tile and the original neutral brackets.
+      if (target.pointer) {
+        const cursor = this.gardenPoint(target.pointer.x, target.pointer.y);
+        if (!cursor) return;
+        const tx = Math.floor(cursor.x / T), ty = Math.floor(cursor.y / T);
+        const px=Math.floor(this.lastState.player.x/T),py=Math.floor(this.lastState.player.y/T);
+        if(Math.max(Math.abs(tx-px),Math.abs(ty-py))>1)return;
+        const plot = this.lastState.plots.find(q => q.x === tx && q.y === ty);
+        if (!plot) return;
+        target = { x: (tx + .5) * T, y: (ty + .5) * T, pointer: target.pointer, plot };
+      }
+      const x = Math.floor(target.x / T) * T, y = Math.floor(target.y / T) * T;
+      this.focusPlot=project(this.bView,x+T/2,y+T/2);
+      const pts = [[x + 2, y + 2], [x + T - 2, y + 2], [x + T - 2, y + T - 2], [x + 2, y + T - 2]].map(([xx, yy]) => project(this.bView, xx, yy));
+      // Corner brackets keep the crop and the soil visible.
+      const ripe = target.plot?.crop && target.plot.growth >= this.model.CROPS[target.plot.crop].days;
+      const tint = target.pointer ? ripe ? '#ffea78' : '#9bf7e2' : '#fff8cb';
+      c.save();polygon(c,pts,tint+(target.pointer?'33':'12'));c.lineJoin='round';
+      c.beginPath();
+      for(let i=0;i<4;i++){
+        const a=pts[(i+3)%4],p=pts[i],b=pts[(i+1)%4];
+        c.moveTo(p.x+(a.x-p.x)*.27,p.y+(a.y-p.y)*.27);
+        c.lineTo(p.x,p.y);c.lineTo(p.x+(b.x-p.x)*.27,p.y+(b.y-p.y)*.27);
+      }
+      c.strokeStyle=target.pointer&&!ripe?'#165e4dd9':'#785627cc';c.lineWidth=target.pointer?5:4.4;c.stroke();
+      c.strokeStyle=tint;c.lineWidth=target.pointer?3:2.4;c.stroke();c.restore();
+    }
+    cropMark(c, p, state){
+      const ripe = p.growth >= this.model.CROPS[p.crop].days;
+      if (!ripe && (p.watered || state.weather==='rain')) return;
+      if(Math.abs(p.x+.5-state.player.x/T)>3.7||Math.abs(p.y+.5-state.player.y/T)>3.5)return;
+      const x=p.x*T+37,y=p.y*T+8;
+      this.focusMarks.push(project(this.bView,x,y));
+      if(ripe){
+        fill(c,x-3,y-1,10,4,'#b77a27');fill(c,x,y-4,4,10,'#b77a27');
+        fill(c,x-4,y-2,10,3,'#ffed78');fill(c,x-1,y-5,3,10,'#ffed78');fill(c,x-1,y-2,3,3,'#fffee8');
+      }else{
+        fill(c,x-2,y-5,4,3,'#f1faff');fill(c,x-4,y-2,8,8,'#f1faff');fill(c,x-5,y,10,5,'#f1faff');
+        fill(c,x-1,y-3,2,8,'#3088b0');fill(c,x-3,y,6,5,'#3287ba');fill(c,x-2,y-1,4,4,'#46bef1');fill(c,x-2,y+1,2,2,'#aff7ff');
+      }
+    }
+    drawCrop(c,p,state,marks){
+      const days=this.model.CROPS[p.crop]?.days||3,growth=clamp(p.growth||0,0,days);
+      const key=p.crop+':'+growth+':'+!!this.art.tools+':'+!!this.art.rare;
+      let img=this.bCropCache.get(key);
+      if(!img){
+        img=canvas(64,64);const d=img.getContext('2d');d.translate(8,16);
+        const baking=this.bakingGround;this.bakingGround=true;
+        try{super.plotCrop(d,{...p,x:0,y:0,growth},state);}finally{this.bakingGround=baking;}
+        this.bCropCache.set(key,img);
+      }
+      const x=(p.x+.5)*T,y=p.y*T+32,q=project(this.bView,x,y);
+      c.drawImage(img,q.x-32*q.scale,q.y-48*q.scale,64*q.scale,64*q.scale);
+      if(marks&&Math.abs(p.x+.5-state.player.x/T)<=3.7&&Math.abs(p.y+.5-state.player.y/T)<=3.5)
+        this.billboard(c,x,y,()=>this.cropMark(c,p,state));
+    }
+    draw(state, visual = {}) {
+      const map = this.model.MAPS[state.mapId] || this.model.MAPS.garden;
+      if (map.interior) { this.bOutdoor = false; this.bView = null; super.draw(state, visual); return; }
+      const measuring=this.measurePerformance,frameStart=measuring?performance.now():0;
+      this.bOutdoor = true; this.lastState = state; this.interactionTarget = visual.interactionTarget || null; this.shippingOpen = !!visual.shippingOpen;
+      const time = visual.time || performance.now(); this.time = time; this.bLabels.length = 0; this.focusPlot=null;this.focusMarks.length=0;
+      this.worldWidth = map.w * T; this.worldHeight = map.h * T; this.viewFor(map, state, visual);
+      let c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
+      this.woodland(c, map);
+      this.bShiftX = Math.sin(time * .079) * (visual.shake || 0);
+      this.bShiftY = Math.cos(time * .061) * (visual.shake || 0);
+      c.save(); if (visual.shake) c.translate(this.bShiftX, this.bShiftY);
+      const floorStart=measuring?performance.now():0;
+      this.floorImage(c, this.updatePlotGround(map, state), map);
+      const sceneStart=measuring?performance.now():0;
+      const scene = this.scene(map);
+      if (this.presentation.quality !== 'low' && this.presentation.lighting) {
+        const sun = clamp((state.minutes - 390) / 690, 0, 1);
+        const dx = .89 - sun * 1.62, dy = .28 + Math.abs(dx) * .2;
+        c.save();
+        // Projected shadows end at the retaining wall, even when a low
+        // camera sees beyond the map edge.
+        const v = this.bView;
+        c.beginPath();
+        for (const [xx, yy] of [[0, 0], [this.worldWidth, 0], [this.worldWidth, this.worldHeight], [0, this.worldHeight]]) {
+          const p = project(v, xx, yy); c.lineTo(p.x, p.y);
+        }
+        c.closePath(); c.clip();
+        if (state.weather === 'rain' || state.minutes >= 1080) c.globalAlpha = .48;
+        for (const item of this.sceneShadows(map,scene)) this.shadow(c, item, dx, dy);
+        this.actorShade(c, state.player, dx, dy);
+        for (const actor of visual.entities || []) this.actorShade(c, actor, dx, dy);
+        for (const enemy of visual.enemies || []) if (!enemy.dead && enemy.hp > 0) this.actorShade(c, enemy, dx, dy);
+        c.restore();
+      }
+      // Ground overlays preserve the same cells/radii used by game logic.
+      if (visual.target && Number.isFinite(visual.target.x)) this.plotTarget(c, visual.target);
+      if (this.interactionTarget && !['plot', 'portal'].includes(this.interactionTarget.kind)) {
+        const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.interactionMarker(c, t), true);
+      }
+      if (this.presentation.quality !== 'low') for (const pond of (map.solids || []).filter(o => o.kind === 'pond').slice(0, 1)) {
+        for (let i = 0; i < 7; i++) { const p = project(this.bView, (pond.x + pond.w * (.2 + noise(i, 73) * .6)) * T, (pond.y + pond.h * (.2 + noise(i, 82) * .6)) * T); fill(c, p.x + Math.sin(time * .0007 + i) * 4, p.y, (10 + (i % 3) * 6) * p.scale, 1.5, '#cce9df99'); }
+      }
+      const layers = [];
+      if (map.id === 'garden') for (const p of state.plots) if (p.crop && p.tilled && this.visible((p.x+.5)*T,(p.y+.5)*T,T)) layers.push({ y: (p.y + .7) * T, draw: () => this.drawCrop(c,p,state,visual.cropMarks) });
+      if(map.id==='garden'){
+        for(const o of map.objects||[])if(o.kind==='orchard')layers.push({y:o.y*T,draw:()=>this.orchardTree(c,o,state)});
+        const annex=!!state.quests?.gardenExtension;
+        for(const [x,y,text,kind,muted] of [
+          [16.9,28.4,annex?'채소밭':'채소밭 예정지','vegetables',!annex],
+          [31.1,28.5,'화단','flowers',false],[22.4,34.3,'과수원','trees',false]
+        ])layers.push({y:y*T,draw:()=>this.gardenSign(c,x,y,text,kind,muted)});
+      }
+      for (const o of map.objects || []) {
+        if (o.kind === 'npc' || o.kind === 'shop' || o.kind === 'greenhouse' || o.kind === 'inspect' || o.kind === 'orchard') continue;
+        if (o.kind === 'gather' && (state.gathered?.[map.id + ':' + o.id] || state.gathered?.[o.id] || state.flags?.['gather_' + o.id] === state.day)) continue;
+        if(!this.visible(o.x*T,o.y*T))continue;
+        layers.push({ y: o.y * T, draw: () => this.billboard(c, o.x * T, o.y * T, () => super.object(c, o, map, state, time)) });
+      }
+      const npcs = visual.entities?.length ? visual.entities : (map.objects || []).filter(o => o.kind === 'npc').map(o => ({ ...o, x: o.x * T, y: o.y * T, type: 'npc' }));
+      for (const p of npcs) if(this.visible(p.x,p.y))layers.push({ y: p.y, draw: () => this.billboard(c, p.x, p.y, () => super.person(c, p, time, state)) });
+      for (const e of visual.enemies || []) if (!e.dead && e.hp > 0&&this.visible(e.x,e.y)) layers.push({ y: e.y, draw: () => this.billboard(c, e.x, e.y, () => super.enemy(c, e, time)) });
+      const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
+      layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
+      this.drawDepthLayers(c,scene,layers,state,map);
+      const focusStart=measuring?performance.now():0;
+      this.edgeFocus(c,visual,player,npcs);
+      c=this.focusForeground(c);
+      const otherStart=measuring?performance.now():0;
+      for (const e of visual.effects || []) if (e.kind === 'warning' || e.kind === 'shockwave') this.billboard(c, e.x, e.y, () => super.effect(c, e, time), true);
+      if (map.id === 'camp') this.billboard(c, 18 * T, 12.5 * T, () => this.fire(c, 18 * T, 12.5 * T, time));
+      for (const p of map.portals || []) {
+        const x = (p.x + p.w / 2) * T, y = (p.y + p.h / 2) * T;
+        this.billboard(c, x, y, () => super.portal(c, p, map, time), false);
+      }
+      for (const e of visual.effects || []) if (!['warning', 'shockwave'].includes(e.kind)) this.billboard(c, e.x || 0, e.y || 0, () => super.effect(c, e, time));
+      if (this.interactionTarget && ['shop', 'greenhouse', 'inspect', 'orchard'].includes(this.interactionTarget.kind)) {
+        const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.label(c, t.x, t.y - 65, 'X · ' + (t.label || ''), '#fff0c4'));
+      }
+      c.restore();
+      if (state.minutes >= 420 || state.weather === 'rain' || !this.presentation.lighting || this.presentation.quality === 'low') super.atmosphere(c, state, map, time);
+      this.sunlight(c, state); this.drawLabels(c, state);
+      if(measuring){
+        const t=this.frameTimings||(this.frameTimings={});
+        t.floor=sceneStart-floorStart;t.scene=focusStart-sceneStart;t.focus=otherStart-focusStart;
+        t.total=performance.now()-frameStart;t.other=Math.max(0,t.total-t.floor-t.scene-t.focus);
+      }
+    }
+    drawMini(target, state) {
+      if (!target || this.model.MAPS[state.mapId]?.interior) return super.drawMini(target, state);
+      const c = target.getContext('2d'), map = this.model.MAPS[state.mapId], sc = Math.min(target.width / (map.w * T), target.height / (map.h * T));
+      c.clearRect(0, 0, target.width, target.height);c.save();
+      c.translate((target.width-map.w*T*sc)/2,(target.height-map.h*T*sc)/2);
+      c.drawImage(this.ground(map), 0, 0, map.w * T * sc, map.h * T * sc);
+      for (const o of map.solids) if (['mansion', 'shed', 'greenhouse', 'tent', 'tree', 'orchardTree', 'gardenBench', 'teaTable', 'birdbath'].includes(o.kind)) fill(c, o.x * T * sc, o.y * T * sc, Math.max(1, o.w * T * sc), Math.max(1, o.h * T * sc), ['tree', 'orchardTree'].includes(o.kind) ? '#598d7c' : '#9c9d89');
+      if (map.id === 'garden'){
+        for (const p of state.plots) fill(c, p.x * T * sc, p.y * T * sc, T * sc, T * sc, p.crop ? p.zone==='flowers'?'#da9bb1':'#7fa55a' : p.tilled ? '#95664c' : p.zone==='flowers'?'#cdb49d':'#c59c76');
+        for(const tree of state.orchard||[]){
+          const x=tree.x*T*sc,y=tree.y*T*sc;
+          if(tree.tree){oval(c,x,y,2.5,2.8,'#537b51');oval(c,x,y-1.1,1.8,1.5,tree.tree==='pear'?'#dfc766':'#d78867');}
+          else fill(c,x-1,y-1,2,2,'#a98e62');
+        }
+      }
+      for (const p of map.portals) fill(c, (p.x + p.w / 2) * T * sc - 2, (p.y + p.h / 2) * T * sc - 2, 4, 4, '#d29f73');
+      oval(c, state.player.x * sc, state.player.y * sc, 4, 4, '#334d4d'); oval(c, state.player.x * sc, state.player.y * sc, 2.5, 2.5, '#fff3c4');
+      c.restore();
+    }
+  }
+  // A pure projection contract also makes grid registration testable without a browser.
+  window.GardenProjectionB = { project, unproject };
+  window.WorldRenderer = GardenRendererB;
+})();

@@ -1,0 +1,46 @@
+#modal[data-view=npc]{--cap:#ffcead}
+#modal .hh-wrap{display:grid;gap:13px;line-height:1.48}
+#modal .hh-wrap :is(p,h3){margin:0;line-height:1.45}
+#modal .hh-wrap :is(small,summary){font-size:14px;color:#746348}
+#modal .hh-wrap .hh-head{display:flex;align-items:center;gap:15px}
+#modal .hh-head .portrait{width:90px;height:90px;flex:none;border-radius:50%;box-shadow:0 3px #dfc599;background-color:var(--hh)}
+#modal .hh-wrap .hh-person{flex:1;min-width:0}
+#modal .hh-person small{margin-left:3px}
+#modal .hh-meter{display:flex;gap:9px;align-items:center;margin:5px 0;color:#a13e3c}
+#modal .hh-meter span{font-size:17px;white-space:nowrap}
+#modal .hh-meter .relationship-bar{flex:1;height:9px}
+#modal .hh-wrap .hh-line,#modal .hh-wrap .hh-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+#modal .hh-wrap .hh-actions{gap:10px;padding:1px 0 4px}
+#modal .hh-wrap .hh-actions:empty{display:none}
+#modal .hh-wrap .hh-actions button{--button:#cfefdf;--under:#aedabe;--text:#106050;display:inline-flex;gap:6px;align-items:center}
+#modal .hh-wrap .hh-actions button:disabled{--button:#ece8dc;--text:#887d68;--under:#dfdacb}
+#modal .hh-wrap .hh-actions button:not(:disabled):hover{background:#ffdc7c}
+#modal .hh-wrap article,#modal .hh-wrap .hh-gifts{display:grid;align-content:start;gap:9px;padding:15px 19px;border-radius:23px;background:#fffef9;box-shadow:0 3px #eee0bf;min-width:0}
+#modal .hh-wrap article strong{display:block;font-size:15px;line-height:1.3;color:var(--pine)}
+#modal .hh-wrap .hh-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#modal .hh-wrap .hh-pair article{gap:9px}
+#modal .hh-wrap .hh-pair .portrait{width:66px;height:66px}
+#modal .hh-wrap .hh-pair .hh-head{gap:11px}
+#modal .hh-wrap .hh-heading,#modal .hh-wrap .hh-greeting{justify-content:space-between}
+#modal .hh-wrap .hh-main,#modal .hh-wrap .hh-choices{background:#f8edce;box-shadow:none}
+#modal .hh-wrap .hh-main{gap:6px}
+#modal .hh-wrap .hh-main .tag{background:#fffaf0}
+#modal .hh-wrap .hh-main button{justify-self:start}
+#modal .hh-wrap .hh-gifts .item-art{width:34px;height:34px}
+#modal .hh-wrap .hh-gifts .hh-actions button{padding:4px 14px 4px 6px;--button:#ffe7ce;--under:#f5ccad;--text:#87503d}
+#modal .hh-wrap article .journal-meter{margin:0;height:7px}
+#modal .hh-wrap details{border-top:2px dotted #e9dbbf;padding-top:6px}
+#modal .hh-wrap summary{cursor:pointer;color:var(--teal)}
+@media(max-width:795px){
+  #modal .hh-wrap .hh-pair{grid-template-columns:1fr}
+  #modal .hh-wrap .hh-head .portrait{width:62px;height:62px}
+  #modal .hh-wrap .hh-head{gap:10px}
+  #modal .hh-wrap :is(article,.hh-gifts){padding:13px}
+  #modal .hh-wrap .hh-actions button{padding:8px 12px}
+}
+@media(max-width:415px){
+  #modal .hh-wrap .hh-person small{margin-left:0;font-size:13px}
+  #modal .hh-wrap .hh-meter{gap:5px}
+  #modal .hh-wrap .hh-head .portrait{width:48px;height:48px}
+  #modal .hh-wrap .hh-person h3{display:flex;gap:7px;align-items:baseline}
+}

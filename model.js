@@ -1,0 +1,937 @@
+(function () {
+  'use strict';
+  const TILE = 48;
+  const QUICK_COUNT = 4;
+  const STACK_SIZE = 20;
+  // The original single save is retained as a migration backup.
+  const SAVE_KEY = 'phantomhive-garden-v1';
+  const SAVE_SLOT_COUNT = 3;
+  const SAVE_SLOT_PREFIX = 'phantomhive-garden-slot-v1-';
+  const AUTO_SAVE_KEY = 'phantomhive-garden-autosave-v1';
+  const SAVE_MIGRATION_KEY = 'phantomhive-garden-slots-migrated-v1';
+  const SAVE_FORMAT = 'phantomhive-garden-slot';
+  const CROPS = {
+    turnip: { id: 'turnip', name: '순무', days: 2, price: 14, sell: 42, color: '#e7ded2', leaf: '#72a34b', icon: '🥬', description: '이틀이면 자라는 첫 채소. 주방 납품에 필요합니다.' },
+    carrot: { id: 'carrot', name: '당근', days: 3, price: 22, sell: 68, color: '#e49039', leaf: '#6b9d4c', icon: '🥕', description: '달고 단단한 당근. 따뜻한 수프의 재료입니다.' },
+    potato: { id: 'potato', name: '감자', days: 4, price: 28, sell: 92, color: '#c8a16b', leaf: '#668d4c', icon: '🥔', description: '포슬포슬한 감자. 든든한 도시락을 만들 수 있습니다.' },
+    strawberry: { id: 'strawberry', name: '딸기', days: 4, regrow: 2, price: 55, sell: 68, color: '#d95b64', leaf: '#669d51', icon: '🍓', description: '첫 수확 뒤에도 이틀마다 다시 열매를 맺습니다.' },
+    white_strawberry: { id: 'white_strawberry', name: '백딸기', days: 4, regrow: 3, price: 72, sell: 126, color: '#f1e5cf', leaf: '#709249', icon: '🍓', fictional: true, unlockQuest: 'pantryDelivery', description: '저택의 시험 재배를 위해 설정한 게임 창작 품종입니다. 흰 열매를 수확한 뒤 사흘마다 다시 열립니다.' },
+    herb: { id: 'herb', name: '허브', days: 2, price: 16, sell: 36, color: '#89af6d', leaf: '#679651', icon: '🌿', description: '요리와 차에 쓰이는 향긋한 허브입니다.' },
+    rose: { id: 'rose', name: '장미', days: 5, price: 38, sell: 118, color: '#c8627d', leaf: '#5e8955', icon: '🌹', description: '저택에 선물하기 좋은 정원의 장미입니다.' }
+  };
+  const TREES = {
+    apple: { id: 'apple', name: '사과나무', fruit: 'apple', sapling: 'apple_sapling', days: 7, regrow: 3, yield: 2, icon: '🍎' },
+    pear: { id: 'pear', name: '배나무', fruit: 'pear', sapling: 'pear_sapling', days: 7, regrow: 3, yield: 2, icon: '🍐' }
+  };
+  const ITEMS = {
+    timber: { id: 'timber', name: '목재', icon: '🪵', color: '#a78052', type: 'material', sell: 5, description: '시설 보수와 농기구 제작에 사용합니다.' },
+    stone: { id: 'stone', name: '돌', icon: '🪨', color: '#a1aba3', type: 'material', sell: 4, description: '단단한 정원 시설을 만드는 재료입니다.' },
+    iron: { id: 'iron', name: '철', icon: '⚙', color: '#8d9d9d', type: 'material', sell: 18, description: '숲속에서 회수한 농기구 개량 재료입니다.' },
+    fiber: { id: 'fiber', name: '식물 섬유', icon: '🌾', color: '#9ca968', type: 'material', sell: 3, description: '울타리와 손잡이를 묶는 재료입니다.' },
+    bread: { id: 'bread', name: '빵', icon: '🍞', color: '#daa765', type: 'food', price: 35, sell: 12, hp: 18, rp: 35, description: 'HP 18 · RP 35 회복. 탐험용 식사입니다.' },
+    soup: { id: 'soup', name: '채소 수프', icon: '🥣', color: '#d4a662', type: 'food', price: 95, sell: 38, hp: 40, rp: 65, description: 'HP 40 · RP 65 회복. 순무와 당근으로 만듭니다.' },
+    tea: { id: 'tea', name: '허브차', icon: '🍵', color: '#90a66a', type: 'food', price: 60, sell: 24, hp: 10, rp: 48, description: 'HP 10 · RP 48 회복. 잠깐 쉬어 가기 좋은 차입니다.' },
+    lunch: { id: 'lunch', name: '정원사의 도시락', icon: '🍱', color: '#b5ae77', type: 'food', price: 145, sell: 65, hp: 80, rp: 85, description: 'HP 80 · RP 85 회복. 긴 순찰에 든든합니다.' },
+    jam: { id: 'jam', name: '딸기잼', icon: '🍯', color: '#bd6873', type: 'food', sell: 145, hp: 20, rp: 45, description: 'HP 20 · RP 45 회복. 달콤한 선물로도 좋습니다.' },
+    apple: { id: 'apple', name: '사과', icon: '🍎', color: '#c86260', type: 'crop', sell: 78, description: '과수원에서 수확한 사과. 성숙한 나무는 사흘마다 열매 두 개를 맺습니다.' },
+    pear: { id: 'pear', name: '배', icon: '🍐', color: '#bdc578', type: 'crop', sell: 90, description: '과수원에서 수확한 배. 성숙한 나무는 사흘마다 열매 두 개를 맺습니다.' },
+    apple_sapling: { id: 'apple_sapling', name: '사과나무 묘목', icon: '🌱', color: '#99ad67', type: 'sapling', tree: 'apple', price: 95, sell: 0, description: '과수원 자리에 심습니다. 7일 후부터 사흘마다 사과 두 개를 수확합니다.' },
+    pear_sapling: { id: 'pear_sapling', name: '배나무 묘목', icon: '🌱', color: '#b6bf70', type: 'sapling', tree: 'pear', price: 140, sell: 0, description: '과수원 자리에 심습니다. 7일 후부터 사흘마다 배 두 개를 수확합니다.' }
+  };
+  for (const c of Object.values(CROPS)) {
+    ITEMS[c.id] = { id: c.id, name: c.name, icon: c.icon, color: c.color, type: 'crop', sell: c.sell, description: c.description };
+    ITEMS[c.id + '_seed'] = { id: c.id + '_seed', name: c.name + ' 씨앗', icon: '✦', color: c.color, type: 'seed', crop: c.id, price: c.price, sell: Math.floor(c.price / 3), ...(c.unlockQuest ? { unlockQuest: c.unlockQuest } : {}), description: `물을 주고 ${c.days}일 재배합니다.${c.regrow ? ` 수확 후 ${c.regrow}일마다 다시 자랍니다.` : ''}` };
+  }
+  const RECIPES = {
+    soup: { id: 'soup', name: '채소 수프', ingredients: { turnip: 1, carrot: 1 }, output: { soup: 1 }, rp: 3, description: 'HP 40 · RP 65 회복' },
+    tea: { id: 'tea', name: '허브차', ingredients: { herb: 2 }, output: { tea: 1 }, rp: 2, description: 'HP 10 · RP 48 회복' },
+    lunch: { id: 'lunch', name: '정원사의 도시락', ingredients: { potato: 1, carrot: 1, bread: 1 }, output: { lunch: 1 }, rp: 5, description: 'HP 80 · RP 85 회복' },
+    jam: { id: 'jam', name: '딸기잼', ingredients: { strawberry: 3 }, output: { jam: 1 }, rp: 4, description: '판매하거나 선물할 수 있는 잼' }
+  };
+  const UPGRADES = {
+    satchel: { id: 'satchel', name: '가방 확장', cost: 180, materials: { timber: 3, fiber: 5 }, maxLevel: 2, description: '가방을 한 번에 10칸씩, 최대 40칸까지 늘립니다.' },
+    hoe: { id: 'hoe', name: '튼튼한 괭이', cost: 180, materials: { timber: 6, iron: 2 }, maxLevel: 2, description: '경작 RP 소모가 줄어듭니다.' },
+    water: { id: 'water', name: '가벼운 물뿌리개', cost: 160, materials: { iron: 2, fiber: 5 }, maxLevel: 2, description: '물 주기 RP 소모가 줄어듭니다.' },
+    fists: { id: 'fists', name: '튼튼한 작업 장갑', cost: 240, materials: { fiber: 8, iron: 3 }, maxLevel: 2, description: '공격력 +5, 최대 HP +10' },
+    bag: { id: 'bag', name: '정원사의 작업복', cost: 220, materials: { fiber: 10, timber: 4 }, maxLevel: 2, description: '최대 RP +20' }
+  };
+  const QUESTS = {
+    prepare: { id: 'prepare', name: '밭 준비', title: '밭 준비', giver: '세바스찬', description: '땅 3칸을 갈고, 씨앗 3개를 심고, 물을 3번 주세요.', reward: '정원 예산 60 · 순무 씨앗 6 · 장미 씨앗 4 · 빵 1', rewards: { gold: 60, items: { turnip_seed: 6, rose_seed: 4, bread: 1 } } },
+    firstHarvest: { id: 'firstHarvest', name: '순무 납품', title: '순무 납품', giver: '세바스찬', prerequisite: 'prepare', costs: { turnip: 3 }, description: '순무 3개를 수확해 세바스찬에게 가져다주세요.', reward: '정원 예산 220 · 새 씨앗 · 납품 이벤트', rewards: { gold: 220, items: { carrot_seed: 6, potato_seed: 4, herb_seed: 4 } } },
+    gardenExtension: { id: 'gardenExtension', name: '남쪽 채소밭 정비', title: '남쪽 채소밭 정비', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { timber: 6, stone: 4, fiber: 4 }, description: '목재 6 · 돌 4 · 식물 섬유 4를 모아 남쪽 채소밭을 정비하세요.', reward: '채소밭 56칸 · 정원 예산 80 · 당근 씨앗 8 · 감자 씨앗 8', rewards: { gold: 80, items: { carrot_seed: 8, potato_seed: 8 } } },
+    receptionFlowers: { id: 'receptionFlowers', name: '응접실의 꽃', title: '응접실의 꽃', giver: '세바스찬', prerequisite: 'prepare', costs: { rose: 3 }, description: '남쪽 화단에서 장미 3송이를 길러 응접실 꽃꽂이에 납품하세요.', reward: '정원 예산 110 · 장미 씨앗 6 · 온실 복구 의뢰', rewards: { gold: 110, items: { rose_seed: 6 } } },
+    pantryDelivery: { id: 'pantryDelivery', name: '주방 채소 납품', title: '주방 채소 납품', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { carrot: 3, potato: 3 }, description: '주방에서 쓸 당근 3개와 감자 3개를 세바스찬에게 납품하세요.', reward: '정원 예산 180 · 허브 씨앗 6 · 딸기 씨앗 4 · 백딸기 씨앗 6', rewards: { gold: 180, items: { herb_seed: 6, strawberry_seed: 4, white_strawberry_seed: 6 } } },
+    rareTrial: { id: 'rareTrial', name: '희귀 품종 시험 재배', title: '희귀 품종 시험 재배', giver: '세바스찬', prerequisite: 'pantryDelivery', costs: { white_strawberry: 3 }, description: '채소밭이나 온실에서 백딸기를 길러 시험 재배용 열매 3개를 세바스찬에게 납품하세요.', reward: '시험 재배 완료 · 정원 예산 220 · 백딸기 씨앗 4', rewards: { gold: 220, items: { white_strawberry_seed: 4 } } },
+    orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 140 · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 140, items: { apple_sapling: 2, pear_sapling: 2 } } },
+    patrol: { id: 'patrol', name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 240 · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
+    camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: '정원 예산 420 · 철 5 · 딸기 씨앗 6', rewards: { gold: 420, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
+    greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '다나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 밭 30칸 · 정원 예산 180 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
+  };
+  const point = (x, y) => ({ x: x * TILE, y: y * TILE });
+  const rect = (x, y, w, h, kind) => ({ x, y, w, h, kind });
+  const tree = (x, y) => rect(x, y, .9, .9, 'tree');
+  const resource = (id, x, y, item, amount = 3) => ({ id, kind: 'gather', x, y, resource: item, amount, label: ITEMS[item].name + ' 모으기' });
+  const ORCHARD_SPOTS = [35, 38].flatMap((y, row) => [25, 29, 33].map((x, column) => ({ id: 'orchard-' + (row * 3 + column), x, y })));
+  // The roof/back of a sprite is elevated scenery. Only the lower footprint
+  // blocks feet. Keep the visual rectangle and its front centre for sorting.
+  const frontFootprint = (base, w, h) => ({
+    x: base.x + (base.w - w) / 2, y: base.y + base.h - h, w, h
+  });
+  const outdoorProp = (x, y, w, h, kind, inset, depth) => {
+    const outdoorBase = rect(x, y, w, h, kind);
+    return { ...frontFootprint(outdoorBase, w - inset * 2, depth), kind, outdoorBase };
+  };
+  // Three 48×36 manor floors. Layout anchors use the original 1448×1086 plan.
+  // Furniture shrinks around its bottom centre; walls, stairs and room sizes stay fixed.
+  const HALL_W = 48, HALL_H = 36, HALL_LAYOUT_VERSION = 6;
+  const MANOR_FURNITURE_SCALE = .72;
+  const hallAt = (x, y) => ({ x: x * HALL_W / 1448, y: y * HALL_H / 1086 });
+  const hallRect = (x, y, w, h, kind) => {
+    const base = { ...hallAt(x, y), w: w * HALL_W / 1448, h: h * HALL_H / 1086 };
+    if (!kind || kind === 'wall' || kind === 'stairs') return { ...base, kind };
+    const width = base.w * MANOR_FURNITURE_SCALE * .82;
+    const depth = Math.min(.50, base.h * MANOR_FURNITURE_SCALE * .35);
+    return { ...frontFootprint(base, width, depth), kind, furnitureBase: base };
+  };
+  const hallSpawn = (x, y, face = 'down') => { const p = hallAt(x, y); return { ...point(p.x, p.y), face }; };
+  // Collision footprints follow the illustrated maps; coordinates are in 48px tiles.
+  const MAPS = {
+    garden: {
+      id: 'garden', name: '팬텀하이브 저택 · 뒤뜰', shortName: '뒤뜰 정원', w: 40, h: 42, ground: 'grass',
+      solids: [
+        outdoorProp(9.2, 0, 22.8, 8.25, 'mansion', .85, 1.65), outdoorProp(5.15, 4.8, 4.05, 3.7, 'shed', .48, 1.15),
+        rect(28.4, 13.0, 7.8, 5.7, 'pond'), rect(27.5, 14.0, 9.0, 3.8, 'pond'),
+        outdoorProp(2.0, 16.5, 6.8, 5.1, 'greenhouse', .55, 1.25), outdoorProp(31.4, 19.7, 4.6, 3.5, 'shed', .48, 1.15),
+        rect(8.3, 11.2, .15, 4.8, 'fence'), rect(17.35, 11.2, .15, 4.8, 'fence'),
+        rect(8.5, 10.65, 3.1, .15, 'fence'), rect(14.1, 10.65, 3.25, .15, 'fence'),
+        rect(8.5, 16.1, 3.1, .15, 'fence'), rect(14.1, 16.1, 3.25, .15, 'fence'),
+        // The south vegetable garden has two-tile gates on both ends.
+        rect(7.35, 28.35, .15, 8.3, 'fence'), rect(16.5, 28.35, .15, 8.3, 'fence'),
+        rect(7.5, 28.35, 3.5, .15, 'fence'), rect(13, 28.35, 3.65, .15, 'fence'),
+        rect(7.5, 36.5, 3.5, .15, 'fence'), rect(13, 36.5, 3.65, .15, 'fence'),
+        rect(23.35, 28.35, .15, 5.3, 'fence'), rect(30.5, 28.35, .15, 5.3, 'fence'),
+        rect(23.5, 28.35, 2.5, .15, 'fence'), rect(28, 28.35, 2.65, .15, 'fence'),
+        rect(23.5, 33.5, 7.15, .15, 'fence'),
+        outdoorProp(31.6, 11.65, 2.2, .55, 'gardenBench', .18, .30), outdoorProp(13.2, 19.5, 3, 1.3, 'teaTable', .28, .55),
+        outdoorProp(10.45, 19.95, 1.1, .75, 'birdbath', .18, .36),
+        rect(19.1, 24.5, .35, .6, 'archPost'), rect(21.95, 24.5, .35, .6, 'archPost'),
+        rect(24.45, 24.45, .55, .55, 'orchardTree'), rect(27.25, 24.45, .55, .55, 'orchardTree'), rect(30.05, 24.45, .55, .55, 'orchardTree'),
+        rect(0, 0, 4.8, 8.1, 'tree'), rect(0, 10.0, 3.0, 6.1, 'tree'),
+        rect(37.3, 12.1, 2.7, 6.7, 'tree'), rect(0, 40.3, 17.4, 1.7, 'wall'), rect(22.7, 40.3, 17.3, 1.7, 'wall')
+      ],
+      objects: [
+        { id: 'sebastian', kind: 'npc', x: 19, y: 10, label: '세바스찬', portrait: 'sebastian', role: '집사', color: '#28313b' },
+        { id: 'seedShop', kind: 'shop', x: 7.1, y: 8.9, label: '씨앗과 물품', color: '#bc9258' },
+        { id: 'shipping', kind: 'ship', x: 18.1, y: 12.3, label: '출하 상자' },
+        { id: 'workbench', kind: 'workbench', x: 33.1, y: 23.7, label: '농기구 작업대' },
+        { id: 'greenhouse', kind: 'greenhouse', x: 5.3, y: 22.15, label: '오래된 온실' },
+        { id: 'pondBench', kind: 'inspect', x: 32.7, y: 12.75, label: '연못 벤치 · 휴식' },
+        ...ORCHARD_SPOTS.map(p => ({ ...p, kind: 'orchard', label: '과수원' })),
+        resource('gardenWood', 29.5, 23.7, 'timber', 3), resource('gardenStone', 26.2, 20.6, 'stone', 3), resource('gardenFiber', 23.5, 18.0, 'fiber', 3)
+      ],
+      portals: [
+        { id: 'manorDoor', x: 19.9, y: 8.1, w: 1.6, h: 1.1, to: 'hall', spawn: hallSpawn(722, 966, 'up'), label: '저택 1층으로' },
+        { id: 'woodsPath', x: 37.3, y: 8.3, w: 1.7, h: 2.0, to: 'woods', spawn: point(3, 14.6), label: '뒷숲으로' }
+      ], spawns: []
+    },
+    hall: {
+      id: 'hall', name: '팬텀하이브 저택 · 1층', shortName: '저택 1층', w: HALL_W, h: HALL_H, ground: 'wood', interior: true, floor: 1,
+      entry: hallSpawn(722, 966, 'up'),
+      rooms: [
+        { id: 'kitchen', name: '주방', ...hallRect(52, 208, 523, 270) },
+        { id: 'reception', name: '응접실', ...hallRect(874, 201, 522, 276) },
+        { id: 'dining', name: '식당', ...hallRect(52, 743, 523, 251) },
+        { id: 'musicRoom', name: '연주실', ...hallRect(874, 742, 522, 252) },
+        { id: 'foyer', name: '중앙 홀', ...hallRect(603, 326, 237, 702) },
+        { id: 'crossHall', name: '1층 복도', ...hallRect(52, 502, 1344, 97) }
+      ],
+      solids: [
+        hallRect(18, 42, 34, 1013, 'wall'), hallRect(1396, 42, 36, 1013, 'wall'),
+        hallRect(52, 42, 1344, 35, 'wall'), hallRect(52, 77, 523, 131, 'wall'), hallRect(874, 77, 522, 124, 'wall'),
+        hallRect(603, 77, 237, 77, 'wall'), hallRect(614, 154, 218, 166, 'stairs'),
+        // Four open doors lead into the central hall. The crossing stays clear.
+        hallRect(575, 42, 30, 297, 'wall'), hallRect(575, 420, 30, 82, 'wall'),
+        hallRect(842, 42, 32, 297, 'wall'), hallRect(842, 420, 32, 82, 'wall'),
+        hallRect(52, 478, 523, 24, 'wall'), hallRect(874, 478, 522, 24, 'wall'),
+        hallRect(52, 600, 523, 143, 'wall'), hallRect(874, 600, 522, 142, 'wall'),
+        hallRect(579, 600, 30, 161, 'wall'), hallRect(579, 851, 30, 204, 'wall'),
+        hallRect(840, 600, 34, 161, 'wall'), hallRect(840, 851, 34, 204, 'wall'),
+        hallRect(18, 994, 610, 61, 'wall'), hallRect(823, 994, 609, 61, 'wall'),
+        hallRect(93, 208, 51, 23, 'shelf'), hallRect(300, 208, 91, 26, 'stove'),
+        hallRect(248, 320, 124, 63, 'table'), hallRect(250, 795, 153, 111, 'table'),
+        hallRect(1031, 289, 42, 86, 'sofa'), hallRect(1178, 289, 40, 86, 'sofa'),
+        hallRect(1102, 318, 45, 30, 'table'), hallRect(1082, 758, 76, 77, 'piano'),
+        hallRect(965, 939, 57, 29, 'bench'), hallRect(1227, 939, 59, 29, 'bench'),
+        hallRect(90, 743, 61, 27, 'shelf')
+      ],
+      objects: [
+        { id: 'bard', kind: 'npc', ...hallAt(430, 292), label: '바르도', portrait: 'bard', role: '요리사', color: '#d5bb79' },
+        { id: 'meyrin', kind: 'npc', ...hallAt(770, 555), label: '메이린', portrait: 'meyrin', role: '하녀', color: '#805c71' },
+        { id: 'tanaka', kind: 'npc', ...hallAt(470, 878), label: '다나카', portrait: 'tanaka', role: '하우스 스튜어드', color: '#a99e91' },
+        { id: 'stove', kind: 'stove', ...hallAt(345, 258), label: '주방 레인지 · 요리' },
+        { id: 'pantry', kind: 'inspect', ...hallAt(117, 266), label: '식료품 선반' },
+        { id: 'diningTable', kind: 'inspect', ...hallAt(330, 937), label: '식탁 · 식사' }
+      ],
+      portals: [
+        { id: 'hallExit', ...hallRect(646, 1016, 159, 40), to: 'garden', spawn: { ...point(20.7, 9.6), face: 'down' }, label: '뒤뜰로 나가기' },
+        { id: 'hallStairsUp', ...hallRect(640, 323, 164, 40), to: 'hall2', spawn: hallSpawn(680, 340), label: '2층 · 서재와 침실' }
+      ], spawns: []
+    },
+    hall2: {
+      id: 'hall2', name: '팬텀하이브 저택 · 2층', shortName: '저택 2층', w: HALL_W, h: HALL_H, ground: 'wood', interior: true, floor: 2,
+      entry: hallSpawn(680, 340),
+      rooms: [
+        { id: 'study', name: '시엘의 서재', ...hallRect(56, 195, 538, 263) },
+        { id: 'library', name: '서고', ...hallRect(851, 195, 543, 263) },
+        { id: 'privateLounge', name: '작은 응접실', ...hallRect(56, 737, 538, 250) },
+        { id: 'cielBedroom', name: '시엘의 침실', ...hallRect(851, 737, 543, 250) },
+        { id: 'upperLanding', name: '2층 계단 홀', ...hallRect(627, 303, 195, 727) },
+        { id: 'upperCrossHall', name: '2층 복도', ...hallRect(56, 492, 1338, 103) }
+      ],
+      solids: [
+        hallRect(27, 31, 29, 1026, 'wall'), hallRect(1394, 31, 29, 1026, 'wall'),
+        hallRect(56, 31, 1338, 35, 'wall'), hallRect(56, 66, 538, 129, 'wall'), hallRect(851, 66, 543, 129, 'wall'),
+        hallRect(627, 66, 195, 69, 'wall'), hallRect(644, 135, 71, 161, 'stairs'), hallRect(736, 135, 69, 161, 'stairs'),
+        hallRect(594, 31, 33, 295, 'wall'), hallRect(594, 384, 33, 108, 'wall'),
+        hallRect(822, 31, 29, 295, 'wall'), hallRect(822, 384, 29, 108, 'wall'),
+        hallRect(56, 458, 217, 34, 'wall'), hallRect(384, 458, 210, 34, 'wall'),
+        hallRect(851, 458, 214, 34, 'wall'), hallRect(1175, 458, 219, 34, 'wall'),
+        hallRect(56, 595, 217, 142, 'wall'), hallRect(384, 595, 210, 142, 'wall'),
+        hallRect(851, 595, 214, 142, 'wall'), hallRect(1175, 595, 219, 142, 'wall'),
+        hallRect(594, 595, 33, 190, 'wall'), hallRect(594, 840, 33, 217, 'wall'),
+        hallRect(822, 595, 29, 190, 'wall'), hallRect(822, 840, 29, 217, 'wall'),
+        hallRect(27, 987, 600, 70, 'wall'), hallRect(822, 987, 601, 70, 'wall'),
+        hallRect(325, 321, 45, 33, 'table'), hallRect(337, 300, 20, 25, 'chair'),
+        hallRect(936, 254, 30, 75, 'shelf'), hallRect(1244, 254, 30, 75, 'shelf'),
+        hallRect(1079, 302, 48, 58, 'table'), hallRect(1180, 818, 33, 65, 'bed'),
+        hallRect(1232, 806, 24, 35, 'shelf'), hallRect(84, 757, 58, 67, 'sofa'),
+        hallRect(278, 826, 30, 51, 'chair'), hallRect(363, 826, 30, 51, 'chair'),
+        hallRect(317, 848, 35, 30, 'table'), hallRect(690, 914, 68, 35, 'table')
+      ],
+      objects: [
+        { id: 'ciel', kind: 'npc', ...hallAt(412, 365), label: '시엘', portrait: 'ciel', role: '팬텀하이브 백작', color: '#537a98' },
+        { id: 'studyLedger', kind: 'inspect', ...hallAt(346, 378), label: '업무 장부' },
+        { id: 'bookshelf', kind: 'inspect', ...hallAt(1008, 222), label: '농사 참고서' }
+      ],
+      portals: [
+        { id: 'hall2StairsDown', ...hallRect(638, 298, 84, 33), to: 'hall', spawn: hallSpawn(722, 382), label: '1층 · 홀과 주방' },
+        { id: 'hall2StairsUp', ...hallRect(730, 298, 85, 33), to: 'hall3', spawn: hallSpawn(725, 345), label: '3층 · 사용인실' }
+      ], spawns: []
+    },
+    hall3: {
+      id: 'hall3', name: '팬텀하이브 저택 · 3층', shortName: '저택 3층', w: HALL_W, h: HALL_H, ground: 'wood', interior: true, floor: 3,
+      entry: hallSpawn(725, 345),
+      rooms: [
+        { id: 'servantsRoom', name: '피니안의 사용인실', ...hallRect(55, 170, 549, 302) },
+        { id: 'staffBedroom', name: '사용인 침실', ...hallRect(844, 170, 548, 302) },
+        { id: 'linenRoom', name: '린넨실', ...hallRect(55, 739, 549, 248) },
+        { id: 'workRoom', name: '사용인 작업실', ...hallRect(844, 739, 548, 248) },
+        { id: 'atticLanding', name: '3층 계단 홀', ...hallRect(636, 300, 180, 729) },
+        { id: 'atticCrossHall', name: '3층 복도', ...hallRect(55, 503, 1337, 99) }
+      ],
+      solids: [
+        hallRect(24, 43, 31, 1018, 'wall'), hallRect(1392, 43, 32, 1018, 'wall'),
+        hallRect(55, 43, 1337, 31, 'wall'), hallRect(55, 74, 549, 96, 'wall'), hallRect(844, 74, 548, 96, 'wall'),
+        hallRect(636, 74, 180, 56, 'wall'), hallRect(687, 130, 76, 162, 'stairs'),
+        hallRect(604, 43, 32, 295, 'wall'), hallRect(604, 410, 32, 93, 'wall'),
+        hallRect(816, 43, 28, 295, 'wall'), hallRect(816, 410, 28, 93, 'wall'),
+        hallRect(55, 472, 549, 31, 'wall'), hallRect(844, 472, 548, 31, 'wall'),
+        hallRect(55, 602, 549, 137, 'wall'), hallRect(844, 602, 548, 137, 'wall'),
+        hallRect(604, 602, 32, 163, 'wall'), hallRect(604, 827, 32, 234, 'wall'),
+        hallRect(816, 602, 28, 163, 'wall'), hallRect(816, 827, 28, 234, 'wall'),
+        hallRect(24, 987, 612, 74, 'wall'), hallRect(816, 987, 608, 74, 'wall'),
+        hallRect(244, 193, 36, 73, 'bed'), hallRect(965, 193, 36, 73, 'bed'), hallRect(1216, 193, 36, 73, 'bed'),
+        hallRect(488, 170, 46, 53, 'shelf'), hallRect(378, 177, 44, 45, 'shelf'),
+        hallRect(1053, 812, 107, 105, 'table'), hallRect(250, 851, 64, 47, 'table'),
+        hallRect(104, 742, 52, 87, 'shelf'), hallRect(1285, 739, 42, 19, 'shelf'),
+        hallRect(271, 739, 65, 8, 'shelf'), hallRect(399, 739, 64, 8, 'shelf')
+      ],
+      objects: [
+        { id: 'bed', kind: 'bed', ...hallAt(294, 263), label: '피니안의 침대 · 수면' },
+        { id: 'wardrobe', kind: 'inspect', ...hallAt(512, 254), label: '작업복 보관함' }
+      ],
+      portals: [
+        { id: 'hall3StairsDown', ...hallRect(681, 298, 89, 35), to: 'hall2', spawn: hallSpawn(772, 351), label: '2층 · 서재와 침실' }
+      ], spawns: []
+    },
+    woods: {
+      id: 'woods', name: '저택 외곽 · 뒷숲', shortName: '뒷숲', w: 40, h: 28, ground: 'forest',
+      solids: [
+        rect(9.85, 10.45, 1.3, 1.3, 'tree'), rect(22.95, 8.25, 1.3, 1.3, 'tree'), rect(25.05, 8.05, 1.3, 1.3, 'tree'),
+        rect(17.05, 20.25, 1.3, 1.3, 'tree'), rect(30.05, 21.15, 1.3, 1.3, 'tree'),
+        rect(2.6, 6.8, 4.8, 3.7, 'pond'), rect(3.0, 7.5, 4.8, 3.1, 'pond'),
+        rect(0, 0, 40, 2.1, 'tree'), rect(0, 26.2, 40, 1.8, 'tree'),
+        rect(0, 2.1, 1.7, 10.1, 'tree'), rect(0, 16.2, 1.7, 10, 'tree'),
+        rect(38.3, 2.1, 1.7, 7.2, 'tree'), rect(38.3, 14.3, 1.7, 11.9, 'tree')
+      ],
+      objects: [resource('woodsWoodA', 9.0, 13.2, 'timber', 5), resource('woodsWoodB', 28, 22.5, 'timber', 5), resource('woodsStone', 24, 22, 'stone', 5), resource('woodsIron', 17.5, 8.2, 'iron', 2), resource('woodsFiber', 13.5, 21.8, 'fiber', 5), resource('woodsHerb', 24, 17, 'herb', 2), { id: 'woodsChest', kind: 'chest', x: 34, y: 8.9, label: '숨겨진 나무 상자', loot: { iron: 2, bread: 1 }, gold: 35 }],
+      portals: [
+        { id: 'woodsBack', x: .6, y: 13.2, w: 1.6, h: 2.5, to: 'garden', spawn: point(36.3, 9.1), label: '저택으로 돌아가기' },
+        { id: 'campPath', x: 37.2, y: 10.2, w: 1.8, h: 3.0, to: 'camp', spawn: point(3, 12.2), label: '침입자의 야영지', requiredFlag: 'campUnlocked', lockedText: '침입자 3명을 제압한 뒤 세바스찬에게 순찰을 보고하세요.' }
+      ],
+      spawns: [{ id: 'scout1', x: 12, y: 16, type: 'scout', hp: 55, attack: 8, speed: 62, name: '숨어든 정찰꾼' }, { id: 'scout2', x: 23, y: 12, type: 'scout', hp: 60, attack: 8, speed: 66, name: '침입 정찰꾼' }, { id: 'raider1', x: 33, y: 13, type: 'raider', hp: 85, attack: 12, speed: 52, name: '무장 침입자' }]
+    },
+    camp: {
+      id: 'camp', name: '숲 안쪽 · 침입자의 야영지', shortName: '침입자 야영지', w: 32, h: 24, ground: 'forest',
+      solids: [
+        outdoorProp(10.5, 2.5, 10.8, 6.05, 'tent', .65, 1.45), outdoorProp(22.7, 5.7, 7.1, 5.2, 'tent', .55, 1.25),
+        rect(8.6, 15, 4.3, 3.1, 'crates'), rect(23, 15.4, 3.8, 3.0, 'crates'),
+        rect(0, 0, 32, 2, 'tree'), rect(0, 21.8, 32, 2.2, 'tree'),
+        rect(0, 2, 1.8, 8.2, 'tree'), rect(0, 14.5, 1.8, 7.3, 'tree'), rect(30.5, 2, 1.5, 19.8, 'tree')
+      ],
+      objects: [resource('campIron', 27.3, 16.5, 'iron', 4), resource('campWood', 10, 18.9, 'timber', 6), { id: 'campChest', kind: 'chest', x: 16.2, y: 9.3, label: '회수할 보급 상자', requiredFlag: 'campCleared', loot: { iron: 4, soup: 2, strawberry_seed: 3 }, gold: 100 }],
+      portals: [{ id: 'campBack', x: .6, y: 10.8, w: 1.6, h: 3, to: 'woods', spawn: point(35.7, 12.2), label: '뒷숲으로 돌아가기' }],
+      spawns: [{ id: 'guard1', x: 11.5, y: 12, type: 'raider', hp: 90, attack: 11, speed: 58, name: '야영지 경비' }, { id: 'guard2', x: 24.5, y: 13, type: 'scout', hp: 75, attack: 9, speed: 72, name: '침입 정찰꾼' }, { id: 'captain', x: 19.5, y: 12.7, type: 'boss', hp: 260, attack: 18, speed: 45, name: '침입조 대장', boss: true }]
+    }
+  };
+  const NPC_NAMES = { sebastian: '세바스찬', ciel: '시엘', bard: '바르도', meyrin: '메이린', tanaka: '다나카' };
+  const DIALOGUE = {
+    sebastian: [
+      ['피니, 오늘부터 뒤뜰의 밭을 맡아 주세요.', '우선 땅을 세 칸 갈고 씨앗을 심으세요. 물 주는 것도 잊지 마시고요.', '순무가 자라면 세 개를 주방에 쓰겠습니다. 먼저 작은 밭부터 시작하지요.'],
+      ['잘 자라고 있습니까, 피니?', '물 준 작물은 밤사이 자랍니다. 서두른다고 줄기를 잡아당기지는 마세요.', '남쪽 화단에는 장미를 심어 주세요. 채소를 기르는 밭과 구분해 두었습니다.'],
+      ['피니, 주방 채소와 응접실 꽃을 따로 준비해 주세요.', '남쪽 채소밭과 과수원 정비도 맡기겠습니다. 필요한 자재가 모이는 일부터 보고하세요.', '숲 순찰 보고는 별도로 받겠습니다. 정원에 쓸 자재는 뒤뜰에서도 모을 수 있습니다.'],
+      ['피니, 정원 구역마다 필요한 일을 확인해 주세요.', '수확물은 주방 납품과 출하로 나누고, 다 쓴 자재도 점검해 두세요.']
+    ],
+    ciel: [
+      ['뒤뜰에 밭을 만들었다고 들었다.', '세바스찬이 저녁에 쓸 거라더군. 제대로 자라면 나도 보도록 하지.'],
+      ['이게 네가 기른 거라고?', '…생각보다 괜찮군. 다음번에는 딸기도 가져와 봐.'],
+      ['밖이 꽤 조용하더군.', '네가 다녀왔나? 그렇다면 됐다. 오늘은 일찍 쉬어.'],
+      ['그렇게 들여다본다고 빨리 자라지는 않을 텐데.', '…아니, 가는 길이다. 잠깐 본 것뿐이야.']
+    ],
+    bard: [
+      ['오, 피니. 오늘은 뭘 심었냐?', '순무에 당근이면 수프 한 솥은 거뜬하지. 재료가 모이면 이쪽으로 가져와.'],
+      ['숲에 나갈 거면 빈속으로 가지 마라.', '주방에서 먹을 걸 챙겨. 아무리 힘이 세도 배는 고픈 법이니까.'],
+      ['네 밭에서 나온 감자냐? 제법인데.', '다음에는 밖에서 구워 먹자. 불은… 적당히 피우면 되겠지.']
+    ],
+    meyrin: [
+      ['피니 씨, 밭이 조금씩 초록색이 되고 있어요.', '꽃도 심으실 건가요? 피면 저택에 한 송이 놓아도 좋겠어요.'],
+      ['오늘 숲 쪽으로 가신다고요?', '돌아오실 때 불러주세요. 문을 열어 드릴게요.'],
+      ['아까 도련님이 창가에서 정원을 보고 계셨어요.', '…아, 제가 말씀드렸다고 하시면 안 돼요!']
+    ],
+    tanaka: [
+      ['호호호. 씨앗을 심으면 기다릴 시간도 필요하지요.', '마침 차가 있습니다. 잠시 앉았다 가시겠습니까?'],
+      ['뒤뜰의 오래된 온실은 한동안 비워 두었습니다.', '목재와 돌을 모으면 다시 손볼 수 있겠군요.'],
+      ['밭이 자라고, 식탁에 이야기가 하나 늘었군요.', '좋은 정원이 되어 가고 있습니다.']
+    ]
+  };
+  function result(ok, text, extra) { return Object.assign({ ok, text }, extra || {}); }
+  function num(n, fallback = 0) { return Number.isFinite(Number(n)) ? Number(n) : fallback; }
+  function makePlots(x0, y0, w, h, zone = 'vegetables') { const out = []; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) out.push({ x, y, zone, tilled: false, crop: null, watered: false, growth: 0, quality: 1 }); return out; }
+  function plotZone(p) { return p.x >= 24 && p.x < 30 && p.y >= 29 && p.y < 33 ? 'flowers' : 'vegetables'; }
+  function ensurePlotRegion(s, x, y, width, height, zone = 'vegetables') {
+    const present = new Set(s.plots.map(p => p.x + ',' + p.y));
+    for (const p of makePlots(x, y, width, height, zone)) if (!present.has(p.x + ',' + p.y)) s.plots.push(p);
+  }
+  function syncGardenPlots(s) {
+    // The historic greenhouse is independent of the new southern annex.
+    if (s.quests.greenhouse) { s.flags.gardenExpanded = true; s.flags.greenhouseRestored = true; }
+    if (s.flags.gardenExpanded || s.quests.greenhouse) ensurePlotRegion(s, 22, 11, 5, 6);
+    ensurePlotRegion(s, 24, 29, 6, 4, 'flowers');
+    if (s.quests.gardenExtension) ensurePlotRegion(s, 8, 29, 8, 7);
+    for (const p of s.plots) p.zone = plotZone(p);
+  }
+  function makeOrchard() { return ORCHARD_SPOTS.map(p => ({ ...p, tree: null, plantedDay: 0, lastHarvestDay: 0 })); }
+  function normalizeOrchard(s) {
+    const previous = Array.isArray(s.orchard) ? s.orchard : [];
+    const date = (value, fallback) => Math.max(0, Math.min(s.day, Math.floor(num(value, fallback))));
+    s.orchard = ORCHARD_SPOTS.map((spot, i) => {
+      const old = previous.find(p => p && p.id === spot.id) || (previous[i] && !previous[i].id ? previous[i] : {});
+      const treeId = Object.prototype.hasOwnProperty.call(TREES, old.tree) ? old.tree : null;
+      return { ...spot, tree: treeId, plantedDay: treeId ? date(old.plantedDay, s.day) : 0, lastHarvestDay: treeId ? date(old.lastHarvestDay, 0) : 0 };
+    });
+    if (s.quests.orchardStart) s.flags.orchardUnlocked = true;
+  }
+  function newGame() {
+    return {
+      version: 1, hallLayoutVersion: HALL_LAYOUT_VERSION, saveSlotId: null, day: 1, minutes: 390, weather: 'sunny', mapId: 'garden',
+      player: { x: 13.5 * TILE, y: 10.5 * TILE, face: 'down', hp: 120, maxHp: 120, rp: 100, maxRp: 100, level: 1, xp: 0, attack: 25 },
+      gold: 180, inventory: { turnip_seed: 12, carrot_seed: 3, herb_seed: 2, bread: 3 }, storage: {},
+      quickSlots: ['carrot_seed','herb_seed',null,null], activeSlot: 0, selectedSeed: 'turnip_seed', selectedFood: 'bread',
+      plots: [...makePlots(9, 11, 8, 5), ...makePlots(24, 29, 6, 4, 'flowers')], orchard: makeOrchard(),
+      skills: { farming: 1, combat: 1, foraging: 1, cooking: 1 }, skillXP: { farming: 0, combat: 0, foraging: 0, cooking: 0 },
+      quests: { prepare: false, firstHarvest: false, gardenExtension: false, receptionFlowers: false, pantryDelivery: false, rareTrial: false, orchardStart: false, patrol: false, camp: false, greenhouse: false },
+      flags: { introSeen: false, campUnlocked: false, campCleared: false, gardenExpanded: false, greenhouseRestored: false, orchardUnlocked: false, firstMealSeen: false, benchRestDay: 0 },
+      relationships: { sebastian: 0, ciel: 0, bard: 0, meyrin: 0, tanaka: 0 },
+      stats: { tilled: 0, planted: 0, watered: 0, harvested: 0, enemiesDefeated: 0, gathered: 0, cooked: 0, earned: 0, daysPlayed: 1 },
+      upgrades: { hoe: 0, water: 0, fists: 0, bag: 0, satchel: 0 }, shipping: {}, gathered: {}, openedChests: {}, talkedToday: {}, giftsToday: {}, defeated: {}, journal: [], savedAt: null
+    };
+  }
+  function normalize(s) {
+    const defaults = newGame();
+    if (!s || typeof s !== 'object' || !Array.isArray(s.plots)) return null;
+    for (const key of ['player','skills','skillXP','quests','flags','relationships','stats','upgrades','shipping','gathered','openedChests','talkedToday','giftsToday','defeated']) s[key] = Object.assign({}, defaults[key], s[key] || {});
+    s.inventory = itemCounts(s.inventory);
+    s.storage = itemCounts(s.storage);
+    s.upgrades.satchel = bagLevel(s);
+    const oldKeys=Array.isArray(s.quickSlots)?s.quickSlots:Object.prototype.hasOwnProperty.call(s,'quickSlots')?[]:defaults.quickSlots;
+    const validQuick=id=>stockedHotbarItem(s,id,['seed','food'])?id:null;
+    s.quickSlots=Array.from({length:QUICK_COUNT},(_,i)=>validQuick(oldKeys[i]));
+    const active=Math.floor(num(s.activeSlot,0));
+    s.activeSlot=active>=0&&active<5+QUICK_COUNT?active:0;
+    // Missing fields belong to older saves. Explicitly cleared selections stay empty.
+    for (const [key,type] of [['selectedSeed','seed'],['selectedFood','food']]) {
+      if (!Object.prototype.hasOwnProperty.call(s,key)) s[key]=defaults[key];
+      s[key]=stockedHotbarItem(s,s[key],[type])?s[key]:null;
+    }
+    // Old key 0 was a reference, not a stack. Keep 6–9 intact and never move inventory.
+    const oldZero=validQuick(oldKeys[4]);
+    if(oldZero){
+      let pos=s.quickSlots.indexOf(oldZero);
+      if(pos<0){
+        pos=s.quickSlots.lastIndexOf(null);
+        if(pos>=0)s.quickSlots[pos]=oldZero;
+      }
+      if(active===9)s.activeSlot=pos>=0?5+pos:oldZero===s.selectedSeed?2:4;
+    }
+    if(active===9&&!oldZero){const empty=s.quickSlots.lastIndexOf(null);s.activeSlot=empty>=0?5+empty:4;}
+    if (bagUsed(s) > bagCapacity(s)) packLegacyBag(s);
+    cleanHotbar(s);
+    s.saveSlotId = validManualSlot(s.saveSlotId) ? s.saveSlotId : null;
+    s.version = 1; s.day = Math.max(1, Math.floor(num(s.day, 1))); s.minutes = Math.min(1440, Math.max(360, num(s.minutes, 390)));
+    s.gold = Math.max(0, Math.floor(num(s.gold, 0))); s.weather = s.weather === 'rain' ? 'rain' : 'sunny';
+    s.mapId = MAPS[s.mapId] ? s.mapId : 'garden';
+    s.player.hp = Math.max(1, Math.min(s.player.maxHp, num(s.player.hp, 120)));
+    s.player.rp = Math.max(0, Math.min(s.player.maxRp, num(s.player.rp, 100)));
+    s.player.x = num(s.player.x, 13.5 * TILE); s.player.y = num(s.player.y, 10.5 * TILE);
+    if (MAPS[s.mapId].interior && s.hallLayoutVersion !== HALL_LAYOUT_VERSION) { const entry = MAPS[s.mapId].entry; s.player.x = entry.x; s.player.y = entry.y; s.player.face = entry.face; }
+    s.hallLayoutVersion = HALL_LAYOUT_VERSION;
+    s.plots = s.plots.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map(p => Object.assign({ tilled: false, crop: null, watered: false, growth: 0, quality: 1 }, p, { crop: CROPS[p.crop] ? p.crop : null }));
+    if (!s.plots.length) s.plots = defaults.plots;
+    if ((s.flags.gardenExpanded || s.quests.greenhouse) && s.plots.some(p => p.x === 18 && p.y >= 11 && p.y < 17)) {
+      for (const p of s.plots) if (p.x >= 18 && p.x < 23 && p.y >= 11 && p.y < 17) p.x += 4;
+    }
+    syncGardenPlots(s);
+    normalizeOrchard(s);
+    // Imported saves can use old room coordinates now covered by furniture.
+    if (!canStand(s.mapId, s.player.x, s.player.y)) {
+      if (MAPS[s.mapId].interior) { const entry = MAPS[s.mapId].entry; s.player.x = entry.x; s.player.y = entry.y; s.player.face = entry.face; }
+      else { s.mapId = 'garden'; s.player.x = defaults.player.x; s.player.y = defaults.player.y; s.player.face = 'down'; }
+    }
+    if (!Array.isArray(s.journal)) s.journal = [];
+    return s;
+  }
+  function validManualSlot(id) { return Number.isInteger(id) && id >= 1 && id <= SAVE_SLOT_COUNT; }
+  function slotKey(id) { return id === 'auto' ? AUTO_SAVE_KEY : validManualSlot(id) ? SAVE_SLOT_PREFIX + id : null; }
+  function slotLabel(id) { return id === 'auto' ? '자동 저장' : `저장 슬롯 ${id}`; }
+  function record(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
+  function validSaveState(s) {
+    // Reject broken/foreign files before normalization can supply defaults.
+    return record(s) && s.version === 1 && record(s.player) && record(s.inventory)
+      && Number.isFinite(s.day) && s.day >= 1 && Number.isFinite(s.minutes) && Number.isFinite(s.gold)
+      && Number.isFinite(s.player.x) && Number.isFinite(s.player.y)
+      && Number.isFinite(s.player.hp) && Number.isFinite(s.player.rp)
+      && Number.isFinite(s.player.maxHp) && s.player.maxHp > 0
+      && Number.isFinite(s.player.maxRp) && s.player.maxRp > 0
+      && Array.isArray(s.plots) && s.plots.length > 0
+      && s.plots.every(p => record(p) && Number.isFinite(p.x) && Number.isFinite(p.y));
+  }
+  function saveSnapshot(s) {
+    if (!validSaveState(s)) return null;
+    const copy = JSON.parse(JSON.stringify(s));
+    return validSaveState(copy) ? normalize(copy) : null;
+  }
+  function saveSummary(s) {
+    return {
+      day: s.day, minutes: s.minutes, mapId: s.mapId, gold: s.gold,
+      level: s.player.level, weather: s.weather, saveSlotId: s.saveSlotId,
+      questsDone: Object.keys(QUESTS).filter(id => s.quests[id]).length,
+      cropCount: s.plots.filter(p => !!p.crop).length
+    };
+  }
+  function readSlot(id) {
+    const base = { id, type: id === 'auto' ? 'auto' : 'manual', status: 'empty', label: slotLabel(id), savedAt: null, summary: null };
+    const key = slotKey(id);
+    if (!key) return { ...base, status: 'corrupt' };
+    let raw;
+    try { raw = localStorage.getItem(key); }
+    catch (e) { return { ...base, status: 'unavailable' }; }
+    if (raw === null) return base;
+    try {
+      const wrapper = JSON.parse(raw);
+      if (!record(wrapper) || wrapper.format !== SAVE_FORMAT || wrapper.version !== 1 || wrapper.slotId !== id
+        || typeof wrapper.savedAt !== 'string' || !Number.isFinite(Date.parse(wrapper.savedAt))) return { ...base, status: 'corrupt' };
+      const state = saveSnapshot(wrapper.state);
+      if (!state) return { ...base, status: 'corrupt' };
+      if (validManualSlot(id)) state.saveSlotId = id;
+      state.savedAt = wrapper.savedAt;
+      return { ...base, status: 'ready', savedAt: wrapper.savedAt, summary: saveSummary(state), state };
+    } catch (e) { return { ...base, status: 'corrupt' }; }
+  }
+  function getSaveSlots() {
+    return [...Array.from({ length: SAVE_SLOT_COUNT }, (_, i) => i + 1), 'auto'].map(id => {
+      const { state, ...metadata } = readSlot(id);
+      return metadata;
+    });
+  }
+  function writeSlot(s, id, preservedTime) {
+    const key = slotKey(id);
+    if (!key) return result(false, '올바른 저장 슬롯을 선택해 주세요.', { status: 'invalid-slot' });
+    let snapshot;
+    try { snapshot = saveSnapshot(s); }
+    catch (e) { return result(false, '저장할 게임 데이터가 올바르지 않습니다.', { status: 'invalid-state' }); }
+    if (!snapshot) return result(false, '저장할 게임 데이터가 올바르지 않습니다.', { status: 'invalid-state' });
+    const savedAt = preservedTime && Number.isFinite(Date.parse(preservedTime)) ? new Date(preservedTime).toISOString() : new Date().toISOString();
+    if (validManualSlot(id)) snapshot.saveSlotId = id;
+    snapshot.savedAt = savedAt;
+    try {
+      // Each write replaces just one key. Other manual snapshots are never read-modify-written.
+      localStorage.setItem(key, JSON.stringify({ format: SAVE_FORMAT, version: 1, slotId: id, savedAt, state: snapshot }));
+    } catch (e) {
+      return result(false, '저장하지 못했습니다. 브라우저 저장 공간을 확인하거나 저장 파일을 내보내 주세요.', { status: 'unavailable', slotId: id });
+    }
+    // Update the caller only after setItem succeeds. A quota/privacy failure must
+    // not make the current game or its UI claim a newer saved time or slot.
+    if (validManualSlot(id)) s.saveSlotId = id;
+    s.savedAt = savedAt;
+    return result(true, id === 'auto' ? '자동 저장했습니다.' : `${slotLabel(id)}에 저장했습니다.`, { status: 'saved', slotId: id, savedAt });
+  }
+  function saveSlot(s, id) {
+    if (!validManualSlot(id)) return result(false, '1~3번 저장 슬롯을 선택해 주세요.', { status: 'invalid-slot' });
+    return writeSlot(s, id);
+  }
+  // Gameplay actions and periodic saves write only this separate checkpoint.
+  function save(s) { return writeSlot(s, 'auto'); }
+  function loadSlot(id) { return slotKey(id) ? readSlot(id).state || null : null; }
+  function load() {
+    const slots = getSaveSlots();
+    const ready = slots.filter(s => s.status === 'ready').sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt) || (a.id === 'auto' ? -1 : b.id === 'auto' ? 1 : a.id - b.id));
+    for (const slot of ready) { const state = loadSlot(slot.id); if (state) return state; }
+    // Compatibility for callers that still use load() before the one-time migration.
+    if (slots.some(s => s.status !== 'empty')) return null;
+    try { const raw = localStorage.getItem(SAVE_KEY); return raw === null ? null : saveSnapshot(JSON.parse(raw)); }
+    catch (e) { return null; }
+  }
+  function migrateLegacySave() {
+    let marker;
+    try { marker = localStorage.getItem(SAVE_MIGRATION_KEY); }
+    catch (e) { return result(false, '이 브라우저의 저장 공간에 접근할 수 없습니다.', { status: 'unavailable', migrated: false }); }
+    if (marker === '1') return result(true, '', { status: 'already-migrated', migrated: false });
+    const slots = getSaveSlots();
+    if (slots.some(s => s.status === 'unavailable')) return result(false, '이 브라우저의 저장 공간에 접근할 수 없습니다.', { status: 'unavailable', migrated: false });
+    // Any existing v5 entry, including a damaged entry, belongs to the user.
+    // Never overwrite it while trying to migrate an older backup.
+    if (slots.some(s => s.status !== 'empty')) return result(true, '', { status: 'existing-slots', migrated: false });
+    let legacy, legacyRaw;
+    try {
+      legacyRaw = localStorage.getItem(SAVE_KEY);
+    } catch (e) {
+      return result(false, '기존 저장 공간에 접근할 수 없습니다. 원본 저장은 그대로 보관되어 있습니다.', { status: 'unavailable', migrated: false });
+    }
+    if (legacyRaw === null) return result(true, '', { status: 'no-legacy', migrated: false });
+    try {
+      legacy = saveSnapshot(JSON.parse(legacyRaw));
+    } catch (e) {
+      return result(false, '기존 저장을 읽지 못했습니다. 원본 저장은 그대로 보관되어 있습니다.', { status: 'invalid-legacy', migrated: false });
+    }
+    if (!legacy) return result(false, '기존 저장 데이터가 올바르지 않습니다. 원본 저장은 그대로 보관되어 있습니다.', { status: 'invalid-legacy', migrated: false });
+    const first = writeSlot(legacy, 1, legacy.savedAt);
+    if (!first.ok) return { ...first, migrated: false };
+    // A failed autosave or marker write cannot invalidate the successful manual
+    // migration; the next attempt sees slot 1 and will leave it untouched.
+    let autoSaved = false;
+    if (readSlot('auto').status === 'empty') autoSaved = writeSlot(legacy, 'auto', first.savedAt).ok;
+    let marked = false;
+    try { localStorage.setItem(SAVE_MIGRATION_KEY, '1'); marked = true; } catch (e) { /* Slot 1 is already durable. */ }
+    return result(true, '기존 진행을 저장 슬롯 1로 옮겼습니다.', { status: 'migrated', migrated: true, slotId: 1, savedAt: first.savedAt, autoSaved, marked });
+  }
+  // Inventory keeps total item counts for recipes and hotkeys. Occupied slots
+  // and the visible stacks are derived from the same counts, so selling,
+  // eating, planting or depositing automatically merges partial stacks.
+  function validItem(id) {
+    return typeof id === 'string' && Object.prototype.hasOwnProperty.call(ITEMS, id);
+  }
+  function stockedHotbarItem(s, id, types) {
+    if (!validItem(id) || !types.includes(ITEMS[id].type)) return false;
+    const count = Math.floor(num(s.inventory?.[id]));
+    return Number.isSafeInteger(count) && count > 0;
+  }
+  // Slots 1, 2 and 4 are permanent tools. Only consumable references live here.
+  // Keep every position and the active index, so an exhausted item becomes empty.
+  function cleanHotbar(s) {
+    if (!s || typeof s !== 'object') return false;
+    let changed = false;
+    for (const [key, type] of [['selectedSeed','seed'],['selectedFood','food']]) {
+      if (s[key] != null && !stockedHotbarItem(s, s[key], [type])) { s[key] = null; changed = true; }
+    }
+    if (Array.isArray(s.quickSlots)) {
+      for (let i = 0; i < s.quickSlots.length; i++) {
+        if (s.quickSlots[i] != null && !stockedHotbarItem(s, s.quickSlots[i], ['seed','food'])) { s.quickSlots[i] = null; changed = true; }
+      }
+    }
+    return changed;
+  }
+  function itemCounts(source) {
+    const out = {};
+    for (const [id, value] of Object.entries(source || {})) {
+      const n = Math.floor(num(value));
+      if (validItem(id) && Number.isSafeInteger(n) && n > 0) out[id] = n;
+    }
+    return out;
+  }
+  function bagLevel(s) {
+    return Math.max(0, Math.min(UPGRADES.satchel.maxLevel, Math.floor(num(s.upgrades?.satchel))));
+  }
+  function bagCapacity(s) { return 20 + 10 * bagLevel(s); }
+  function bagUsed(s) {
+    let used = 0;
+    for (const [id, n] of Object.entries(s.inventory)) {
+      if (validItem(id) && n > 0) used += Math.ceil(n / STACK_SIZE);
+    }
+    return used;
+  }
+  function bagStacks(s, ids = Object.keys(s.inventory)) {
+    const out = [], capacity = bagCapacity(s);
+    for (const id of new Set(ids)) {
+      if (!validItem(id)) continue;
+      for (let n = s.inventory[id]; n > 0 && out.length < capacity; n -= STACK_SIZE) {
+        out.push({ id, qty: Math.min(n, STACK_SIZE) });
+      }
+    }
+    return out;
+  }
+  function roomFor(s, id) {
+    if (!validItem(id)) return 0;
+    const partial = num(s.inventory[id]) % STACK_SIZE;
+    return Math.max(0, bagCapacity(s) - bagUsed(s)) * STACK_SIZE + (partial ? STACK_SIZE - partial : 0);
+  }
+  // Consider both sides of a recipe before charging ingredients, time or RP.
+  function canFit(s, additions, costs = {}) {
+    const inventory = { ...s.inventory };
+    for (const [id, n] of Object.entries(costs || {})) {
+      if (!validItem(id) || !Number.isSafeInteger(n) || n < 0 || num(inventory[id]) < n) return false;
+      inventory[id] = num(inventory[id]) - n;
+    }
+    for (const [id, n] of Object.entries(additions || {})) {
+      if (!validItem(id) || !Number.isSafeInteger(n) || n < 0) return false;
+      inventory[id] = num(inventory[id]) + n;
+    }
+    return bagUsed({ inventory }) <= bagCapacity(s);
+  }
+  function bagFull() {
+    return result(false, '가방에 자리가 부족합니다. 물건을 보관함에 옮겨 주세요.', { status: 'bag-full' });
+  }
+  function addItem(s, id, n = 1) {
+    if (!Number.isSafeInteger(n) || n <= 0 || n > roomFor(s, id)) return false;
+    s.inventory[id] = num(s.inventory[id]) + n;
+    return true;
+  }
+  function removeItem(s, id, n = 1) {
+    if (!validItem(id) || !Number.isSafeInteger(n) || n <= 0 || num(s.inventory[id]) < n) return false;
+    s.inventory[id] -= n;
+    if (!s.inventory[id]) delete s.inventory[id];
+    cleanHotbar(s);
+    return true;
+  }
+  // Rewards must not prevent quest completion. The caller saves only once
+  // after applying all the quest/combat state changes, including this grant.
+  function receiveItems(s, items) {
+    const packed = {}, stored = {};
+    for (const [id, n] of Object.entries(itemCounts(items))) {
+      const take = Math.min(n, roomFor(s, id));
+      if (take) {
+        packed[id] = take;
+        s.inventory[id] = num(s.inventory[id]) + take;
+      }
+      if (take < n) {
+        stored[id] = n - take;
+        s.storage[id] = num(s.storage[id]) + stored[id];
+      }
+    }
+    return { packed, stored, text: Object.keys(stored).length ? '보관함으로 이동 · ' + inventoryText(stored) : '' };
+  }
+  function packLegacyBag(s) {
+    // Older saves had no capacity. Preserve bound items and variety before
+    // assigning surplus stacks, without iterating once per legacy unit.
+    const previous = s.inventory;
+    const priority = new Set([s.selectedSeed, s.selectedFood, ...s.quickSlots, ...Object.keys(previous)]);
+    s.inventory = {};
+    const first = {}, rest = {};
+    for (const id of priority) {
+      if (!validItem(id) || !previous[id]) continue;
+      first[id] = Math.min(previous[id], STACK_SIZE);
+      if (previous[id] > STACK_SIZE) rest[id] = previous[id] - STACK_SIZE;
+    }
+    receiveItems(s, first);
+    receiveItems(s, rest);
+  }
+  function moveStack(s, id, qty, intoBag) {
+    const from = intoBag ? s.storage : s.inventory;
+    const to = intoBag ? s.inventory : s.storage;
+    if (!validItem(id) || !Number.isSafeInteger(qty) || qty <= 0 || num(from[id]) < qty) {
+      return result(false, '옮길 물건의 수량을 확인해 주세요.');
+    }
+    if (intoBag && qty > roomFor(s, id)) return bagFull();
+    if (!Number.isSafeInteger(num(to[id]) + qty)) return result(false, '한 번에 옮길 수 있는 수량을 초과했습니다.');
+    from[id] -= qty;
+    if (!from[id]) delete from[id];
+    to[id] = num(to[id]) + qty;
+    cleanHotbar(s);
+    save(s);
+    return result(true, (intoBag ? '가방으로 이동 · ' : '보관함으로 이동 · ') + ITEMS[id].name + ' ' + qty + '개');
+  }
+  function deposit(s, id, qty = 1) { return moveStack(s, id, qty, false); }
+  function withdraw(s, id, qty = 1) { return moveStack(s, id, qty, true); }
+  function hasItems(s, costs) { return Object.entries(costs || {}).every(([id, n]) => num(s.inventory[id]) >= n); }
+  function spendItems(s, costs) { for (const [id, n] of Object.entries(costs || {})) removeItem(s, id, n); }
+  function inventoryText(items) { return Object.entries(items || {}).map(([id, n]) => `${ITEMS[id]?.name || id} ${n}`).join(' · '); }
+  function gainSkill(s, key, amount) { s.skillXP[key] = num(s.skillXP[key]) + amount; s.skills[key] = 1 + Math.floor(Math.sqrt(s.skillXP[key] / 25)); }
+  function advanceMinutes(s, minutes) { s.minutes = Math.min(1440, s.minutes + Math.max(0, num(minutes))); return result(true, '', { exhausted: s.minutes >= 1440, dayEnded: s.minutes >= 1440 }); }
+  function restAtBench(s) {
+    const bench = MAPS.garden.objects.find(o => o.id === 'pondBench');
+    if (s.mapId !== 'garden' || Math.hypot(s.player.x - bench.x * TILE, s.player.y - bench.y * TILE) > 100) return result(false, '연못 벤치 앞에서 쉬어 주세요.');
+    if (s.flags.benchRestDay === s.day) return result(false, '오늘은 이미 정원에서 쉬었습니다.');
+    if (s.player.rp >= s.player.maxRp) return result(false, 'RP가 가득 찼습니다.');
+    if (s.minutes > 1410) return result(false, '시간이 늦었습니다. 3층 침대에서 쉬어 주세요.');
+    const recovered = Math.min(15, s.player.maxRp - s.player.rp);
+    s.player.rp += recovered; s.flags.benchRestDay = s.day; advanceMinutes(s, 30); save(s);
+    return result(true, `30분 쉬었습니다. RP +${Math.round(recovered)}`, { recovered });
+  }
+  function getSeason(s) { const index = Math.floor((s.day - 1) / 28) % 4; return { index, name: ['봄','여름','가을','겨울'][index], day: ((s.day - 1) % 28) + 1, year: Math.floor((s.day - 1) / 112) + 1 }; }
+  function featuredCrop(s,offset=0) {
+    const order=['carrot','potato','strawberry','rose','turnip','herb'];
+    return order[(Math.floor((s.day-1)/7)+offset)%order.length];
+  }
+  function shippingPrice(s,id) {
+    const base=ITEMS[id]?.sell||0;
+    return id===featuredCrop(s)?Math.round(base*1.5):base;
+  }
+  function sleep(s) {
+    let grew = 0, ready = 0, income = 0;
+    for (const p of s.plots) {
+      if (p.crop && (p.watered || s.weather === 'rain')) { const c = CROPS[p.crop]; if (p.growth < c.days) { p.growth++; grew++; } if (p.growth >= c.days) ready++; }
+    }
+    for (const [id, count] of Object.entries(s.shipping)) income += shippingPrice(s,id) * count;
+    s.gold += income; s.stats.earned += income; s.shipping = {};
+    s.day++; s.minutes = 360; s.weather = (s.day % 7 === 3 || s.day % 7 === 6) ? 'rain' : 'sunny';
+    for (const p of s.plots) p.watered = s.weather === 'rain' && p.tilled;
+    let irrigated=0;
+    if(s.estate?.irrigation && s.weather!=='rain'){
+      for(const p of s.plots) {
+        if(p.crop && p.growth<CROPS[p.crop].days){p.watered=true;if(++irrigated===8)break;}
+      }
+    }
+    s.player.hp = s.player.maxHp; s.player.rp = s.player.maxRp;
+    s.player.x = 13.5 * TILE; s.player.y = 10.5 * TILE; s.player.face = 'down'; s.mapId = 'garden';
+    s.talkedToday = {}; s.giftsToday = {}; s.gathered = {}; s.defeated = {}; s.stats.daysPlayed++;
+    save(s);
+    return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${income}G를 받았습니다.` : ''}`, { income, grew, irrigated, ready, day: s.day, weather: s.weather });
+  }
+  function payRP(s, amount) { if (s.player.rp < amount) return false; s.player.rp = Math.max(0, s.player.rp - amount); return true; }
+  function farmAction(s, plotIndex, tool, seedId) {
+    const p = s.plots[plotIndex]; if (!p) return result(false, '밭 위에서 농기구를 사용해 주세요.');
+    if (s.mapId !== 'garden') return result(false, '뒤뜰의 밭에서 사용할 수 있습니다.');
+    let message;
+    if (tool === 'hoe') {
+      if (p.crop) return result(false, '작물이 자라고 있어요. 수확할 때까지 기다려 주세요.');
+      if (p.tilled) return result(false, '이미 부드럽게 갈아 둔 땅입니다. 씨앗을 심어 주세요.');
+      if (!payRP(s, Math.max(1, 3 - s.upgrades.hoe))) return result(false, 'RP가 부족해요. 음식을 먹거나 잠시 쉬어 주세요.');
+      p.tilled = true; p.watered = s.weather === 'rain'; s.stats.tilled++; gainSkill(s, 'farming', 2); message = '땅을 부드럽게 갈았습니다.';
+    } else if (tool === 'water') {
+      if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
+      if (p.watered) return result(false, '오늘은 물을 충분히 주었습니다.');
+      if (!payRP(s, Math.max(1, 2 - s.upgrades.water))) return result(false, 'RP가 부족해요. 음식을 먹거나 쉬어 주세요.');
+      p.watered = true; s.stats.watered++; gainSkill(s, 'farming', 1); message = '촉촉하게 물을 주었습니다.';
+    } else if (tool === 'seed') {
+      if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
+      if (p.crop) return result(false, '이미 작물이 자라고 있습니다.');
+      const choice = seedId === undefined ? s.selectedSeed : seedId;
+      const seed = ITEMS[choice] || ITEMS[choice + '_seed'];
+      if (!seed || seed.type !== 'seed') return result(false, '심을 씨앗을 선택해 주세요.');
+      if (seed.crop === 'rose' && plotZone(p) !== 'flowers') return result(false, '장미는 남쪽 화단에 심어 주세요.');
+      if (seed.crop !== 'rose' && plotZone(p) === 'flowers') return result(false, '이곳은 꽃을 기르는 화단입니다. 채소와 허브, 딸기는 채소밭에 심어 주세요.');
+      if (!num(s.inventory[seed.id])) return result(false, `${seed.name}이 없어요. 씨앗 상점에서 구입할 수 있습니다.`);
+      if (!payRP(s, 1)) return result(false, 'RP가 부족해요. 음식을 먹거나 쉬어 주세요.');
+      removeItem(s, seed.id, 1); p.crop = seed.crop; p.growth = 0; p.quality = s.skills.farming >= 4 ? 2 : 1; s.stats.planted++; gainSkill(s, 'farming', 2); message = `${CROPS[p.crop].name} 씨앗을 심었습니다. 물을 주고 ${CROPS[p.crop].days}일 기다려 주세요.`;
+    } else if (tool === 'harvest' || tool === 'hand' || tool === 'interact') {
+      if (!p.crop) return result(false, p.tilled ? '씨앗을 심을 수 있는 땅입니다.' : '괭이로 땅을 갈아 보세요.');
+      const c = CROPS[p.crop];
+      if (p.growth < c.days) return result(false, `${c.name} · 수확까지 ${c.days - p.growth}일${p.watered ? ' · 오늘 물 주기 완료' : ' · 물이 필요해요'}`);
+      const item = p.crop;
+      if (!addItem(s, item)) return bagFull();
+      s.stats.harvested++; gainSkill(s, 'farming', 8);
+      if (c.regrow) { p.growth = c.days - c.regrow; p.watered = s.weather === 'rain'; } else { p.crop = null; p.growth = 0; p.watered = s.weather === 'rain'; }
+      advanceMinutes(s, 2); save(s); return result(true, `${c.name}을 수확했습니다!`, { item, amount: 1, quality: p.quality, harvested: true });
+    } else return result(false, '이 도구는 밭에서 사용할 수 없습니다.');
+    advanceMinutes(s, 2); save(s); return result(true, message, { plotIndex, tool });
+  }
+  function treeStatus(s, id) {
+    const slot = s.orchard?.find(p => p.id === id);
+    const treeId = slot && Object.prototype.hasOwnProperty.call(TREES, slot.tree) ? slot.tree : null;
+    if (!treeId) return { id, tree: null, name: '빈 과수 자리', ready: false, daysRemaining: 0, stage: 'empty' };
+    const spec = TREES[treeId], day = Math.max(1, Math.floor(num(s.day, 1)));
+    const plantedDay = Math.max(0, Math.floor(num(slot.plantedDay, day)));
+    const lastHarvestDay = Math.max(0, Math.floor(num(slot.lastHarvestDay)));
+    const nextHarvest = Math.max(plantedDay + spec.days, lastHarvestDay ? lastHarvestDay + spec.regrow : 0);
+    const age = Math.max(0, day - plantedDay), daysRemaining = Math.max(0, nextHarvest - day);
+    return { id, tree: treeId, name: spec.name, fruit: spec.fruit, ready: daysRemaining === 0, daysRemaining,
+      stage: age < 3 ? 'sapling' : age < spec.days ? 'young' : 'mature' };
+  }
+  function plantTree(s, id, treeId) {
+    if (s.mapId !== 'garden') return result(false, '뒤뜰의 과수원에서 묘목을 심어 주세요.');
+    if (!s.flags.orchardUnlocked) return result(false, '세바스찬의 과수원 시작 업무를 먼저 마쳐 주세요.');
+    const slot = s.orchard?.find(p => p.id === id);
+    if (!slot || !Object.prototype.hasOwnProperty.call(TREES, treeId)) return result(false, '과수원 자리와 묘목을 선택해 주세요.');
+    if (slot.tree) return result(false, '이 자리에는 이미 과일나무가 자라고 있습니다.');
+    const spec = TREES[treeId];
+    if (!removeItem(s, spec.sapling, 1)) return result(false, `${ITEMS[spec.sapling].name}이 필요합니다.`);
+    slot.tree = treeId; slot.plantedDay = s.day; slot.lastHarvestDay = 0;
+    advanceMinutes(s, 2); save(s);
+    return result(true, `${spec.name}를 심었습니다. ${spec.days}일 뒤부터 열매를 수확할 수 있습니다.`, { tree: treeId, orchardId: id });
+  }
+  function harvestTree(s, id) {
+    if (s.mapId !== 'garden') return result(false, '뒤뜰의 과수원에서 수확해 주세요.');
+    const slot = s.orchard?.find(p => p.id === id), status = treeStatus(s, id);
+    if (!slot || !status.tree) return result(false, '이 자리에는 과일나무가 없습니다.');
+    if (!status.ready) return result(false, `${status.name} · 수확까지 ${status.daysRemaining}일`);
+    const spec = TREES[status.tree];
+    if (!addItem(s, spec.fruit, spec.yield)) return bagFull();
+    slot.lastHarvestDay = s.day; s.stats.harvested += spec.yield; gainSkill(s, 'farming', 8);
+    advanceMinutes(s, 2); save(s);
+    return result(true, `${ITEMS[spec.fruit].name} ${spec.yield}개를 수확했습니다. ${spec.regrow}일 뒤에 다시 열립니다.`,
+      { item: spec.fruit, amount: spec.yield, harvested: true, orchardId: id });
+  }
+  function gardenBudget(s) {
+    const allocated = 180 + Object.values(QUESTS).reduce((total, q) => total + (s.quests[q.id] ? q.rewards.gold : 0), 0);
+    return { allocated, remaining: s.gold };
+  }
+  function itemUnlocked(s, id) {
+    const item = validItem(id) ? ITEMS[id] : null;
+    return !!item && (!item.unlockQuest || !!s.quests[item.unlockQuest]);
+  }
+  function buy(s, id, qty = 1) {
+    const item = ITEMS[id];
+    if (!validItem(id) || !item.price || !Number.isSafeInteger(qty) || qty <= 0) return result(false, '구입할 수 없는 물품입니다.');
+    if (!itemUnlocked(s, id)) return result(false, `${QUESTS[item.unlockQuest].title} 업무를 마치면 구입할 수 있습니다.`);
+    const cost = item.price * qty;
+    if (s.gold < cost) return result(false, `예산이 부족합니다. ${cost}G가 필요해요.`);
+    if (!addItem(s, id, qty)) return bagFull();
+    s.gold -= cost;
+    save(s);
+    return result(true, `${item.name} ${qty}개를 구입했습니다.`, { cost });
+  }
+  function sell(s, id, qty = 1) { const item = ITEMS[id]; qty = Math.max(1, Math.floor(num(qty, 1))); if (!item || !item.sell) return result(false, '판매할 수 없는 물품입니다.'); if (!removeItem(s, id, qty)) return result(false, '판매할 물품이 부족합니다.'); const income = item.sell * qty; s.gold += income; s.stats.earned += income; save(s); return result(true, `${item.name} ${qty}개 판매 · ${income}G`, { income }); }
+  function ship(s, id, qty = 1) { const item = ITEMS[id]; qty = Math.max(1, Math.floor(num(qty, 1))); if (!item || !item.sell || !removeItem(s, id, qty)) return result(false, '출하할 물품이 부족합니다.'); s.shipping[id] = num(s.shipping[id]) + qty; save(s); return result(true, `${item.name} ${qty}개를 출하했습니다. 내일 아침 ${shippingPrice(s,id) * qty}G를 받습니다.`); }
+  function consume(s, id) { const item = ITEMS[id]; if (!item || item.type !== 'food') return result(false, '먹을 수 있는 물품을 선택해 주세요.'); if (s.player.hp >= s.player.maxHp && s.player.rp >= s.player.maxRp) return result(false, 'HP와 RP가 모두 가득 찼습니다.'); if (!removeItem(s, id, 1)) return result(false, '이 음식이 없습니다.'); s.player.hp = Math.min(s.player.maxHp, s.player.hp + item.hp); s.player.rp = Math.min(s.player.maxRp, s.player.rp + item.rp); save(s); return result(true, `${item.name} · HP +${item.hp} / RP +${item.rp}`); }
+  function craft(s, id) {
+    const r = RECIPES[id];
+    if (!r || !r.ingredients) return result(false, '아직 모르는 조리법입니다.');
+    if (!hasItems(s, r.ingredients)) return result(false, `필요한 재료 · ${inventoryText(r.ingredients)}`);
+    if (!canFit(s, r.output, r.ingredients)) return bagFull();
+    if (!payRP(s, r.rp)) return result(false, '요리할 RP가 부족합니다.');
+    spendItems(s, r.ingredients);
+    for (const [item, n] of Object.entries(r.output)) addItem(s, item, n);
+    s.stats.cooked++; gainSkill(s, 'cooking', 10);
+    advanceMinutes(s, 10); save(s);
+    return result(true, `${r.name}을 만들었습니다!`, { item: id });
+  }
+  function upgrade(s, id) {
+    const u = UPGRADES[id];
+    if (!u || !u.maxLevel) return result(false, '이 도구는 개량할 수 없습니다.');
+    const level = s.upgrades[id] || 0;
+    if (level >= u.maxLevel) return result(false, '이미 최대로 개량했습니다.');
+    const cost = u.cost * (level + 1);
+    const materials = Object.fromEntries(Object.entries(u.materials).map(([k, n]) => [k, n * (level + 1)]));
+    if (s.gold < cost || !hasItems(s, materials)) return result(false, `${cost}G · ${inventoryText(materials)}가 필요합니다.`);
+    s.gold -= cost; spendItems(s, materials);
+    s.upgrades[id] = level + 1;
+    if (id === 'fists') { s.player.attack += 5; s.player.maxHp += 10; s.player.hp += 10; }
+    if (id === 'bag') { s.player.maxRp += 20; s.player.rp += 20; }
+    save(s);
+    if (id === 'satchel') return result(true, `가방이 ${bagCapacity(s)}칸으로 늘어났습니다.`);
+    return result(true, `${u.name} +${level + 1} · ${u.description}`);
+  }
+  function getQuestStatus(s, id) {
+    const q = QUESTS[id]; if (!q) return { id, active: false, complete: false, claimed: false, status: 'unknown', progress: '' };
+    const claimed = !!s.quests[id]; const active = !q.prerequisite || !!s.quests[q.prerequisite]; let complete = false, progress = '';
+    if (q.costs) { complete = hasItems(s, q.costs); progress = Object.entries(q.costs).map(([item, quantity]) => `${ITEMS[item].name} ${Math.min(quantity, num(s.inventory[item]))}/${quantity}`).join(' · '); }
+    if (id === 'prepare') { const a = Math.min(3,s.stats.tilled), b = Math.min(3,s.stats.planted), c = Math.min(3,s.stats.watered); complete = a >= 3 && b >= 3 && c >= 3; progress = `경작 ${a}/3 · 파종 ${b}/3 · 물 주기 ${c}/3`; }
+    if (id === 'patrol') { const n = num(s.stats.enemiesDefeated); complete = n >= 3; progress = `침입자 제압 ${Math.min(3,n)}/3`; }
+    if (id === 'camp') { complete = !!s.flags.campCleared; progress = complete ? '대장 제압 완료' : '침입조 대장 0/1'; }
+    return { id, active, complete: active && complete, ready: active && complete && !claimed, claimed, status: claimed ? 'claimed' : !active ? 'locked' : complete ? 'ready' : 'active', progress, ...q };
+  }
+  function claimQuest(s, id) {
+    const q = QUESTS[id], status = getQuestStatus(s, id); if (!q || !status.active) return result(false, '앞의 부탁을 먼저 마쳐 주세요.'); if (status.claimed) return result(false, '이미 마친 부탁입니다.'); if (!status.complete) return result(false, status.progress);
+    // Validate every cost through getQuestStatus before removing any materials.
+    spendItems(s, q.costs);
+    if (id === 'firstHarvest') s.flags.firstMealSeen = true;
+    if (id === 'patrol') s.flags.campUnlocked = true;
+    if (id === 'greenhouse') { s.flags.gardenExpanded = true; s.flags.greenhouseRestored = true; }
+    if (id === 'orchardStart') s.flags.orchardUnlocked = true;
+    s.quests[id] = true; s.gold += q.rewards.gold;
+    if (id === 'gardenExtension' || id === 'greenhouse') syncGardenPlots(s);
+    const delivery = receiveItems(s, q.rewards.items);
+    const recipient = id === 'greenhouse' ? 'tanaka' : 'sebastian';
+    s.relationships[recipient] = Math.min(100, num(s.relationships[recipient]) + 10);
+    const events = {
+      prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겼습니다. 남쪽 화단에서 길러 응접실에 쓸 꽃 세 송이를 준비하세요.'],
+      firstHarvest: ['세바스찬', '피니, 모양도 단단함도 나쁘지 않군요. 오늘 저녁에 쓰겠습니다.', '다음 주방 납품은 당근과 감자입니다. 남쪽 채소밭 정비도 맡아 주세요.'],
+      gardenExtension: ['세바스찬', '피니, 자재는 확인했습니다. 남쪽 채소밭 쉰여섯 칸을 사용하세요.', '북쪽과 남쪽 출입구를 비워 두었습니다. 작업이 끝나면 과수원도 준비합시다.'],
+      receptionFlowers: ['세바스찬', '피니, 장미 세 송이는 응접실 꽃꽂이에 쓰겠습니다.', '새 씨앗은 화단에 심으세요. 다나카 씨에게 온실 복구에 필요한 자재도 확인해 두었습니다.'],
+      pantryDelivery: ['세바스찬', '피니, 당근과 감자는 주방으로 보내겠습니다.', '허브와 딸기 씨앗에 시험 재배용 백딸기 씨앗 여섯 개도 넣었습니다. 채소밭이나 온실에서 길러 열매 세 개를 가져오세요.'],
+      rareTrial: ['세바스찬', '피니, 백딸기 세 개를 받았습니다. 크기와 상태를 확인한 뒤 주방 시식에 쓰겠습니다.', '시험 재배 결과를 장부에 적었습니다. 추가 예산과 씨앗을 받아 두세요. 수확한 포기에서는 사흘마다 다시 열매가 열립니다.'],
+      orchardStart: ['세바스찬', '피니, 과수원 여섯 자리를 준비했습니다. 묘목을 한 그루씩 심으세요.', '일주일이면 첫 열매가 열립니다. 그 뒤에는 사흘마다 확인하세요. 나무에는 물을 주지 않아도 됩니다.'],
+      patrol: ['세바스찬', '피니, 숲을 이용해 접근한 모양이군요. 수고했습니다.', '동쪽 오솔길에 남은 발자국이 있습니다. 충분히 준비하고 살펴보세요.'],
+      camp: ['세바스찬', '피니, 이제 저택 주변도 조용해지겠군요.', '돌아오셨으니 오늘 수확물도 확인해 볼까요?'],
+      greenhouse: ['다나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '온실 밭 서른 칸을 열었습니다. 채소와 과일을 더 기를 수 있겠지요.']
+    };
+    s.journal.unshift({ day: s.day, title: q.name, text: events[id].slice(1).join(' ') }); s.journal = s.journal.slice(0, 30);
+    save(s);
+    return result(true, [`부탁 완료 · ${q.name}`, q.reward, delivery.text].filter(Boolean).join('\n'),
+      { quest: id, event: events[id], dialogue: events[id].slice(1), speaker: events[id][0], stored: delivery.stored });
+  }
+  function interactNPC(s, id) {
+    if (!DIALOGUE[id]) return result(false, '지금은 대화할 수 없습니다.');
+    if (!s.talkedToday[id]) { s.relationships[id] = num(s.relationships[id]) + 2; s.talkedToday[id] = true; }
+    let index = (s.day - 1) % DIALOGUE[id].length;
+    const gardenDuties = ['gardenExtension', 'receptionFlowers', 'pantryDelivery', 'rareTrial', 'orchardStart'];
+    if (id === 'sebastian') index = !s.quests.prepare ? 0 : !s.quests.firstHarvest ? 1 : gardenDuties.some(q => !s.quests[q]) ? 2 : 3;
+    if (id === 'ciel' && s.quests.firstHarvest && s.day < 6) index = 1;
+    if (id === 'tanaka' && s.quests.receptionFlowers && !s.quests.greenhouse) index = 1;
+    const availableQuests = Object.keys(QUESTS).filter(q => QUESTS[q].giver === NPC_NAMES[id] && getQuestStatus(s,q).active && !s.quests[q]);
+    const lines = [...DIALOGUE[id][index]];
+    if (id === 'sebastian') {
+      const pending = availableQuests.filter(q => gardenDuties.includes(q));
+      const next = pending.find(q => getQuestStatus(s, q).ready) || pending[0];
+      if (next) lines.push(`피니, ${QUESTS[next].title} 업무도 확인하세요. ${getQuestStatus(s, next).progress}`);
+    }
+    save(s); return result(true, lines.join('\n'), { speaker: NPC_NAMES[id], npc: id, dialogue: lines, lines, quests: availableQuests, relationship: s.relationships[id] });
+  }
+  function gift(s, npcId, itemId) {
+    if (!NPC_NAMES[npcId] || !ITEMS[itemId]) return result(false, '선물할 물품을 선택해 주세요.');
+    if (s.giftsToday[npcId]) return result(false, '오늘은 이미 선물을 건넸습니다.');
+    if (!removeItem(s, itemId, 1)) return result(false, '이 물품을 가지고 있지 않습니다.');
+    const favorites = { ciel: ['strawberry','jam'], sebastian: ['herb','tea'], bard: ['potato','carrot','lunch'], meyrin: ['rose','strawberry'], tanaka: ['tea','herb'] };
+    const liked = favorites[npcId].includes(itemId); const amount = liked ? 8 : 4; s.relationships[npcId] += amount; s.giftsToday[npcId] = true; save(s);
+    return result(true, `${NPC_NAMES[npcId]}에게 ${ITEMS[itemId].name}을 건넸습니다. 친밀도 +${amount}`, { liked, amount });
+  }
+  function gather(s, objectId, mapId = s.mapId) {
+    const obj = MAPS[mapId]?.objects.find(o => o.id === objectId); if (!obj || obj.kind !== 'gather') return result(false, '채집할 수 없습니다.');
+    const key = mapId + ':' + objectId; if (s.gathered[key]) return result(false, '오늘은 이미 이곳에서 재료를 모았습니다.');
+    if (roomFor(s, obj.resource) < obj.amount) return bagFull();
+    if (!payRP(s, 3)) return result(false, '채집할 RP가 부족합니다.');
+    s.gathered[key] = true; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6); advanceMinutes(s,4); save(s);
+    return result(true, `${ITEMS[obj.resource].name} ${obj.amount}개를 모았습니다.`, { item: obj.resource, amount: obj.amount });
+  }
+  function openChest(s, objectId, mapId = s.mapId) {
+    const obj = MAPS[mapId]?.objects.find(o => o.id === objectId); if (!obj || obj.kind !== 'chest') return result(false,'열 수 없는 상자입니다.');
+    const key = mapId + ':' + objectId; if (s.openedChests[key]) return result(false,'이미 비워 둔 상자입니다.');
+    if (obj.requiredFlag && !s.flags[obj.requiredFlag]) return result(false,'주변의 침입자 대장을 먼저 제압하세요.');
+    const delivery = receiveItems(s, obj.loot);
+    s.gold += obj.gold || 0; s.openedChests[key] = true; save(s);
+    const loot = `${inventoryText(obj.loot)}${obj.gold ? ` · ${obj.gold}G` : ''}`;
+    return result(true, [loot, delivery.text].filter(Boolean).join('\n'), { stored: delivery.stored });
+  }
+  // Save validation must use the same 10px radius as movement, including in
+  // narrow rear passages. Interaction sight lines pass an explicit zero.
+  function canStand(mapId, x, y, radius = 10) {
+    const map = MAPS[mapId]; if (!map || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    if (x < TILE * .6 || y < TILE * .6 || x > map.w * TILE - TILE * .6 || y > map.h * TILE - TILE * .6) return false;
+    return !map.solids.some(r => x + radius > r.x * TILE && x - radius < (r.x + r.w) * TILE && y + radius > r.y * TILE && y - radius < (r.y + r.h) * TILE);
+  }
+  function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
+  function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
+  window.FarmModel = { featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+    STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
+    newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
+    farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
+})();

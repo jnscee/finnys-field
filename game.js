@@ -1,0 +1,1250 @@
+(function () {
+  'use strict';
+  const F = window.FarmModel, $ = id => document.getElementById(id), T = F.TILE;
+  const names = F.NPC_NAMES;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const iconPaths = {
+    leaf:'<path d="M5 18C2 7 10 3 21 3c0 11-5 17-16 15Z"/><path d="m3 22 12-13"/>',
+    hoe:'<path d="m6 22 9-16M9 3l11 5M8 3l-3 5 4 2 4-5"/>',
+    water:'<path d="M7 10h10v11H7zM17 13l4-4 2 2-6 7M7 12H4a3 3 0 0 1 0-6h4M10 10V6h6v4M20 18l1 3M23 16v3"/>',
+    seed:'<path d="M7 12h11l2 10H5zM12 12V5M12 8C5 9 4 4 5 3c5-1 8 2 7 5ZM12 7c1-5 5-6 8-5 0 4-3 7-8 5Z"/>',
+    hand:'<path d="M7 12V6a2 2 0 0 1 4 0v5-7a2 2 0 0 1 4 0v7-5a2 2 0 0 1 4 0v7-3a2 2 0 0 1 4 0v7c0 6-5 8-9 7L4 16a2 2 0 0 1 3-3l3 3"/>',
+    bread:'<path d="M4 12C0 5 6 2 12 2s12 3 8 10v9H4ZM8 7l2 4M13 6l2 4"/>',
+    bag:'<path d="M5 7h14l2 15H3ZM8 7V5a4 4 0 0 1 8 0v2M7 14h10v5H7z"/>',
+    book:'<path d="M3 3h7l2 2 2-2h7v17h-7l-2 2-2-2H3ZM12 5v17M6 8h3M15 8h3M6 12h3M15 12h3"/>',
+    map:'<path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17"/>',
+    sound:'<path d="M3 9h4l6-5v16l-6-5H3ZM17 8c3 2 3 6 0 8M20 5c5 4 5 10 0 14"/>',
+    mute:'<path d="M3 9h4l6-5v16l-6-5H3ZM17 9l6 6M23 9l-6 6"/>',
+    settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+    save:'<path d="M4 3h15l4 4v16H3V3h1ZM7 3v7h12V3M7 23V14h12v9M15 5v3"/>',
+    sword:'<path d="m5 21 4-5m-3-3 5 5m-3-3L18 3l4-1-1 4-11 11"/>',
+    turnip:'<path d="M6 11c-4 6 4 10 6 12 3-3 11-7 6-12-3-3-9-3-12 0ZM12 9C6 8 5 3 6 2c5 0 7 3 6 7ZM12 9c0-6 6-8 9-6-1 4-5 6-9 6Z"/>',
+    carrot:'<path d="m6 10 8 3-8 10c-3 1-3-2-2-5ZM12 11l3-8M15 12l6-6M8 9 7 3M7 15l3 2"/>',
+    potato:'<path d="M8 4c6-5 15 2 14 8-1 6-5 11-12 10C0 21 0 9 8 4Z"/><path d="m7 9 1 1m7-3 1 1m-4 7 1 1m5 2 1 1"/>',
+    strawberry:'<path d="M4 10c-1 7 8 14 8 14s10-8 8-14c-2-4-5-4-8-2-3-2-6-2-8 2ZM12 8V2M12 7 5 3M12 7l7-4M8 12v1M16 12v1M12 16v1"/>',
+    rose:'<path d="M12 22V11m0 8 6-3M12 17l-5-3M12 3c-6-5-11 3-6 7 1 5 10 5 12 0 5-5 0-12-6-7ZM8 7c1-4 8-2 6 2-3 2-5-1-3-2"/>',
+    timber:'<path d="m5 5 12-3 5 12-12 8Z"/><ellipse cx="7" cy="14" rx="4" ry="8" transform="rotate(-25 7 14)"/><path d="m10 8 10-3m-7 8 8-3"/>',
+    stone:'<path d="m3 8 8-5 8 3 4 11-5 5H7l-5-7ZM3 8l10 3 6-5M13 11l5 11M13 11 7 22"/>',
+    iron:'<path d="m3 9 6-6h10l4 14-5 5H4ZM3 9h13l3-6M16 9l2 13"/>',
+    soup:'<path d="M2 11h20c0 7-4 11-10 11S2 18 2 11ZM7 3c-3 3 3 3 0 6M12 2c-3 3 3 3 0 6M17 3c-3 3 3 3 0 6M5 22h14"/>',
+    tea:'<path d="M3 8h14v10c0 5-14 5-14 0ZM17 9h3c5 0 5 7-3 7M5 23h12M7 2c-2 2 2 3 0 4M12 1c-2 2 2 3 0 4"/>',
+    jam:'<path d="M5 7h14v15H5ZM6 2h12v5H6ZM8 11h8v7H8z"/>',
+    lunch:'<rect x="2" y="5" width="21" height="17" rx="3"/><path d="M2 10h21M14 10v12M5 15h6M5 18h6M17 14v5"/>',
+    star:'<path d="m12 2 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/>'
+  };
+  const icon = id => `<svg viewBox="0 0 26 26" aria-hidden="true">${iconPaths[id] || iconPaths.leaf}</svg>`;
+  const artIndex={hoe:0,water:1,seed:2,hand:3,food:4,bread:4,turnip:5,carrot:6,strawberry:7,potato:8,herb:9,rose:10,bag:11};
+  const orchardIcons={apple:0,pear:1,apple_sapling:2,pear_sapling:3};
+  const goodsIndex={fiber:0,timber:1,stone:2,iron:3,soup:4,tea:5,lunch:6,jam:7,gift:8};
+  const artIcon = id => {if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
+  const itemIcon = id => id==='white_strawberry'||id==='white_strawberry_seed' ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
+  const tools = [
+    {id:'hoe',name:'괭이',key:'1',icon:'hoe',desc:'좌클릭 / C · 빈 밭 경작'},
+    {id:'water',name:'물뿌리개',key:'2',icon:'water',desc:'좌클릭 / C · 물 주기'},
+    {id:'seed',name:'씨앗',key:'3',icon:'seed',desc:'좌클릭 / C · 선택한 씨앗 심기'},
+    {id:'hand',name:'맨손',key:'4',icon:'hand',desc:'좌클릭 / C · 공격 | 우클릭 / X · 수확'},
+    {id:'food',name:'음식',key:'5',icon:'bread',desc:'좌클릭 / C · 장착한 음식 먹기'},
+    ...Array.from({length:F.QUICK_COUNT},(_,i)=>({id:'quick'+i,name:'빈 칸',key:String(i+6),icon:'',desc:'가방에서 씨앗이나 음식을 등록하세요.'}))
+  ];
+  let S = F.newGame(), started = false, tool = 'hoe', selectedSlot = 0, seed = 'turnip_seed', renderer;
+  let modalType = '', modalTab = '', dialogue = null, transition = false, keys = {}, enemies = [], npcs = [], effects = [], projectiles = [];
+  let lastPaintKey='',nearbyMap='',nearbyObjects=[],nearbyPortals=[];
+  let lastFrame = 0, tick = 0, hudTick = 0, miniTick = 0, miniDirty = true, saveTick = 0, cooldown = 0, dodgeCooldown = 0, dodgeTime = 0, heavyCooldown = 0, invincible = 0, shake = 0, walkTime = 0, actionCooldown = 0;
+  let joystick = {x:0,y:0}, mouseHeld = false, wheelTick = 0, lastQuestReady = '', defeatPending = false;
+  function readSetting(key){try{return localStorage.getItem(key);}catch(_){return null;}}
+  function storeSetting(key,value){try{localStorage.setItem(key,value);}catch(_){toast('설정은 이번 플레이에만 적용됩니다. 브라우저 저장 공간에 접근할 수 없습니다.','error');}}
+  const PRESENTATION_KEY = 'phantomhive-garden-b-presentation';
+  const presentationDefaults = {version:2,edgeBlur:'soft',perspective:true,lighting:true,quality:'standard',atmosphere:'garden'};
+  const presentation = (()=>{
+    try {
+      const value=JSON.parse(readSetting(PRESENTATION_KEY)||'null')||{};
+      // Older versions saved frost as the default. Migrate that appearance once;
+      // a later deliberate frost preview remains a normal saved preference.
+      const next={version:2,edgeBlur:['off','soft','strong'].includes(value.edgeBlur)?value.edgeBlur:'soft',perspective:typeof value.perspective==='boolean'?value.perspective:true,lighting:typeof value.lighting==='boolean'?value.lighting:true,quality:value.quality==='low'?'low':'standard',atmosphere:value.version===2&&value.atmosphere==='frost'?'frost':'garden'};
+      if(value.version!==2){try{localStorage.setItem(PRESENTATION_KEY,JSON.stringify(next));}catch(_){}}
+      return next;
+    } catch (_) {return {...presentationDefaults};}
+  })();
+  function applyPresentation(){renderer?.setPresentation?.({...presentation});lastPaintKey='';}
+  function startSpringAppearance(){presentation.atmosphere='garden';applyPresentation();storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));}
+  function setPresentationOption(key){
+    if(key==='perspective'||key==='lighting')presentation[key]=!presentation[key];
+    else if(key==='edgeBlur')presentation.edgeBlur={soft:'strong',strong:'off',off:'soft'}[presentation.edgeBlur];
+    else if(key==='quality')presentation.quality=presentation.quality==='low'?'standard':'low';
+    else if(key==='atmosphere')presentation.atmosphere=presentation.atmosphere==='frost'?'garden':'frost';
+    else return;
+    applyPresentation();sfx('tab');storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));
+    if(modalType==='view')openViewSettings();else if(modalType==='settings')openSettings();
+    if(key==='perspective')toast('원근 표현 '+(presentation.perspective?'켜짐':'꺼짐'));
+  }
+  let soundOn = readSetting('phantomhive-sound') !== 'off', musicOn = readSetting('phantomhive-music') !== 'off', audioContext, musicTimer, musicStep = 0;
+  let effectsOn = readSetting('phantomhive-effects') !== 'off', effectBus, musicBus, rustleBuffer, wakingAudio;
+  let compactHUD = readSetting('garden-compact')==='on';
+  function showCompact(value){
+    compactHUD=value;
+    $('hud').classList.toggle('compact',value);
+    $('hudMode').setAttribute('aria-pressed',String(value));
+    $('hudMode').setAttribute('aria-label',value?'기본 화면으로 전환':'간편 화면으로 전환');
+    $('hudMode').title=value?'기본 화면 (H)':'간편 화면 (H)';
+  }
+  showCompact(compactHUD);
+  $('hudMode').onclick=()=>{
+    showCompact(!compactHUD);storeSetting('garden-compact',compactHUD?'on':'off');sfx('tab');focusWorld();
+  };
+  let targetMarkers = true, mapBannerTimer = 0;
+  let gameSession = 0, saveMenuMode = 'load', pendingSaveAction = null, pendingImport = null, importReadToken = 0, saveStatusTimer = 0;
+  let moveOrder = [], pendingTool = null, pendingInteraction = null, interactionCooldown = 0, lastToolTarget = '', lastInteractionTarget = '', interactHeld = false, wheelAmount = 0;
+  const hudCache = Object.create(null);
+  // Keep a bounded record of moving frames. It is displayed only in settings,
+  // and is never saved or sent anywhere.
+  const movementTiming = { intervals:new Float32Array(180), work:new Float32Array(180), floor:new Float32Array(180), scene:new Float32Array(180), focus:new Float32Array(180), count:0, cursor:0, last:0 };
+  function recordMovingFrame(time,cost,moving){
+    const p=movementTiming,interval=time-p.last;
+    if(moving&&p.last&&interval>0&&interval<1000){p.intervals[p.cursor]=interval;p.work[p.cursor]=cost;for(const key of ['floor','scene','focus'])p[key][p.cursor]=renderer?.frameTimings?.[key]||0;p.cursor=(p.cursor+1)%180;p.count=Math.min(180,p.count+1);}
+    p.last=moving?time:0;
+  }
+  function performanceInfo(){
+    const p=movementTiming;
+    if(p.count<12)return '<details class="performance-info"><summary>성능 정보</summary><p>잠시 이동한 뒤 열면 최근 이동 구간의 측정값을 볼 수 있습니다.</p></details>';
+    let interval=0,work=0,floor=0,scene=0,focus=0;const sorted=[];
+    for(let i=0;i<p.count;i++){interval+=p.intervals[i];work+=p.work[i];floor+=p.floor[i];scene+=p.scene[i];focus+=p.focus[i];sorted.push(p.intervals[i]);}sorted.sort((a,b)=>a-b);
+    return `<details class="performance-info"><summary>성능 정보</summary><p>최근 이동 ${p.count}프레임 · 평균 <b>${Math.round(1000*p.count/interval)} FPS</b><br>평균 프레임 간격 ${(interval/p.count).toFixed(1)} ms · 느린 구간 ${sorted[Math.floor((p.count-1)*.95)].toFixed(1)} ms<br>게임 계산·그리기 명령 평균 ${(work/p.count).toFixed(1)} ms<br>바닥 ${(floor/p.count).toFixed(1)} ms · 인물과 사물 ${(scene/p.count).toFixed(1)} ms · 가장자리 흐림 ${(focus/p.count).toFixed(1)} ms</p><small>이 브라우저에서 측정한 값입니다. 그리기 명령 처리 시간입니다. 브라우저 합성과 GPU 작업 완료 시간은 포함하지 않습니다.</small></details>`;
+  }
+  function hudText(id,value){const v=String(value);if(hudCache[id]!==v){$(id).textContent=v;hudCache[id]=v;}}
+  function hudHTML(id,value){if(hudCache[id]!==value){$(id).innerHTML=value;hudCache[id]=value;}}
+  function hudWidth(id,value){const key=id+':width';if(hudCache[key]!==value){$(id).style.width=value;hudCache[key]=value;}}
+  function focusWorld(){$('world').focus({preventScroll:true});}
+  function clearInput(){field?.reset();keys={};moveOrder=[];joystick={x:0,y:0};mouseHeld=false;interactHeld=false;pendingTool=null;pendingInteraction=null;lastToolTarget='';lastInteractionTarget='';interactionCooldown=0;wheelAmount=0;}
+  const DIR = {down:{x:0,y:1},up:{x:0,y:-1},left:{x:-1,y:0},right:{x:1,y:0}};
+  const MOVE_KEYS = {KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+  const paused = () => !started || !!modalType || !!dialogue || transition || document.hidden;
+  const map = () => F.MAPS[S.mapId];
+  const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+  // Two small Web Audio buses keep muting immediate, even during a long note.
+  // Reuse the same context and one short noise sample for all the textures.
+  function mixAudio(){
+    if(!audioContext)return;
+    const now=audioContext.currentTime;
+    effectBus.gain.setTargetAtTime(soundOn&&effectsOn?1:0,now,.006);
+    musicBus.gain.setTargetAtTime(soundOn&&musicOn?1:0,now,.015);
+    if(started&&soundOn&&musicOn){
+      if(!musicTimer)musicTimer=setInterval(musicBeat,390);
+    }else if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+  }
+  function initAudio(){
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio||!soundOn||(!effectsOn&&!musicOn))return false;
+    try{
+      if(!audioContext){
+        audioContext=new Audio();
+        effectBus=audioContext.createGain();musicBus=audioContext.createGain();
+        effectBus.connect(audioContext.destination);musicBus.connect(audioContext.destination);
+        rustleBuffer=audioContext.createBuffer(1,Math.ceil(audioContext.sampleRate*.24),audioContext.sampleRate);
+        const samples=rustleBuffer.getChannelData(0);
+        for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+        mixAudio();
+      }
+      if(!wakingAudio&&(audioContext.state==='suspended'||audioContext.state==='interrupted')){
+        wakingAudio=audioContext.resume().catch(()=>{}).finally(()=>{wakingAudio=null;});
+      }
+      return true;
+    }catch(_){return false;}
+  }
+  function envelope(node,bus,start,duration,volume,attack){
+    const gain=audioContext.createGain();
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(volume,start+attack);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    node.connect(gain);gain.connect(bus);
+  }
+  function note(freq,duration,volume,delay=0,end=freq,type='sine',bus=effectBus){
+    const osc=audioContext.createOscillator(), start=audioContext.currentTime+delay;
+    osc.type=type;osc.frequency.setValueAtTime(freq,start);
+    if(end!==freq)osc.frequency.exponentialRampToValueAtTime(end,start+duration*.6);
+    envelope(osc,bus,start,duration,volume,bus===musicBus ? .016 : .005);
+    osc.start(start);osc.stop(start+duration+.006);
+  }
+  function rustle(cutoff,duration,volume,delay=0){
+    const source=audioContext.createBufferSource(), filter=audioContext.createBiquadFilter();
+    const start=audioContext.currentTime+delay;
+    source.buffer=rustleBuffer;
+    filter.type='lowpass';filter.frequency.setValueAtTime(cutoff,start);
+    filter.frequency.exponentialRampToValueAtTime(cutoff*.34,start+duration);
+    source.connect(filter);envelope(filter,effectBus,start,duration,volume,.009);
+    source.start(start);source.stop(start+duration);
+  }
+  function musicBeat(){
+    if(paused()||!soundOn||!musicOn||audioContext?.state!=='running')return;
+    const chords=[[196,246.94,293.66,392],[174.61,220,261.63,349.23],[164.81,196,246.94,329.63],[174.61,220,293.66,349.23]];
+    const c=chords[Math.floor(musicStep/16)%4],pattern=[0,2,1,3,1,2,0,2];
+    const play=(hz,len,volume)=>note(hz,len,volume,0,hz,'sine',musicBus);
+    if(musicStep%2===0)play(c[pattern[musicStep%8]],.7,.012);
+    if(musicStep%16===0)play(c[0]/2,2.5,.01);
+    if(musicStep%8===5&&S.mapId==='garden')play(c[3]*2,.45,.006);
+    musicStep++;
+  }
+  const toolPitch=[392,440,523.25,587.33,659.25,784,880,1046.5,1174.66,1318.5];
+  function playCue(type){
+    const chime=(notes,gap=.055,volume=.038)=>notes.forEach((hz,i)=>note(hz,.205,volume,i*gap));
+    switch(type){
+      case 'sleep':
+        rustle(1500,.4,.023);
+        [392,329.63,261.63].forEach((hz,i)=>note(hz,.55,.028,i*.15,hz*.98,'sine'));
+        break;
+      case 'wake':
+        [523.25,659.25,783.99,1046.5].forEach((hz,i)=>note(hz,.5,.036,i*.13,hz,'sine'));
+        note(1568,.35,.012,.7,1760);
+        break;
+      case 'open': rustle(4100,.11,.028);note(305,.105,.053,0,524);note(784,.155,.033,.046);break;
+      case 'close': note(544,.09,.039,0,371);note(294,.112,.034,.041,247);break;
+      case 'tab': rustle(3600,.075,.029);note(701,.083,.033,0,880);break;
+      case 'tool': {
+        const pitch=toolPitch[selectedSlot];
+        note(pitch*.88,.10,.042,0,pitch);note(pitch/2,.065,.022,0,pitch*.43,'triangle');break;
+      }
+      case 'talk': note(460,.083,.027,0,573,'triangle');note(751,.094,.016,.036,665);break;
+      case 'confirm': chime([523.25,659.25,987.77],.061);note(1318.5,.32,.012,.122);break;
+      case 'error': note(270,.09,.035,0,215,'triangle');note(205,.115,.025,.071,163);break;
+      case 'door': rustle(1600,.14,.061);note(245,.15,.057,0,135,'triangle');note(370,.22,.027,.094,440);break;
+      case 'coin': note(1046,.113,.035);note(1568,.197,.026,.06);note(2093,.135,.014,.064);break;
+      case 'gift': chime([659,988,1175]);break;
+      case 'food': rustle(4500,.096,.065);note(318,.11,.049,0,224);note(601,.15,.026,.09,790);break;
+      case 'water':
+        rustle(5800,.21,.034);
+        note(411,.10,.035,0,723);note(590,.115,.028,.042,982);note(382,.098,.026,.093,574);break;
+      case 'harvest': note(322,.094,.06,0,590);chime([659.25,880,1046.5],.044,.03);break;
+      case 'quest': chime([523.25,659.25,784,1046.5],.082);note(1568,.4,.012,.246);break;
+      case 'hoe': rustle(2400,.145,.095);note(185,.132,.094,0,69,'triangle');note(94,.112,.044,.034,63);break;
+      case 'seed': rustle(2300,.062,.044);note(480,.107,.042,0,681);note(864,.121,.029,.043,1032);break;
+      case 'hit': note(140,.08,.08,0,94,'triangle');note(65,.1,.08,.02);break;
+      case 'hurt': note(153,.17,.049,0,73,'triangle');break;
+      case 'dodge': rustle(2700,.18,.046);note(240,.08,.025,0,330,'triangle');break;
+      default: note(548,.094,.042,0,684);note(274,.054,.024,0,209,'triangle');
+    }
+  }
+  // A single action may close a panel, award an item and open another.
+  // Play only its most relevant cue, never a generic click on top of it.
+  const cuePriority={sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
+  const cueDelay={tool:46,tab:54,error:240,talk:74,quest:500,confirm:240,harvest:126};
+  const lastCue=Object.create(null);
+  let queuedCue=null, lastSound=-Infinity;
+  function sfx(type){
+    if(!soundOn||!effectsOn||document.hidden||!initAudio())return;
+    if(queuedCue){
+      if((cuePriority[type]??4)>(cuePriority[queuedCue]??4))queuedCue=type;
+      return;
+    }
+    queuedCue=type;
+    const requested=performance.now();
+    (wakingAudio||Promise.resolve()).then(()=>{
+      const cue=queuedCue,now=performance.now();queuedCue=null;
+      if(!soundOn||!effectsOn||document.hidden||audioContext.state!=='running'||now-requested>260)return;
+      if(now-(lastCue[cue]??-Infinity)<(cueDelay[cue]??64))return;
+      if(now-lastSound<35&&(cuePriority[cue]??4)<6)return;
+      lastCue[cue]=lastSound=now;
+      playCue(cue);
+    });
+  }
+  function toast(text,kind=''){if(!text)return;if(kind==='error'&&(started||audioContext||modalType))sfx('error');const el=document.createElement('div');el.className='toast '+kind;el.textContent=text;$('toastStack').append(el);while($('toastStack').children.length>4)$('toastStack').firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),300);},3400);}
+  function saved(show=false){
+    const r=F.save(S);
+    if(!r.ok){if(show)toast(r.text,'error');return r;}
+    if(show)showSavedStatus('자동 저장 완료');
+    return r;
+  }
+  function showSavedStatus(message){clearTimeout(saveStatusTimer);$('saveStatus').textContent=message;$('saveStatus').classList.add('show');saveStatusTimer=setTimeout(()=>$('saveStatus').classList.remove('show'),2000);}
+  function applyResult(r,options={}){if(!r)return;if(r.text&&!options.silent)toast(r.text,r.ok?'good':'error');if(r.ok){sfx(options.sound||'click');updateHUD();checkQuestNotice();}return r.ok;}
+  function addEffect(kind,x,y,extra={}){if(effects.length>=32){const i=effects.findIndex(e=>e.kind!=='warning');if(i>=0)effects.splice(i,1);else return;}effects.push({kind,x,y,age:0,maxAge:kind==='text'?1.05:.6,...extra});}
+  function faceToward(dx,dy){if(Math.abs(dx)>Math.abs(dy))S.player.face=dx>0?'right':'left';else if(dy)S.player.face=dy>0?'down':'up';}
+  function movementInput(){
+    let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joystick.x,y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joystick.y;
+    const length=Math.hypot(x,y);if(length>1){x/=length;y/=length;}
+    return{x,y,length:Math.min(1,length)};
+  }
+  function movementHeld(){
+    for(const code of moveOrder)if(keys[code])return true;
+    return Math.hypot(joystick.x,joystick.y)>.05;
+  }
+  function faceMovement(input=movementInput()){
+    if(input.length<=.05)return;
+    // A short direction tap must turn before a tool click in the same frame.
+    // On diagonals, the most recently pressed active direction keeps priority.
+    for(let i=moveOrder.length-1;i>=0;i--){const key=moveOrder[i],face=MOVE_KEYS[key],d=DIR[face];if(keys[key]&&d&&(d.x*input.x>0||d.y*input.y>0)){S.player.face=face;return;}}
+    const d=DIR[S.player.face]||DIR.down;
+    if(Math.abs(Math.abs(input.x)-Math.abs(input.y))<.1&&(d.x*input.x>0||d.y*input.y>0))return;
+    faceToward(input.x,input.y);
+  }
+  function resetRuntime(){
+    nearbyMap='';lastPaintKey='';movementTiming.last=0;
+    effects=[];projectiles=[];clearInput();miniDirty=true;cooldown=0;dodgeTime=0;invincible=.8;S.player.moving=false;S.player.attackT=0;
+    selectedSlot=Math.max(0,Math.min(tools.length-1,S.activeSlot||0));syncSelectedTool();
+    const m=map();
+    npcs=m.objects.filter(o=>o.kind==='npc').map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
+    enemies=(m.spawns||[]).filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&S.flags.campCleared)).map((e,i)=>({...e,kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
+    updateHUD(true);
+  }
+  function beginGame(state){
+    if(!state)return;
+    clearTimeout(nightTimer);nightPending=false;tutorialIdle=0;storyIdle=0;$('dayTransition')?.classList.remove('show');
+    gameSession++;importReadToken++;pendingSaveAction=null;pendingImport=null;dialogue=null;transition=false;
+    $('dialogue').classList.add('hidden');$('fade').classList.remove('show');closeModal();
+    bagItem='';S=state;tick=0;saveTick=0;hudTick=0;miniTick=0;walkTime=0;shake=0;lastQuestReady='';defeatPending=false;
+    window.GardenStory?.init(S,{legacy:!!S.flags.introSeen});
+    cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
+    if(!F.canStand(S.mapId,S.player.x,S.player.y)){const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}
+    started=true;if(initAudio())mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
+    if(!S.flags.introSeen){window.GardenTutorial?.start(S);S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[
+      '피니. 오늘부터 뒤뜰의 밭을 맡아 주세요. 주방에서 쓸 채소를 조금 길러 볼 생각입니다.',
+      '피니안|네! 아, 그럼 저기 울타리 안을 전부 갈아엎으면 될까요?',
+      '……우선 세 칸만, 부탁합니다. 순무를 심고 매일 물을 주면 이틀 뒤에는 수확할 수 있을 겁니다.',
+      '밭일을 마치면 숲을 둘러봐도 좋습니다. 담장 근처에 수상한 자들이 보이더군요. 무리하지 말고, 돌아와서 보고하세요.'
+    ],()=>{toast('1 괭이 → 3 씨앗 → 2 물뿌리개 · 발밑을 포함한 피니 주변 9칸 중 원하는 밭을 클릭하세요');toast('우클릭 / X로 대화·수확·출입 · E 가방 · 3층 사용인실 침대에서 수면');});}
+    else saved(true);
+  }
+  let nightTimer=0,nightPending=false,tutorialIdle=0,storyIdle=0;
+  function teach(id,done){
+    const lines=window.GardenTutorial?.explain(S,id);
+    if(!lines?.length)return false;
+    closeModal();F.save(S);showDialogue('sebastian',lines,done);return true;
+  }
+  function tutorialStep(dt){
+    if(paused()||S.player.moving||field?.dragging||keys.KeyC||keys.KeyX||mouseHeld||interactHeld){tutorialIdle=0;return;}
+    if((tutorialIdle+=dt)<.55)return;tutorialIdle=0;
+    const step=window.GardenTutorial?.poll(S);
+    if(step){F.save(S);showDialogue('sebastian',step.lines);}
+  }
+  function showStory(scene,returnJournal=false){
+    if(!scene?.lines?.length)return false;
+    const session=gameSession,state=S;
+    const finish=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay){window.GardenStory.finish(S,scene.id);saved();}if(returnJournal)openJournal('story');};
+    const cancel=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay){window.GardenStory.defer(S);saved();}if(returnJournal)openJournal('story');};
+    closeModal();showDialogue(scene.npc,scene.lines,finish,[],{sceneTitle:scene.title,cancel});return true;
+  }
+  function storyStep(dt){
+    if(paused()||S.player.moving||field?.dragging||keys.KeyC||keys.KeyX||mouseHeld||interactHeld){storyIdle=0;return;}
+    if((storyIdle+=dt)<.9)return;storyIdle=0;
+    const scene=window.GardenStory?.poll(S);if(scene)showStory(scene);
+  }
+  function showArea(){clearTimeout(mapBannerTimer);const banner=$('areaBanner');banner.querySelector('strong').textContent=map().shortName||map().name;banner.classList.remove('hidden');banner.style.animation='none';void banner.offsetWidth;banner.style.animation='';mapBannerTimer=setTimeout(()=>banner.classList.add('hidden'),3100);}
+  async function switchMap(id,spawn){
+    if(transition)return;sfx('door');const session=gameSession;transition=true;clearInput();$('fade').classList.add('show');await new Promise(r=>setTimeout(r,380));if(session!==gameSession)return;
+    S.mapId=id;S.player.x=spawn.x;S.player.y=spawn.y;S.player.face=spawn.face||(map().interior?'up':'right');S.visited=S.visited||{};S.visited[id]=true;resetRuntime();saved();$('fade').classList.remove('show');transition=false;showArea();
+    if(id==='woods'&&!S.flags.firstForestSeen){S.flags.firstForestSeen=true;toast('순찰 · 4 맨손 선택 후 좌클릭 / C 공격 · K 괴력 충격 · Space 회피','good');toast('E로 가방을 열어 음식을 사용할 수 있습니다.');}
+    if(id==='camp'&&!S.flags.firstCampSeen){S.flags.firstCampSeen=true;showDialogue('finnian',['이 안쪽에 숨어 있었구나. 저택 쪽으로는 못 가게 해야겠어.']);}
+  }
+  function showDialogue(npc,lines,done,choices=[],extra={}){
+    dialogue={npc,cast:npc,lines:(Array.isArray(lines)?lines:[lines]).filter(Boolean),index:0,done,choices,...extra};
+    if(!dialogue.lines.length){dialogue=null;done?.();return;}
+    clearInput();S.player.moving=false;
+    $('dialogue').classList.remove('hidden');
+    $('dialoguePortrait').className='stage-right portrait '+npc;
+    renderDialogue();
+  }
+  function renderDialogue(){
+    const {npc,lines,index,choices}=dialogue;
+    const raw=lines[index],text=typeof raw==='string'?raw:String(raw.text||''),speaker=typeof raw==='object'?raw.speaker:text.startsWith('피니안|')?'finnian':npc;
+    const left=speaker==='finnian',voice=left?'피니안':names[speaker]||'대화';
+    if(!left)dialogue.cast=speaker;
+    $('dialoguePortrait').className='stage-right portrait '+dialogue.cast;
+    $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
+    $('dialogueName').textContent=voice;
+    $('dialogueText').textContent=text.replace(/^피니안\|/,'');
+    $('dialogueMeta').textContent=`${dialogue.sceneTitle?dialogue.sceneTitle+' · ':''}${index+1} / ${lines.length}`;
+    $('dialogueChoices').innerHTML=index===lines.length-1?choices.map((c,i)=>`<button data-reply="${i}"><kbd>${i+1}</kbd> ${esc(c.text)}</button>`).join(''):'';
+    $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'다른 용건':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
+    $('dialogueText').scrollTop=0;sfx('talk');
+  }
+  function chooseReply(i){
+    if(!dialogue||dialogue.index!==dialogue.lines.length-1)return;
+    const {npc,choices,done}=dialogue,choice=choices[i];if(!choice)return;
+    const r=window.Household.act(S,npc,choice.action);
+    if(!r.ok){toast(r.text,'error');return;}
+    updateHUD();miniDirty=true;sfx(r.sound||'talk');
+    showDialogue(npc,r.dialogue||r.text,done);
+  }
+  $('dialogueChoices').onclick=e=>{
+    e.stopPropagation?.();
+    const b=e.target.closest('[data-reply]');if(b)chooseReply(+b.dataset.reply);
+  };
+  $('dialogue').onclick=e=>{
+    if(!dialogue||e.target.closest('button')||e.target.closest('#dialogueChoices'))return;
+    nextDialogue();
+  };
+  function nextDialogue(){
+    if(!dialogue)return;
+    if(++dialogue.index<dialogue.lines.length){renderDialogue();return;}
+    const done=dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');done?.();
+    if(!modalType&&!dialogue)focusWorld();
+  }
+  function claimLines(r){
+    if(!r.dialogue)return r.text;
+    const lines=[...r.dialogue];
+    if(r.quest==='firstHarvest')lines[1]='피니안|그럼 바르도 씨한테도 전해 줘야지. 다음엔 당근도 해 보겠다고요!';
+    if(r.quest==='greenhouse')lines[1]='피니안|온실 옆에 밭을 서른 칸이나 더 만들었어요. 다과회에 쓸 꽃은 제가 맡을게요!';
+    if(r.quest==='prepare')lines.push(...(window.GardenTutorial?.explain(S,'report')||[]));
+    F.save(S);return lines;
+  }
+  function talkNPC(npc){
+    const r=F.interactNPC(S,npc);if(window.Household){const intro=window.Household.greeting(S,npc);updateHUD();showDialogue(npc,intro.text,()=>openNPC(npc),intro.choices);return;}showDialogue(npc,r.dialogue||r.text,()=>openNPC(npc));updateHUD();
+  }
+  function closeModal(){carried=null;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();}
+  function openModal(type,title,content,tabs=[]){if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('closeModal').focus();}
+  function openNPC(id){
+    if(window.Household){modalTab=id;openModal('npc',names[id]+' · 대화와 의뢰',window.Household.panel(S,id,itemIcon));return;}
+    modalTab=id;const relation=Math.min(100,S.relationships[id]||0);const qs=Object.keys(F.QUESTS).filter(q=>(id==='sebastian'?q!=='greenhouse':id==='tanaka'&&q==='greenhouse')&&F.getQuestStatus(S,q).active&&!S.quests[q]);
+    const gifts=Object.keys(S.inventory).filter(k=>S.inventory[k]>0&&['crop','food'].includes(F.ITEMS[k]?.type));
+    let content=`<div class="npc-row"><div class="portrait ${id}"></div><div><h3>${names[id]}</h3><p>친밀도 ${S.relationships[id]||0}</p><div class="relationship-bar"><i style="width:${relation}%"></i></div></div></div>`;
+    qs.forEach(q=>{const st=F.getQuestStatus(S,q);content+=`<div class="list-card"><div class="row"><h3>${esc(st.title)}</h3><span class="tag">${st.ready?'보고 가능':'진행 중'}</span></div><p>${esc(st.description)}</p><div class="progress-copy">${esc(st.progress)}</div><p>보상 · ${esc(st.reward)}</p><button class="small-btn" data-claim="${q}" ${st.ready?'':'disabled'}>완료 보고하기</button></div>`;});
+    if(id==='bard')content+='<div class="big-actions"><button data-open="cook">주방에서 요리하기</button></div>';
+    if(id==='sebastian')content+='<div class="big-actions"><button data-open="shop">씨앗과 물품 보기</button></div>';
+    content+=`<h3 style="margin-top:24px">선물</h3><p>하루에 한 번, 직접 기른 것이나 준비한 음식을 건넬 수 있습니다.</p>`;
+    if(S.giftsToday[id])content+='<div class="notice">오늘 선물 완료. 다음 날 다시 건넬 수 있습니다.</div>';
+    else if(gifts.length)content+=`<div class="inventory-grid">${gifts.map(k=>itemCard(k,S.inventory[k],`<button class="small-btn" data-gift="${id}:${k}">선물하기</button>`)).join('')}</div>`;
+    else content+='<div class="notice">선물할 작물이나 음식이 없습니다.</div>';
+    openModal('npc',names[id]+' · 대화와 의뢰',content);
+  }
+  function itemCard(id,qty,actions=''){const it=F.ITEMS[id];if(!it)return'';return `<div class="item-card"><div class="item-icon" style="color:${it.color||'#d9dba7'}">${itemIcon(id)}</div><span class="qty">${qty?`×${qty}`:''}</span><strong>${esc(it.name)}</strong><small>${esc(it.description||'')}</small>${actions?`<div class="item-actions">${actions}</div>`:''}</div>`;}
+  const itemGroups={seed:'씨앗',sapling:'묘목',crop:'수확물',food:'음식',material:'재료'};
+  const sortNames=['종류순','많은 순','출하 단가순'];
+  let bagOrder=Math.max(0,sortNames.indexOf(readSetting('garden-bag-sort'))), bagItem='';
+  function shortDate(offset){
+    const date=F.getSeason({day:S.day+offset});
+    return `${date.year!==F.getSeason(S).year?'내년 ':''}${date.name} ${date.day}일`;
+  }
+  function assigned(id){
+    const slots=[];
+    if(id===S.selectedSeed)slots.push(3);
+    if(id===S.selectedFood)slots.push(5);
+    S.quickSlots.forEach((k,i)=>{if(k===id)slots.push(i+6);});
+    return slots;
+  }
+  function pocketDetail(id){
+    const it=F.ITEMS[id],qty=S.inventory[id],slots=assigned(id),c=F.CROPS[it.crop||id];
+    let facts='', actions='',note=it.description;
+    if(it.type==='seed'){
+      facts=`<li>재배 <b>${c.days}일</b></li><li>기본가 <b>${c.sell} G</b></li>`;
+      note=`오늘 심고 매일 물을 주면 <em>${shortDate(c.days)}</em>에 수확합니다.${c.regrow?` 이후 ${c.regrow}일마다 다시 열립니다.`:''}`;
+      actions=`<button class="primary" data-seed="${id}">3번에 들기</button>`;
+    }else if(it.type==='sapling'){
+      facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note='남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
+    }else{
+      facts=`<li>개당 <b>${F.shippingPrice(S,id)} G</b></li><li>출하 가능액 <b>${(availableToShip(id)*F.shippingPrice(S,id)).toLocaleString()} G</b></li>`;
+      if(it.type==='food'){
+        const p=S.player;
+        note=`HP +${it.hp} · RP +${it.rp} 회복<br>현재 HP ${Math.ceil(p.hp)}/${p.maxHp} · RP ${Math.floor(p.rp)}/${p.maxRp}`;
+        actions=`<button class="primary" data-food-select="${id}">5번에 들기</button><button data-eat="${id}" ${p.hp>=p.maxHp&&p.rp>=p.maxRp?'disabled':''}>먹기</button>`;
+      }else if(id==='turnip'&&!S.quests.firstHarvest)note='첫 납품에 순무 3개가 필요합니다. 출하할 때 자동으로 남겨 둡니다.';
+    }
+    return `<div class="pocket-head"><div class="pocket-art">${itemIcon(id)}</div><div><span>${itemGroups[it.type]}${slots.length?' · '+slots.join(' / ')+'번':''}</span><h3>${esc(it.name)} <small>×${qty}</small></h3></div></div>
+    <ul class="pocket-facts">${facts}</ul><p>${note}</p>
+    ${actions?`<div class="pocket-use">${actions}<button data-register="${id}">퀵슬롯 등록</button></div>`:''}`;
+  }
+  function pocketRack(){
+    return `<div class="pocket-rack"><div><b>퀵슬롯</b><span>씨앗이나 음식을 끌어 놓으세요</span></div><div class="quick-row">${S.quickSlots.map((id,i)=>{
+      const qty=S.inventory[id]||0,num=i+6;
+      return `<button data-rack="${i}" title="${num}번 · ${id?F.ITEMS[id].name+' 들기':'선택한 물건 등록'}" aria-label="${num}번 ${id?F.ITEMS[id].name+' 들기':'빈 칸에 등록'}"><i>${num}</i>${id?itemIcon(id)+`<b>${qty}</b>`:'+'}</button>`;
+    }).join('')}</div></div>`;
+  }
+  function registerPocket(i,id){
+    if(!Number.isInteger(i)||i<0||i>=F.QUICK_COUNT||modalType!=='bag'||!['seed','food'].includes(F.ITEMS[id]?.type)||!S.inventory[id])return false;
+    S.quickSlots[i]=id;bagItem=id;syncSelectedTool();updateHUD(true);saved();sfx('tool');
+    openBag(modalTab);
+    $('modalContent').querySelector(`[data-rack="${i}"]`)?.focus();
+    return true;
+  }
+  let carried=null;
+  const pocketHost=$('modalContent');
+  function dragEnd(){
+    carried=null;
+    pocketHost.querySelector('.quick-row .drop-to')?.classList.remove('drop-to');
+  }
+  pocketHost.addEventListener('dragstart',e=>{
+    const id=e.target.closest('[data-pocket]')?.dataset.pocket;
+    if(modalType!=='bag'||!id||!['seed','food'].includes(F.ITEMS[id]?.type))return;
+    carried=id;e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('text/plain',F.ITEMS[id].name);
+  });
+  pocketHost.addEventListener('dragover',e=>{
+    if(!carried)return;
+    const slot=e.target.closest('[data-rack]');
+    if(!slot)return;
+    e.preventDefault();e.dataTransfer.dropEffect='copy';
+    if(!slot.classList.contains('drop-to')){
+      pocketHost.querySelector('.quick-row .drop-to')?.classList.remove('drop-to');
+      slot.classList.add('drop-to');
+    }
+  });
+  pocketHost.addEventListener('dragleave',e=>e.target.closest('[data-rack]')?.classList.remove('drop-to'));
+  pocketHost.addEventListener('dragend',dragEnd);
+  pocketHost.addEventListener('drop',e=>{
+    if(!carried)return;
+    e.preventDefault();
+    const slot=e.target.closest('[data-rack]'),id=carried;
+    dragEnd();if(slot)registerPocket(+slot.dataset.rack,id);
+  });
+  let bagPos=-1;
+  function bagTip(){
+    const n=F.bagCapacity(S),lv=S.upgrades.satchel||0,u=F.UPGRADES.satchel;
+    return `<div class="expansion-tip">${artIcon('bag')}<div>${n===40?'가방 최대 확장 완료':`<b>작업대에서 ${n+10}칸으로 확장</b><br>${u.cost*(lv+1)} G · 목재 ${u.materials.timber*(lv+1)} · 식물 섬유 ${u.materials.fiber*(lv+1)}`}</div></div>`;
+  }
+  function storageButtons(id){
+    const here=modalTab==='storage',qty=(here?S.storage:S.inventory)?.[id]||0;
+    const action=here?'꺼내기':'맡기기',max=here?Math.min(qty,F.roomFor(S,id)):qty;
+    return `<div class="pack-move"><span>가방 ${S.inventory[id]||0} · 보관함 ${S.storage?.[id]||0}</span><div>
+      <button data-transfer="${id}:1" ${max<1?'disabled':''}>1개 ${action}</button>
+      ${max>1?`<button data-transfer="${id}:${max}">${max===qty?'모두':max+'개'} ${action}</button>`:''}</div>${max<1?'<small>먼저 가방에 자리를 만드세요.</small>':''}</div>`;
+  }
+  function bagDetail(id){
+    if(!id)return `<div class="bag-empty">${artIcon('bag')}<p>${modalTab==='storage'?'가방에서 물건을 골라 맡길 수 있습니다. 가방에 다 담지 못한 보상도 여기로 옵니다.':'아직 담긴 물건이 없습니다.'}</p></div>`;
+    if(modalTab==='storage')return `<div class="pocket-head"><div class="pocket-art">${itemIcon(id)}</div><div><span>보관함</span><h3>${F.ITEMS[id].name} ×${S.storage[id]}</h3></div></div><p>${F.ITEMS[id].description}</p>${storageButtons(id)}`;
+    return pocketDetail(id)+storageButtons(id);
+  }
+  function openBag(tab='all'){
+    modalTab=tab;
+    const stored=tab==='storage',inv=stored?S.storage||{}:S.inventory;
+    const items=Object.keys(F.ITEMS).filter(id=>inv[id]>0&&(stored||tab==='all'||F.ITEMS[id].type===tab));
+    const order=Object.keys(itemGroups),price=id=>F.ITEMS[id].type==='seed'?0:F.shippingPrice(S,id);
+    items.sort((a,b)=>bagOrder===1?inv[b]-inv[a]:bagOrder===2?price(b)-price(a):order.indexOf(F.ITEMS[a].type)-order.indexOf(F.ITEMS[b].type));
+    const stacks=stored?items.map(id=>({id,qty:inv[id]})):F.bagStacks(S,items);
+    if(!items.includes(bagItem))bagItem=items.includes(slotInfo(selectedSlot).item)?slotInfo(selectedSlot).item:items[0];
+    if(stacks[bagPos]?.id!==bagItem)bagPos=stacks.findIndex(row=>row.id===bagItem);
+    const used=F.bagUsed(S),cap=F.bagCapacity(S),total=Object.values(S.storage||{}).reduce((a,b)=>a+b,0);
+    const pockets=stacks.map(({id,qty},i)=>{
+      const it=F.ITEMS[id],slot=stored?null:assigned(id)[0];
+      return `<button class="pocket" draggable="${!stored&&(it.type==='seed'||it.type==='food')}" data-index="${i}" data-pocket="${id}" aria-pressed="${bagPos===i}" aria-label="${it.name} ${qty}개${slot!=null?' · '+slot+'번':''}" title="${it.name} ×${qty}"><span class="pocket-piece">${itemIcon(id)}${slot!=null?`<i>${slot}</i>`:''}<b>${qty}</b></span><span>${it.name.replace(' 씨앗','').replace('정원사의 ','')}</span></button>`;
+    }).join('');
+    const extras=tab==='all'?'<span class="free-pocket" aria-hidden="true"></span>'.repeat(Math.max(0,cap-used)):'';
+    const html=`<div class="satchel"><section><div class="pocket-top"><span class="${used===cap?'packed':''}">${stored?`보관 중 ${total}개`:`가방 ${used} / ${cap}칸`} · ${S.gold.toLocaleString()} G</span><button data-reorder="next" title="종류순, 많은 순, 출하 단가순으로 전환">${sortNames[bagOrder]} <span aria-hidden="true">↕</span></button></div>
+    <div class="pockets">${pockets}${extras}${!extras&&!pockets?'<span class="pack-none">'+(stored?'보관 중인 물건이 없습니다.':itemGroups[tab]+' 없음')+'</span>':''}</div>
+    ${stored?'<p class="modal-footer-note">보관한 물건은 가방으로 꺼낸 뒤 사용할 수 있습니다.</p>':pocketRack()}</section>
+    <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}<div class="bag-note">${stored?`가방 ${used} / ${cap}칸`:`한 칸에 같은 물건 ${F.STACK_SIZE}개까지`}</div></section></div>`;
+    openModal('bag','피니안의 가방',html,[{id:'all',name:'전체'},...Object.entries(itemGroups).map(([id,name])=>({id,name})),{id:'storage',name:`보관함${total?' · '+total:''}`}]);
+    if(bagPos>0)$('modalContent').querySelector(`[data-index="${bagPos}"]`)?.scrollIntoView?.({block:'nearest'});
+  }
+  function pickPocket(btn){
+    if(!btn||!btn.dataset.pocket)return;
+    const old=$('modalContent').querySelector('[data-pocket][aria-pressed="true"]');
+    old?.setAttribute('aria-pressed','false');
+    btn.setAttribute('aria-pressed','true');bagItem=btn.dataset.pocket;bagPos=+btn.dataset.index;
+    $('pocketDetail').innerHTML=bagDetail(bagItem);sfx('tab');
+  }
+  function pocketKeys(e){
+    if(modalType!=='bag')return false;
+    if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code)){
+      const list=[...$('modalContent').querySelectorAll('[data-pocket]')];
+      if(!list.length)return false;
+      e.preventDefault();
+      const i=bagPos;
+      const cols=list.filter(el=>el.offsetTop===list[0].offsetTop).length;
+      const target=list[i+({ArrowLeft:-1,ArrowRight:1,ArrowDown:cols,ArrowUp:-cols})[e.code]];
+      if(target){target.focus();pickPocket(target);}return true;
+    }
+    return false;
+  }
+  function openSeeds(){
+    modalTab='';
+    openModal('seeds','씨앗 고르기',`<div class="seed-catalog">${Object.values(F.CROPS).filter(c=>F.itemUnlocked(S,c.id+'_seed')).map(c=>{
+      const id=c.id+'_seed',qty=S.inventory[id]||0;
+      return `<button data-seed="${id}" ${qty?'':'disabled'} aria-pressed="${S.selectedSeed===id}">${itemIcon(c.id)}<strong>${c.name} <b>×${qty}</b></strong><small>${c.days}일${c.regrow?` · 재수확 ${c.regrow}일`:''}</small><small>${qty?shortDate(c.days)+' 수확':'창고에서 '+c.price+' G'}</small></button>`;
+    }).join('')}</div><p class="modal-footer-note">오늘 심고 매일 물을 줬을 때의 수확일입니다. 씨앗을 고르면 3번에 듭니다.</p>`);
+  }
+  function plotStatus(p){
+    const c=F.CROPS[p.crop];
+    if(!c)return p.tilled?'bare':'idle';
+    if(p.growth>=c.days)return 'ready';
+    return p.watered||S.weather==='rain'?'wet':'dry';
+  }
+  function fieldBook(){
+    const counts={ready:0,dry:0,wet:0,bare:0,idle:0},dates=new Map();
+    const labels={ready:'수확 가능',dry:'물 필요',wet:'물 충분',bare:'파종 가능',idle:'경작 전'};
+    for(const p of S.plots){
+      const status=plotStatus(p);counts[status]++;
+      const c=F.CROPS[p.crop];if(!c)continue;
+      const d=Math.max(0,c.days-p.growth);
+      if(!dates.has(d))dates.set(d,{});
+      const row=dates.get(d);row[c.id]=(row[c.id]||0)+1;
+    }
+    const table=(plots,cols,label)=>`<section><h3>${label}</h3><div class="field-beds" style="--cols:${cols}">${plots.map(p=>{
+      const c=F.CROPS[p.crop],status=plotStatus(p),desc=(c?c.name+' · ':'')+labels[status];
+      return `<span class="${status}" role="img" aria-label="${desc}" title="${desc}">${c?itemIcon(c.id):''}</span>`;
+    }).join('')}</div></section>`;
+    const harvest=[...dates].sort(([a],[b])=>a-b).map(([d,row])=>`<div class="yield-row"><b>${d?shortDate(d):'오늘'}</b><div>${Object.entries(row).map(([id,n])=>`<span>${itemIcon(id)}${F.CROPS[id].name} ${n}칸</span>`).join('')}</div></div>`).join('');
+    const regions=[['뒤뜰 채소밭',8,p=>p.x<20&&p.y<24],['남쪽 채소밭',8,p=>p.x<20&&p.y>=24],['꽃 재배 화단',6,p=>p.zone==='flowers'],['온실 옆 재배지',5,p=>p.x>=20&&p.zone!=='flowers']];
+    const beds=regions.map(([label,cols,accept])=>{const plots=S.plots.filter(accept);return plots.length?table(plots,cols,label+' · '+plots.length+'칸'):'';}).join('');
+    return `<div class="crop-book"><div class="crop-keys">${['dry','wet','ready','bare'].map(s=>`<span class="${s}">${labels[s]} <b>${counts[s]}</b></span>`).join('')}</div>
+      <div class="crop-spread"><div class="all-beds">${beds}</div>
+      <section class="crop-dates"><h3>수확 예정</h3>${harvest||'<p>갈아 둔 땅에 씨앗을 심으면 이곳에 수확일이 표시됩니다.</p>'}
+      <p>${harvest?'오늘부터 매일 물을 준 기준입니다. 비가 오면 물을 줄 필요가 없습니다.':''}</p>
+      <button data-open="map">${icon('map')} 지도 보기</button>${S.mapId==='garden'?'<button data-open="seeds">씨앗 고르기</button>':''}</section></div></div>`;
+  }
+  function frontHint(obj,plot){
+    const key=(k,text)=>`<kbd>${k}</kbd> ${text}`;
+    if(obj?.kind==='orchard'){const t=F.treeStatus(S,obj.id);return key('X / 우클릭',t.ready?t.name+' 열매 수확':t.tree?t.name+' 돌보기':'과수 자리 살피기');}
+    if(obj&&obj.action!=='inspectCrop'&&obj.kind!=='plot')return key('X / 우클릭',esc(obj.label||obj.name)+(obj.kind==='npc'?' 대화':''));
+    if(!plot)return '';
+    const p=plot.plot,c=F.CROPS[p.crop],status=plotStatus(p);
+    if(status==='ready')return key('X / 우클릭',c.name+' 수확');
+    if(tool==='food'||tool==='empty')return '';
+    if(status==='idle')return tool==='hoe'?key('C / 좌클릭','땅 갈기'):key('1','괭이 들기');
+    if(status==='bare'){
+      if(tool==='water'&&!p.watered)return key('C / 좌클릭','물 주기');
+      const id=tool==='seed'?seed:S.selectedSeed;
+      if(!S.inventory[id])return '씨앗을 골라 주세요';
+      return tool==='seed'?key('C / 좌클릭',F.CROPS[F.ITEMS[id].crop].name+' 심기'):key('3',F.ITEMS[id].name+' 들기');
+    }
+    if(status==='wet')return `${c.name} · 물 충분 · 수확까지 ${c.days-p.growth}일`;
+    return tool==='water'?key('C / 좌클릭',c.name+' 물 주기'):key('2',c.name+' · 물뿌리개 들기');
+  }
+  function openShop(tab='seed'){
+    if(teach('shop',()=>openShop(tab)))return;
+    modalTab=tab;const ids=Object.keys(F.ITEMS).filter(id=>F.ITEMS[id].price&&F.itemUnlocked(S,id)&&(tab==='food'?F.ITEMS[id].type==='food':['seed','sapling'].includes(F.ITEMS[id].type)));
+    openModal('shop','물품 창고',`${tab==='seed'?window.EstateLife?.notice(S,itemIcon)||'':''}<div class="notice">정원 예산 <b class="balance">${S.gold} G</b> · 세바스찬이 준비해 둔 씨앗과 식량입니다.</div><div class="inventory-grid">${ids.map(id=>{const it=F.ITEMS[id];return itemCard(id,S.inventory[id]||0,`<button class="small-btn" data-buy="${id}:1" ${S.gold<it.price?'disabled':''}>1개 · ${it.price}G</button>${it.type==='seed'?`<button class="small-btn" data-buy="${id}:5" ${S.gold<it.price*5?'disabled':''}>5개 · ${it.price*5}G</button>`:''}`);}).join('')}</div>`,[{id:'seed',name:'씨앗'},{id:'food',name:'탐험용 음식'}]);
+  }
+  function availableToShip(id){
+    return Math.max(0,(S.inventory[id]||0)-(id==='turnip'&&!S.quests.firstHarvest?3:0));
+  }
+  function openShipping(){
+    if(teach('shipping',openShipping))return;
+    modalTab='';
+    const ids=Object.keys(S.inventory).filter(id=>S.inventory[id]>0&&F.ITEMS[id]?.sell&&F.ITEMS[id].type!=='seed');
+    const income=Object.entries(S.shipping).reduce((n,[k,v])=>n+v*F.shippingPrice(S,k),0);
+    const rows=ids.map(id=>{
+      const n=availableToShip(id),price=F.shippingPrice(S,id);
+      const label=n===S.inventory[id]?'모두 출하':n?`${n}개만 출하`:'납품용 보류';
+      return itemCard(id,S.inventory[id],`<button class="small-btn" data-ship="${id}:1" ${!n?'disabled':''}>1개 · ${price}G</button><button class="small-btn" data-ship="${id}:${n}" ${!n?'disabled':''}>${label}</button>`);
+    });
+    openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}<div class="notice">내일 받을 출하 대금 <b class="balance">${income} G</b><br>${S.quests.firstHarvest?'':'납품할 순무 3개는 자동으로 남깁니다. '}출하한 물건은 되돌릴 수 없습니다.</div><div class="inventory-grid">${rows.join('')}</div>${ids.length?'':'<p class="empty-state">수확한 작물이나 모은 재료를 가져와 보세요.</p>'}`);
+  }
+  function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
+  function openCook(){modalTab='';openModal('cook','요리',`<div class="notice">요리에 필요한 재료와 RP를 확인하세요. 현재 RP ${Math.floor(S.player.rp)} / ${S.player.maxRp}</div>${Object.values(F.RECIPES).map(r=>{const can=Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;return `<div class="list-card"><div class="row"><h3>${r.name}</h3><span class="tag">RP ${r.rp}</span></div><p>${r.description}</p><div class="recipe-cost">${costText(r.ingredients)}</div><button class="small-btn" data-craft="${r.id}" ${can?'':'disabled'}>요리하기</button></div>`;}).join('')}`);}
+  function openOrchard(id){
+    if(S.mapId!=='garden')return;
+    const location=F.MAPS.garden.objects.find(o=>o.id===id&&o.kind==='orchard');
+    if(!location||Math.hypot(S.player.x-location.x*F.TILE,S.player.y-location.y*F.TILE)>F.TILE*2.5){toast('나무 자리 가까이에서 살펴보세요.');return;}
+    if(teach('orchard',()=>openOrchard(id)))return;
+    modalTab=id;
+    const st=F.treeStatus(S,id),slot=S.orchard.find(t=>t.id===id);
+    let content='';
+    if(!S.flags.orchardUnlocked){
+      content='<div class="notice">여섯 나무 자리를 준비해 두었습니다. 세바스찬에게 과수원 시작 업무를 보고하면 묘목을 심을 수 있습니다.</div><button data-open="journal">업무 확인</button>';
+    }else if(!st.tree){
+      content=`<div class="notice">한 자리에 한 그루를 심습니다. 물을 주지 않아도 자라며, 7일 뒤부터 열매가 열립니다.</div><div class="inventory-grid">${Object.entries(F.TREES).map(([species,t])=>itemCard(t.sapling,S.inventory[t.sapling]||0,`<button class="small-btn" data-plant-tree="${id}:${species}" ${(S.inventory[t.sapling]||0)?'':'disabled'}>묘목 심기</button>`)).join('')}</div><p>추가 묘목은 뒤뜰의 씨앗과 물품에서 구입할 수 있습니다.</p>`;
+    }else{
+      const t=F.TREES[st.tree];
+      content=`<div class="tree-detail">${itemIcon(t.fruit)}<h3>${t.name}</h3><p>${st.ready?'열매를 수확할 수 있습니다.':`수확까지 ${st.daysRemaining}일 남았습니다.`}</p><p>${slot.plantedDay}일째에 심었습니다. 물을 줄 필요가 없습니다.<br>수확량 ${t.yield}개 · 수확 후 ${t.regrow}일마다 열립니다.</p><button class="primary" data-pick-tree="${id}" ${st.ready?'':'disabled'}>${st.ready?'열매 수확':'자라는 중'}</button></div>`;
+    }
+    openModal('orchard','과수원 · '+(S.orchard.findIndex(t=>t.id===id)+1)+'번 자리',content);
+  }
+  function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${S.gold} G</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${Object.values(F.UPGRADES).map(u=>{const lv=S.upgrades[u.id]||0;const cost=u.cost*(lv+1),materials=Object.fromEntries(Object.entries(u.materials).map(([k,n])=>[k,n*(lv+1)]));const can=lv<u.maxLevel&&S.gold>=cost&&Object.entries(materials).every(([k,n])=>(S.inventory[k]||0)>=n);return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${u.description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${cost}G · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>개량하기</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;}).join('')}`);}
+  function questRatio(id){if(S.quests[id])return 1;switch(id){case'prepare':return(Math.min(3,S.stats.tilled)+Math.min(3,S.stats.planted)+Math.min(3,S.stats.watered))/9;case'firstHarvest':return Math.min(3,S.inventory.turnip||0)/3;case'patrol':return Math.min(3,S.stats.enemiesDefeated)/3;case'camp':return S.flags.campCleared?1:0;case'greenhouse':return(Math.min(12,S.inventory.timber||0)+Math.min(10,S.inventory.stone||0)+Math.min(3,S.inventory.iron||0))/25;default:{const costs=F.QUESTS[id]?.costs||{};return Object.entries(costs).reduce((sum,[k,n])=>sum+Math.min(n,S.inventory[k]||0),0)/(Object.values(costs).reduce((a,b)=>a+b,0)||1);}}}
+  function journalHint(){
+    if(!S.quests.prepare)return F.getQuestStatus(S,'prepare').ready?'밭 오른쪽에 있는 세바스찬에게 보고하세요.':'괭이(1)로 세 칸을 갈고 순무 씨앗(3)과 물뿌리개(2)로 같은 칸을 드래그하세요.';
+    if(!S.quests.firstHarvest){
+      if((S.inventory.turnip||0)>=3)return '세바스찬에게 순무 3개를 건네세요.';
+      const field=S.plots.filter(p=>p.crop==='turnip');
+      if(field.some(p=>p.growth>=F.CROPS.turnip.days))return '익은 순무를 우클릭해서 수확하세요.';
+      if(field.some(p=>!p.watered)&&S.weather!=='rain')return '오늘 물을 주지 않은 순무가 있습니다. 2번을 들고 밭을 드래그하세요.';
+      if(field.length+(S.inventory.turnip||0)<3)return '납품할 순무를 조금 더 심어 주세요. 씨앗은 밭 왼쪽 물품 창고에 있습니다.';
+      return S.estate?.cart?'순무가 자라는 동안 저택 1층에서 사용인들의 부탁을 들어 보세요.':'뒤뜰 남동쪽에서 목재와 식물 섬유를 주워 수레를 만드세요. 잠은 저택 3층에서 잡니다.';
+    }
+    return '의뢰는 담당자에게 보고하세요. 저택 사람들의 부탁과 시설 정비는 별도로 진행할 수 있습니다.';
+  }
+  function openJournal(tab='quests'){
+    modalTab=tab;let html='';
+    if(tab==='quests')html='<div class="notice">'+journalHint()+' <button class="small-btn" data-estate="overview">저택 정비</button></div>'+Object.keys(F.QUESTS).map(id=>{const st=F.getQuestStatus(S,id);return `<div class="list-card ${st.claimed?'completed':''}"><div class="row"><h3>${st.title}</h3><span class="tag ${st.claimed?'complete':''}">${st.claimed?'완료':st.ready?'보고 가능':st.active?'진행 중':'미개방'}</span></div><p>${st.description}</p><div class="journal-meter"><i style="width:${questRatio(id)*100}%"></i></div><div class="progress-copy">${st.progress}</div><p>${st.giver} · ${st.reward}</p>${st.active&&!st.claimed?`<button class="small-btn" data-track="${id}" ${S.trackedQuest===id?'disabled':''}>${S.trackedQuest===id?'추적 중':'화면에 표시'}</button>`:''}</div>`;}).join('');
+    if(tab==='estate')html=window.EstateLife.overview(S,itemIcon);
+    if(tab==='story')html='<div class="story-intro"><p>팬텀 사의 식품 사업에 쓸 시험 작물을 피니가 기릅니다.</p><button class="small-btn" data-story-intro="1">도입 다시 보기</button></div>'+(window.GardenStory?.journal(S)||'');
+    if(tab==='field')html=fieldBook();
+    if(tab==='skills')html=`<div class="notice">농사·전투·채집·요리 행동으로 해당 숙련도가 상승합니다.</div>${Object.entries({farming:'농사',combat:'전투',foraging:'채집',cooking:'요리'}).map(([k,n])=>`<div class="list-card"><div class="row"><h3>${n}</h3><span class="tag">Lv. ${S.skills[k]}</span></div><p>누적 경험 ${S.skillXP[k]||0}</p></div>`).join('')}<p>피니안 Lv. ${S.player.level} · 공격력 ${S.player.attack} · 제압한 침입자 ${S.stats.enemiesDefeated}명</p>`;
+    if(tab==='people'&&window.Household)html=window.Household.journal(S);
+    else if(tab==='people')html=Object.keys(names).map(id=>`<div class="list-card"><div class="npc-row"><div class="portrait ${id}"></div><div style="flex:1"><h3>${names[id]}</h3><p>${id==='sebastian'?'뒤뜰에서 밭과 순찰을 살핍니다.':id==='bard'?'저택 1층 주방에서 재료를 기다리고 있습니다.':id==='ciel'?'저택 2층 서재에서 업무를 봅니다.':id==='meyrin'?'저택 1층 홀을 정리하며 일하고 있습니다.':'저택 1층 식당에서 차를 마십니다.'}</p><div class="relationship-bar"><i style="width:${Math.min(100,S.relationships[id]||0)}%"></i></div><small class="progress-copy">친밀도 ${S.relationships[id]||0}</small></div></div></div>`).join('');
+    if(tab==='memories')html=S.journal.length?S.journal.map(j=>`<div class="list-card"><span class="tag">${j.day}일째</span><h3 style="margin-top:12px">${esc(j.title)}</h3><p>${esc(j.text)}</p></div>`).join(''):'<div class="empty-state">완료 기록이 없습니다. 의뢰를 완료하면 기록이 추가됩니다.</div>';
+    openModal('journal','일지',html,[{id:'quests',name:'의뢰'},{id:'story',name:'이야기'},{id:'field',name:'작물'},{id:'people',name:'저택 사람들'},{id:'estate',name:'저택 정비'},{id:'skills',name:'숙련'},{id:'memories',name:'기록'}]);
+  }
+  function openMap(){modalTab='';const desc={garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',hall:'1층 홀과 식당·주방·응접실입니다. 중앙 계단으로 위층에 갈 수 있습니다.',hall2:'시엘의 서재와 침실, 서고가 있는 2층입니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
+  function openHelp(){modalTab='';openModal('help','조작 안내',`<div class="notice"><b>첫 의뢰</b><br>밭 3칸 경작 → 순무 3개 파종 → 물 3번 주기 → 세바스찬에게 보고.<br>매일 물을 주고 침대에서 이틀을 보내면 순무를 수확할 수 있습니다.</div><div class="help-grid">${[['WASD / 방향키','이동'],['좌클릭','발밑 포함 9칸의 밭에 도구 사용'],['C','바라보는 앞 칸에 사용'],['우클릭 / X','대화 · 문 · 수확 · 상자 이용'],['1 / 2 / 3 / 4','괭이 · 물 · 씨앗 · 맨손'],['6 / 7 / 8 / 9','등록한 씨앗 · 음식'],['마우스 휠','도구 전환'],['5','장착한 음식'],['Esc / E','인벤토리 · 창 닫기'],['I','인벤토리 보조키'],['F / L','일지 · 작물 현황'],['H','간편 화면 전환'],['M','지도'],['왼쪽 Shift','달리기'],['Space','회피'],['J / K','공격 · 괴력 충격(RP 10)'],['Tab','씨앗 변경'],['F8','원근 표현 켜기 / 끄기']].map(([k,v])=>`<div class="help-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div><p>피니가 선 칸을 포함한 3×3의 9칸을 클릭하거나 드래그하세요. 이동 중에는 WASD·방향키를 향해 몸을 돌리고, 멈춘 뒤 새로 마우스를 움직이거나 클릭하면 커서를 바라봅니다. 좌클릭은 경작·파종·물 주기, 우클릭은 수확입니다. C와 X는 피니안 바로 앞 칸에 적용됩니다. 키를 누른 채 이동하면 연속 작업합니다. 음식은 한 번 누를 때 하나씩 먹습니다. 가방에서 씨앗·음식을 6~9번 퀵슬롯에 등록할 수 있습니다.</p><p>모바일에서는 조이스틱 이동, 사용 버튼으로 도구 사용·근처 인물과 대화·수확, 공격·회피 버튼.</p><p>대화와 메뉴 중에는 시간이 정지합니다. 비가 오면 물이 자동 공급됩니다. 물을 주지 않은 작물은 해당 날짜의 성장이 멈춥니다.</p>`);}
+  function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>원근 표현</b><small>실내·야외의 바닥 깊이와 물체 크기 변화 · F8</small></span><button data-presentation="perspective" aria-pressed="${presentation.perspective}">${presentation.perspective?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>나무와 가구·물체 아래의 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${presentation.quality==='low'?'disabled':''}>${presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
+  function openViewSettings(){modalTab='';openModal('view','화면 설정',`<p class="notice">정원·외곽과 저택 1~3층의 원근·그림자를 조절합니다. 새 게임은 봄 1일의 초록 정원에서 시작합니다.</p>${presentationControls()}<div class="view-footer"><kbd>F8</kbd><span>플레이 중 원근 바로 전환</span><button class="small-btn" data-command="close">게임 화면으로</button></div>`);}
+  function openSettings(){modalTab='';openModal('settings','설정',`<div class="setting-line"><span>화면 · 원근과 그림자</span><button data-open="view">화면 설정</button></div><div class="setting-line"><span>전체 소리</span><button data-setting="sound" aria-pressed="${soundOn}">${soundOn?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>효과음</span><button data-setting="effects" aria-pressed="${effectsOn}">${effectsOn?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>배경 음악</span><button data-setting="music" aria-pressed="${musicOn}">${musicOn?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>클릭 효과</span><button data-setting="clickEffects" aria-pressed="${clickEffects}">${clickEffects?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>조작 대상 표시</span><button data-setting="markers" aria-pressed="${targetMarkers}">${targetMarkers?'켜짐':'꺼짐'}</button></div><div class="big-actions"><button data-open="saves">저장 슬롯</button><button data-open="loads">불러오기</button><button data-command="export">현재 진행 내보내기</button><button data-open="help">조작 안내</button><button data-command="title">시작 화면으로</button></div>${performanceInfo()}<p class="credits">놀러와요 피니의 밭<br>수동 저장 3칸 · 자동 저장 1칸. 저장은 이 브라우저에 보관됩니다.<br>《흑집사》 캐릭터를 바탕으로 구성한 비공식 팬게임입니다.</p>`);}
+
+  function saveSummary(s){
+    const season=F.getSeason(s),minutes=s.minutes||0;
+    return `${season.year}년 ${season.name} ${season.day}일 · ${String(Math.floor(minutes/60)%24).padStart(2,'0')}:${String(Math.floor(minutes%60)).padStart(2,'0')}`;
+  }
+  function savedDate(value){
+    if(!value||!Number.isFinite(Date.parse(value)))return '저장 시각 없음';
+    return new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}).format(new Date(value));
+  }
+  function slotCard(record,mode,readonly=false){
+    const ready=record.status==='ready',empty=record.status==='empty',auto=record.id==='auto',s=record.summary;
+    const current=started&&!auto&&S.saveSlotId===record.id;
+    let actions='';
+    if(!readonly){
+      if(auto){actions=`<button class="small-btn" data-slot-load="auto" aria-label="자동 저장 불러오기" ${ready?'':'disabled'}>불러오기</button>`;}
+      else if(mode==='save')actions=`<button class="primary" data-slot-save="${record.id}" ${record.status==='unavailable'?'disabled':''}>이 슬롯에 저장</button>`;
+      else if(mode==='new')actions=`<button class="primary" data-slot-new="${record.id}" ${record.status==='unavailable'?'disabled':''}>여기에 새 게임</button>`;
+      else if(mode==='import')actions=`<button class="primary" data-slot-import="${record.id}" ${record.status==='unavailable'?'disabled':''}>이 슬롯으로 가져오기</button>`;
+      else actions=`<button class="primary" data-slot-load="${record.id}" ${ready?'':'disabled'}>${ready?'불러오기':empty?'빈 슬롯':'읽을 수 없음'}</button>`;
+      if(ready)actions+=`<button class="small-btn" data-slot-export="${record.id}">파일 내보내기</button>`;
+    }
+    const body=ready?`<div class="save-slot-meta"><strong>${esc(saveSummary(s))}</strong><span>피니안 Lv. ${s.level} · ${s.gold.toLocaleString()} G · ${esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원')}</span><span>완료 의뢰 ${s.questsDone} / ${Object.keys(F.QUESTS).length} · 재배 중 ${s.cropCount}칸${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</span></div><div class="save-slot-time">저장 ${esc(savedDate(record.savedAt))}</div>`:empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
+    return `<article class="save-slot-card ${empty?'empty':''} ${current?'current':''} ${auto?'autosave':''} ${record.status==='corrupt'?'corrupt':''}"><div class="save-slot-portrait ${ready?'portrait finnian':''}" aria-hidden="true">${ready?'':icon(auto?'save':'seed')}</div><div class="save-slot-body"><div class="save-slot-topline"><span class="save-slot-number">${auto?'AUTO':String(record.id).padStart(2,'0')}</span><h3 class="save-slot-name">${esc(record.label)}</h3>${current?'<span class="save-current-badge">현재 슬롯</span>':''}</div>${body}</div>${actions?`<div class="save-slot-actions">${actions}</div>`:''}</article>`;
+  }
+  function openSaveMenu(mode=started?'save':'load'){
+    if(transition){toast('지역 이동이 끝난 뒤 저장 메뉴를 열어 주세요.');return;}
+    if(mode==='save'&&!started)mode='load';if(mode==='import'&&!pendingImport)mode='load';
+    saveMenuMode=mode;pendingSaveAction=null;modalTab='';
+    if(mode!=='import')pendingImport=null;
+    const records=F.getSaveSlots(),manual=records.filter(r=>r.type==='manual'),auto=records.find(r=>r.id==='auto');
+    const title={save:'저장할 슬롯 선택',load:'저장된 게임 불러오기',new:'새 게임 · 슬롯 선택',import:'가져올 슬롯 선택'}[mode];
+    const intro=mode==='save'?'현재 진행을 남길 슬롯을 선택하세요. 수동 저장은 자동 저장과 별도로 유지됩니다.':mode==='new'?'새 게임을 시작할 슬롯을 선택하세요. 내용이 있는 슬롯은 덮어쓰기 전에 다시 확인합니다.':mode==='import'?`가져온 파일: ${pendingImport.name}. 저장할 슬롯을 선택하세요.`:'수동 저장 시점이나 가장 최근 자동 저장을 골라 이어 할 수 있습니다.';
+    const tabs=`<div class="save-menu-tabs">${started?`<button data-save-mode="save" class="${mode==='save'?'active':''}">저장</button>`:''}<button data-save-mode="load" class="${mode==='load'?'active':''}">불러오기</button>${!started?`<button data-save-mode="new" class="${mode==='new'?'active':''}">새 게임</button>`:''}</div>`;
+    const summary=started?`<div class="save-summary"><span class="save-current-badge">현재 진행</span><strong>${esc(saveSummary(S))}</strong><span>Lv. ${S.player.level} · ${S.gold.toLocaleString()} G · ${esc(F.getRoom(S)?.name||map().shortName)}</span></div>`:'';
+    openModal('saves',title,`${tabs}<div class="save-screen-head"><p>${esc(intro)}</p></div>${summary}<div class="save-slot-list">${manual.map(r=>slotCard(r,mode)).join('')}${auto&&mode!=='new'&&mode!=='import'?slotCard(auto,mode):''}</div><div class="save-import-row"><p>이 브라우저에 저장됩니다. 다른 기기로 옮길 때는 저장 파일을 내보내고 가져오세요.</p><button class="small-btn" data-command="import">저장 파일 가져오기</button>${started?'<button class="small-btn" data-command="export">현재 진행 내보내기</button>':''}</div><input id="saveImport" class="hidden" type="file" accept="application/json,.json">`);
+  }
+  function requestSlotAction(kind,id){
+    if(transition)return;
+    id=id==='auto'?'auto':Number(id);
+    const record=F.getSaveSlots().find(r=>r.id===id);
+    if(!record||record.status==='unavailable'){toast('이 저장 슬롯을 사용할 수 없습니다.','error');return;}
+    if(kind!=='load'&&id==='auto')return;
+    if(kind==='save'&&!started)return;if(kind==='import'&&!pendingImport)return;
+    const snapshot=kind==='load'?F.loadSlot(id):null;
+    if(kind==='load'&&!snapshot){toast('저장 내용을 불러오지 못했습니다.','error');openSaveMenu('load');return;}
+    const action={kind,id,snapshot,record,imported:kind==='import'?pendingImport.state:null,returnMode:saveMenuMode};
+    if((kind==='load'&&started)||(kind!=='load'&&record.status!=='empty'))confirmSlotAction(action);
+    else commitSlotAction(action);
+  }
+  function confirmSlotAction(action){
+    pendingSaveAction=action;modalTab='';
+    const loading=action.kind==='load';
+    openModal('saveconfirm',loading?'이 저장을 불러올까요?':`저장 슬롯 ${action.id}에 덮어쓸까요?`,`<div class="save-confirm"><p class="notice">${loading?'현재 플레이를 아래 저장 시점으로 바꿉니다. 보관할 진행이 있다면 먼저 수동 슬롯에 저장하세요.':action.kind==='new'?'이 슬롯의 기존 내용을 새 게임으로 교체합니다.':action.kind==='import'?'이 슬롯의 기존 내용을 가져온 파일로 교체합니다.':'이 슬롯의 기존 내용을 현재 진행으로 교체합니다.'}</p>${slotCard(action.record,'load',true)}<div class="big-actions"><button class="primary" data-command="confirm-slot">${loading?'불러오기':'덮어쓰기'}</button><button data-command="cancel-slot">취소</button></div></div>`);
+  }
+  function commitSlotAction(action){
+    if(transition)return;
+    if(action.kind==='load'){beginGame(action.snapshot);toast(action.id==='auto'?'자동 저장을 불러왔습니다.':`슬롯 ${action.id}에서 불러왔습니다.`,'good');return;}
+    const latest=F.getSaveSlots().find(r=>r.id===action.id);
+    if(!latest||latest.status==='unavailable'){toast('저장 공간에 접근할 수 없습니다.','error');return;}
+    if(latest.savedAt!==action.record.savedAt||latest.status!==action.record.status){action.record=latest;confirmSlotAction(action);return;}
+    const next=action.kind==='save'?S:action.kind==='new'?F.newGame():F.normalize(JSON.parse(JSON.stringify(action.imported)));
+    if(!next){toast('가져온 저장 내용을 확인할 수 없습니다.','error');return;}
+    const result=F.saveSlot(next,action.id);
+    if(!result.ok){toast(result.text,'error');return;}
+    if(action.kind==='save'){
+      sfx('confirm');pendingSaveAction=null;saved();updateHUD(true);showSavedStatus(`슬롯 ${action.id} 저장 완료`);openSaveMenu('save');toast(`슬롯 ${action.id}에 저장했습니다.`,'good');
+    }else{if(action.kind==='new')startSpringAppearance();beginGame(next);showSavedStatus(`슬롯 ${action.id} 저장 완료`);toast(action.kind==='new'?`슬롯 ${action.id}에서 새 게임을 시작했습니다.`:`슬롯 ${action.id}에 가져왔습니다.`,'good');}
+  }
+  function refreshStartScreen(){
+    const hasSave=F.getSaveSlots().some(r=>r.status==='ready');
+    $('continueBtn').classList.toggle('preferred',hasSave);
+    $('newGameBtn').classList.toggle('preferred',!hasSave);
+  }
+  function returnToTitle(force=false){
+    if(transition)return;
+    const r=started?saved():{ok:true};
+    if(!r.ok&&!force){openModal('leaveconfirm','자동 저장 실패',`<p class="notice">${esc(r.text)} 현재 진행을 파일로 내보낸 뒤 시작 화면으로 돌아갈 수 있습니다.</p><div class="big-actions"><button data-command="export">현재 진행 내보내기</button><button data-command="title-force">저장 없이 돌아가기</button><button data-command="close">게임으로 돌아가기</button></div>`);return;}
+    gameSession++;started=false;mixAudio();dialogue=null;pendingImport=null;pendingSaveAction=null;clearInput();$('dialogue').classList.add('hidden');closeModal();$('hud').classList.add('hidden');$('startScreen').classList.remove('hidden');refreshStartScreen();$('continueBtn').focus();
+  }
+  function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=S.plots.filter(p=>p.crop&&p.growth<F.CROPS[p.crop].days&&!p.watered).length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>HP와 RP가 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${shipping}G</div><button class="primary" data-command="sleep">수면</button></div>`);}
+  function openInterior(obj){
+    modalTab='';let content='';
+    if(obj.id==='pantry'){
+      const ingredients=[...new Set(Object.values(F.RECIPES).flatMap(r=>Object.keys(r.ingredients)))];
+      content=`<p class="notice">현재 가지고 있는 요리 재료입니다. 재료와 RP를 사용해 주방 레인지에서 요리할 수 있습니다.</p><div class="inventory-grid">${ingredients.map(id=>itemCard(id,String(S.inventory[id]||0))).join('')}</div><div class="big-actions"><button data-open="cook">요리 목록</button></div>`;
+    }else if(obj.id==='bookshelf'){
+      content=`<p class="notice">물을 준 날에 작물이 자랍니다. 비가 오는 날에는 자동으로 물이 공급됩니다.</p>${Object.values(F.CROPS).map(c=>`<div class="list-card"><div class="row"><h3>${c.name}</h3><span class="tag">성장 ${c.days}일</span></div><p>씨앗 ${c.price}G · 기본 출하가 ${c.sell}G${c.regrow?` · 수확 후 ${c.regrow}일마다 다시 수확`:''}</p></div>`).join('')}`;
+    }else if(obj.id==='studyLedger'){
+      const active=Object.keys(F.QUESTS).map(id=>F.getQuestStatus(S,id)).filter(q=>q.active&&!q.claimed);
+      content=`<p class="notice">진행 중인 저택 업무입니다. 의뢰를 마치면 담당 인물에게 직접 보고하세요.</p>${active.length?active.map(q=>`<div class="list-card"><div class="row"><h3>${esc(q.title)}</h3><span class="tag">${q.ready?'보고 가능':'진행 중'}</span></div><p>${esc(q.description)}</p><p class="progress-copy">${esc(q.progress)}</p></div>`).join(''):'<div class="empty-state">진행 중인 의뢰가 없습니다.</div>'}<div class="big-actions"><button data-open="journal">전체 일지</button></div>`;
+    }else if(obj.id==='diningTable'){
+      const food=Object.keys(S.inventory).filter(id=>S.inventory[id]>0&&F.ITEMS[id]?.type==='food');
+      content=`<p class="notice">가지고 있는 음식을 먹습니다. 음식마다 회복하는 HP와 RP가 다릅니다.</p>${food.length?`<div class="inventory-grid">${food.map(id=>itemCard(id,S.inventory[id],`<button class="small-btn" data-eat="${id}">먹기</button>`)).join('')}</div>`:'<div class="empty-state">가지고 있는 음식이 없습니다. 주방에서 요리하거나 뒤뜰에서 빵을 구입하세요.</div>'}`;
+    }else if(obj.id==='wardrobe'){
+      content=`<div class="list-card"><h3>정원사의 작업복</h3><p>개량 단계 ${S.upgrades.bag} / ${F.UPGRADES.bag.maxLevel} · 최대 RP ${S.player.maxRp}</p><p>작업복과 농기구는 뒤뜰의 농기구 작업대에서 개량할 수 있습니다.</p></div><div class="list-card"><h3>장비 상태</h3><p>괭이 ${S.upgrades.hoe}단계 · 물뿌리개 ${S.upgrades.water}단계 · 작업 장갑 ${S.upgrades.fists}단계</p><p>현재 공격력 ${S.player.attack} · 최대 HP ${S.player.maxHp}</p></div>`;
+    }else if(obj.id==='pondBench'){
+      const used=S.flags.benchRestDay===S.day,full=S.player.rp>=S.player.maxRp,late=S.minutes>1410;
+      content=`<div class="list-card"><h3>정원 휴식</h3><p>30분 동안 쉬고 RP를 최대 15 회복합니다. 하루에 한 번 이용할 수 있습니다.</p><p>현재 RP ${Math.ceil(S.player.rp)} / ${S.player.maxRp}</p></div><div class="big-actions"><button class="primary" data-command="bench-rest" ${used||full||late?'disabled':''}>${used?'오늘 휴식 완료':full?'RP가 가득 찼습니다':late?'침대에서 수면이 필요합니다':'30분 쉬기 · RP +15'}</button></div>`;
+    }
+    if(content)openModal('interior',obj.label,content);
+  }
+  function endNight(){
+    if(transition||nightPending||dialogue)return;
+    nightPending=true;const session=gameSession;
+    const go=()=>{clearTimeout(nightTimer);nightPending=false;sleepNow(true);};
+    showDialogue('sebastian',[window.GardenTutorial?.NIGHT_LINE||'피니. 들어가서 잘 시간입니다.'],go);
+    const notice=dialogue;nightTimer=setTimeout(()=>{if(gameSession===session&&dialogue===notice)nextDialogue();},4200);
+  }
+  async function sleepNow(forced=false){
+    if(transition)return;
+    const session=gameSession;clearTimeout(nightTimer);nightPending=false;
+    closeModal();dialogue=null;$('dialogue').classList.add('hidden');transition=true;
+    sfx('sleep');$('fade').classList.add('show');
+    await new Promise(r=>setTimeout(r,850));if(session!==gameSession)return;
+    const r=F.sleep(S);resetRuntime();
+    const date=F.getSeason(S);
+    $('dawnHeading').textContent=S.weather==='rain'?'비 오는 아침':'아침';
+    $('dawnDate').textContent=`${date.name} ${date.day}일`;
+    $('dayTransition').classList.add('show');
+    await new Promise(r=>setTimeout(r,430));if(session!==gameSession)return;
+    sfx('wake');$('fade').classList.remove('show');
+    await new Promise(r=>setTimeout(r,1100));if(session!==gameSession)return;
+    $('dayTransition').classList.remove('show');transition=false;defeatPending=false;showArea();
+    const morning=()=>{
+      openModal('morning','일일 정산',`<div class="day-summary"><div class="day-leaf">${S.weather==='rain'?'☂':'❧'}</div><h3>${date.name} ${date.day}일</h3><p>${forced?'저택으로 돌아와 쉬었습니다.<br>':''}${esc(r.text)}</p><div class="notice">HP · RP 모두 회복${r.income?`<br>출하 대금 +${r.income}G`:''}${r.ready?`<br>수확할 수 있는 작물 ${r.ready}칸`:''}</div><button class="primary" data-command="close">일과 시작</button></div>`);
+    };
+    if(!teach('morning',morning))morning();
+  }
+  function slotInfo(index){
+    const base=tools[index],id=index>=5?S.quickSlots[index-5]:index===4?S.selectedFood:null;
+    if(index>=5||index===2||index===4){const item=index===2?S.selectedSeed:id,it=(S.inventory[item]||0)>0?F.ITEMS[item]:null;return {...base,item:it?item:null,name:it?it.name:'빈 칸',iconHTML:it?itemIcon(item):'',count:it?S.inventory[item]:null,empty:!it,desc:it?`좌클릭 / C · ${it.type==='seed'?'씨앗 심기':'먹기'}`:'가방에서 씨앗이나 음식을 등록하세요.'};}
+    return {...base,item:null,iconHTML:artIcon(base.id),count:null,empty:false};
+  }
+  function syncSelectedTool(){
+    F.cleanHotbar?.(S);
+    const slot=slotInfo(selectedSlot);
+    if(slot.empty){tool='empty';seed=null;}
+    else if(selectedSlot>=5){const it=F.ITEMS[slot.item];tool=it?.type==='seed'?'seed':it?.type==='food'?'food':'empty';if(tool==='seed')seed=slot.item;}
+    else{tool=tools[selectedSlot].id;if(tool==='seed')seed=S.selectedSeed;}
+  }
+  function selectTool(id,notifyEmpty=true){
+    const index=tools.findIndex(t=>t.id===id);if(index<0)return;
+    field?.cancelStroke();selectedSlot=index;S.activeSlot=index;syncSelectedTool();actionCooldown=0;pendingTool=null;lastToolTarget='';updateHUD(true);sfx('tool');focusWorld();
+    if(tool==='empty'&&notifyEmpty)toast('빈 퀵슬롯입니다. 가방에서 씨앗이나 음식을 등록하세요.');
+  }
+  function openQuickSlots(itemId){
+    const item=F.ITEMS[itemId];if(!item||!['seed','food'].includes(item.type))return;
+    modalTab='';
+    openModal('slotAssign','퀵슬롯 등록',`<div class="assign-note">${itemIcon(itemId)} <strong>${item.name}</strong> 등록할 칸을 고르세요.</div><div class="slot-sheet">${S.quickSlots.map((id,i)=>`<div><button data-assign="${i}:${itemId}"><b>${i+6}</b>${id?itemIcon(id):'<strong>+</strong>'}<span>${esc(F.ITEMS[id]?.name||'빈 칸')}</span></button>${id?`<button data-clear-slot="${i}:${itemId}" aria-label="${i+6}번 등록 해제">해제</button>`:''}</div>`).join('')}</div><p class="modal-footer-note">이미 사용 중인 칸을 고르면 등록한 물건을 교체합니다.</p><button data-open="bag">가방으로</button>`);
+  }
+  function activePlot(){
+    if(S.mapId!=='garden')return null;
+    const p=S.player,d=DIR[p.face]||DIR.down,tx=Math.floor(p.x/T)+d.x,ty=Math.floor(p.y/T)+d.y;
+    const i=S.plots.findIndex(q=>q.x===tx&&q.y===ty);
+    return i>=0?{index:i,plot:S.plots[i],x:(S.plots[i].x+.5)*T,y:(S.plots[i].y+.5)*T,kind:'plot'}:null;
+  }
+  function nearby(){
+    if(nearbyMap!==S.mapId){nearbyMap=S.mapId;nearbyObjects=map().objects.filter(o=>o.kind!=='npc').map(o=>({...o,x:o.x*T,y:o.y*T}));nearbyPortals=map().portals.map(p=>({...p,left:p.x*T,top:p.y*T,right:(p.x+p.w)*T,bottom:(p.y+p.h)*T,x:(p.x+p.w/2)*T,y:(p.y+p.h/2)*T,kind:'portal'}));}
+    const d=DIR[S.player.face]||DIR.down;let best=null,bestDistance=0,bestScore=Infinity;
+    const consider=(o,dist)=>{const score=dist-((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)*.35;if(score<bestScore){best=o;bestDistance=dist;bestScore=score;}};
+    const inReach=(o,dist)=>dist<=34||((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)/(dist||1)>=-.1;
+    for(const n of npcs){const dist=distance(S.player,n);if(dist<87&&inReach(n,dist)&&interiorInteractionPath(n))consider(n,dist);}
+    for(const o of nearbyObjects){if(o.kind==='gather'&&S.gathered[`${S.mapId}:${o.id}`])continue;const dist=distance(S.player,o);if(dist<80&&inReach(o,dist)&&interiorInteractionPath(o))consider(o,dist);}
+    for(const p of nearbyPortals){const dx=Math.max(p.left-S.player.x,0,S.player.x-p.right),dy=Math.max(p.top-S.player.y,0,S.player.y-p.bottom),dist=Math.hypot(dx,dy);if(dist<30)consider(p,dist+20);}
+    return best?{...best,kind:best.kind||(best.type==='npc'?'npc':npcs.includes(best)?'npc':best.kind),distance:bestDistance}:null;
+  }
+  function interiorInteractionPath(target){
+    if(!map().interior&&S.mapId!=='hall')return true;
+    const dx=target.x-S.player.x,dy=target.y-S.player.y,steps=Math.ceil(Math.hypot(dx,dy)/12);
+    for(let i=1;i<=steps;i++)if(!F.canStand(S.mapId,S.player.x+dx*i/steps,S.player.y+dy*i/steps,0))return false;
+    return true;
+  }
+  function interactionTarget(){
+    const plot=activePlot(),crop=plot&&F.CROPS[plot.plot.crop];
+    // Harvest the front tile deliberately, even when an NPC walks alongside it.
+    if(crop&&plot.plot.growth>=crop.days)return{...plot,action:'harvest',label:crop.name+' 수확'};
+    return nearby()||(crop?{...plot,action:'inspectCrop',label:crop.name}:null);
+  }
+  function interactionHintTarget(){const target=interactionTarget();return field?.pointing&&target?.kind==='plot'?null:target;}
+  function interactionKey(target){return target?`${S.mapId}:${target.kind}:${target.id??target.index}:${target.action||''}`:'';}
+  function toolTargetKey(){const p=activePlot();return `${S.mapId}:${selectedSlot}:${tool}:${tool==='seed'?seed:slotInfo(selectedSlot).item||''}:${p?p.index:S.player.face}`;}
+  function farmFeedback(r,plot,act){
+    if(!r.ok)return false;
+    sfx(act);
+    addEffect(act==='water'?'water':act==='harvest'?'sparkle':act==='seed'?'sprout':'dust',plot.x,plot.y);
+    if(act==='harvest'){toast(r.text,'good');addEffect('text',plot.x,plot.y-24,{text:`+1 ${F.ITEMS[r.item]?.name||''}`,color:'#f6e6a9'});}
+    S.player.actionKind=act;S.player.attackT=.26;miniDirty=true;updateHUD();checkQuestNotice();return true;
+  }
+  function useTool(repeat=false){
+    if(paused())return false;
+    field?.updateFacing?.();
+    const targetKey=toolTargetKey(),wait=tool==='hand'?cooldown:actionCooldown;
+    if(wait>0){if(!repeat&&wait<=.2)pendingTool={life:.22,slot:selectedSlot,targetKey};return false;}
+    pendingTool=null;
+    if(tool==='hand'){attack();return true;}
+    if(repeat&&(tool==='food'||tool==='empty'||lastToolTarget===targetKey))return false;
+    lastToolTarget=targetKey;
+    if(tool==='empty'){if(!repeat){sfx('error');toast('빈 퀵슬롯입니다. 가방에서 씨앗이나 음식을 등록하세요.');}return false;}
+    if(tool==='food'){const food=slotInfo(selectedSlot).item,r=F.consume(S,food);if(r.ok){actionCooldown=.5;applyResult(r,{sound:'food'});}else if(!repeat)toast(r.text,'error');return r.ok;}
+    const plot=activePlot();
+    if(!plot){if(!repeat){sfx('error');toast('바라보는 방향의 바로 앞 칸에 밭이 있어야 합니다.');}return false;}
+    const r=F.farmAction(S,plot.index,tool,seed);
+    if(farmFeedback(r,plot,tool)){actionCooldown=tool==='seed'?.14:.18;return true;}
+    if(!repeat)toast(r.text,'error');return false;
+  }
+  function interact(repeat=false){
+    if(dialogue){if(!repeat)nextDialogue();return;}if(paused())return;
+    field?.updateFacing?.();
+    const obj=interactionTarget(),targetKey=interactionKey(obj);
+    if(interactionCooldown>0){if(!repeat&&obj)pendingInteraction={life:.2,targetKey};return;}
+    pendingInteraction=null;
+    if(repeat&&(!obj||obj.kind!=='plot'||obj.action!=='harvest'||lastInteractionTarget===targetKey))return;
+    if(obj?.kind==='plot'){
+      const r=F.farmAction(S,obj.index,'harvest');lastInteractionTarget=targetKey;
+      if(farmFeedback(r,obj,'harvest'))interactionCooldown=.16;else if(!repeat){sfx('error');toast(r.text);}return;
+    }
+    if(obj){
+      interactionCooldown=.16;lastInteractionTarget=targetKey;
+      faceToward(obj.x-S.player.x,obj.y-S.player.y);
+      if(obj.kind==='npc'){talkNPC(obj.id);return;}
+      if(obj.kind==='portal'){if(obj.requiredFlag&&!S.flags[obj.requiredFlag])toast(obj.lockedText,'error');else switchMap(obj.to,obj.spawn);return;}
+      if(obj.kind==='shop')return openShop();if(obj.kind==='ship')return openShipping();if(obj.kind==='workbench')return openWorkbench();if(obj.kind==='stove')return openCook();if(obj.kind==='bed')return openBed();
+      if(obj.kind==='orchard'){const st=F.treeStatus(S,obj.id);if(st.ready){const r=F.harvestTree(S,obj.id);applyResult(r,{sound:'harvest'});if(r.ok){miniDirty=true;addEffect('sparkle',obj.x,obj.y-35);}return;}return openOrchard(obj.id);}
+      if(obj.kind==='inspect')return openInterior(obj);
+      if(obj.kind==='greenhouse'){const st=F.getQuestStatus(S,'greenhouse');if(st.ready){const r=F.claimQuest(S,'greenhouse');applyResult(r,{sound:'quest'});miniDirty=true;showDialogue('tanaka',claimLines(r));}else showDialogue('finnian',[S.flags.greenhouseRestored?'온실도 고쳤고 밭도 넓어졌어. 다음에는 뭘 심을까?':st.active?`온실을 고치려면 목재 12개, 돌 10개, 철 3개가 필요해. ${st.progress}`:'이 온실도 다시 쓸 수 있으면 좋겠다. 우선 맡은 밭부터 가꿔 보자.']);return;}
+      if(obj.kind==='gather'){const r=F.gather(S,obj.id);applyResult(r,{sound:'hoe'});if(r.ok)addEffect('text',obj.x,obj.y-25,{text:`+${r.amount} ${F.ITEMS[r.item].name}`,color:'#e9eab5'});return;}
+      if(obj.kind==='chest'){const r=F.openChest(S,obj.id);applyResult(r,{sound:'harvest'});if(r.ok)addEffect('sparkle',obj.x,obj.y);return;}
+    }
+    if(!repeat){sfx('error');toast('상호작용할 인물·시설·수확물이 가까이에 없습니다.');}
+  }
+  function mobileUse(){if(dialogue){nextDialogue();return;}const target=interactionTarget();if(target&&target.action!=='inspectCrop')interact();else useTool();}
+  function checkQuestNotice(){const ready=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).ready).join(',');if(ready&&ready!==lastQuestReady){toast('의뢰 조건 달성. 해당 인물에게 보고하세요.','good');sfx('quest');}lastQuestReady=ready;}
+  function moveEntity(e,dx,dy){if(!dx&&!dy)return;const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/8)),sx=dx/steps,sy=dy/steps;for(let i=0;i<steps;i++){if(sx&&F.canStand(S.mapId,e.x+sx,e.y,10))e.x+=sx;if(sy&&F.canStand(S.mapId,e.x,e.y+sy,10))e.y+=sy;}}
+  function attack(heavy=false){
+    if(paused()||cooldown>0||(heavy&&heavyCooldown>0))return;
+    if(heavy&&S.player.rp<10){toast('괴력 충격에는 RP 10이 필요합니다.','error');return;}
+    cooldown=heavy?.85:.34;S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=10;heavyCooldown=4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
+    const d=DIR[S.player.face];let hits=0;
+    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158:84)&&(heavy||dot>-.2)){const damage=(S.player.attack||25)*(heavy?1.8:1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);}});
+    if(hits)shake=heavy?8:3;updateHUD();
+  }
+  function defeatEnemy(e){
+    e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;F.gainSkill(S,'combat',e.boss?40:12);const xp=e.boss?100:25;S.player.xp+=xp;
+    const money=e.boss?100:12;S.gold+=money;const loot=F.receiveItems(S,e.boss?{iron:3}:e.type==='raider'?{fiber:2,iron:1}:{fiber:2});
+    if(loot.text)toast(loot.text);
+    while(S.player.xp>=S.player.level*70){S.player.xp-=S.player.level*70;S.player.level++;S.player.maxHp+=8;S.player.hp=Math.min(S.player.maxHp,S.player.hp+35);S.player.attack+=2;toast(`피니안 Lv. ${S.player.level} · 최대 HP와 공격력이 올랐습니다.`,'good');sfx('quest');}
+    addEffect('sparkle',e.x,e.y,{maxAge:.8});toast(`${e.name} 제압 · ${money}G`,'good');
+    if(e.boss){S.flags.campCleared=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started&&!dialogue&&!modalType)showDialogue('finnian',['이제 저택으로 가는 길은 조용해졌네. 저 상자도 살펴보고 돌아가자.','세바스찬 씨에게 보고하고… 오늘 밭에 물을 줬던가?']);},600);sfx('quest');}
+    saved();checkQuestNotice();
+  }
+  function dodge(){if(paused()||dodgeCooldown>0)return;dodgeTime=.22;dodgeCooldown=.8;invincible=.32;sfx('dodge');addEffect('dust',S.player.x,S.player.y,{maxAge:.35});}
+  function damagePlayer(amount,from){
+    if(invincible>0||defeatPending)return;S.player.hp=Math.max(0,S.player.hp-amount);invincible=.85;shake=6;sfx('hurt');addEffect('text',S.player.x,S.player.y-36,{text:`−${amount}`,color:'#ffb395'});
+    if(from){const d=distance(S.player,from);moveEntity(S.player,(S.player.x-from.x)/(d||1)*24,(S.player.y-from.y)/(d||1)*24);}updateHUD();
+    if(S.player.hp<=0){defeatPending=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started)showDialogue('sebastian',['꽤 무리를 하셨군요, 피니.','오늘은 돌아가서 쉬세요. 밭은 내일 다시 살펴보면 됩니다.'],()=>sleepNow(true));},100);}
+  }
+  function updateEnemies(dt){
+    for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const dx=S.player.x-e.x,dy=S.player.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+      if(e.phase===1){if(e.attackT<=0){if(dist<(e.boss?110:70))damagePlayer(e.attack,e);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
+      if(e.hitT>0)continue;
+      if(dist<(e.boss?330:265)){
+        e.moving=dist>48;
+        if(dist>(e.boss?64:44)){let speed=e.speed;if(e.boss&&e.hp<e.maxHp*.5)speed*=1.5;moveEntity(e,dx/(dist||1)*speed*dt,dy/(dist||1)*speed*dt);}
+        if(dist<(e.boss?99:65)&&e.attackCooldown<=0){e.phase=1;e.attackT=e.boss?.7:.55;e.attackCooldown=2;addEffect('warning',e.x,e.y,{maxAge:e.attackT,radius:e.boss?105:65,color:'#f1a16e'});}
+      }else{e.moving=false;if(distance(e,{x:e.homeX,y:e.homeY})>8){const hx=e.homeX-e.x,hy=e.homeY-e.y,hd=Math.hypot(hx,hy);moveEntity(e,hx/hd*e.speed*.4*dt,hy/hd*e.speed*.4*dt);}}
+    }
+  }
+  function updateNPCs(dt,time){
+    const phase=Math.floor(S.minutes/30),speeds={ciel:22,sebastian:27,meyrin:26,bard:23,tanaka:17};
+    for(const n of npcs){
+      const idx=Object.keys(names).indexOf(n.id);
+      if(n.destinationPhase!==phase){
+        n.destinationPhase=phase;
+        let ox=Math.sin(phase*1.7+idx)*28,oy=Math.cos(phase*1.3+idx)*24;const radius=Math.hypot(ox,oy);if(radius>32){ox*=32/radius;oy*=32/radius;}const x=n.homeX+ox,y=n.homeY+oy;
+        n.destination=F.canStand(S.mapId,x,y,10)?{x,y}:{x:n.homeX,y:n.homeY};
+      }
+      const dx=n.destination.x-n.x,dy=n.destination.y-n.y,d=Math.hypot(dx,dy),oldX=n.x,oldY=n.y;
+      if(d>2&&distance(n,S.player)>58){const step=Math.min(d,speeds[n.id]*dt);moveEntity(n,dx/d*step,dy/d*step);}
+      const movedX=n.x-oldX,movedY=n.y-oldY;n.moving=Math.hypot(movedX,movedY)>.01;
+      if(n.moving){n.walkTime=(n.walkTime||0)+dt*1000;n.face=Math.abs(movedX)>Math.abs(movedY)?movedX>0?'right':'left':movedY>0?'down':'up';}
+      else n.walkTime=0;
+    }
+  }
+  function update(dt,time){
+    if(paused())return;cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;
+    const input=movementInput();let dx=input.x,dy=input.y;if(dodgeTime<=0)faceMovement(input);
+    if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:(keys.ShiftLeft?215:148),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
+    S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*(speed/148);else walkTime=0;
+    if(dodgeTime<=0)field?.updateFacing?.();
+    if(pendingTool){pendingTool.life-=dt;if(pendingTool.life<0||pendingTool.slot!==selectedSlot||pendingTool.targetKey!==toolTargetKey())pendingTool=null;else if((tool==='hand'?cooldown:actionCooldown)===0)useTool();}
+    if(pendingInteraction){pendingInteraction.life-=dt;if(pendingInteraction.life<0||pendingInteraction.targetKey!==interactionKey(interactionTarget()))pendingInteraction=null;else if(interactionCooldown===0)interact();}
+    if(keys.KeyJ&&cooldown===0)attack();if((keys.KeyC||mouseHeld)&&(tool==='hand'?cooldown===0:actionCooldown===0))useTool(true);
+    if((keys.KeyX||interactHeld)&&interactionCooldown===0)interact(true);
+    if(paused())return;
+    updateEnemies(dt);updateNPCs(dt,time);
+    tick+=dt;while(tick>=.5){F.advanceMinutes(S,1.25);tick-=.5;}if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
+    tutorialStep(dt);
+    storyStep(dt);
+    // Autosave during a pause in movement. Long continuous walks are still
+    // checkpointed at most 60 seconds apart, and blur/exit save immediately.
+    saveTick+=dt;if(saveTick>=22&&((!S.player.moving&&!field?.dragging)||saveTick>=60)){saved(true);saveTick=0;}
+  }
+  function updateHUD(force=false){
+    syncSelectedTool();
+    const p=S.player,season=F.getSeason(S);
+    hudWidth('hpFill',`${100*p.hp/p.maxHp}%`);hudWidth('rpFill',`${100*p.rp/p.maxRp}%`);
+    hudText('hpText',`${Math.ceil(p.hp)} / ${p.maxHp}`);hudText('rpText',`${Math.floor(p.rp)} / ${p.maxRp}`);hudText('level',`Lv. ${p.level}`);
+    hudText('date',`${season.name} ${season.day}일`);hudHTML('weather',S.weather==='rain'?'<svg viewBox="0 0 28 28"><path d="M6 17C-2 13 4 6 8 8C11-1 24 3 22 10Q31 14 24 17Z" fill="#88bcce"/><path d="M10 20l-2 4m9-4-2 4m9-4-2 4" fill="none" stroke="#57a8c4" stroke-width="2.5" stroke-linecap="round"/></svg>비':'<svg viewBox="0 0 28 28"><circle fill="#ffc147" cx="14" cy="14" r="7"/><path d="M14 1v3m0 20v3M1 14h3m20 0h3M5 5l2 2m14 14 2 2M5 23l2-2M21 7l2-2" stroke="#f3a537" stroke-linecap="round" stroke-width="2.8"/></svg>맑음');hudText('time',`${String(Math.floor(S.minutes/60)%24).padStart(2,'0')}:${String(Math.floor(S.minutes%60)).padStart(2,'0')}`);
+    hudText('gold',S.gold.toLocaleString());hudText('placeName',F.getRoom(S)?.name||map().shortName);hudText('placeSub',map().interior?`${map().floor||1}층`:'');hudText('slotBadge',S.saveSlotId?`저장 슬롯 ${S.saveSlotId}`:'자동 저장에서 플레이');
+    const activeQuests=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).active&&!S.quests[q]);
+    const qid=activeQuests.includes(S.trackedQuest)?S.trackedQuest:activeQuests.find(q=>F.getQuestStatus(S,q).ready)||activeQuests[0];
+    if(qid){const st=F.getQuestStatus(S,qid);hudText('questTitle',st.title);hudText('questDesc',st.ready?`${st.giver}에게 완료 보고`:st.description);hudText('questCount',st.progress);hudWidth('questFill',`${questRatio(qid)*100}%`);}
+    else{hudText('questTitle','의뢰 완료');hudText('questDesc','농사·제작·순찰을 계속 진행할 수 있습니다.');hudText('questCount','모든 의뢰 완료');hudWidth('questFill','100%');}
+    const tl=slotInfo(selectedSlot),aim=field?.aim(),plot=field?.pointing?aim:activePlot(),obj=aim?null:interactionHintTarget();
+    const hint=frontHint(obj,plot).replace('C / 좌클릭',aim?'좌클릭':'C').replace('X / 우클릭',aim?'우클릭':obj?.kind==='plot'?'X':'X / 우클릭');
+    const hideHint=!hint||!!dialogue;
+    hudHTML('contextHint',hint);
+    if(hudCache.hintHidden!==hideHint){
+      $('contextHint').classList.toggle('hidden',hideHint);$('toolLabel').classList.toggle('hidden',!hideHint);
+      hudCache.hintHidden=hideHint;
+    }
+    hudHTML('toolLabel',`${esc(tl.name)}${tl.empty?'<span>E · 가방에서 등록</span>':tool==='food'?'<span>C · 먹기</span>':tool==='hand'?'<span>C · 공격</span>':''}`);
+    const pickID=tool==='seed'?seed:S.selectedSeed;
+    hudHTML('seedPicker',`${pickID?itemIcon(pickID):artIcon('seed')}<span>${esc(F.ITEMS[pickID]?.name||'씨앗 선택')}</span> <b>${S.inventory[pickID]||0}</b>`);
+    $('seedPicker').classList.toggle('hidden',S.mapId!=='garden'||(!plot&&tool!=='seed')||!!(plot?.plot.crop&&tool!=='seed'));
+    hudHTML('toolbar',tools.map((t,i)=>{
+      const slot=slotInfo(i),it=F.ITEMS[slot.item];
+      const detail=it?.crop?`${F.CROPS[it.crop].days}일 재배`:it?.type==='food'?`HP +${it.hp} · RP +${it.rp}`:slot.empty?'가방에서 등록':i===0?`경작 · RP ${Math.max(1,3-S.upgrades.hoe)}`:i===1?`물 주기 · RP ${Math.max(1,2-S.upgrades.water)}`:'공격';
+      return `<button class="tool-slot ${selectedSlot===i?'active':''} ${slot.empty?'empty':''}" data-tool="${t.id}" aria-pressed="${selectedSlot===i}" aria-label="${t.key}번 ${esc(slot.name)} 선택" aria-description="${detail}"><span class="hotkey">${t.key}</span>${slot.iconHTML}${slot.count!==null?`<span class="tool-count">${slot.count}</span>`:''}<span class="tool-name">${esc(slot.name)} <small>${detail}</small></span></button>`;
+    }).join(''));
+    hudHTML('soundBtn',icon(soundOn?'sound':'mute'));if(hudCache.soundAria!==soundOn){$('soundBtn').setAttribute('aria-label',soundOn?'소리 끄기':'소리 켜기');hudCache.soundAria=soundOn;}
+  }
+  function scheduleFrame(){if(document.hidden)setTimeout(()=>requestAnimationFrame(frame),1000);else if(paused())setTimeout(()=>requestAnimationFrame(frame),67);else requestAnimationFrame(frame);}
+  function frame(time){
+    const dt=Math.min(.1,(time-lastFrame)/1000||.016);lastFrame=time;const frameStart=performance.now();
+    if(document.hidden||!started){scheduleFrame();return;}
+    try{
+      update(dt,time);const isPaused=paused();
+      if(!isPaused){for(let i=effects.length-1;i>=0;i--){effects[i].age+=dt;if(effects[i].age>=effects[i].maxAge)effects.splice(i,1);}shake=Math.max(0,shake-dt*30);}
+      const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
+      const target=marks?(field?.pointing?aim:activePlot()):null;
+      const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
+      if(!isPaused||paintKey!==lastPaintKey){renderer.draw(S,{time,dt,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
+      recordMovingFrame(time,performance.now()-frameStart,!isPaused&&S.player.moving);
+      hudTick+=dt;miniTick+=dt;
+      if(started&&hudTick>=.3){updateHUD();hudTick=0;}
+      if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}
+    }catch(e){if(!window.__reportedGameError){window.__reportedGameError=true;console.error(e);toast('화면 오류가 발생했습니다. 저장 후 새로고침하세요.','error');}}
+    scheduleFrame();
+  }
+  function exportSave(id){
+    const state=id===undefined?(started?S:null):F.loadSlot(id==='auto'?'auto':Number(id));
+    if(!state){toast('내보낼 저장 내용이 없습니다.','error');return;}
+    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=url;a.download=`phantomhive-garden-${id==='auto'?'auto':`slot${state.saveSlotId||'current'}`}-day${state.day}.json`;a.click();sfx('confirm');setTimeout(()=>URL.revokeObjectURL(url),1000);toast('저장 파일을 내보냈습니다.','good');
+  }
+  // Short click effects live above menus and never catch input. At most three overlap.
+  const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let clickEffects=readSetting('garden-click-effects')!=='off',lastBurst=-Infinity;
+  const bursts=[];
+  function burst(x,y,type){
+    const now=performance.now();
+    if(!clickEffects || document.hidden || now-lastBurst<60 || !Number.isFinite(x+y))return;
+    lastBurst=now;
+    const small=motionPreference?.matches||presentation.quality==='low';
+    const group=document.createElement('div');
+    group.className='click-burst '+type+(small?' simple':'');
+    group.setAttribute('aria-hidden','true');
+    group.style.left=x+'px';group.style.top=y+'px';
+    if(!small)group.innerHTML='<i></i><i></i><i></i><i></i><i></i><i></i>';
+    if(bursts.length===3)bursts.shift().remove();
+    bursts.push(group);$('game').append(group);
+    setTimeout(()=>{const i=bursts.indexOf(group);if(i!==-1)bursts.splice(i,1);group.remove();},small?140:510);
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(e.target===$('world')){
+      if((e.button===0||e.button===2)&&!modalType&&!transition)burst(e.clientX,e.clientY,e.button===2?'interact':'field');
+      return;
+    }
+    const button=e.target.closest?.('button:enabled');
+    if(e.button!==0||!button)return;
+    burst(e.clientX,e.clientY,button.matches('[data-slot-save],[data-slot-load],[data-slot-new],[data-buy],[data-ship],[data-claim],[data-command="confirm-slot"]')?'golden':button.matches('[data-tool]')?'pocket':'bloom');
+  },true);
+  document.addEventListener('click',e=>{
+    if(e.detail!==0)return;
+    const button=e.target.closest?.('button:enabled');
+    if(!button)return;
+    const box=button.getBoundingClientRect();
+    burst(box.left+box.width/2,box.top+box.height/2,'bloom');
+  },true);
+  function setSound(key='sound'){
+    if(key==='music')musicOn=!musicOn;
+    else if(key==='effects')effectsOn=!effectsOn;
+    else soundOn=!soundOn;
+    const enabled=key==='music'?musicOn:key==='effects'?effectsOn:soundOn;
+    storeSetting('phantomhive-'+key,enabled?'on':'off');
+    if(soundOn)initAudio();
+    mixAudio();sfx('click');updateHUD();
+    if(modalType==='settings')openSettings();
+  }
+  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');}
+  $('newGameBtn').onclick=()=>openSaveMenu('new');
+  // The first visit uses the available screen space. An explicit choice wins.
+  const questKey='phantomhive-garden-quest-details';
+  function questDetails(expanded){
+    $('questDetails').classList.toggle('hidden',!expanded);
+    $('questToggle').setAttribute('aria-expanded',String(expanded));
+    $('questToggle').setAttribute('aria-label',expanded?'의뢰 설명 접기':'의뢰 설명 펼치기');
+  }
+  const detailsPreference=readSetting(questKey);
+  questDetails(detailsPreference===null?!window.matchMedia?.('(max-width:760px), (max-height:610px)').matches:detailsPreference==='open');
+  $('questToggle').onclick=()=>{
+    const expand=$('questDetails').classList.contains('hidden');
+    questDetails(expand);sfx(expand?'open':'close');storeSetting(questKey,expand?'open':'closed');
+    focusWorld();
+  };
+  $('farmClock').onclick=()=>{if(!transition)openJournal('field');};
+  $('miniMapBtn').onclick=()=>routeOpen('map');
+  $('continueBtn').onclick=()=>openSaveMenu('load');$('startHelpBtn').onclick=openHelp;$('closeModal').onclick=closeModal;$('dialogueNext').onclick=e=>{e?.stopPropagation?.();nextDialogue();};$('bagBtn').onclick=()=>routeOpen('bag');$('journalBtn').onclick=()=>routeOpen('journal');$('questOpen').onclick=()=>routeOpen('journal');$('mapBtn').onclick=()=>routeOpen('map');$('pauseBtn').onclick=()=>routeOpen('settings');$('saveBtn').onclick=()=>openSaveMenu('save');$('soundBtn').onclick=()=>setSound();$('seedPicker').onclick=()=>{if(!transition)openSeeds();};
+  if($('viewBtn'))$('viewBtn').onclick=()=>routeOpen('view');
+  if($('startViewBtn'))$('startViewBtn').onclick=()=>routeOpen('view');
+  $('toolbar').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)selectTool(b.dataset.tool);};
+  $('modalTabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;sfx('tab');const tab=t.dataset.tab;if(modalType==='bag')openBag(tab);else if(modalType==='journal')openJournal(tab);else if(modalType==='shop')openShop(tab);};
+  $('modalContent').onclick=e=>{
+    const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+    if(d.storyIntro&&modalType==='journal'){
+      const lines=window.GardenTutorial?.opening();if(!lines)return;closeModal();showDialogue('sebastian',lines,()=>openJournal('story'),[],{sceneTitle:'도입 · 시험 재배를 맡기다',cancel:()=>openJournal('story')});return;
+    }
+    if((d.storyOpen||d.storyReplay)&&modalType==='journal'){
+      const id=d.storyOpen||d.storyReplay,scene=window.GardenStory?.start(S,id,{replay:!!d.storyReplay});
+      if(scene)showStory(scene,true);else toast('일지에 표시된 조건과 장소를 확인해 주세요.');return;
+    }
+    if(d.estate&&modalType==='journal'){
+      if(d.estate==='ship'&&S.mapId==='garden'&&S.estate?.cart)return openShipping();
+      if(d.estate==='bed'&&(S.mapId==='garden'||map().interior)&&(S.visited?.hall3||S.mapId==='hall3'))return openBed();
+      if(d.estate==='overview')return openJournal('estate');
+      const r=window.EstateLife.act(S,d.estate);
+      applyResult(r,{sound:'quest',silent:!!r.dialogue});
+      if(r.ok){
+        if(r.dialogue){closeModal();showDialogue('ciel',r.dialogue,()=>{openJournal('estate');toast(r.text,'good');});}
+        else openJournal('estate');
+      }
+      return;
+    }
+    if(d.track){
+      const st=F.getQuestStatus(S,d.track);
+      if(st.active&&!st.claimed){S.trackedQuest=d.track;F.save(S);sfx('tab');updateHUD(true);openJournal();}
+      return;
+    }
+    if(d.commission&&modalType==='npc'){
+      const who=modalTab;
+      if(F.QUESTS[d.commission]?.giver!==names[who])return;
+      const r=F.claimQuest(S,d.commission);
+      applyResult(r,{sound:'quest',silent:r.ok});
+      if(r.ok){miniDirty=true;closeModal();showDialogue(who,claimLines(r),()=>{openNPC(who);toast(r.text,'good');});}
+      return;
+    }
+    if(d.plantTree&&modalType==='orchard'){
+      const [id,species]=d.plantTree.split(':');
+      const r=F.plantTree(S,id,species);applyResult(r,{sound:'seed'});
+      if(r.ok){miniDirty=true;openOrchard(id);}return;
+    }
+    if(d.pickTree&&modalType==='orchard'){
+      const r=F.harvestTree(S,d.pickTree);applyResult(r,{sound:'harvest'});
+      if(r.ok){miniDirty=true;openOrchard(d.pickTree);}return;
+    }
+    if(d.rack!=null){
+      if(S.quickSlots[+d.rack]){selectTool('quick'+d.rack);closeModal();}
+      else if(!registerPocket(+d.rack,bagItem))toast('씨앗이나 음식을 먼저 고르세요.');
+      return;
+    }
+    if(d.pocket)return pickPocket(b);
+    if(d.transfer&&modalType==='bag'){
+      const [id,qty]=d.transfer.split(':'),move=modalTab==='storage'?F.withdraw:F.deposit;
+      const result=move(S,id,+qty);
+      if(applyResult(result,{sound:'confirm'}))openBag(modalTab);
+      return;
+    }
+    if(d.reorder){bagOrder=(bagOrder+1)%sortNames.length;storeSetting('garden-bag-sort',sortNames[bagOrder]);sfx('tab');openBag(modalTab);$('modalContent').querySelector('[data-reorder]')?.focus();return;}
+    if(d.house&&modalType==='npc'){
+      const id=modalTab,r=window.Household.act(S,id,d.house);
+      applyResult(r,{sound:r.sound||'talk'});
+      if(r.ok){miniDirty=true;if(r.dialogue){closeModal();showDialogue(id,r.dialogue,()=>openNPC(id));}else openNPC(id);}
+      return;
+    }
+    if(d.presentation)return setPresentationOption(d.presentation);
+    if(d.saveMode){sfx('tab');return openSaveMenu(d.saveMode);}
+    if(d.slotSave)return requestSlotAction('save',d.slotSave);
+    if(d.slotLoad)return requestSlotAction('load',d.slotLoad);
+    if(d.slotNew)return requestSlotAction('new',d.slotNew);
+    if(d.slotImport)return requestSlotAction('import',d.slotImport);
+    if(d.slotExport)return exportSave(d.slotExport);
+    if(d.open)return routeOpen(d.open);
+    if(d.seed){S.selectedSeed=d.seed;selectTool('seed');closeModal();saved();toast(`${F.ITEMS[seed].name} 선택`);return;}
+    if(d.foodSelect){S.selectedFood=d.foodSelect;selectTool('food');closeModal();saved();return;}
+    if(d.register){openQuickSlots(d.register);return;}
+    if(d.assign){const[i,id]=d.assign.split(':');S.quickSlots[+i]=id;selectTool('quick'+i);closeModal();saved();toast(`${+i+6}번 슬롯에 ${F.ITEMS[id].name} 등록`,'good');return;}
+    if(d.clearSlot){sfx('close');const[i,id]=d.clearSlot.split(':');S.quickSlots[+i]=null;syncSelectedTool();updateHUD(true);saved();openQuickSlots(id);return;}
+    if(d.eat){applyResult(F.consume(S,d.eat),{sound:'food'});openBag(modalTab);return;}
+    if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}
+    if(d.ship){const[id,n]=d.ship.split(':');if(+n<=0||+n>availableToShip(id))return;applyResult(F.ship(S,id,+n),{sound:'coin'});openShipping();return;}
+    if(d.craft){applyResult(F.craft(S,d.craft),{sound:'confirm'});openCook();return;}
+    if(d.upgrade){applyResult(F.upgrade(S,d.upgrade),{sound:'quest'});openWorkbench();return;}
+    if(d.claim){const npc=modalTab,r=F.claimQuest(S,d.claim);applyResult(r,{sound:'quest'});if(r.ok){closeModal();showDialogue(npc,claimLines(r),()=>openNPC(npc));}return;}
+    if(d.gift){const[npc,item]=d.gift.split(':');applyResult(F.gift(S,npc,item),{sound:'gift'});openNPC(npc);return;}
+    if(d.setting){if(d.setting==='clickEffects'){clickEffects=!clickEffects;storeSetting('garden-click-effects',clickEffects?'on':'off');sfx('tab');openSettings();}else if(d.setting==='markers'){targetMarkers=!targetMarkers;sfx('click');openSettings();}else setSound(d.setting);return;}
+    switch(d.command){case'close':closeModal();break;case'sleep':sleepNow();break;case'bench-rest':{const r=F.restAtBench(S);applyResult(r);if(r.ok)closeModal();break;}case'save':openSaveMenu('save');break;case'export':exportSave();break;case'import':{sfx('tab');const input=$('saveImport');input.value='';input.click();break;}case'confirm-slot':if(pendingSaveAction)commitSlotAction(pendingSaveAction);break;case'cancel-slot':openSaveMenu(pendingSaveAction?.returnMode||saveMenuMode);break;case'title':returnToTitle();break;case'title-force':returnToTitle(true);break;}
+  };
+  $('modalContent').addEventListener('change',async e=>{
+    if(e.target.id!=='saveImport'||!e.target.files[0])return;
+    const file=e.target.files[0],token=++importReadToken;e.target.value='';
+    try{
+      const raw=JSON.parse(await file.text());if(token!==importReadToken||modalType!=='saves')return;
+      const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+      if(!object(raw)||raw.version!==1||!object(raw.player)||!object(raw.inventory)
+        ||!['day','minutes','gold'].every(k=>Number.isFinite(raw[k]))||raw.day<1
+        ||!['x','y','hp','rp','maxHp','maxRp'].every(k=>Number.isFinite(raw.player[k]))||raw.player.maxHp<=0||raw.player.maxRp<=0
+        ||!Array.isArray(raw.plots)||!raw.plots.length||!raw.plots.every(p=>object(p)&&Number.isFinite(p.x)&&Number.isFinite(p.y)))throw Error('잘못된 저장 파일');
+      const normalized=F.normalize(JSON.parse(JSON.stringify(raw)));if(!normalized)throw Error('잘못된 저장 파일');
+      pendingImport={state:normalized,name:file.name};sfx('tab');openSaveMenu('import');
+    }catch(_){if(token===importReadToken){pendingImport=null;toast('올바른 놀러와요 피니의 밭 저장 파일을 선택해 주세요.','error');}}
+  });
+  const field=window.FieldPointer?.create({
+    world:$('world'),model:F,state:()=>S,renderer:()=>renderer,input:()=>({tool,seed,selectedSlot}),
+    paused,movementHeld,faceToward,farmFeedback,toast,updateHUD,interactionTarget,
+    start:()=>{pendingTool=null;pendingInteraction=null;mouseHeld=false;interactHeld=false;}
+  });
+  $('world').addEventListener('pointerdown',e=>{
+    if(e.button!==0&&e.button!==2)return;e.preventDefault();focusWorld();
+    if(dialogue){nextDialogue();return;}if(paused())return;initAudio();
+    if(field?.down(e))return;
+    if(e.button===0){mouseHeld=true;lastToolTarget='';try{$('world').setPointerCapture(e.pointerId);}catch(_){}useTool();}
+    else{interactHeld=true;lastInteractionTarget='';interact();}
+  });
+  const endPointer=e=>{const cancel=e.type==='pointercancel'||e.type==='lostpointercapture';if(e.button===0||cancel){mouseHeld=false;lastToolTarget='';}if(e.button===2||cancel){interactHeld=false;lastInteractionTarget='';}};
+  window.addEventListener('pointerup',endPointer);window.addEventListener('pointercancel',endPointer);$('world').addEventListener('lostpointercapture',endPointer);
+  $('world').addEventListener('contextmenu',e=>e.preventDefault());
+  $('game').addEventListener('wheel',e=>{
+    if(paused()||!e.deltaY)return;e.preventDefault();const now=performance.now(),delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?120:1);
+    if(now-wheelTick>220||Math.sign(delta)!==Math.sign(wheelAmount))wheelAmount=0;wheelTick=now;wheelAmount+=delta;
+    // Small trackpad deltas accumulate; each mouse notch remains responsive.
+    if(Math.abs(wheelAmount)<28)return;
+    const steps=Math.sign(wheelAmount)*Math.min(3,Math.max(1,Math.floor(Math.abs(wheelAmount)/100)));wheelAmount=0;
+    const next=(selectedSlot+steps+tools.length)%tools.length;selectTool(tools[next].id,false);
+  },{passive:false});
+  document.addEventListener('keydown',e=>{
+    if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable)return;
+    if(e.code==='F8'){e.preventDefault();if(!e.repeat&&!transition)setPresentationOption('perspective');return;}
+    if(modalType){if(pocketKeys(e))return;if(e.code==='Escape'||e.code==='KeyE'||(modalType==='map'&&e.code==='KeyM')||(modalType==='journal'&&e.code==='KeyF')){e.preventDefault();if(!e.repeat)closeModal();}return;}
+    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','KeyW','KeyA','KeyS','KeyD','KeyC','KeyX','KeyE','KeyF'].includes(e.code)&&started&&!modalType&&!dialogue)e.preventDefault();
+    if(e.code==='Escape'||e.code==='KeyE'){
+      e.preventDefault();if(e.repeat)return;
+      if(dialogue){if(e.code==='Escape'){const done=dialogue.cancel||dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();if(!modalType)focusWorld();}return;}
+      if(modalType)closeModal();else if(started)openBag();return;
+    }
+    if(dialogue){if(!e.repeat&&/^Digit[12]$/.test(e.code)){e.preventDefault();chooseReply(+e.code.slice(-1)-1);return;}if(!e.repeat&&['KeyX','KeyC','Enter','Space'].includes(e.code)){e.preventDefault();nextDialogue();}return;}
+    if(!started||modalType||transition)return;keys[e.code]=true;
+    if(MOVE_KEYS[e.code]){if(!e.repeat){moveOrder=moveOrder.filter(k=>k!==e.code);moveOrder.push(e.code);}if(dodgeTime<=0){faceMovement();field?.updateFacing?.();}focusWorld();}
+    if(e.repeat)return;
+    if(/^Digit[1-9]$/.test(e.code)){const index=+e.code.slice(-1)-1;selectTool(tools[index].id);return;}
+    if(e.code==='KeyH'){$('hudMode').onclick();return;}
+    if(e.code==='KeyI')openBag();if(e.code==='KeyF'||e.code==='KeyL')openJournal();if(e.code==='KeyM')openMap();
+    if(e.code==='KeyC'){field?.reset();lastToolTarget='';useTool();}if(e.code==='KeyX'){field?.reset();lastInteractionTarget='';interact();}
+    if(e.code==='KeyJ')attack();if(e.code==='KeyK')attack(true);if(e.code==='Space')dodge();
+    if(e.code==='Tab'){const ids=Object.keys(F.CROPS).map(k=>k+'_seed').filter(k=>S.inventory[k]>0);if(ids.length){S.selectedSeed=ids[(ids.indexOf(S.selectedSeed)+1)%ids.length];selectTool('seed');}}
+  });
+  document.addEventListener('keyup',e=>{delete keys[e.code];if(MOVE_KEYS[e.code]){moveOrder=moveOrder.filter(k=>k!==e.code);if(started&&!paused()&&dodgeTime<=0){faceMovement();field?.updateFacing?.();}}if(e.code==='KeyC')lastToolTarget='';if(e.code==='KeyX')lastInteractionTarget='';});
+  window.addEventListener('blur',()=>{clearInput();if(started)saved();});
+  document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden&&started)saved();});
+  window.addEventListener('beforeunload',()=>{if(started)saved();});
+  const joystickEl=$('joystick');let joyId=null;
+  function updateJoy(e){const r=joystickEl.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy),max=31;if(d>max){dx=dx/d*max;dy=dy/d*max;}joystick={x:dx/max,y:dy/max};$('joystickKnob').style.transform=`translate(${dx}px,${dy}px)`;}
+  joystickEl.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joystickEl.setPointerCapture(e.pointerId);updateJoy(e);});joystickEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)updateJoy(e);});function endJoy(){joyId=null;joystick={x:0,y:0};$('joystickKnob').style.transform='';}joystickEl.addEventListener('pointerup',endJoy);joystickEl.addEventListener('pointercancel',endJoy);
+  $('mobileAction').onclick=mobileUse;$('mobileAttack').addEventListener('pointerdown',e=>{e.preventDefault();keys.KeyJ=true;attack();});['pointerup','pointerleave','pointercancel'].forEach(ev=>$('mobileAttack').addEventListener(ev,()=>{keys.KeyJ=false;}));$('mobileDodge').onclick=dodge;
+  window.addEventListener('resize',()=>{renderer?.resize();lastPaintKey='';miniDirty=true;});
+  async function init(){
+    if(!window.WorldRenderer){$('loading').textContent='화면을 준비하지 못했습니다. 새로고침해 주세요.';return;}
+    const migration=F.migrateLegacySave();
+    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});
+    refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
+    $('loading').classList.add('hidden');requestAnimationFrame(frame);
+  }
+  init();
+})();

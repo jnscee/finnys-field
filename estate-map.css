@@ -1,0 +1,62 @@
+#modal[data-view="map"] .modal-card {width:min(944px,100%)}
+#modal .estate-map {line-height:1.42;word-break:keep-all}
+#modal .estate-map nav {display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:0 0 17px}
+#modal .estate-map nav button {position:relative;padding:8px 2px;min-height:38px;font-size:1rem}
+#modal .estate-map nav button[aria-pressed=true] {
+  --button:var(--teal);--under:#116154;--text:#fffef5;
+}
+#modal .estate-map .em-home:before {
+  content:"";display:inline-block;vertical-align:.03em;width:.57em;height:.57em;
+  margin-right:.35em;background:#df5042;border-radius:50%;box-shadow:0 0 0 2px #fff8e9;
+}
+#modal .em-sheet {display:grid;grid-template-columns:minmax(0,1.85fr) minmax(245px,1fr);gap:22px;align-items:start}
+#modal .em-chart {min-width:0}
+#modal .em-drawing {
+  display:block;width:100%;max-height:none;aspect-ratio:42 / 32;overflow:hidden;border-radius:25px;
+  box-shadow:0 3px 0 #d6bd91;isolation:isolate;
+  font-family:var(--round,sans-serif);font-weight:400;
+}
+#modal .em-key {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 15px;margin-top:12px;font-size:.91rem}
+#modal .em-key span {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#modal .em-key span:before {
+  content:"";width:.77em;height:.77em;border-radius:50%;background:var(--pin);box-shadow:0 0 0 2px #fff,0 1px 0 2px #dbc69a;
+}
+#modal .em-notes {display:grid;gap:11px;min-width:0}
+#modal .em-heading {color:#297565;font-size:.93rem}
+#modal .em-heading strong {display:block;font-weight:400;font-size:1.45rem;color:#4d4635;line-height:1.25;margin-top:2px}
+#modal .em-info {font-size:1rem;line-height:1.55}
+#modal .em-route,#modal .em-count,#modal .em-quest {
+  color:#205e55;background:#def1da;padding:10px 13px;border-radius:17px;font-size:.96rem;
+}
+#modal .em-route strong {display:block;font-weight:400;font-size:1.08rem}
+#modal .em-route div {font-size:.89rem;margin-top:4px}
+#modal .em-quest {color:#7c4518;background:#ffebae}
+#modal .em-quest b {
+  display:inline-block;border-radius:100%;width:1.4em;text-align:center;line-height:1.4;
+  margin-right:.2em;background:#bd651a;color:white;font-weight:400;
+}
+#modal .em-links {display:grid;gap:10px;padding-bottom:4px}
+#modal .estate-map .em-link {
+  --button:#dfefee;--text:#265e67;--under:#b5d9d3;display:flex;align-items:center;
+  justify-content:space-between;gap:6px;padding:9px 13px;font-size:.98rem;
+}
+#modal .em-link span:last-child {color:#254e75}
+#modal .em-footer,#modal .em-note {color:#74624a;font-size:.89rem}
+#modal .em-footer {text-align:center;margin-top:12px}
+#modal .em-footer kbd {display:inline-block;padding:2px 7px;background:#f1e1bd;border:0;border-radius:8px;font:inherit;color:#5e4930}
+@media(max-width:760px) {
+  #modal .em-sheet {grid-template-columns:minmax(0,1fr);gap:15px}
+  #modal .estate-map nav {grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px}
+  #modal .estate-map nav button {min-height:36px;font-size:.96rem;padding:6px 2px}
+  #modal .em-notes {gap:8px}
+  #modal .em-heading {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  #modal .em-heading strong {font-size:1.16rem}
+  #modal .em-key {font-size:.81rem;gap:5px 11px}
+  #modal .em-drawing {border-radius:16px}
+  #modal .em-info {font-size:.95rem}
+}
+@media(max-height:650px) and (min-width:761px) {
+  #modal .em-sheet {grid-template-columns:minmax(0,1.5fr) minmax(278px,1fr);gap:17px}
+  #modal .em-notes {gap:8px}
+  #modal .em-info {font-size:.96rem}
+}

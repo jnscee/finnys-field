@@ -1,0 +1,346 @@
+(function(){
+  'use strict';
+  const F=window.FarmModel;
+  const profile={
+    sebastian:{
+      role:'집사',place:'뒤뜰 정원',map:'garden',likes:['herb','tea'],color:'#e9dad2',
+      like:'고맙습니다, 피니. 향이 너무 강하지 않군요. 다과를 내기 전에 한 잔 마시겠습니다.',
+      gift:'고맙습니다, 피니. 주방에 내려놓을까요? …제게 주시는 거라고요?',
+      intro:s=>workReminder(s),
+      topics:[
+        ['저녁 식탁에 낼 채소를 고를 때에는 어느 줄부터 살피시겠습니까?',
+          ['한꺼번에 다 뽑아 오면 되죠?','덜 자란 것은 남겨 두세요, 피니. 주방에 넘길 수량부터 함께 확인하지요.',1],
+          ['익은 줄부터 거두고 빈자리에 다시 심을게요!','그렇게 해 주세요, 피니. 납품할 몫은 출하 상자에 넣기 전에 따로 남겨 두시고요.',3]],
+        ['응접실 꽃병에는 어떤 꽃을 골라 꽂으면 좋겠습니까?',
+          ['마주 앉은 사람 얼굴이 보이게 짧게요!','좋습니다, 피니. 손님들께 차를 내릴 자리도 남겠군요. 꽃은 피니가 골라 주세요.',3],
+          ['제일 큰 꽃을 한 아름 가져올게요!','꽃병보다 먼저 손님이 보여야겠지요, 피니. 몇 송이만 골라 보시겠어요?',1]],
+        ['제가 정문에서 손님을 맞는 동안, 바깥 담장에서는 무엇부터 살피시겠어요?',
+          ['남은 발자국이랑 울타리 틈이요!','예, 피니. 달라진 곳을 기억해 두었다가 돌아와서 알려 주세요. 출입 명부와 대조하겠습니다.',3],
+          ['누가 오든 모두 붙잡으면 될까요?','초대받은 손님도 오십니다, 피니. 담장을 넘은 흔적부터 확인해 주세요.',1]]
+      ],
+      favors:[
+        ['흰 팻말','피니, 저택에서 쓸 작물을 두 칸 더 심어 주시겠어요? 이름표는 제가 써 두겠습니다.','planted',2,'수고했습니다, 피니. 팻말을 꽂아 두겠습니다. 다음에 심을 작물도 정해 두세요.'],
+        ['화병용 허브','피니, 식탁에 놓을 허브 한 줄기를 부탁드립니다.','herb',1,'이 정도면 됐습니다, 피니. 식기를 놓을 자리도 충분하군요.'],
+        ['비어 있는 바구니','피니, 오늘 식탁에 낼 것을 고르게 두 칸만 수확해 보세요.','harvested',2,'수고했습니다, 피니. 그중 어느 것을 주방에 넘길지 함께 살펴보지요.'],
+        ['동쪽 오솔길','피니, 담장 바깥에 숨어든 침입자 한 명을 제압하고 돌아오세요.','enemiesDefeated',1,'보고 잘 받았습니다, 피니. 정문과 실내는 제가 확인하겠습니다.']
+      ],
+      help:'물 주기',story:'짧아진 자루',
+      scene:['피니, 괭이를 잠깐 이쪽으로 주시겠어요?','자루를 손 한 마디만큼 줄였습니다. 양손에 힘을 주지 말고, 이대로 땅에 대 보세요.','…예. 방금 정도가 좋습니다, 피니. 제가 옆줄을 맡을 테니, 그쪽은 부탁드립니다.'],
+      memory:'세바스찬 씨가 내 손에 맞춰 괭이 자루를 줄여 주셨다. 둘이 나란히 밭을 한 줄씩 갈았다.',
+      boost:'물 주기 4칸 → 8칸'
+    },
+    bard:{
+      role:'요리사',place:'1층 주방',map:'hall',likes:['potato','carrot','lunch'],color:'#ffe2a4',
+      like:'오, 이걸 다 내 몫으로? 좋아. 오늘은 나도 식기 전에 한입 먹어 보자고.',
+      gift:'고맙다, 피니. 어이, 거기 서 있을 거면 접시 하나만 꺼내 줘.',
+      intro:s=>s.player.rp<s.player.maxRp*.45?'피니, 너 점심은 먹었냐? 배에서 여기까지 소리가 난다.':s.inventory.potato?'좋은 감자가 있네. 싹 나기 전에 얼른 먹자.':s.minutes<660?'아침부터 잘 왔다. 마침 맛볼 녀석이 필요했거든.':'피니, 이쪽이야. 거기 서 있으면 오븐 문 안 열린다.',
+      topics:[
+        ['감자를 반으로 잘라 달랬더니 왜 도마까지 두 쪽이냐?',
+          ['한쪽씩 쓰면 두 개잖아요!','하하, 말은 잘해. 넌 그쪽 도마 들고 이리 와 봐.',3],
+          ['세바스찬 씨한테 말할까요?','잠깐만! 적어도 저녁 먹을 때까진 참아 줘.',1]],
+        ['수프가 좀 짜지? 뭘 더 넣으면 좋겠냐?',
+          ['설탕으로 달게 만들어요!','그거 도련님 디저트에 쓸 거야. 손대지 마라.',1],
+          ['남은 감자랑 물이요!','그거다. 양도 불어나겠네. 다들 한 그릇씩 더 먹이자고.',3]],
+        ['비상 식량으로 싸 둔 빵이 하나 모자라는데.',
+          ['제가 먼저 맛봤어요. 맛있던데요?','하, 비상사태가 벌써 왔냐? 그럼 하나 더 싸 둬야겠군.',3],
+          ['다 같이 한 입씩 나눌까요?','그렇게 나누면 내 차례 오기 전에 부스러기만 남겠는데.',1]]
+      ],
+      favors:[
+        ['화덕 옆 장작','잘 마른 목재 한 개만 부탁한다. 화덕에 넣을 거야.','timber',1,'딱 좋네. 장작은 이 정도면 충분하다고.'],
+        ['솥에 넣을 당근','수프에 넣을 당근 한 뿌리가 모자라.','carrot',1,'크기도 딱 맞아. 칼은 내가 들 테니 넌 솥 옆에 있어.'],
+        ['한 접시 시식','주방에서 요리 한번 해 볼래? 뒤처리는 내가 맡지.','cooked',1,'간 보는 걸 잊지 않았군. 내 몫도 한 숟갈 남겨 둬!'],
+        ['구운 감자','감자 하나만 가져다줘. 이번엔 재 속에 안 묻어 놓을 테니까.','potato',1,'불 끄고 남은 열에 구우면 되겠군. 이따 들러라.']
+      ],
+      help:'주방의 새참',story:'둘이 먹을 분량',
+      scene:['피니, 저녁에 쓸 수프 좀 덜어 가라. 두 그릇이다.','왜 두 그릇이냐고? 어제 네가 메이린이랑 한 그릇으로 나눠 먹는 거 봤거든.','위에 얹은 건 네 밭에서 난 거다. …야, 쟁반은 평평하게!'],
+      memory:'바르도가 메이린 씨 몫까지 새참을 챙겨 줬다. 한 그릇씩, 꼭 두 그릇.',
+      boost:'새참 HP 24 → 48 · RP 10 → 20'
+    },
+    meyrin:{
+      role:'하녀',place:'1층 중앙 홀',map:'hall',likes:['rose','strawberry'],color:'#fbd8cf',
+      like:'저한테요? 이건 제 방까지 제가 들고 갈게요오. 두 손으로 꼭 잡고요!',
+      gift:'고마워요, 피니 씨. 아차, 제 앞치마 주머니에 또 집게가 가득해서요.',
+      intro:s=>s.weather==='rain'?'피니 씨, 신발 밑창 좀 보여 주세요. 아유, 방금 닦은 마룬데!':s.inventory.rose?'저, 장미에 가시는 제가 떼어 드릴까요?':s.minutes>=1020?'어머, 벌써 저녁 차릴 시간이네요!':'피니 씨, 복도 끝에 빨래 바구니 보셨어요?',
+      topics:[
+        ['테이블보가 너무 길어서 혼자서는 똑바로 못 개겠어요.',
+          ['저한테 던져 주세요!','아, 제가 던지는 건 좀… 지난번에도 샹들리에에 걸려서요.',1],
+          ['저쪽 끝을 잡고 있을게요!','하나, 둘… 어머, 모서리가 딱 맞아요! 이번엔 다림질도 금방 하겠는데요.',3]],
+        ['빨랫줄에 앉은 새가 흰 시트에 발자국을 찍었어요.',
+          ['옆에 앉을 나뭇가지를 묶어 볼까요?','거기 앉으라고 제가 빵 부스러기를 조금 가져올게요!',3],
+          ['제가 줄을 힘껏 흔들게요!','잠깐만요오! 저번에 날아간 베갯잇도 아직 못 찾았어요.',1]],
+        ['새 안경닦이를 어디에 뒀는지 기억이 안 나요.',
+          ['안경 위에 얹은 건 뭐예요?','어머나! 피니 씨가 보이지 않길래 안경이 또 흐려진 줄 알았어요.',3],
+          ['제가 앞치마로 닦아 드릴까요?','괜찮아요. 거기는 흙이 좀 묻어 있어서… 저도 한 번 그래 봤거든요.',1]]
+      ],
+      favors:[
+        ['빨랫줄 손질','줄 꼬는 데 쓸 식물 섬유 두 개만 구해 주실래요?','fiber',2,'이제 시트를 세 장쯤 널어도 끄떡없겠어요!'],
+        ['꽃병 받침','바닥이 평평한 돌 한 개만 있으면 좋겠어요.','stone',1,'이렇게 괴어 놓으면 꽃병이 기울지 않네요. 감사해요!'],
+        ['응접실 꽃병','응접실에 꽂을 장미 한 송이를 부탁드려요.','rose',1,'도련님이 늘 앉으시는 자리에서 제일 잘 보이는 곳에 둘게요.'],
+        ['깨끗한 유리창','유리창 닦는 동안 뒤뜰에서 세 칸만 더 갈아 주세요. 흙 튀는 데는 나중에 닦으려고요.','tilled',3,'그럼 이제 아래쪽 창도 닦아도 되겠네요!']
+      ],
+      help:'깨끗한 작업복',story:'앞치마의 작은 주머니',
+      scene:['피니 씨, 앞치마를 한번 뒤집어 보세요. 어제 단추를 달다가 주머니도 하나 더 달았어요.','씨앗이 자꾸 흘러내린다고 하셨잖아요. 다물면 입구가 꼭 붙게 만들었어요.','자, 한번 뛰어 보세요! …아니, 여기 말고 정원에서요오!'],
+      memory:'메이린 씨가 앞치마 안쪽에 단추 달린 주머니를 꿰매 줬다. 씨앗 한 알도 떨어지지 않았다.',
+      boost:'작업복 RP 22 → 44'
+    },
+    tanaka:{
+      role:'하우스 스튜어드',place:'1층 식당',map:'hall',likes:['tea','herb'],color:'#d9e7cf',
+      like:'향이 참 좋군요. 호호호. 이왕이면 한 잔 더 우리도록 하죠.',
+      gift:'고맙습니다. 두고두고 잘 쓰겠습니다.',
+      intro:s=>s.flags.greenhouseRestored?'온실 유리가 깨끗해졌군요.':s.quests.camp?'오래된 온실을 다시 써 볼까요?':s.weather==='rain'?'호호호. 오늘은 물뿌리개를 쉴 수 있겠군요.':'마침 차가 있습니다. 한 잔 하시지요.',
+      topics:[
+        ['저쪽 창고에서 정원용 물뿌리개를 둘이나 발견했습니다.',
+          ['두 손에 하나씩 들면 되겠어요!','호호호. 그럼 물을 채울 때에는 누구 손을 빌려야겠군요.',1],
+          ['작은 건 새싹에 써도 될까요?','물줄기가 가늘지요? 저도 그것을 썼답니다.',3]],
+        ['작년 정원 수첩에 그려진 동그라미는 무슨 뜻일까요?',
+          ['도련님께서 산책하신 날이요?','그렇습니다. 그날 핀 꽃을 옆에 적었지요.',3],
+          ['씨앗을 심은 날요!','그건 세모입니다. 씨앗 주머니의 모양을 따서요.',1]],
+        ['오후에는 어디에 의자를 놓을까요?',
+          ['연못가요. 그때쯤엔 그늘이 져요.','역시 정원사답군요. 제가 찻잔을 내오겠습니다.',3],
+          ['제가 들고 따라다닐게요!','호호호. 그러다가는 피니안 씨가 앉질 못하지 않겠습니까.',1]]
+      ],
+      favors:[
+        ['온실 점검','정원에서 재료를 세 개만 모아 보시겠어요?','gathered',3,'온실을 손볼 때 참고하겠습니다. 모은 것은 가지고 계세요.'],
+        ['차 한 잔','오늘은 허브차 한 잔을 부탁드리지요.','tea',1,'호호호. 거름망이 없어도 향이 퍽 좋군요.'],
+        ['화단의 경계','화단 끝에 놓을 돌 두 개면 되겠습니다.','stone',2,'이렇게 표를 해 두면 잔디를 깎다가 실수할 일이 없지요.'],
+        ['옛 정원의 씨앗','두 칸을 더 심으면 싹이 트는 날을 적어 두겠습니다.','planted',2,'정원 수첩에 오늘 날짜를 적었습니다.']
+      ],
+      help:'온상 돌보기',story:'낡은 정원 수첩',
+      scene:['온실을 치우다가 옛날 수첩을 한 권 찾았습니다. 여기, 뒷장을 보시겠습니까?','마지막 장에 아직 두 줄이 비었더군요. 이름을 써 두시지요.','예. 올해 정원사를 적는 칸이니까요.'],
+      memory:'다나카 씨가 내민 정원 수첩의 마지막 장에 내 이름을 적었다.',
+      boost:'성장 촉진 1칸 → 2칸'
+    },
+    ciel:{
+      role:'팬텀하이브 백작',place:'2층 서재',map:'hall2',likes:['strawberry','jam'],color:'#d3e8f4',
+      like:'…마침 차를 마시려던 참이다. 세바스찬한테는 내가 먼저 달라고 한 게 아니라고 해 둬.',
+      gift:'내 몫인가? 거기 두고 가. 서류 위 말고, 접시 위에.',
+      intro:s=>s.inventory.strawberry?'그 바구니, 방금 따 온 건가?':s.flags.campCleared?'동쪽 길은 다시 열어도 되겠군.':s.minutes>=1050?'오늘 보고는 짧게 해.':'정원 일로 왔나?',
+      topics:[
+        ['올해는 딸기를 얼마나 심을 생각이지?',
+          ['전부 딸기로 바꿀까요?','그럼 주방에는 뭘 보낼 셈이냐. 순무도 남겨 둬.',1],
+          ['두 줄이요. 잼을 만들 몫까지요!','그래. 잼은 작은 병에 담도록 해. 오래 열어 두는 건 싫으니까.',3]],
+        ['수확량이 예상보다 많으면 어떻게 할 거지?',
+          ['다들 먹을 만큼 남기고 출하해요.','그 순서라면 됐다. 남길 분량은 바르도에게 물어봐.',3],
+          ['처음부터 큰 바구니를 써요!','…그건 옮길 때 얘기잖아.',1]],
+        ['저 창에서 보면 자꾸 한쪽 길만 비어 있던데.',
+          ['똑같이 꽃을 채울까요?','굳이 그럴 것까진 없어. 지나갈 자리는 남겨 둬.',1],
+          ['도련님 산책하실 때 가시가 걸릴까 봐요.','그런가. 그럼 그대로 둬. 오후에 내려갈 테니까.',3]]
+      ],
+      favors:[
+        ['재배 장부','오늘 심을 작물 중 한 칸을 장부에 남겨라.','planted',1,'확인했다. 다음번엔 수확한 날짜를 보지.'],
+        ['다과 시간','갓 딴 딸기 한 알이면 돼.','strawberry',1,'…산미는 이 정도면 됐다.'],
+        ['수확량 확인','작물 두 칸을 수확하고 내게 알려.','harvested',2,'두 칸에서 이만큼인가. 단가는 손볼 필요가 없겠어.'],
+        ['저택의 잼','차와 함께 낼 딸기잼 한 병을 준비해.','jam',1,'포장만 잘하면 시제품으로도 쓰겠군.']
+      ],
+      help:'출하 장려금',story:'견본 한 병',
+      scene:['피니안, 두 번째 선반에 있는 병을 가져와 봐.','상표를 고르는 중이다. 네가 그린 딸기 그림이 다른 것보다 눈에 잘 띄더군.','…왜 그런 표정이야? 그래서 이걸로 정했다는 얘기다.'],
+      memory:'도련님이 고른 견본에는 내가 그린 딸기가 붙어 있었다.',
+      boost:'출하 장려금 10% → 20%'
+    }
+  };
+  const labels={tilled:'경작',planted:'파종',harvested:'수확',enemiesDefeated:'침입자 제압',gathered:'재료 채집',cooked:'요리'};
+  const num=v=>Number.isFinite(+v)?Math.max(0,Math.floor(+v)):0;
+  const record=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+  const get=(s,id)=>record(s.household?.[id]);
+  const rel=(s,id)=>num(s.relationships[id]);
+  function commissions(s,id){
+    return Object.keys(F.QUESTS).filter(key=>{
+      const giver=F.QUESTS[key].giver;
+      return giver===id||giver===F.NPC_NAMES[id];
+    }).map(key=>F.getQuestStatus(s,key)).filter(q=>q.active&&!q.claimed&&!s.quests[q.id]);
+  }
+  function workReminder(s){
+    const orders=commissions(s,'sebastian'),ready=orders.find(q=>q.ready);
+    const crops=s.plots.filter(p=>p.crop&&F.CROPS[p.crop]);
+    const ripe=crops.filter(p=>p.growth>=F.CROPS[p.crop].days).length;
+    const dry=s.weather==='rain'?0:crops.filter(p=>p.growth<F.CROPS[p.crop].days&&!p.watered).length;
+    if(ready?.id==='gardenExtension')return '피니, 밭을 넓힐 준비가 끝났군요. 작업 기록을 가져오시면 제가 확인하고 다음 예산을 전달하겠습니다.';
+    if(ready)return `피니, 「${ready.title}」 보고를 받을 수 있겠군요. 납품할 물건과 작업 기록을 확인한 뒤 목록에서 보고해 주세요.`;
+    if(s.minutes>=1080)return '피니, 저녁 점검 시간입니다. 작업을 마치면 공구를 제자리에 정리해 주세요. 저는 정문과 실내 잠금 상태를 확인하겠습니다.';
+    if(ripe)return `피니, 익은 작물이 ${ripe}칸 보입니다. 오늘 식탁에 낼 몫부터 거두고, 납품 목록에 필요한 수량을 남겨 주세요.`;
+    if(dry)return `피니, 아직 물을 주지 않은 작물이 ${dry}칸입니다. 오늘 작업을 마치기 전에 흙을 살피고 물을 주세요.`;
+    if(orders.some(q=>q.id==='receptionFlowers'))return '피니, 손님을 맞을 꽃을 준비해 주세요. 꽃대가 기울지 않았는지 살피고, 응접실에 낼 몫은 따로 남겨 두세요.';
+    if(orders.some(q=>q.id==='gardenExtension'))return '피니, 주방에서 쓸 작물을 더 기를 자리가 필요합니다. 밭을 넓힐 준비를 하시고, 심을 순서는 직접 정해 주세요.';
+    if(orders.some(q=>q.id==='pantryDelivery'))return '피니, 주방에 보낼 채소를 부탁드립니다. 식사 준비에 차질이 없도록 납품 목록을 확인하고 필요한 몫은 남겨 주세요.';
+    if(orders.some(q=>q.id==='orchardStart'))return '피니, 도련님께서 과일이 나는 나무를 보고 싶다고 하셨습니다. 심을 자리는 피니가 정하고 준비가 끝나면 알려 주세요.';
+    if(orders.some(q=>q.id==='prepare'))return '피니, 주방에 쓸 채소부터 준비해 주세요. 우선 밭 세 칸을 갈고 씨앗을 심은 뒤 물을 주시면 됩니다.';
+    if(orders.some(q=>q.id==='firstHarvest'))return '피니, 식탁에 쓸 순무 세 개를 부탁드립니다. 다 자라면 출하하기 전에 제게 가져와 납품을 보고해 주세요.';
+    if(orders.some(q=>q.id==='camp'))return '피니, 동쪽 담장 밖의 야영지를 확인해 주세요. 충분히 준비해서 다녀오시고, 돌아오시면 저택에 접근한 흔적을 보고해 주세요.';
+    if(orders.some(q=>q.id==='patrol'))return '피니, 담장 밖의 침입자 때문에 손님들의 통행이 곤란합니다. 뒷숲을 순찰한 뒤 제압한 인원과 남은 흔적을 알려 주세요.';
+    return s.weather==='rain'?'피니, 오늘은 비가 오니 물 주기는 쉬어도 되겠습니다. 납품할 채소와 꽃을 확인하고, 실내에 들어올 때에는 흙을 털어 주세요.':'피니, 다음 식사와 응접실에 쓸 채소와 꽃을 살펴 주세요. 필요한 몫을 남긴 뒤, 나머지를 무엇으로 심을지는 피니가 정하세요.';
+  }
+  function workDialogue(s){
+    const orders=commissions(s,'sebastian'),pending=orders.filter(q=>!q.ready),budget=F.gardenBudget?.(s);
+    const assignment=pending.length?`「${pending[0].title}」부터 확인하지요. ${pending[0].description}${pending[1]?` 「${pending[1].title}」도 함께 맡아 주세요.`:''}`:orders.length?'마친 업무는 의뢰 목록에서 하나씩 보고해 주세요. 제가 납품 수량과 작업 기록을 확인하겠습니다.':'현재 맡긴 의뢰는 모두 마쳤습니다. 다음 식사와 손님맞이에 쓸 채소와 꽃을 준비해 두세요.';
+    const allowance=budget?`도련님께서 승인하신 배정 누계는 ${num(budget.allocated)} G, 현재 정원 예산은 ${num(budget.remaining)} G입니다. 씨앗과 구입 순서는 피니가 정하세요.`:'정원 예산은 도련님께서 승인하셨습니다. 어떤 씨앗을 언제 살지는 피니가 정하시고, 납품할 채소와 꽃은 확보해 주세요.';
+    return [workReminder(s),assignment,allowance];
+  }
+  function budgetCard(s){
+    const budget=F.gardenBudget?.(s);
+    if(!budget)return '';
+    return `<article class="hh-main"><div class="hh-line"><h3>정원 예산 장부</h3><span class="tag">시엘 승인 · 세바스찬 전달</span></div>
+      <div class="hh-line"><span>승인된 배정 누계 <b>${num(budget.allocated)} G</b></span><span>현재 정원 예산 <b>${num(budget.remaining)} G</b></span></div>
+      <small>현재 예산에는 판매 수입과 사용 내역이 반영됩니다. 씨앗 구입과 재배 순서는 피니가 결정합니다.</small></article>`;
+  }
+  function progress(s){
+    let completed=0,active=0;
+    for(const id of Object.keys(profile)){
+      const row=get(s,id);completed+=num(row.count);active+=favor(s,id).active?1:0;
+    }
+    return {completed,active};
+  }
+  function favor(s,id){
+    const d=get(s,id),all=profile[id].favors;
+    const active=Number.isInteger(d.index)&&!!all[d.index];
+    const done=d.paid===s.day;
+    const today=(s.day-1)%all.length;
+    const index=active?d.index:(done&&Number.isInteger(d.last)&&all[d.last]?d.last:today);
+    const [title,desc,key,n,end]=all[index],it=F.ITEMS[key];
+    const has=it?num(s.inventory[key]):active?Math.max(0,num(s.stats[key])-num(d.start)):0;
+    const reward=it?it.sell*n+12:18;
+    const label=it?it.name+' 전달':labels[key];
+    return {title,desc,key,index,n,end,it,reward,active,done,label,today,qty:done?n:Math.min(n,has),ready:active&&has>=n};
+  }
+  function aid(s,id){
+    const k=get(s,id).scene?2:1,p=s.player;
+    const growing=s.plots.filter(q=>q.crop&&q.growth<F.CROPS[q.crop].days);
+    if(id==='sebastian'){
+      const dry=growing.filter(q=>!q.watered&&s.weather!=='rain').slice(0,4*k);
+      return {label:`마른 작물 최대 ${4*k}칸에 물 주기`,block:!dry.length?'물이 필요한 작물이 없습니다.':'',use(){
+        dry.forEach(q=>q.watered=true);s.stats.watered+=dry.length;
+        return [`물 주기 ${dry.length}칸 완료`,'피니, 여기까지 해 두었습니다. 나머지를 살핀 뒤 물뿌리개는 제자리에 두세요.'];
+      }};
+    }
+    if(id==='tanaka'){
+      const wet=growing.filter(q=>q.watered||s.weather==='rain').sort((a,b)=>(F.CROPS[a.crop].days-a.growth)-(F.CROPS[b.crop].days-b.growth)).slice(0,k);
+      return {label:`물 준 작물 ${k}칸을 하루 더 성장시키기`,block:!wet.length?'먼저 자라는 작물에 물을 주세요.':'',use(){
+        wet.forEach(q=>q.growth++);
+        return [`${wet.map(q=>F.CROPS[q.crop].name).join(' · ')} 성장 +1일`,'수확이 가까운 것부터 볕을 더 받을 수 있게 해 두었습니다.'];
+      }};
+    }
+    if(id==='ciel'){
+      const income=Object.entries(s.shipping).reduce((sum,[key,q])=>sum+num(q)*num(F.shippingPrice?.(s,key)??F.ITEMS[key]?.sell),0);
+      const bonus=Math.min(60*k,Math.ceil(income*k/10));
+      return {label:`현재 출하액의 ${10*k}% 지급 · 최대 ${60*k} G`,block:!bonus?'출하 상자에 물건을 넣고 오세요.':'',preview:`장려금 ${bonus} G 받기`,use(){
+        s.gold+=bonus;return [`출하 장려금 +${bonus} G`,'장부에 적어 뒀다. 오늘 몫은 정원에 필요한 데 써.'];
+      }};
+    }
+    const meal=id==='bard',hp=Math.min(Math.max(0,p.maxHp-p.hp),meal?24*k:0),rp=Math.min(Math.max(0,p.maxRp-p.rp),(meal?10:22)*k);
+    return {label:meal?`HP +${24*k} · RP +${10*k} 회복`:`RP +${22*k} 회복`,block:!hp&&!rp?(meal?'HP와 RP가 가득 찼습니다.':'RP가 가득 찼습니다.'):'',use(){
+      p.hp+=hp;p.rp+=rp;
+      return [[hp?`HP +${Math.ceil(hp)}`:'',rp?`RP +${Math.ceil(rp)}`:''].filter(Boolean).join(' · '),meal?'자, 뜨거울 때 먹어. 접시는 나갈 때 두고 가라.':'흙투성이가 된 옷은 저한테 맡기세요. 여기 뽀송뽀송한 걸로요!'];
+    }};
+  }
+  function topic(s,id){const topics=profile[id].topics;return topics[(s.day-1+F.getSeason(s).index)%topics.length];}
+  const fail=text=>({ok:false,text});
+  function act(s,id,action){
+    if(!Object.hasOwn(profile,id)||s.mapId!==profile[id].map)return fail('직접 찾아가서 말을 걸어 보세요.');
+    if(id==='sebastian'&&action==='work')return {ok:true,text:'',dialogue:workDialogue(s),sound:'talk'};
+    const a=profile[id],d={...get(s,id)},q=favor(s,id),score=rel(s,id);
+    function finish(text,dialogue,sound='talk'){
+      s.household={...record(s.household),[id]:d};
+      F.save(s);
+      return {ok:true,text,dialogue:typeof dialogue==='string'?[dialogue]:dialogue,sound};
+    }
+    if(action==='reply1'||action==='reply2'){
+      if(d.spoke===s.day)return fail('오늘은 이미 답했습니다.');
+      const choice=+action.slice(-1),[,response,gain]=topic(s,id)[choice];
+      d.spoke=s.day;d.choice=choice;s.relationships[id]=score+gain;
+      return finish(`친밀도 +${gain}`,[`피니안|${topic(s,id)[choice][0]}`,response]);
+    }
+    if(action==='accept'||action==='change'){
+      if(q.done||action==='accept'&&q.active||action==='change'&&(!q.active||q.today===q.index||d.since===s.day))return fail('부탁을 다시 확인하세요.');
+      d.since=s.day;d.index=q.today;const job=a.favors[d.index];
+      d.start=num(s.stats[job[2]]);
+      return finish(`부탁 수락 · ${job[0]}`,null,'confirm');
+    }
+    if(action==='finish'){
+      if(!q.ready||q.done)return fail('부탁을 먼저 마쳐 주세요.');
+      if(q.it&&!F.removeItem(s,q.key,q.n))return fail('건넬 물건이 부족합니다.');
+      s.gold+=q.reward;s.relationships[id]=score+4;
+      d.last=q.index;d.index=null;d.paid=s.day;d.count=num(d.count)+1;
+      return finish(`부탁 완료 · ${q.reward} G · 친밀도 +4`,q.end,'quest');
+    }
+    if(action==='help'){
+      if(score<10||d.help===s.day)return fail('친밀도 10부터 하루에 한 번 부탁할 수 있습니다.');
+      const service=aid(s,id);
+      if(service.block)return fail(service.block);
+      d.help=s.day;
+      const [text,dialogue]=service.use();return finish(text,dialogue,'confirm');
+    }
+    if(action==='scene'){
+      if(score<25||d.scene)return fail('친밀도와 완료 기록을 확인하세요.');
+      d.scene=true;
+      s.journal.unshift({day:s.day,title:`${F.NPC_NAMES[id]} · ${a.story}`,text:a.memory});
+      s.journal=s.journal.slice(0,30);
+      const lines={sebastian:'이렇게요? 어, 이번엔 자루가 안 부러졌어요!',bard:'두 그릇이나요? 저 혼자 다 먹어도 돼요?',meyrin:'정말요? 그럼 지금 시험해 봐도 돼요?',tanaka:'제 이름을요? 여기 적으면 안 지워지잖아요.',ciel:'이쪽에 못생긴 딸기 그림이 제가 그린 건데요…'};
+      const scene=[...a.scene];scene.splice(id==='bard'?1:2,0,'피니안|'+lines[id]);return finish(a.boost,scene,'quest');
+    }
+    if(action.startsWith('gift:')){
+      const key=action.slice(5);
+      if(!['food','crop'].includes(F.ITEMS[key]?.type))return fail('작물이나 음식을 골라 주세요.');
+      const r=F.gift(s,id,key);
+      return r.ok?{...r,sound:'gift',dialogue:[r.liked?a.like:a.gift]}:r;
+    }
+    return fail('선택할 수 없습니다.');
+  }
+  function greeting(s,id){
+    const row=get(s,id),[question,...answers]=topic(s,id);
+    const text=id==='sebastian'?workReminder(s)+(row.spoke===s.day?'':'\n'+question):row.spoke===s.day?profile[id].intro(s):question;
+    return {text,choices:row.spoke===s.day?[]:answers.map(([text],i)=>({text,action:`reply${i+1}`}))};
+  }
+  const button=(key,text,enabled=true)=>`<button data-house="${key}" ${enabled?'':'disabled'}>${text}</button>`;
+  const pill=(text,good=false)=>`<span class="tag ${good?'complete':''}">${text}</span>`;
+  function head(s,id,full){
+    const a=profile[id],d=get(s,id),r=rel(s,id);
+    const next=r<5?'5 · 선물 취향':r<10?'10 · '+a.help:r<25?'25 · '+a.story:'';
+    return `<div class="hh-head" style="--hh:${a.color}"><div class="portrait ${id}"></div><div class="hh-person"><h3>${full?a.role:F.NPC_NAMES[id]} <small>${a.place}</small></h3>
+      <div class="hh-meter"><span>♥ ${r}</span><div class="relationship-bar"><i style="width:${Math.min(100,r)}%"></i></div><small>${next?'다음 '+next:d.scene?'도움 강화':'일화 열림'}</small></div>
+      <small>${r>=5?'좋아하는 선물 · '+a.likes.map(k=>F.ITEMS[k].name).join(', '):'친밀도 5에 좋아하는 선물이 공개됩니다.'}</small></div></div>`;
+  }
+  function favorCard(s,id,full){
+    const q=favor(s,id);
+    const state=q.done?'완료':q.ready?'보고 가능':q.active?'진행 중':'새 부탁';
+    const label=`${q.label} ${q.qty}/${q.n}`;
+    if(!full)return `<div class="hh-line">${pill(state,q.done||q.ready)} <b>${q.title}</b> <span>${label}</span></div>`;
+    let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기',q.ready):button('accept','맡기');
+    if(q.active&&q.today!==q.index&&!q.ready)cmd+=button('change','오늘 부탁으로 교체');
+    return `<article><div class="hh-line"><h3>${q.title}</h3>${pill(state,q.done||q.ready)}</div>
+      <p>${q.done?q.end:q.desc}</p><strong>${label}</strong>
+      <div class="journal-meter"><i style="width:${100*q.qty/q.n}%"></i></div>
+      <small>${q.reward} G · 친밀도 +4${!q.done&&!q.it&&!q.active?' · 수락 후 집계':''}</small>
+      <div class="hh-actions">${cmd}</div></article>`;
+  }
+  function panel(s,id,icon=()=> ''){
+    const a=profile[id],d=get(s,id),r=rel(s,id),help=aid(s,id),today=d.help===s.day;
+    const main=commissions(s,id).map(t=>{
+      return `<article class="hh-main"><div class="hh-line"><h3>${t.title}</h3>${pill(t.ready?'보고 가능':'저택 의뢰',t.ready)}</div><p>${t.description}</p><strong>${t.progress}</strong>${t.ready?`<button data-commission="${t.id}">완료 보고하기</button>`:''}<small>${t.reward}</small></article>`;
+    }).join('');
+    const gifts=Object.keys(F.ITEMS).filter(k=>s.inventory[k]>0&&['food','crop'].includes(F.ITEMS[k].type));
+    const reply=greeting(s,id);
+    return `<div class="hh-wrap">${head(s,id,true)}
+      <div class="hh-line hh-greeting"><p>${a.intro(s)}</p>${id==='sebastian'?'<div class="hh-actions">'+button('work','맡은 일과 예산 확인')+'<button data-open="shop">씨앗과 물품</button></div>':id==='bard'?'<button data-open="cook">요리하기</button>':''}</div>
+      ${reply.choices.length?`<article class="hh-choices"><p>${reply.text}</p><div class="hh-actions">${reply.choices.map(c=>button(c.action,c.text)).join('')}</div></article>`:''}
+      ${!d.scene&&r>=25?`<article class="hh-line">${pill('새 일화')}${button('scene',a.story)} <span>${a.boost}</span></article>`:''}
+      ${id==='sebastian'?budgetCard(s):''}${main}
+      <div class="hh-pair">${favorCard(s,id,true)}
+      <article><div class="hh-line"><h3>${a.help}</h3>${pill(d.scene?'강화됨':'하루 한 번',d.scene)}</div>
+      <p>${help.label}</p><small>${r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||'오늘 도움을 받을 수 있습니다.'}</small>
+      <div class="hh-actions">${button('help',today?'오늘 도움 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)}</div></article></div>
+      <section class="hh-gifts"><div class="hh-line"><h3>선물</h3>${pill(s.giftsToday[id]?'오늘 선물 완료':'하루 한 번',s.giftsToday[id])}</div>
+      ${s.giftsToday[id]?'':gifts.length?`<div class="hh-actions">${gifts.map(k=>button('gift:'+k,`${icon(k)}${F.ITEMS[k].name} ×${s.inventory[k]}${r>=5&&a.likes.includes(k)?' ♥':''}`)).join('')}</div><small>선택하면 한 개를 바로 건넵니다.${s.inventory.turnip&&!s.quests.firstHarvest?' 첫 납품에 쓸 순무 3개는 남겨 두세요.':''}</small>`:'<small>선물할 작물이나 음식이 없습니다.</small>'}</section>
+    </div>`;
+  }
+  function journal(s){
+    const p=progress(s);
+    return `<div class="hh-wrap"><div class="hh-line hh-heading"><span>부탁 진행 중 ${p.active} · 누적 완료 ${p.completed}</span><button data-open="map">지도 보기</button></div>
+      <small>맡은 부탁은 다음 날에도 이어집니다. 친밀도 10에 도움, 25에 일화가 열립니다.</small>
+      <div class="hh-pair">${Object.entries(profile).map(([id,a])=>{
+        const d=get(s,id);
+        return `<article>${head(s,id,false)}${favorCard(s,id,false)}
+          <small>${a.help} · ${rel(s,id)<10?'잠김':d.help===s.day?'오늘 완료':aid(s,id).block||'가능'}${s.giftsToday[id]?' · 선물 완료':''}</small>
+          ${d.scene?`<details><summary>${a.story}</summary><p>${a.memory}</p><small>${a.boost}</small></details>`:''}</article>`;
+      }).join('')}</div></div>`;
+  }
+  window.Household={panel,journal,act,greeting,progress};
+})();

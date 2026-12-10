@@ -1,0 +1,481 @@
+/* Garden book and speech bubbles. Shared by all menu routes. */
+#modal, #dialogue {
+  --cocoa: var(--ink,#534735);
+  --cream: var(--paper,#fff9e8);
+  --pine: #216257;
+  --teal: #167c6b;
+  --candy: var(--butter,#ffda77);
+  --detail: #796852;
+  --rim: #efdfbc;
+  --daisy: radial-gradient(circle at 50% 50%,#ffba43 0 18%,transparent 20%),
+    radial-gradient(circle at 50% 23%,#fffdf2 0 20%,transparent 22%),
+    radial-gradient(circle at 76% 42%,#fffdf2 0 20%,transparent 22%),
+    radial-gradient(circle at 66% 73%,#fffdf2 0 20%,transparent 22%),
+    radial-gradient(circle at 34% 73%,#fffdf2 0 20%,transparent 22%),
+    radial-gradient(circle at 24% 42%,#fffdf2 0 20%,transparent 22%);
+  font-family:var(--round, sans-serif);
+  color:var(--cocoa);
+  line-height:1.5;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+#modal {
+  --gutter:clamp(18px,3.2vw,32px);
+  --cap:#a8e8d2;
+  padding:clamp(8px,2.5vmin,25px);
+}
+#modal .modal-shade {background:rgb(37 56 47 / .55)}
+#modal .modal-card {
+  width:min(874px,100%);
+  max-height:min(92dvh,calc(100% - 8px));
+  border:0;
+  border-radius:44px 40px 46px 39px;
+  padding:0 var(--gutter) 24px;
+  background:var(--cream);
+  box-shadow:0 7px 0 #dfcfac,0 15px 0 rgb(52 48 30 / .12),0 20px 45px rgb(34 44 31 / .17);
+  animation:openBook .17s cubic-bezier(.22,.92,.45,1.24);
+}
+@keyframes openBook {from{transform:translateY(9px) scale(.98);opacity:0}}
+#modal[data-view="saves"] .modal-card {width:min(836px,100%)}
+#modal:is([data-view="saveconfirm"],[data-view="leaveconfirm"],[data-view="settings"],[data-view="view"],[data-view="bed"],[data-view="morning"]) .modal-card {width:min(585px,100%)}
+#modal:is([data-view="bed"],[data-view="morning"]) {--cap:#b2dfeb}
+#modal:is([data-view="seeds"],[data-view="shop"],[data-view="map"]) {--cap:#c8e6aa}
+#modal:is([data-view="saveconfirm"],[data-view="leaveconfirm"],[data-view="cook"]) {--cap:#ffceb2}
+#modal:is([data-view="journal"],[data-view="help"]) {--cap:#ffe29d}
+
+/* Scalloped awning and a single daisy on the chapter heading. */
+#modal .modal-card > header {
+  margin:0 calc(-1 * var(--gutter)) 24px;
+  padding:17px var(--gutter) 15px;
+  gap:12px;
+  border:0;
+  background:radial-gradient(circle,#ffffff40 1.6px,transparent 2px) 0 0 / 18px 18px,var(--cap);
+}
+#modal .modal-card > header::after {
+  content:"";
+  position:absolute;inset:auto 0 -9px;
+  height:10px;
+  background:radial-gradient(ellipse 54% 100% at center top,var(--cap) 92%,transparent 100%) center / 28px 100% repeat-x;
+  pointer-events:none;
+}
+#modal .modal-card > header > div {
+  display:flex;align-items:center;gap:11px;
+  padding:0;
+  background:none;
+}
+#modal .modal-card > header > div::before {
+  content:"";flex:none;
+  width:39px;height:39px;
+  background:var(--daisy);
+  transform:rotate(-14deg);
+  filter:drop-shadow(0 2px 0 rgb(124 109 65 / .13));
+}
+#modalEyebrow {display:none}
+#modal .modal-card h2 {
+  margin:0;
+  font:400 clamp(1.3rem,3vw,1.7rem)/1.3 var(--round,sans-serif);
+  letter-spacing:-.025em;
+  color:var(--cocoa);
+}
+#modal .modal-content {
+  margin:0 -8px;
+  padding:3px 8px 6px;
+  scrollbar-color:#c7bb97 transparent;
+  touch-action:pan-y;
+}
+#modal .modal-content p {
+  font-size:1rem;
+  line-height:1.62;
+  color:#655844;
+}
+#modal .modal-content h3 {
+  color:var(--cocoa);
+  font-size:1.125rem;
+  line-height:1.38;
+  font-weight:400;
+}
+#modal .modal-content :is(.notice,.quick-notice,.save-summary) {
+  border:0;
+  border-radius:20px;
+  background:#e1f2df;
+  padding:11px 17px;
+  color:#37634f;
+  line-height:1.58;
+  margin:0 0 16px;
+  font-size:.96rem;
+}
+#modal .balance {color:#845a19;background:#ffe5a3;border-radius:12px;padding:1px 7px;white-space:nowrap}
+#modal .modal-content :is(.modal-footer-note,.credits) {
+  color:var(--detail)!important;
+  font-size:.875rem!important;
+  margin:18px 0 0;
+  line-height:1.62;
+}
+#modal .empty-state {padding:35px 10px;color:var(--detail)}
+
+/* Buttons lift once on hover. The selected tab is always visible. */
+#modal button, #dialogue button {
+  --button:#f5e9c9;
+  --under:#dfcb9d;
+  --text:#654f34;
+  border:0;
+  border-radius:999px;
+  background:var(--button);
+  color:var(--text);
+  font:400 .9375rem/1.38 var(--round,sans-serif);
+  padding:8px 16px;
+  box-shadow:0 3px 0 var(--under);
+  transition:transform .13s ease,background-color .13s ease,box-shadow .13s ease;
+}
+#modal button:is(.primary,[data-slot-load="auto"]), #dialogue button {
+  --button:var(--teal);--under:#116154;--text:#fffef5;
+  padding:10px 20px;font-size:1rem;
+}
+#modal button:is(.danger,[data-command="title-force"],[data-clear-slot]) {
+  --button:#ffdfd3;--under:#edb19c;--text:#913e2d;
+}
+#modal :is(.modal-tabs,.save-menu-tabs) {
+  border:0;
+  gap:8px;
+  margin:1px 0 15px;
+  padding:0 0 3px;
+}
+#modal :is(.modal-tabs,.save-menu-tabs) button {
+  --button:#f3ebd4;--text:#725f44;
+  box-shadow:none;
+  padding:8px 17px;
+}
+#modal :is(.modal-tabs,.save-menu-tabs) button.active {
+  --button:var(--teal);--under:#116154;--text:#fffef5;
+  box-shadow:0 3px 0 var(--under);
+}
+#modal :is(.modal-tabs,.save-menu-tabs) button.active::after {content:none}
+#modal #closeModal {
+  --button:#fffdf4;--under:#63563130;--text:#795e42;
+  display:grid;place-items:center;
+  height:41px;width:41px;
+  padding:0;
+  font:700 28px/1 system-ui,sans-serif;
+}
+#modal #closeModal::before, #modal #closeModal::after {content:none}
+#modal :is(.big-actions,.item-actions,.save-slot-actions) {gap:9px}
+#modal .big-actions {padding-bottom:4px}
+#modal .big-actions button {padding:10px 18px}
+#modal button:disabled {
+  --button:#ece8dc;--text:#887d68;--under:#dfdacb;
+  opacity:1;
+}
+#modal button:focus-visible, #dialogue button:focus-visible {outline:3px solid #c15b40;outline-offset:3px}
+@media (hover:hover) {
+  #modal button:enabled:hover,#dialogue button:enabled:hover {
+    transform:translateY(-2px);
+    background:#ffdf82;
+    color:var(--cocoa);
+    box-shadow:0 4px 0 #e7b557;
+  }
+  #modal #closeModal:hover {background:#ffb39d;box-shadow:0 4px 0 #dc8b75}
+}
+#modal button:enabled:active,#dialogue button:enabled:active {transform:translateY(2px);box-shadow:none}
+#modal kbd, #dialogue kbd {
+  border:0;border-radius:12px;
+  padding:4px 10px;
+  background:#faecc9;color:#765b37;
+  font:400 .875rem/1.42 var(--round,sans-serif);
+  box-shadow:0 2px 0 #e8d7b2;
+}
+
+/* The inventory uses real game icons in colour-coded pockets. */
+#modal .inventory-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+#modal :is(.item-card,.list-card,.map-card,.save-slot-card) {
+  border:0;
+  border-radius:23px;
+  background:#fffefa;
+  color:var(--cocoa);
+  box-shadow:0 3px 0 #ebdfc1;
+}
+#modal .item-card {
+  min-height:0;
+  padding:14px 12px 16px;
+  text-align:center;
+  align-items:center;
+}
+#modal .item-card .item-icon {
+  width:66px;height:66px;
+  margin:0 auto 9px;
+  border:0;
+  border-radius:50%;
+  background:#e9f4d8;
+}
+#modal .item-card:has([data-eat],[data-food-select]) .item-icon {background:#ffeed1}
+#modal .item-card:has([data-gift],[data-ship]) .item-icon {background:#fee5d8}
+#modal .item-card .item-art {width:52px;height:52px}
+#modal .item-icon svg {stroke-linecap:round;stroke-linejoin:round;stroke:#735e42;fill:currentColor;stroke-width:1.35}
+#modal .item-card .qty {
+  top:11px;right:10px;
+  padding:2px 8px;
+  border:0;border-radius:30px;
+  background:#ffe5a5;color:#795012;font-weight:400;font-size:.875rem;
+}
+#modal .qty:empty {display:none}
+#modal .item-card strong {color:var(--cocoa);font-size:1.04rem;margin:0 0 4px}
+#modal .item-card small {color:var(--detail);font-size:.875rem;line-height:1.52}
+#modal .item-card .item-actions {margin-top:auto;padding-top:14px;width:100%;gap:8px 5px}
+#modal .item-actions button {
+  flex:1 0 auto;
+  min-width:0;
+  background-color:#d5f2e6;color:#215e50;
+  box-shadow:0 2px 0 #abdecb;
+  font-size:.875rem;
+  padding:7px 9px;
+}
+#modal .item-actions button:disabled {background:#ece8dc;color:#887d68;box-shadow:0 2px 0 #dfdacb}
+#modal .item-actions button:is([data-register],[data-clear-slot]) {background-color:var(--button);color:var(--text);box-shadow:0 2px 0 var(--under)}
+#modal .item-actions button[data-register] {flex-basis:100%}
+#modal .item-actions button:enabled:hover {background-color:#ffdf82;color:var(--cocoa);box-shadow:0 3px 0 #e7b557}
+#modal .item-actions button:active {box-shadow:none}
+#modal .list-card {padding:17px 20px;margin-bottom:14px}
+#modal .list-card:last-child {margin-bottom:0}
+#modal .list-card.completed {background:#ecf5dd}
+#modal .list-card p {margin:7px 0;line-height:1.56}
+#modal .tag, #modal .save-current-badge {
+  border:0;border-radius:99px;background:#ffe9b2;color:#7f5017;
+  font-size:.84rem;font-weight:400;padding:4px 10px;
+}
+#modal :is(.tag.complete,.save-current-badge) {background:#c8eddb;color:#206753}
+#modal .recipe-cost, #modal .progress-copy {font-size:.91rem;color:#786849}
+#modal .recipe-cost .missing {color:#aa453e}
+#modal .npc-row {gap:14px}
+#modal .modal-content > .npc-row {margin-bottom:17px}
+#modal .npc-row > .portrait {
+  width:84px;height:84px;
+  border:0;border-radius:50%;
+  box-shadow:0 3px 0 #eddab6;
+  background-color:#ffedc1;
+}
+#modal .npc-row > div + div {flex:1;min-width:0}
+#modal .npc-row :is(p,h3) {margin:4px 0}
+#modal :is(.journal-meter,.relationship-bar) {height:10px;border:0;background:#efe9d6;border-radius:16px}
+#modal :is(.journal-meter,.relationship-bar)>i {border-radius:inherit;background:var(--mint,#38b7a0)}
+#modal .relationship-bar > i {background:var(--coral,#f98468)}
+#modal .map-layout {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#modal .map-card {min-height:0;padding:17px 19px}
+#modal .map-card p {font-size:.96rem}
+#modal .map-card.current {background:#d9f4e8;box-shadow:0 3px 0 #a4d9c1}
+#modal .map-card.current::before {top:17px;right:16px;width:24px;height:24px;background:var(--daisy)}
+#modal .map-card small {font-size:.875rem;color:var(--pine);font-weight:400}
+#modal .day-summary h3 {font-size:1.55rem}
+#modal .day-summary .day-leaf {font-size:42px;color:var(--teal)}
+#modal :is(.help-row,.setting-line) {border:0;border-bottom:2px dashed var(--rim);padding:12px 0;gap:14px}
+#modal .help-row {font-size:.94rem}
+#modal .help-row kbd {flex:none;max-width:55%;text-align:center}
+#modal .setting-line button {min-width:95px;flex:none;max-width:48%}
+#modal :is(.view-settings b,.view-settings small,.view-footer) {color:var(--cocoa)}
+#modal .view-settings small {font-size:.875rem;color:var(--detail)}
+#modal .setting-line button[aria-pressed] {
+  --button:#bfeada;--under:#95d4bd;--text:#225b4c;
+  display:inline-flex;align-items:center;justify-content:space-between;
+  padding:8px 10px 8px 16px;
+}
+#modal .setting-line button[aria-pressed]::after {
+  content:"";
+  flex:none;width:21px;height:21px;
+  border-radius:50%;
+  background:white;box-shadow:0 2px 0 rgb(40 62 57 / .16);
+}
+#modal .setting-line button[aria-pressed="false"] {
+  --button:#ebe4d4;--under:#d6cbaf;--text:#695e4c;
+  flex-direction:row-reverse;padding:8px 16px 8px 10px;
+}
+
+/* Save envelopes. Only the manual cards get a numbered seal. */
+#modal .save-screen-head p {font-size:.96rem}
+#modal .save-summary strong {color:var(--pine)}
+#modal .save-slot-list {gap:12px}
+#modal .save-slot-card {
+  grid-template-columns:73px minmax(0,1fr) 170px;
+  min-height:0;
+  gap:16px;
+  padding:13px 18px;
+  text-align:left;
+  align-items:center;
+}
+#modal .save-confirm .save-slot-card {grid-template-columns:73px minmax(0,1fr)}
+#modal .save-slot-card.empty {
+  border:2px dashed #e4cf9e;
+  box-shadow:none;background:#fffdf3;
+}
+#modal .save-slot-card.autosave {background:#e5f4f4;border-color:#bddddd;box-shadow:0 3px 0 #c5e1df}
+#modal .save-slot-card.current {box-shadow:inset 0 0 0 3px var(--mint,#38b7a0),0 3px 0 #a6dccb}
+#modal .save-slot-card.corrupt {background:#fff1e9}
+#modal .save-slot-card .save-slot-portrait {
+  width:73px;height:73px;
+  align-self:center;
+  border-radius:50%;border:0;
+  background-color:#ffe6ab;
+  color:#397a57;
+}
+#modal .save-slot-card.empty .save-slot-portrait {background-color:#e1f2d2}
+#modal .save-slot-card:nth-child(2) .save-slot-portrait {background-color:#ffddd4;color:#aa5c47}
+#modal .save-slot-card:nth-child(3) .save-slot-portrait {background-color:#ffeaba;color:#a36d26}
+#modal .save-slot-card.autosave .save-slot-portrait {background-color:#c3e6ec;color:#497c8c}
+#modal .save-slot-portrait svg {width:36px;height:36px;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
+#modal .save-slot-topline {margin-bottom:3px;gap:4px 8px}
+#modal .save-slot-number {
+  border:0;border-radius:12px;
+  background:#e2f2ce;color:#446f42;
+  font-size:.88rem;
+  padding:2px 8px;
+}
+#modal .save-slot-card:nth-child(2) .save-slot-number {background:#ffddd4;color:#954c35}
+#modal .save-slot-card:nth-child(3) .save-slot-number {background:#ffedc8;color:#895617}
+#modal .save-slot-card.autosave .save-slot-number {background:#c3e6ec;color:#386577}
+#modal .save-slot-card .save-slot-meta {font-size:.925rem;color:#6d5f49;line-height:1.45}
+#modal .save-slot-meta strong {color:var(--cocoa)}
+#modal .save-slot-time {margin-top:3px;color:var(--detail);font-size:.81rem}
+#modal .save-slot-actions button {padding:8px 12px;font-size:.95rem}
+#modal .save-slot-actions [data-slot-export] {padding:6px 10px;font-size:.875rem}
+#modal .save-import-row {border-top:2px dashed var(--rim);gap:8px}
+#modal .save-import-row p {flex:1 1 250px;margin:0;font-size:.875rem;color:var(--detail)}
+#modal .save-import-row button {font-size:.875rem;padding:7px 13px}
+
+/* Dialogue bubble. A portrait medallion overlaps only the margin. */
+#dialogue {
+  width:min(940px,calc(100% - 52px));
+  bottom:max(28px,env(safe-area-inset-bottom));
+  align-items:center;
+}
+#dialogue .dialogue-portrait {
+  position:relative;left:auto;bottom:auto;
+  width:174px;height:174px;
+  margin:0 -32px 0 0;
+  border:7px solid var(--cream);
+  border-radius:50%;
+  background-color:#cbeadb;
+  box-shadow:0 5px 0 #dfcfac,0 10px 18px rgb(48 54 32 / .14);
+}
+#dialogue .dialogue-portrait:is(.meyrin,.bard) {background-color:#ffddc2}
+#dialogue .dialogue-portrait:is(.ciel,.sebastian) {background-color:#c4dfef}
+#dialogue .dialogue-box {
+  border:0;
+  border-radius:56px 48px 53px 54px;
+  padding:34px 38px 16px 62px;
+  min-width:0;
+  min-height:168px;
+  max-height:calc(100dvh - 85px);
+  background:var(--cream);
+  box-shadow:0 6px 0 #e2d1ac,0 14px 25px rgb(47 48 32 / .16);
+}
+#dialogue .dialogue-name {
+  display:flex;align-items:center;gap:8px;
+  left:46px;top:-22px;
+  transform:rotate(-3deg);
+  border-radius:26px 24px 24px 20px;border:0;
+  padding:7px 24px 7px 15px;
+  color:#fffdf1;background:var(--teal);
+  font-size:1.19rem;
+  box-shadow:0 3px 0 #116254;
+}
+#dialogue .dialogue-name::before {content:"";width:23px;height:23px;background:var(--daisy)}
+#dialogue .dialogue-box p {
+  margin:0 0 10px;
+  font-size:clamp(1.13rem,1.5vw,1.28rem);
+  line-height:1.68;
+  color:var(--cocoa);
+  min-height:68px;
+  max-height:calc(100dvh - 211px);
+  overflow:auto;
+}
+#dialogue .dialogue-footer span {font-size:.93rem;color:var(--detail)}
+#dialogue .dialogue-footer button {display:flex;gap:9px;align-items:center;padding:6px 7px 6px 17px}
+#dialogue .dialogue-footer kbd {min-width:25px;background:#ffefc4;box-shadow:none;padding:3px 7px;color:#79532b}
+#modal,#dialogue {font-synthesis:none}
+#modal :is(button,h2,h3,b,strong,.qty,.tag,.save-slot-number,.save-current-badge,kbd),
+#dialogue :is(.dialogue-name,button,kbd) {font-weight:400}
+
+@media (min-width:641px) and (max-width:810px) {
+  #modal .inventory-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #modal .save-slot-card {grid-template-columns:64px minmax(0,1fr) 152px;gap:12px;padding:12px}
+  #modal .save-slot-card .save-slot-portrait {width:64px;height:64px}
+  #modal .save-slot-actions button {padding:8px}
+}
+@media (max-width:760px) {
+  #modal {--gutter:17px}
+  #modal .modal-card {border-radius:31px 28px 35px 29px;padding-bottom:16px;max-height:calc(100% - 10px)}
+  #modal .modal-card > header {padding-block:11px;margin-bottom:19px;gap:8px}
+  #modal .modal-card > header > div {gap:7px}
+  #modal .modal-card > header > div::before {width:30px;height:30px}
+  #modal .modal-card h2 {font-size:1.32rem}
+  #modal #closeModal {width:37px;height:37px;font-size:25px}
+  #modal .modal-content p {font-size:.96rem}
+  #modal .modal-content h3 {font-size:1.02rem}
+  #modal .modal-content :is(.notice,.quick-notice,.save-summary) {padding:10px 13px;font-size:.93rem;border-radius:17px;margin-bottom:13px}
+  #modal :is(.modal-tabs,.save-menu-tabs) {gap:5px;margin-bottom:11px}
+  #modal :is(.modal-tabs,.save-menu-tabs) button {font-size:.94rem;padding:8px 11px}
+  #modal .inventory-grid {gap:10px}
+  #modal .item-card {padding:12px 9px 13px;border-radius:17px}
+  #modal .item-card .item-icon {width:55px;height:55px}
+  #modal .item-card .item-art {width:44px;height:44px}
+  #modal .item-card .qty {font-size:.83rem;padding:2px 6px;top:7px;right:7px}
+  #modal .item-card strong {font-size:1rem}
+  #modal .item-card .item-actions {padding-top:9px;gap:7px 4px}
+  #modal .item-actions button {padding:8px 7px}
+  #modal .big-actions button {flex:1 1 auto}
+  #modal .list-card,#modal .map-card {padding:14px;border-radius:17px}
+  #modal .map-layout {gap:11px}
+  #modal .npc-row > .portrait {width:66px;height:66px}
+  #modal .setting-line button {font-size:.94rem}
+  #modal .save-slot-actions {grid-column:auto;flex-direction:column}
+  #modal .save-slot-actions button {width:100%;flex:auto}
+  #dialogue {width:calc(100% - 24px);bottom:max(18px,env(safe-area-inset-bottom))}
+  #dialogue .dialogue-portrait {width:115px;height:115px;border-width:5px;margin-right:-19px}
+  #dialogue .dialogue-box {padding:25px 23px 15px 37px;border-radius:33px 34px 36px 31px;min-height:0}
+  #dialogue .dialogue-name {font-size:1.04rem;left:30px;top:-18px;padding:6px 16px 6px 12px}
+  #dialogue .dialogue-box p {font-size:1.05rem;line-height:1.6;min-height:52px}
+}
+@media (max-width:640px) {
+  #modal .inventory-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #modal .map-layout {grid-template-columns:1fr}
+  #modal .save-slot-card, #modal .save-confirm .save-slot-card {
+    padding:11px 13px 14px;
+    grid-template-columns:52px minmax(0,1fr);
+    gap:10px;
+    border-radius:20px;
+  }
+  #modal .save-slot-card .save-slot-portrait {width:52px;height:52px}
+  #modal .save-slot-portrait svg {height:29px;width:29px}
+  #modal .save-slot-actions {grid-column:1/-1;flex-direction:row;align-items:stretch;gap:7px}
+  #modal .save-slot-actions button {flex:1;min-width:0;width:auto;padding:8px 6px;font-size:.9rem}
+  #modal .save-slot-card .save-slot-meta {font-size:.875rem}
+  #modal .save-import-row button {flex:1 1 auto}
+  #modal .help-grid {grid-template-columns:1fr;gap:0}
+  #modal .view-footer button {margin-left:0;flex:1 1 100%}
+}
+@media (max-width:550px) and (min-height:551px) {
+  #dialogue .dialogue-portrait {position:absolute;left:6px;bottom:calc(100% - 12px);width:95px;height:95px;margin:0}
+  #dialogue .dialogue-box {padding:29px 20px 14px;max-height:calc(100dvh - 130px)}
+  #dialogue .dialogue-name {left:105px;max-width:calc(100% - 115px)}
+  #dialogue .dialogue-box p {font-size:1.07rem;max-height:calc(100dvh - 231px)}
+}
+@media (max-width:420px) {
+  #modal {--gutter:13px}
+  #modal :is(.modal-tabs,.save-menu-tabs) button {padding-inline:8px;font-size:.885rem}
+  #modal .save-slot-card .save-slot-topline {gap:4px}
+  #modal .help-row kbd {padding-inline:7px;font-size:.84rem}
+  #modal .setting-line button {padding-inline:9px}
+  #modal .item-actions button {flex-basis:100%}
+}
+@media (max-height:550px) {
+  #modal {padding:7px}
+  #modal .modal-card {max-height:calc(100% - 8px);padding-bottom:9px;border-radius:24px}
+  #modal .modal-card > header {padding-block:7px;margin-bottom:13px}
+  #modal .modal-card > header > div::before {width:26px;height:26px}
+  #modal .modal-card h2 {font-size:1.22rem}
+  #modal #closeModal {width:33px;height:33px;font-size:24px}
+  #modal :is(.modal-tabs,.save-menu-tabs) {margin-bottom:6px}
+  #modal :is(.modal-tabs,.save-menu-tabs) button {padding-block:6px}
+  #dialogue {bottom:13px}
+  #dialogue .dialogue-portrait {width:min(27vw,116px);height:min(27vw,116px);margin-right:-16px}
+  #dialogue .dialogue-box {border-radius:29px;padding:22px 19px 12px 31px;min-height:0}
+  #dialogue .dialogue-name {left:28px;top:-18px;font-size:1rem;padding-block:5px}
+  #dialogue .dialogue-box p {min-height:0;max-height:max(34px,calc(100dvh - 175px));font-size:1rem;line-height:1.55}
+}
