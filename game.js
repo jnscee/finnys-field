@@ -68,19 +68,22 @@
   let performanceStage=0, slowFrames=0;
   function applyPresentation(){
     const active={...presentation};
-    if(performanceStage>=1){active.quality='low';active.economyFocus=performanceStage===1;}
-    if(performanceStage>=2){active.quality='low';active.perspective=false;}
+    if(performanceStage>=1)active.edgeBlur='off';
+    if(performanceStage>=2)active.quality='low';
+    if(performanceStage===3)active.perspective=false;
     renderer?.setPresentation?.(active);
     lastPaintKey='';
   }
   function adaptToMovement(interval,moving){
     if(!moving||interval<80||interval>=1000){slowFrames=0;return;}
-    if(performanceStage===2||++slowFrames<8)return;
+    if(performanceStage===3||++slowFrames<8)return;
     slowFrames=0;
-    performanceStage=performanceStage===0&&presentation.edgeBlur!=='off'&&presentation.quality!=='low'?1:2;
+    if(performanceStage===0&&presentation.edgeBlur!=='off'&&presentation.quality!=='low')performanceStage=1;
+    else if(performanceStage<2&&presentation.quality!=='low')performanceStage=2;
+    else performanceStage=3;
     applyPresentation();
     movementTiming.count=movementTiming.cursor=0;
-    toast(performanceStage===1?'이동이 느려 원근을 유지하고 그림 효과를 줄였습니다.':'이동 성능을 위해 경량 평면 화면으로 전환했습니다.');
+    toast(['','가장자리 흐림을 껐습니다.','이동이 느려 그림자를 줄였습니다.','경량 평면 화면으로 전환했습니다.'][performanceStage]);
   }
   function startSpringAppearance(){presentation.atmosphere='garden';applyPresentation();storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));}
   function setPresentationOption(key){
@@ -123,7 +126,7 @@
   }
   function performanceInfo(){
     const p=movementTiming;
-    const mode=performanceStage===2?'자동 경량 · 평면 화면':performanceStage===1?'자동 경량 · 원근과 가장자리 흐림 유지':'사용자 설정';
+    const mode=['사용자 설정','자동 조정 · 가장자리 흐림 끔','자동 경량 · 그림자 축소','자동 경량 · 평면 화면'][performanceStage];
     if(p.count<12)return '<details class="performance-info"><summary>성능 정보</summary><p>'+mode+' · 잠시 이동한 뒤 열면 최근 이동 구간의 측정값을 볼 수 있습니다.</p></details>';
     let interval=0,work=0,floor=0,scene=0,focus=0;const sorted=[];
     for(let i=0;i<p.count;i++){interval+=p.intervals[i];work+=p.work[i];floor+=p.floor[i];scene+=p.scene[i];focus+=p.focus[i];sorted.push(p.intervals[i]);}sorted.sort((a,b)=>a-b);
