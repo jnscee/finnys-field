@@ -403,6 +403,7 @@
     if(!r.dialogue)return r.text;
     const lines=[...r.dialogue];
     if(r.quest==='firstHarvest')lines[1]='피니안|그럼 바르도 씨한테도 전해 줘야지. 다음엔 당근도 해 보겠다고요!';
+    if(r.quest==='firstHarvest')lines.push('마침 주방에서도 일주일에 한 번 시식상을 차리기로 했습니다. 피니가 기른 채소를 조금 남겨 바르도에게 가져다주시겠어요?');
     if(r.quest==='greenhouse')lines[1]='피니안|온실 옆에 밭을 서른 칸이나 더 만들었어요. 다과회에 쓸 꽃은 제가 맡을게요!';
     if(r.quest==='prepare')lines.push(...(window.GardenTutorial?.explain(S,'report')||[]));
     F.save(S);return lines;
@@ -412,8 +413,18 @@
   }
   function closeModal(){carried=null;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();}
   function openModal(type,title,content,tabs=[]){if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('closeModal').focus();}
+  function tastingCard(inKitchen=false){
+    if(!S.quests.firstHarvest)return '';
+    const {menu,entries,daysLeft,served,ready}=F.tastingStatus(S);
+    const deadline=daysLeft===0?'오늘 저녁':daysLeft+'일 뒤 저녁';
+    const rows=entries.map(({id,paid,need})=>{
+      const button=inKitchen && paid<need?` <button class="small-btn" data-tasting="${id}" ${!S.inventory[id]?'disabled':''}>가진 만큼 맡기기</button>`:'';
+      return `<div class="row"><span>${itemIcon(id)} ${F.ITEMS[id].name} · 맡김 ${paid}/${need}</span>${button}</div>`;
+    }).join('');
+    return `<section class="list-card"><div class="row"><h3>주방 시식회 · ${menu.name}</h3><span class="tag">${deadline}</span></div><p>${menu.note}</p>${rows}<p>${ready?'준비 완료. 시식일에 잠을 자면 결과를 확인합니다.':'저택 1층 바르도에게 재료를 나누어 맡기세요. 이번 주를 넘겨도 맡긴 재료는 보관됩니다.'}</p><small>시식 ${served}회 · 완료 보상은 순찰용 도시락과 바르도 친밀도 +5${served?'':' · 첫 시식에서 도시락 조리법 습득'}</small></section>`;
+  }
   function openNPC(id){
-    const bagService=id==='meyrin'?upgradeCard(F.UPGRADES.satchel):'';
+    const bagService=id==='meyrin'?upgradeCard(F.UPGRADES.satchel):id==='bard'?tastingCard(true):'';
     if(window.Household){modalTab=id;openModal('npc',names[id]+' · 대화와 의뢰',bagService+window.Household.panel(S,id,itemIcon));return;}
     modalTab=id;const relation=Math.min(100,S.relationships[id]||0);const qs=Object.keys(F.QUESTS).filter(q=>(id==='sebastian'?q!=='greenhouse':id==='tanaka'&&q==='greenhouse')&&F.getQuestStatus(S,q).active&&!S.quests[q]);
     const gifts=Object.keys(S.inventory).filter(k=>S.inventory[k]>0&&['crop','food'].includes(F.ITEMS[k]?.type));
@@ -639,7 +650,7 @@
     openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}<div class="notice">내일 받을 출하 대금 <b class="balance">${income} G</b><br>${S.quests.firstHarvest?'':'납품할 순무 3개는 자동으로 남깁니다. '}출하한 물건은 되돌릴 수 없습니다.</div><div class="inventory-grid">${rows.join('')}</div>${ids.length?'':'<p class="empty-state">수확한 작물이나 모은 재료를 가져와 보세요.</p>'}`);
   }
   function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
-  function openCook(){modalTab='';openModal('cook','요리',`<div class="notice">요리에 필요한 재료와 RP를 확인하세요. 현재 RP ${Math.floor(S.player.rp)} / ${S.player.maxRp}</div>${Object.values(F.RECIPES).map(r=>{const can=Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;return `<div class="list-card"><div class="row"><h3>${r.name}</h3><span class="tag">RP ${r.rp}</span></div><p>${r.description}</p><div class="recipe-cost">${costText(r.ingredients)}</div><button class="small-btn" data-craft="${r.id}" ${can?'':'disabled'}>요리하기</button></div>`;}).join('')}`);}
+  function openCook(){modalTab='';openModal('cook','요리',`<div class="notice">요리에 필요한 재료와 RP를 확인하세요. 현재 RP ${Math.floor(S.player.rp)} / ${S.player.maxRp}</div>${Object.values(F.RECIPES).filter(r=>!r.tasting||S.tasting?.served).map(r=>{const can=Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;return `<div class="list-card"><div class="row"><h3>${r.name}</h3><span class="tag">RP ${r.rp}</span></div><p>${r.description}</p><div class="recipe-cost">${costText(r.ingredients)}</div><button class="small-btn" data-craft="${r.id}" ${can?'':'disabled'}>요리하기</button></div>`;}).join('')}`);}
   function openOrchard(id){
     if(S.mapId!=='garden')return;
     const location=F.MAPS.garden.objects.find(o=>o.id===id&&o.kind==='orchard');
@@ -680,7 +691,7 @@
   }
   function openJournal(tab='quests'){
     modalTab=tab;let html='';
-    if(tab==='quests')html='<div class="notice">'+journalHint()+' <button class="small-btn" data-estate="overview">저택 정비</button></div>'+Object.keys(F.QUESTS).map(id=>{const st=F.getQuestStatus(S,id);return `<div class="list-card ${st.claimed?'completed':''}"><div class="row"><h3>${st.title}</h3><span class="tag ${st.claimed?'complete':''}">${st.claimed?'완료':st.ready?'보고 가능':st.active?'진행 중':'미개방'}</span></div><p>${st.description}</p><div class="journal-meter"><i style="width:${questRatio(id)*100}%"></i></div><div class="progress-copy">${st.progress}</div><p>${st.giver} · ${st.reward}</p>${st.active&&!st.claimed?`<button class="small-btn" data-track="${id}" ${S.trackedQuest===id?'disabled':''}>${S.trackedQuest===id?'추적 중':'화면에 표시'}</button>`:''}</div>`;}).join('');
+    if(tab==='quests')html='<div class="notice">'+journalHint()+' <button class="small-btn" data-estate="overview">저택 정비</button></div>'+tastingCard()+Object.keys(F.QUESTS).map(id=>{const st=F.getQuestStatus(S,id);return `<div class="list-card ${st.claimed?'completed':''}"><div class="row"><h3>${st.title}</h3><span class="tag ${st.claimed?'complete':''}">${st.claimed?'완료':st.ready?'보고 가능':st.active?'진행 중':'미개방'}</span></div><p>${st.description}</p><div class="journal-meter"><i style="width:${questRatio(id)*100}%"></i></div><div class="progress-copy">${st.progress}</div><p>${st.giver} · ${st.reward}</p>${st.active&&!st.claimed?`<button class="small-btn" data-track="${id}" ${S.trackedQuest===id?'disabled':''}>${S.trackedQuest===id?'추적 중':'화면에 표시'}</button>`:''}</div>`;}).join('');
     if(tab==='estate')html=window.EstateLife.overview(S,itemIcon);
     if(tab==='story')html='<div class="story-intro"><p>팬텀 사의 식품 사업에 쓸 시험 작물을 피니가 기릅니다.</p><button class="small-btn" data-story-intro="1">도입 다시 보기</button></div>'+(window.GardenStory?.journal(S)||'');
     if(tab==='field')html=fieldBook();
@@ -819,7 +830,7 @@
     await new Promise(r=>setTimeout(r,1100));if(session!==gameSession)return;
     $('dayTransition').classList.remove('show');transition=false;defeatPending=false;showArea();
     const morning=()=>{
-      openModal('morning','일일 정산',`<div class="day-summary"><div class="day-leaf">${S.weather==='rain'?'☂':'❧'}</div><h3>${date.name} ${date.day}일</h3><p>${forced?'저택으로 돌아와 쉬었습니다.<br>':''}${esc(r.text)}</p><div class="notice">HP · RP 모두 회복${r.income?`<br>출하 대금 +${r.income}G`:''}${r.ready?`<br>수확할 수 있는 작물 ${r.ready}칸`:''}</div><button class="primary" data-command="close">일과 시작</button></div>`);
+      openModal('morning','일일 정산',`<div class="day-summary"><div class="day-leaf">${S.weather==='rain'?'☂':'❧'}</div><h3>${date.name} ${date.day}일</h3><p>${forced?'저택으로 돌아와 쉬었습니다.<br>':''}${esc(r.text)}</p>${r.tastingReport?`<p>${esc(r.tastingReport)}</p>`:''}<div class="notice">HP · RP 모두 회복${r.income?`<br>출하 대금 +${r.income}G`:''}${r.ready?`<br>수확할 수 있는 작물 ${r.ready}칸`:''}</div><button class="primary" data-command="close">일과 시작</button></div>`);
     };
     if(!teach('morning',morning))morning();
   }
@@ -1137,6 +1148,9 @@
         else openJournal('estate');
       }
       return;
+    }
+    if(d.tasting && modalType==='npc' && modalTab==='bard'){
+      applyResult(F.deliverTasting(S,d.tasting),{sound:'quest'});openNPC('bard');return;
     }
     if(d.track){
       const st=F.getQuestStatus(S,d.track);

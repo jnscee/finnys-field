@@ -43,6 +43,7 @@
     ITEMS[c.id + '_seed'] = { id: c.id + '_seed', name: c.name + ' 씨앗', icon: '✦', color: c.color, type: 'seed', crop: c.id, price: c.price, sell: Math.floor(c.price / 3), ...(c.unlockQuest ? { unlockQuest: c.unlockQuest } : {}), description: `물을 주고 ${c.days}일 재배합니다.${c.regrow ? ` 수확 후 ${c.regrow}일마다 다시 자랍니다.` : ''}` };
   }
   const RECIPES = {
+    patrolLunch: {id:'patrolLunch',name:'순찰용 허브 도시락',ingredients:{potato:1,herb:1},output:{lunch:1},rp:3,tasting:true,description:'감자와 허브로 정원사의 도시락 1개를 만듭니다. HP 80 · RP 85 회복'},
     soup: { id: 'soup', name: '채소 수프', ingredients: { turnip: 1, carrot: 1 }, output: { soup: 1 }, rp: 3, description: 'HP 40 · RP 65 회복' },
     tea: { id: 'tea', name: '허브차', ingredients: { herb: 2 }, output: { tea: 1 }, rp: 2, description: 'HP 10 · RP 48 회복' },
     lunch: { id: 'lunch', name: '정원사의 도시락', ingredients: { potato: 1, carrot: 1, bread: 1 }, output: { lunch: 1 }, rp: 5, description: 'HP 80 · RP 85 회복' },
@@ -695,6 +696,42 @@
     const base=ITEMS[id]?.sell||0;
     return id===featuredCrop(s)?Math.round(base*1.5):base;
   }
+  const TASTINGS = [
+    {name:'밭에서 온 첫 수프', costs:{turnip:2,carrot:1}, note:'순무와 당근으로 저택의 첫 시식 수프를 준비합니다.'},
+    {name:'응접실의 꽃과 차', costs:{rose:1,tea:1}, note:'남쪽 화단의 장미로 상을 꾸미고, 허브 두 잎으로 차를 끓이세요.'},
+    {name:'정원 딸기 시식', costs:{strawberry:2,bread:1}, note:'갓 거둔 딸기를 빵에 곁들여 팬텀 사의 시식상에 올립니다.'}
+  ];
+  function tastingStatus(s){
+    const record=s.tasting||{}, served=Math.max(0,Math.floor(num(record.served)));
+    const menu=TASTINGS[served%TASTINGS.length];
+    const entries=Object.entries(menu.costs).map(([id,need])=>({
+      id,need,paid:Math.min(need,Math.max(0,Math.floor(num(record.paid?.[id]))))
+    }));
+    return {menu,entries,served,daysLeft:(7-s.day%7)%7,ready:entries.every(e=>e.paid===e.need)};
+  }
+  function deliverTasting(s,id){
+    const st=tastingStatus(s), entry=st.entries.find(e=>e.id===id);
+    if(!s.quests.firstHarvest||!entry)return result(false,'먼저 순무 납품을 마쳐 주세요.');
+    const quantity=Math.min(entry.need-entry.paid,num(s.inventory[id]));
+    if(quantity<1||!removeItem(s,id,quantity))return result(false,'맡길 재료가 없습니다.');
+    s.tasting={served:st.served,paid:Object.fromEntries(st.entries.map(e=>[e.id,e.paid+(e===entry?quantity:0)]))};
+    save(s);
+    return result(true,`${ITEMS[id].name} ${quantity}개를 바르도에게 맡겼습니다.`);
+  }
+  function serveTasting(s){
+    if(!s.quests.firstHarvest || s.day%7!==0)return '';
+    const st=tastingStatus(s);
+    if(!st.ready)return '시식상에 맡긴 재료는 다음 주까지 주방에 보관합니다.';
+    s.tasting={served:st.served+1,paid:{}};
+    s.relationships.bard=Math.min(100,num(s.relationships.bard)+5);
+    const reward=receiveItems(s,{lunch:1});
+    const text=st.menu.name+' 시식을 마쳤습니다. 바르도 친밀도 +5 · 순찰용 도시락 1개.'+
+      (st.served===0?' 주방에서 감자와 허브로 도시락을 만드는 조리법을 배웠습니다.':'')+
+      (reward.text?' '+reward.text:'');
+    s.journal.unshift({day:s.day,title:st.menu.name,text});
+    s.journal=s.journal.slice(0,30);
+    return text;
+  }
   function sleep(s) {
     let grew = 0, ready = 0, income = 0;
     for (const p of s.plots) {
@@ -702,6 +739,7 @@
     }
     for (const [id, count] of Object.entries(s.shipping)) income += shippingPrice(s,id) * count;
     s.gold += income; s.stats.earned += income; s.shipping = {};
+    const tastingReport=serveTasting(s);
     s.day++; s.minutes = 360; s.weather = (s.day % 7 === 3 || s.day % 7 === 6) ? 'rain' : 'sunny';
     for (const p of s.plots) p.watered = s.weather === 'rain' && p.tilled;
     let irrigated=0;
@@ -714,7 +752,7 @@
     s.player.x = 13.5 * TILE; s.player.y = 10.5 * TILE; s.player.face = 'down'; s.mapId = 'garden';
     s.talkedToday = {}; s.giftsToday = {}; s.gathered = {}; s.defeated = {}; s.stats.daysPlayed++;
     save(s);
-    return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${income}G를 받았습니다.` : ''}`, { income, grew, irrigated, ready, day: s.day, weather: s.weather });
+    return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${income}G를 받았습니다.` : ''}`, { tastingReport, income, grew, irrigated, ready, day: s.day, weather: s.weather });
   }
   function payRP(s, amount) { if (s.player.rp < amount) return false; s.player.rp = Math.max(0, s.player.rp - amount); return true; }
   function farmAction(s, plotIndex, tool, seedId) {
@@ -814,7 +852,7 @@
   function consume(s, id) { const item = ITEMS[id]; if (!item || item.type !== 'food') return result(false, '먹을 수 있는 물품을 선택해 주세요.'); if (s.player.hp >= s.player.maxHp && s.player.rp >= s.player.maxRp) return result(false, 'HP와 RP가 모두 가득 찼습니다.'); if (!removeItem(s, id, 1)) return result(false, '이 음식이 없습니다.'); s.player.hp = Math.min(s.player.maxHp, s.player.hp + item.hp); s.player.rp = Math.min(s.player.maxRp, s.player.rp + item.rp); save(s); return result(true, `${item.name} · HP +${item.hp} / RP +${item.rp}`); }
   function craft(s, id) {
     const r = RECIPES[id];
-    if (!r || !r.ingredients) return result(false, '아직 모르는 조리법입니다.');
+    if (!r || !r.ingredients || (r.tasting && !s.tasting?.served)) return result(false, '아직 모르는 조리법입니다.');
     if (!hasItems(s, r.ingredients)) return result(false, `필요한 재료 · ${inventoryText(r.ingredients)}`);
     if (!canFit(s, r.output, r.ingredients)) return bagFull();
     if (!payRP(s, r.rp)) return result(false, '요리할 RP가 부족합니다.');
@@ -930,7 +968,7 @@
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
