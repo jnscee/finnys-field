@@ -46,6 +46,7 @@
   filter:drop-shadow(0 4px 6px #1f302b4a);
   transition:filter .18s ease, transform .18s ease;
 }
+#dialogue .stage-cast .portrait.finnian {transform:scale(.78)}
 #dialogue .stage-left {right:50%}
 #dialogue .stage-right {left:50%}
 #dialogue[data-side="solo"] .stage-right {display:none}
