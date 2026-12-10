@@ -929,10 +929,42 @@
       const count = item.postCount??Math.round(length / 28);
       for (let i = 0; i <= count; i++) {
         const t = length * i / (count || 1), base = point(t, 0);
-        if(base.x<-65||base.x>this.width+65)continue;
-        line(base, point(t, 39), 7, '#18291e6c');
-        oval(c, base.x, base.y, 9 * base.scale, 4 * base.scale, '#18241c78');
+        if(base.x<-65||base.x>this.width+65||base.y<-65||base.y>this.height+10)continue;
+        this.fencePostShadow(c,base,point(t,39));
       }
+    }
+    fencePostShadow(c,base,tip){
+      // Nearby posts share a silhouette. Store normalized silhouettes in one
+      // bounded atlas and scale each stamp with the ground projection.
+      const size=128, center=64, scale=base.scale;
+      const dx=2*Math.round((tip.x-base.x)/(2*scale));
+      const dy=2*Math.round((tip.y-base.y)/(2*scale));
+      if(Math.max(Math.abs(dx),Math.abs(dy))>center-5){
+        c.lineWidth=Math.max(1,7*scale);c.strokeStyle='#18291e6c';c.beginPath();
+        c.moveTo(base.x,base.y);c.lineTo(tip.x,tip.y);c.stroke();
+        oval(c,base.x,base.y,9*scale,4*scale,'#18241c78');
+        return;
+      }
+      if(!this.postShadeAtlas){
+        const sheet=canvas(size*8,size*8);
+        this.postShadeAtlas={sheet,ctx:sheet.getContext('2d'),slots:new Map()};
+      }
+      const {sheet,ctx,slots}=this.postShadeAtlas;
+      const key=dx+','+dy;
+      if(!slots.has(key)){
+        if(slots.size===64){slots.clear();ctx.clearRect(0,0,sheet.width,sheet.height);}
+        const slot=slots.size;
+        slots.set(key,slot);
+        const x=(slot%8)*size+center,y=Math.floor(slot/8)*size+center;
+        ctx.lineWidth=7;ctx.strokeStyle='#18291e6c';ctx.beginPath();
+        ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();
+        oval(ctx,x,y,9,4,'#18241c78');
+      }
+      const slot=slots.get(key);
+      const left=Math.min(-10,dx-5),top=Math.min(-5,dy-5);
+      const w=Math.max(10,dx+5)-left,h=Math.max(5,dy+5)-top;
+      c.drawImage(sheet,(slot%8)*size+center+left,Math.floor(slot/8)*size+center+top,w,h,
+        base.x+left*scale,base.y+top*scale,w*scale,h*scale);
     }
     actorShade(c, actor, dx, dy) {
       const p = project(this.bView, actor.x, actor.y), s = p.scale;
@@ -1040,7 +1072,10 @@
       if(this.presentation.quality==='low'||level==='off'){this.focusCompositor?.visible(false);return;}
       const w=this.canvas.width,h=this.canvas.height,strong=level==='strong';
       if(w<32||h<32){this.focusCompositor?.visible(false);return;}
-      if(this.focusCompositor===undefined)this.focusCompositor=window.EdgeFocusCompositor?.create(this.canvas)||null;
+      if(this.focusCompositor===undefined){
+        const touch=window.matchMedia?.('(pointer: coarse)')?.matches;
+        this.focusCompositor=touch?null:window.EdgeFocusCompositor?.create(this.canvas)||null;
+      }
       if(this.focusCompositor){
         const started=this.measurePerformance?performance.now():0,holes=[],shift=c.getTransform();
         const protect=(x,y,rx,ry)=>{
