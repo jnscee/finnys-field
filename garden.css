@@ -288,3 +288,23 @@ body:has(#dialogue:not(.hidden)) #hud .bottom-hud,body:has(#dialogue:not(.hidden
 .skip-tutorial {display:flex;align-items:center;gap:10px;width:fit-content;padding:10px 14px;margin:8px 0 16px;background:#eff4de;color:#3f543c;border-radius:14px;cursor:pointer}
 .skip-tutorial input {width:19px;height:19px;accent-color:#467953}
 @media(max-aspect-ratio:4/5){.start-screen .title-finnian{right:5%;width:min(74vw,39vh);bottom:28%}.start-screen .start-actions{margin-top:0}}
+
+/* A seed label with its two matching tickets suspended underneath. */
+.start-screen .start-actions {
+  position:relative;isolation:isolate;width:min(74%,max(247px,35vh));
+  margin-top:clamp(10px,2vh,20px);padding:8px 0 5px;
+}
+.start-screen .start-actions::before {
+  content:"";position:absolute;z-index:-1;inset:-3.8vh 17% 12px;
+  border-inline:4px double #967050;background:transparent;pointer-events:none;
+}
+.start-screen .start-choice {width:100%;max-width:none;border-radius:12px 20px;
+  background-image:linear-gradient(90deg,#dfb17e44 0 24%,transparent 24% 76%,#dfb17e22 76%);
+  box-shadow:0 4px 0 #a97c54,0 6px 0 #fff4d6,0 9px 10px #47341d44}
+.start-screen .start-choice svg {left:8%;width:1.36em;height:1.36em}
+.start-screen .start-choice::before {right:8%;width:8px;height:8px;background:transparent;border:solid #917352;border-width:2px 2px 0 0;border-radius:1px;transform:rotate(45deg)}
+.start-screen .start-choice::after {display:none}
+@media(max-aspect-ratio:4/5){
+  .start-screen .start-actions{width:min(68vw,310px);margin-top:0}
+  .start-screen .start-actions::before{top:20px}
+}
