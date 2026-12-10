@@ -676,7 +676,7 @@
       this.lastMap = map.id; this.lastSession = visual.session;
     }
     floorImage(c, image, map) {
-      const view = this.bView, step = this.presentation.quality === 'low' ? 8 : 4;
+      const view = this.bView, step = this.presentation.quality === 'low' ? 20 : 10;
       const worldW = map.w * T, worldH = map.h * T;
       if (!this.presentation.perspective) {
         const origin = project(view, 0, 0);

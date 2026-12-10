@@ -94,14 +94,20 @@
       level = options.level === 'strong' ? 'strong' : options.level === 'soft' ? 'soft' : 'off';
       if (level === 'off') { applyVisibility(); return false; }
       const masks = [], operations = [], webkitOperations = [];
+      const strong = level === 'strong';
+      const clearRadius = strong ? .43 : .53;
       for (const hole of options.holes || []) {
         if (!hole || ![hole.x, hole.y, hole.rx, hole.ry].every(Number.isFinite) || hole.rx <= 0 || hole.ry <= 0) continue;
         const x = Math.round(hole.x), y = Math.round(hole.y), rx = Math.max(1, Math.round(hole.rx)), ry = Math.max(1, Math.round(hole.ry));
         if (x + rx <= 0 || y + ry <= 0 || x - rx >= width || y - ry >= height) continue;
+        // A hole wholly inside both transparent gradient regions changes no pixels.
+        const farX = (Math.abs(x - width * .5) + rx) / (width * .62);
+        const farY = (Math.abs(y - height * .51) + ry) / (height * .62);
+        if (y - ry >= height * (strong ? .26 : .19) && y + ry <= height * (strong ? .78 : .84)
+            && farX * farX + farY * farY < clearRadius * clearRadius) continue;
         masks.push(`radial-gradient(ellipse ${rx}px ${ry}px at ${x}px ${y}px,transparent 0%,transparent 70%,#000 100%)`);
         operations.push('intersect'); webkitOperations.push('source-in');
       }
-      const strong = level === 'strong';
       masks.push(strong ? STRONG_RADIAL : SOFT_RADIAL, strong ? STRONG_ENDS : SOFT_ENDS);
       operations.push('add', 'add'); webkitOperations.push('source-over', 'source-over');
       const mask = masks.join(','), ops = operations.join(','), blur = strong ? 'blur(3.2px)' : 'blur(1.5px)';

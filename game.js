@@ -1010,7 +1010,7 @@
       if(!isPaused||paintKey!==lastPaintKey){renderer.draw(S,{time,dt,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       recordMovingFrame(time,performance.now()-frameStart,!isPaused&&S.player.moving);
       hudTick+=dt;miniTick+=dt;
-      if(started&&hudTick>=.3){updateHUD();hudTick=0;}
+      if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}
     }catch(e){if(!window.__reportedGameError){window.__reportedGameError=true;console.error(e);toast('화면 오류가 발생했습니다. 저장 후 새로고침하세요.','error');}}
     scheduleFrame();

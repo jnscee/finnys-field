@@ -26,6 +26,8 @@
 /* Size against the actual space left after variable-length copy and choices. */
 #dialogue .stage-cast {
   position:relative;
+  overflow:hidden;
+  width:min(100%,930px);justify-self:center;
   container-type:size;
   margin-top:env(safe-area-inset-top);
   --figure:min(52vw,74vh);
@@ -34,7 +36,7 @@
   #dialogue .stage-cast {--figure:min(52cqw,100cqh)}
 }
 #dialogue .stage-cast .portrait {
-  background-image:url("assets/dialogue-portraits.webp");
+  background-image:url("assets/dialogue-portraits.webp?v=faces2");
   position:absolute;
   bottom:-3%;
   width:var(--figure);
@@ -51,76 +53,39 @@
 #dialogue[data-side="solo"] {--speaker-offset:0px}
 #dialogue[data-side="left"] .stage-right,
 #dialogue[data-side="right"] .stage-left {
-  transform:scale(.965);
+  
   filter:brightness(.87) saturate(.83) drop-shadow(0 4px 5px #1f302b38);
 }
 
 #dialogue .dialogue-box {
-  position:relative;
-  z-index:1;
-  display:flex;
-  flex-direction:column;
-  gap:clamp(5px,.9vh,10px);
-  padding:calc(var(--speaker-size) + 6px) var(--pad) max(14px,env(safe-area-inset-bottom));
-  border:none;
-  border-image:none;
-  border-radius:0;
-  min-height:0;
-  max-height:80vh;
-  max-height:80dvh;
-  background:var(--sheet);
-  box-shadow:none;
-  pointer-events:auto;
-  cursor:pointer;
+  position:relative; z-index:1; box-sizing:border-box;
+  width:min(calc(100% - 28px),960px); justify-self:center;
+  margin:0 0 max(2.5vh,env(safe-area-inset-bottom));
+  padding:24px clamp(24px,5vw,68px) 14px;
+  display:flex; flex-direction:column; gap:9px;
+  border:0; border-image:none; border-radius:9% 8% 7% 8% / 31% 32% 33% 37%;
+  background:#fff9e5; box-shadow:0 5px 0 #78674738;
+  max-height:68dvh; pointer-events:auto; cursor:pointer;
 }
-/* Two matching wave edges leave a fine sage outline above the cream paper. */
-#dialogue .dialogue-box::before,
-#dialogue .dialogue-box::after {
-  content:"";
-  position:absolute;
-  inset-inline:0;
-  height:var(--hem);
-  pointer-events:none;
-  -webkit-mask:radial-gradient(ellipse 58% 100% at 50% 100%,#000 91%,transparent 100%) center bottom / var(--wave) 100% repeat-x;
-  mask:radial-gradient(ellipse 58% 100% at 50% 100%,#000 91%,transparent 100%) center bottom / var(--wave) 100% repeat-x;
-}
-#dialogue .dialogue-box::before {bottom:100%;background:#afc995}
-#dialogue .dialogue-box::after {bottom:calc(100% - 2px);background:var(--sheet)}
 #dialogue .dialogue-name {
-  z-index:1;
-  position:absolute;
-  top:-4px;
-  left:calc(50% - var(--speaker-offset));
-  transform:translate(-50%,-50%);
-  justify-content:center;
-  gap:.8em;
-  padding:.28em 1em .31em;
-  min-width:clamp(148px,16vw,265px);
-  max-width:45vw;
-  white-space:nowrap;
-  font:400 var(--speaker-size)/1.16 var(--round);
-  letter-spacing:.055em;
-  color:#fffefa;
-  text-shadow:0 1px 2px #173c2866;
-  background:linear-gradient(172deg,#58974b,#347448 65%,#2d6945);
-  border:2px solid #f4d587;
-  border-radius:100px;
-  box-shadow:0 1px 0 1px #4a673b8a,0 3px 6px #5e583e22,inset 0 2px #fbffca3d;
+  position:absolute; z-index:1; top:0; left:8%;
+  transform:translateY(-65%) rotate(-4deg);
+  padding:.32em 1.1em; min-width:0; max-width:45%;
+  background:#a2d997; color:#334a31; border:0; border-radius:50px;
+  font:400 var(--speaker-size)/1.15 var(--round); text-shadow:none;
+  box-shadow:0 2px 0 #69532e22;
 }
-#dialogue .dialogue-name::before,#dialogue .dialogue-name::after {
-  content:"";
-  flex:none;
-  width:.73em;
-  height:.41em;
-  border-radius:100% 0 100% 0;
-  background:linear-gradient(150deg,#fff5ba 46%,#edbc55 49%);
-  transform:rotate(60deg);
+#dialogue[data-side="right"] .dialogue-name {
+  left:auto;right:8%;background:#f2bb82;color:#573d2f;transform:translateY(-65%) rotate(3deg);
 }
-#dialogue .dialogue-name::after {transform:scaleX(-1) rotate(60deg)}
-#dialogue[data-side="right"] .dialogue-name {left:calc(50% + var(--speaker-offset))}
+#dialogue .dialogue-name::before,#dialogue .dialogue-name::after {content:none}
+#dialogue .dialogue-footer::after {
+  content:""; position:absolute; bottom:.45em; left:calc(50% - 7px);
+  border:7px solid transparent; border-top:8px solid #dcaa49; border-bottom:0;
+}
 #dialogue .dialogue-box p {
   align-self:center;
-  width:min(100%,35em);
+  width:100%;
   min-height:0;
   max-height:none;
   flex:0 1 auto;
@@ -177,9 +142,9 @@
 #dialogue #dialogueChoices[hidden],
 #dialogue #dialogueNext[hidden] {display:none}
 #dialogue #dialogueChoices button {
-  --button:#e5f1d6;
+  --button:#ffe7a1;
   --text:#275b40;
-  --under:#b9d298;
+  --under:#e9cc80;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -232,7 +197,7 @@
     --wave:39px;
     --hem:8px;
   }
-  #dialogue .dialogue-name {min-width:34vw;gap:.56em;padding-inline:.85em}
+  #dialogue .dialogue-name {min-width:0;gap:.56em;padding-inline:.85em}
   #dialogue .dialogue-box {gap:7px}
   #dialogue .dialogue-footer button {min-height:40px}
   #dialogue #dialogueChoices {gap:8px}
@@ -248,7 +213,7 @@
     --speaker-offset:min(25vw,34vh);
     --hem:7px;
   }
-  #dialogue .dialogue-name {min-width:130px;padding-block:.2em}
+  #dialogue .dialogue-name {min-width:0;padding-block:.2em}
   #dialogue .dialogue-box {
     gap:5px;
     padding-top:19px;
