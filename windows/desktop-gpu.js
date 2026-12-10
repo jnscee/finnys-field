@@ -24,6 +24,7 @@
   uniform vec4 subjects[16];
   uniform int count;
   uniform float strength,light,warmth,daylight;
+  uniform vec2 sunlight;
   out vec4 pixel;
   void main() {
     vec2 pos=vec2(uv.x,1.-uv.y)*size;
@@ -49,21 +50,34 @@
       color=sum/22.;
     }
     if(light>0.){
-      vec3 glow=vec3(0.);
-      for(int i=0;i<6;i++){
-        float a=float(i)*1.0472;
-        vec3 s=texture(scene,uv+vec2(cos(a),sin(a))*5./size).rgb;
-        glow+=s*smoothstep(.75,1.,dot(s,vec3(.2126,.7152,.0722)));
+      const vec3 luma=vec3(.2126,.7152,.0722);
+      float value=dot(color,luma);
+      float shade=1.-smoothstep(.13,.62,value);
+      vec3 graded=mix(vec3(value),color,1.+.26*daylight);
+      graded+=(graded-.5)*.20*(1.-abs(value*2.-1.));
+      graded*=mix(vec3(1.),vec3(.85,.92,.98),shade);
+      // Separate the grass and earth midtones without tinting neutral stone.
+      float green=smoothstep(.015,.17,color.g-max(color.r*.9,color.b));
+      float ochre=smoothstep(.04,.25,color.r-color.b)*(1.-green);
+      graded+=daylight*value*(1.-value)*
+        (green*vec3(-.22,.17,-.26)+ochre*vec3(.29,.12,-.18));
+      vec2 screen=pos/size;
+      float beamX=screen.x-sunlight.x-(.5-sunlight.x)*screen.y*.56;
+      float beam=exp(-beamX*beamX/(.011+.028*screen.y))*
+        exp(-1.8*screen.y)*sunlight.y;
+      graded+=warmth*smoothstep(.32,.87,value)*(1.-graded)*vec3(.22,.105,.015);
+      graded+=beam*(.24+.76*value)*(1.-graded)*vec3(.56,.32,.115);
+      // Wide and tight highlight halos share a disk kernel; dark ink emits no light.
+      vec3 halo=vec3(0.);
+      for(int i=0;i<16;i++){
+        float n=float(i)+.5;
+        vec2 dir=vec2(cos(n*2.399963),sin(n*2.399963));
+        float radius=(i%2==0?7.:29.)*sqrt(n/16.)*clamp(size.y/800.,.7,1.6);
+        vec3 tap=texture(scene,uv+dir*radius/size).rgb;
+        halo+=tap*smoothstep(.64,.94,dot(tap,luma));
       }
-      float value=dot(color,vec3(.2126,.7152,.0722));
-      float shade=1.-smoothstep(.12,.54,value);
-      float sun=smoothstep(.36,.84,value);
-      // Keep the paper-white and ink-black endpoints of the sprite palette.
-      vec3 graded=color+(color-.5)*.12*(1.-abs(value*2.-1.));
-      graded*=mix(vec3(1.),vec3(.90,.97,1.045),shade);
-      graded+=sun*(1.-color)*vec3(.21,.103,.016)*warmth;
-      graded+=glow/6.*.095*vec3(1.,.91,.72);
-      graded=mix(graded,vec3(.64,.70,.73),farField*focus*.115*daylight);
+      graded+=halo/16.*(.27+.33*beam)*(1.-graded)*vec3(1.,.83,.57);
+      graded=mix(graded,vec3(.69,.70,.68),farField*focus*.068*daylight);
       color=mix(color,graded,light);
     }
     pixel=vec4(color,1.);
@@ -83,7 +97,7 @@
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const u={};
-    for(const name of ['scene','size','subjects[0]','count','strength','light','warmth','daylight'])u[name]=gl.getUniformLocation(program,name);
+    for(const name of ['scene','size','subjects[0]','count','strength','light','warmth','daylight','sunlight'])u[name]=gl.getUniformLocation(program,name);
     const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -118,10 +132,14 @@
         gl.uniform2f(u.size,width,height);gl.uniform1i(u.count,n);gl.uniform4fv(u['subjects[0]'],points);
         gl.uniform1f(u.strength,settings.edgeBlur==='strong'?8:settings.edgeBlur==='soft'?3.6:0);
         gl.uniform1f(u.light,settings.lighting?1:0);
-        const sun=renderer.iActive?0:Math.max(0,Math.sin((state.minutes-360)*Math.PI/780));
-        const clear=state.weather==='rain'?.32:1;
-        gl.uniform1f(u.daylight,sun*clear);
-        gl.uniform1f(u.warmth,renderer.iActive?.56:clear*(.26+.74*Math.sqrt(sun)));
+        const phase=Math.max(0,Math.min(1,(state.minutes-345)/825));
+        const elevation=renderer.iActive?0:Math.sin(Math.PI*phase);
+        const clear=state.weather==='rain'?.16:1;
+        const day=Math.min(1,elevation*3.8)*clear;
+        const golden=day*(1.-elevation*.84);
+        gl.uniform1f(u.daylight,day);
+        gl.uniform1f(u.warmth,renderer.iActive?.4:.38*day+.62*golden);
+        gl.uniform2f(u.sunlight,.16+.68*phase,golden);
         gl.drawArrays(gl.TRIANGLES,0,3);fx.visible(true);
       },destroy(){fx.visible(false);gl.deleteTexture(texture);gl.deleteProgram(program);top.remove();layer.remove();}};
     layer.addEventListener('webglcontextlost',e=>{e.preventDefault();fx.visible(false);});
