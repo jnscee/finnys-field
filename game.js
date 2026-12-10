@@ -373,7 +373,7 @@
     $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
     $('dialogueName').textContent=voice;
     $('dialogueText').textContent=text.replace(/^피니안\|/,'');
-    $('dialogueMeta').textContent=`${dialogue.sceneTitle?dialogue.sceneTitle+' · ':''}${index+1} / ${lines.length}`;
+    $('dialogueMeta').textContent=dialogue.sceneTitle||'';
     $('dialogueChoices').innerHTML='';
     $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'계속':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
     $('dialogueText').scrollTop=0;sfx('talk');
@@ -816,7 +816,7 @@
     const intro=mode==='save'?'현재 진행을 남길 슬롯을 선택하세요. 수동 저장은 자동 저장과 별도로 유지됩니다.':mode==='new'?'새 게임을 시작할 슬롯을 선택하세요. 내용이 있는 슬롯은 덮어쓰기 전에 다시 확인합니다.':mode==='import'?`가져온 파일: ${pendingImport.name}. 저장할 슬롯을 선택하세요.`:'수동 저장 시점이나 가장 최근 자동 저장을 골라 이어 할 수 있습니다.';
     const tabs=`<div class="save-menu-tabs">${started?`<button data-save-mode="save" class="${mode==='save'?'active':''}">저장</button>`:''}<button data-save-mode="load" class="${mode==='load'?'active':''}">불러오기</button>${!started?`<button data-save-mode="new" class="${mode==='new'?'active':''}">새 게임</button>`:''}</div>`;
     const summary=started?`<div class="save-summary"><span class="save-current-badge">현재 진행</span><strong>${esc(saveSummary(S))}</strong><span>Lv. ${S.player.level} · ${S.gold.toLocaleString()} G · ${esc(F.getRoom(S)?.name||map().shortName)}</span></div>`:'';
-    openModal('saves',title,`${tabs}<div class="save-screen-head"><p>${esc(intro)}</p></div>${summary}<div class="save-slot-list">${manual.map(r=>slotCard(r,mode)).join('')}${auto&&mode!=='new'&&mode!=='import'?slotCard(auto,mode):''}</div><div class="save-import-row"><p>이 브라우저에 저장됩니다. 다른 기기로 옮길 때는 저장 파일을 내보내고 가져오세요.</p><button class="small-btn" data-command="import">저장 파일 가져오기</button>${started?'<button class="small-btn" data-command="export">현재 진행 내보내기</button>':''}</div><input id="saveImport" class="hidden" type="file" accept="application/json,.json">`);
+    openModal('saves',title,`${tabs}<div class="save-screen-head"><p>${esc(intro)}</p></div>${mode==='new'?'<label class="skip-tutorial"><input id="skipTutorial" type="checkbox">튜토리얼 건너뛰고 바로 밭으로</label>':''}${summary}<div class="save-slot-list">${manual.map(r=>slotCard(r,mode)).join('')}${auto&&mode!=='new'&&mode!=='import'?slotCard(auto,mode):''}</div><div class="save-import-row"><p>이 브라우저에 저장됩니다. 다른 기기로 옮길 때는 저장 파일을 내보내고 가져오세요.</p><button class="small-btn" data-command="import">저장 파일 가져오기</button>${started?'<button class="small-btn" data-command="export">현재 진행 내보내기</button>':''}</div><input id="saveImport" class="hidden" type="file" accept="application/json,.json">`);
   }
   function requestSlotAction(kind,id){
     if(transition)return;
@@ -827,7 +827,7 @@
     if(kind==='save'&&!started)return;if(kind==='import'&&!pendingImport)return;
     const snapshot=kind==='load'?F.loadSlot(id):null;
     if(kind==='load'&&!snapshot){toast('저장 내용을 불러오지 못했습니다.','error');openSaveMenu('load');return;}
-    const action={kind,id,snapshot,record,imported:kind==='import'?pendingImport.state:null,returnMode:saveMenuMode};
+    const action={kind,id,snapshot,record,skipTutorial:kind==='new' && !!$('skipTutorial')?.checked,imported:kind==='import'?pendingImport.state:null,returnMode:saveMenuMode};
     if((kind==='load'&&started)||(kind!=='load'&&record.status!=='empty'))confirmSlotAction(action);
     else commitSlotAction(action);
   }
@@ -844,6 +844,11 @@
     if(latest.savedAt!==action.record.savedAt||latest.status!==action.record.status){action.record=latest;confirmSlotAction(action);return;}
     const next=action.kind==='save'?S:action.kind==='new'?F.newGame():F.normalize(JSON.parse(JSON.stringify(action.imported)));
     if(!next){toast('가져온 저장 내용을 확인할 수 없습니다.','error');return;}
+    if(action.kind==='new' && action.skipTutorial){
+      next.tutorial={enabled:false,seen:{}};
+      window.GardenStory?.init(next);
+      next.flags.introSeen=true;
+    }
     const result=F.saveSlot(next,action.id);
     if(!result.ok){toast(result.text,'error');return;}
     if(action.kind==='save'){

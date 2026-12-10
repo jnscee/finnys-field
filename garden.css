@@ -280,3 +280,11 @@ body:has(#dialogue:not(.hidden)) #hud .bottom-hud,body:has(#dialogue:not(.hidden
   45%{opacity:1}
   100%{transform:rotate(var(--turn)) translateY(calc(-1 * var(--spread))) rotate(40deg) scale(.6);opacity:0}
 }
+.start-screen::before {content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 7px #fff8de96;background:linear-gradient(0deg,#31492b50,transparent 24%)}
+.start-screen .title-finnian {position:absolute;bottom:-2%;right:5%;width:min(42vw,57vh);aspect-ratio:1;background:url('assets/dialogue-portraits.webp') 0 0/300% 200% no-repeat;filter:drop-shadow(2px 3px 0 #fff4db) drop-shadow(-2px -2px 0 #fff4db) drop-shadow(0 5px 9px #2a362a55);pointer-events:none}
+.start-screen .start-actions {gap:12px;margin-top:clamp(8px,2vh,24px)}
+.start-screen .start-choice {border-color:#fff6df;background-color:#fff0d5;border-radius:18px 27px 19px 26px;outline:1px dashed #b89065;outline-offset:-8px}
+.start-screen .start-choice.preferred {background-color:#ffcb87}
+.skip-tutorial {display:flex;align-items:center;gap:10px;width:fit-content;padding:10px 14px;margin:8px 0 16px;background:#eff4de;color:#3f543c;border-radius:14px;cursor:pointer}
+.skip-tutorial input {width:19px;height:19px;accent-color:#467953}
+@media(max-aspect-ratio:4/5){.start-screen .title-finnian{right:5%;width:min(74vw,39vh);bottom:28%}.start-screen .start-actions{margin-top:0}}
