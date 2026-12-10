@@ -390,7 +390,8 @@
   function closeModal(){carried=null;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();}
   function openModal(type,title,content,tabs=[]){if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('closeModal').focus();}
   function openNPC(id){
-    if(window.Household){modalTab=id;openModal('npc',names[id]+' · 대화와 의뢰',window.Household.panel(S,id,itemIcon));return;}
+    const bagService=id==='meyrin'?upgradeCard(F.UPGRADES.satchel):'';
+    if(window.Household){modalTab=id;openModal('npc',names[id]+' · 대화와 의뢰',bagService+window.Household.panel(S,id,itemIcon));return;}
     modalTab=id;const relation=Math.min(100,S.relationships[id]||0);const qs=Object.keys(F.QUESTS).filter(q=>(id==='sebastian'?q!=='greenhouse':id==='tanaka'&&q==='greenhouse')&&F.getQuestStatus(S,q).active&&!S.quests[q]);
     const gifts=Object.keys(S.inventory).filter(k=>S.inventory[k]>0&&['crop','food'].includes(F.ITEMS[k]?.type));
     let content=`<div class="npc-row"><div class="portrait ${id}"></div><div><h3>${names[id]}</h3><p>친밀도 ${S.relationships[id]||0}</p><div class="relationship-bar"><i style="width:${relation}%"></i></div></div></div>`;
@@ -401,7 +402,7 @@
     if(S.giftsToday[id])content+='<div class="notice">오늘 선물 완료. 다음 날 다시 건넬 수 있습니다.</div>';
     else if(gifts.length)content+=`<div class="inventory-grid">${gifts.map(k=>itemCard(k,S.inventory[k],`<button class="small-btn" data-gift="${id}:${k}">선물하기</button>`)).join('')}</div>`;
     else content+='<div class="notice">선물할 작물이나 음식이 없습니다.</div>';
-    openModal('npc',names[id]+' · 대화와 의뢰',content);
+    openModal('npc',names[id]+' · 대화와 의뢰',bagService+content);
   }
   function itemCard(id,qty,actions=''){const it=F.ITEMS[id];if(!it)return'';return `<div class="item-card"><div class="item-icon" style="color:${it.color||'#d9dba7'}">${itemIcon(id)}</div><span class="qty">${qty?`×${qty}`:''}</span><strong>${esc(it.name)}</strong><small>${esc(it.description||'')}</small>${actions?`<div class="item-actions">${actions}</div>`:''}</div>`;}
   const itemGroups={seed:'씨앗',sapling:'묘목',crop:'수확물',food:'음식',material:'재료'};
@@ -484,7 +485,7 @@
   let bagPos=-1;
   function bagTip(){
     const n=F.bagCapacity(S),lv=S.upgrades.satchel||0,u=F.UPGRADES.satchel;
-    return `<div class="expansion-tip">${artIcon('bag')}<div>${n===40?'가방 최대 확장 완료':`<b>작업대에서 ${n+10}칸으로 확장</b><br>${u.cost*(lv+1)} G · 목재 ${u.materials.timber*(lv+1)} · 식물 섬유 ${u.materials.fiber*(lv+1)}`}</div></div>`;
+    return `<div class="expansion-tip">${artIcon('bag')}<div>${n===40?'가방 최대 확장 완료':`<b>메이린에게 부탁해 ${n+10}칸으로 확장</b><br>${u.cost*(lv+1)} G · 목재 ${u.materials.timber*(lv+1)} · 식물 섬유 ${u.materials.fiber*(lv+1)}`}</div></div>`;
   }
   function storageButtons(id){
     const here=modalTab==='storage',qty=(here?S.storage:S.inventory)?.[id]||0;
@@ -634,7 +635,13 @@
     }
     openModal('orchard','과수원 · '+(S.orchard.findIndex(t=>t.id===id)+1)+'번 자리',content);
   }
-  function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${S.gold} G</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${Object.values(F.UPGRADES).map(u=>{const lv=S.upgrades[u.id]||0;const cost=u.cost*(lv+1),materials=Object.fromEntries(Object.entries(u.materials).map(([k,n])=>[k,n*(lv+1)]));const can=lv<u.maxLevel&&S.gold>=cost&&Object.entries(materials).every(([k,n])=>(S.inventory[k]||0)>=n);return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${u.description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${cost}G · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>개량하기</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;}).join('')}`);}
+  function upgradeCard(u){
+    const lv=S.upgrades[u.id]||0;
+    const cost=u.cost*(lv+1),materials=Object.fromEntries(Object.entries(u.materials).map(([k,n])=>[k,n*(lv+1)]));
+    const can=lv<u.maxLevel&&S.gold>=cost&&Object.entries(materials).every(([k,n])=>(S.inventory[k]||0)>=n);
+    return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${u.description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${cost}G · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
+  }
+  function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${S.gold} G</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
   function questRatio(id){if(S.quests[id])return 1;switch(id){case'prepare':return(Math.min(3,S.stats.tilled)+Math.min(3,S.stats.planted)+Math.min(3,S.stats.watered))/9;case'firstHarvest':return Math.min(3,S.inventory.turnip||0)/3;case'patrol':return Math.min(3,S.stats.enemiesDefeated)/3;case'camp':return S.flags.campCleared?1:0;case'greenhouse':return(Math.min(12,S.inventory.timber||0)+Math.min(10,S.inventory.stone||0)+Math.min(3,S.inventory.iron||0))/25;default:{const costs=F.QUESTS[id]?.costs||{};return Object.entries(costs).reduce((sum,[k,n])=>sum+Math.min(n,S.inventory[k]||0),0)/(Object.values(costs).reduce((a,b)=>a+b,0)||1);}}}
   function journalHint(){
     if(!S.quests.prepare)return F.getQuestStatus(S,'prepare').ready?'밭 오른쪽에 있는 세바스찬에게 보고하세요.':'괭이(1)로 세 칸을 갈고 순무 씨앗(3)과 물뿌리개(2)로 같은 칸을 드래그하세요.';
@@ -1166,7 +1173,19 @@
     if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}
     if(d.ship){const[id,n]=d.ship.split(':');if(+n<=0||+n>availableToShip(id))return;applyResult(F.ship(S,id,+n),{sound:'coin'});openShipping();return;}
     if(d.craft){applyResult(F.craft(S,d.craft),{sound:'confirm'});openCook();return;}
-    if(d.upgrade){applyResult(F.upgrade(S,d.upgrade),{sound:'quest'});openWorkbench();return;}
+    if(d.upgrade){
+      if(d.upgrade==='satchel'){
+        if(modalType!=='npc'||modalTab!=='meyrin')return;
+        if(applyResult(F.upgrade(S,'satchel'),{sound:'quest'})){
+          closeModal();
+          showDialogue('meyrin',['자, 피니! 안주머니를 하나 더 달았어요. 이제 '+F.bagCapacity(S)+'칸이에요!'],()=>openNPC('meyrin'));
+        }
+      }else if(modalType==='workbench'){
+        applyResult(F.upgrade(S,d.upgrade),{sound:'quest'});
+        openWorkbench();
+      }
+      return;
+    }
     if(d.claim){const npc=modalTab,r=F.claimQuest(S,d.claim);applyResult(r,{sound:'quest'});if(r.ok){closeModal();showDialogue(npc,claimLines(r),()=>openNPC(npc));}return;}
     if(d.gift){const[npc,item]=d.gift.split(':');applyResult(F.gift(S,npc,item),{sound:'gift'});openNPC(npc);return;}
     if(d.setting){if(d.setting==='clickEffects'){clickEffects=!clickEffects;storeSetting('garden-click-effects',clickEffects?'on':'off');sfx('tab');openSettings();}else if(d.setting==='markers'){targetMarkers=!targetMarkers;sfx('click');openSettings();}else setSound(d.setting);return;}
