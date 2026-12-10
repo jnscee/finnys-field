@@ -1178,7 +1178,7 @@
         if(modalType!=='npc'||modalTab!=='meyrin')return;
         if(applyResult(F.upgrade(S,'satchel'),{sound:'quest'})){
           closeModal();
-          showDialogue('meyrin',['자, 피니! 안주머니를 하나 더 달았어요. 이제 '+F.bagCapacity(S)+'칸이에요!'],()=>openNPC('meyrin'));
+          showDialogue('meyrin',['자, 피니! 안주머니를 하나 더 달았습니다요. 이제 '+F.bagCapacity(S)+'칸입니다요!'],()=>openNPC('meyrin'));
         }
       }else if(modalType==='workbench'){
         applyResult(F.upgrade(S,d.upgrade),{sound:'quest'});
