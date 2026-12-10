@@ -173,12 +173,6 @@
 }
 #dialogue #dialogueChoices button:enabled:active {transform:translateY(1px);box-shadow:none}
 
-/* Keep the plate steady between one- and two-line exchanges. */
-@media(min-height:521px) {
-  #dialogue .dialogue-box {
-    min-height:calc(2.94 * var(--line-size) + var(--speaker-size) + 65px);
-  }
-}
 @media(max-aspect-ratio:1/1) {
   #dialogue .stage-cast {--figure:57vw}
   #dialogue .stage-left {right:47%}
@@ -243,4 +237,32 @@
 }
 #dialogue[data-phase="choices"] #dialogueChoices button:is(:hover,:focus-visible) {
   background:#ffe6ac;border-color:#a77632;outline:2px solid #fff7df;outline-offset:1px;
+}
+
+#dialogue .dialogue-box {
+  height:clamp(200px,28dvh,250px);
+  width:min(calc(100% - 28px),960px);
+  min-height:0;
+  padding:clamp(29px,4vh,39px) clamp(24px,5vw,64px) 18px;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  gap:10px;
+}
+#dialogue .dialogue-box p {
+  align-self:stretch;
+  line-height:1.62;
+  font-size:clamp(19px,1.76vw,25px);
+  letter-spacing:.012em;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  scrollbar-gutter:stable;
+}
+#dialogue .dialogue-footer {margin-top:0}
+@media(max-width:680px){
+  #dialogue .dialogue-box {height:clamp(195px,29dvh,240px);padding:28px 23px 14px;gap:8px}
+  #dialogue .dialogue-box p {font-size:18px;line-height:1.58}
+}
+@media(max-height:520px){
+  #dialogue .dialogue-box {height:clamp(122px,36dvh,161px);padding:19px 28px 8px;gap:4px}
+  #dialogue .dialogue-box p {font-size:17px;line-height:1.46}
 }
