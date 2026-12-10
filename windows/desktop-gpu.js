@@ -25,6 +25,7 @@
   uniform int count;
   uniform float strength,light,warmth,daylight;
   uniform vec2 sunlight;
+  uniform float dusk;
   out vec4 pixel;
   void main() {
     vec2 pos=vec2(uv.x,1.-uv.y)*size;
@@ -78,7 +79,15 @@
       }
       graded+=halo/16.*(.27+.33*beam)*(1.-graded)*vec3(1.,.83,.57);
       graded=mix(graded,vec3(.69,.70,.68),farField*focus*.068*daylight);
-      color=mix(color,graded,light);
+      // Low western sunlight crosses the frame from upper right to lower left.
+      float axis=screen.x+.76*screen.y;
+      float shaft=exp(-pow(abs(axis-.92)/.16,2.))+.32*exp(-pow(abs(axis-1.22)/.07,2.));
+      float scatter=shaft*(1.-.50*screen.y)*(.40+.60*value);
+      vec3 twilight=graded*vec3(.79,.54,.48)+shade*vec3(.038,.018,.052);
+      twilight+=sunlight.y*smoothstep(.34,.90,value)*vec3(.23,.083,.009);
+      twilight+=(1.-twilight)*scatter*vec3(.62,.34,.10);
+      twilight+=halo/16.*vec3(.23,.13,.045);
+      color=mix(color,mix(graded,twilight,dusk),light);
     }
     pixel=vec4(color,1.);
   }`;
@@ -97,7 +106,7 @@
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const u={};
-    for(const name of ['scene','size','subjects[0]','count','strength','light','warmth','daylight','sunlight'])u[name]=gl.getUniformLocation(program,name);
+    for(const name of ['scene','size','subjects[0]','count','strength','light','warmth','daylight','sunlight','dusk'])u[name]=gl.getUniformLocation(program,name);
     const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -137,6 +146,7 @@
         const clear=state.weather==='rain'?.16:1;
         const day=Math.min(1,elevation*3.8)*clear;
         const golden=day*(1.-elevation*.84);
+        gl.uniform1f(u.dusk,renderer.iActive?0:window.FarmModel.duskLight(state));
         gl.uniform1f(u.daylight,day);
         gl.uniform1f(u.warmth,renderer.iActive?.4:.38*day+.62*golden);
         gl.uniform2f(u.sunlight,.16+.68*phase,golden);

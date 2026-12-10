@@ -406,6 +406,9 @@
     if(r.quest==='firstHarvest')lines.push('마침 주방에서도 일주일에 한 번 시식상을 차리기로 했습니다. 피니가 기른 채소를 조금 남겨 바르도에게 가져다주시겠어요?');
     if(r.quest==='greenhouse')lines[1]='피니안|온실 옆에 밭을 서른 칸이나 더 만들었어요. 다과회에 쓸 꽃은 제가 맡을게요!';
     if(r.quest==='prepare')lines.push(...(window.GardenTutorial?.explain(S,'report')||[]));
+    const credit=F.estateCredit(S);
+    if(F.QUESTS[r.quest]?.giver==='세바스찬' && credit===2)lines.push('피니, 순찰하러 나가는 날은 바르도에게 식량을 받아 가세요. 주방에는 제가 일러 두겠습니다.');
+    if(F.QUESTS[r.quest]?.giver==='세바스찬' && credit===4 && S.flags.trailReported)lines.push('피니, 약속한 취사 도구를 숲으로 보내 두었습니다. 뒷숲에서 의뢰 일지를 열어 사용하세요.');
     F.save(S);return lines;
   }
   function talkNPC(npc){
@@ -413,6 +416,19 @@
   }
   function closeModal(){carried=null;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();}
   function openModal(type,title,content,tabs=[]){if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('closeModal').focus();}
+  function contributionCard(place){
+    const credit=F.estateCredit(S), flags=S.flags;
+    let note='세바스찬에게 업무 두 건을 보고하면 주방에서 순찰 식량을 받을 수 있습니다.';
+    if(credit>=2)note=!flags.patrolPacked?'저택 1층 주방의 바르도에게 첫 순찰용 빵을 받으세요.':
+      !flags.seedLabel?'뒤뜰 동쪽 길로 나가 뒷숲 입구에서 오솔길을 따라 첫 장작더미를 조사하세요.':
+      !flags.trailReported?'삼나무 상자의 표찰을 세바스찬에게 가져가세요.':
+      credit<4?'표찰 보고 완료. 업무 네 건을 보고하면 뒷숲에서 취사할 수 있습니다.':'뒷숲에서 의뢰 일지를 열면 챙겨 온 재료로 요리할 수 있습니다.';
+    let action='';
+    if(place==='bard' && credit>=2)action=`<button class="small-btn" data-duty="supply" ${flags.supplyDay===S.day?'disabled':''}>${flags.supplyDay===S.day?'오늘 식량 수령 완료':'오늘의 순찰 식량 받기'}</button>`;
+    if(place==='sebastian' && flags.seedLabel && !flags.trailReported)action='<button class="small-btn" data-duty="report">주운 표찰 보여 주기</button>';
+    if(place==='journal' && credit>=4 && flags.trailReported && S.mapId==='woods')action='<button class="small-btn" data-duty="cook">야외 취사</button>';
+    return `<section class="list-card"><div class="row"><h3>저택 기여 · 종자 상자의 행방</h3><span class="tag">업무 보고 ${credit}건</span></div><p>${note}</p>${action}</section>`;
+  }
   function tastingCard(inKitchen=false){
     if(!S.quests.firstHarvest)return '';
     const {menu,entries,daysLeft,served,ready}=F.tastingStatus(S);
@@ -424,7 +440,7 @@
     return `<section class="list-card"><div class="row"><h3>주방 시식회 · ${menu.name}</h3><span class="tag">${deadline}</span></div><p>${menu.note}</p>${rows}<p>${ready?'준비 완료. 시식일에 잠을 자면 결과를 확인합니다.':'저택 1층 바르도에게 재료를 나누어 맡기세요. 이번 주를 넘겨도 맡긴 재료는 보관됩니다.'}</p><small>시식 ${served}회 · 완료 보상은 순찰용 도시락과 바르도 친밀도 +5${served?'':' · 첫 시식에서 도시락 조리법 습득'}</small></section>`;
   }
   function openNPC(id){
-    const bagService=id==='meyrin'?upgradeCard(F.UPGRADES.satchel):id==='bard'?tastingCard(true):'';
+    const bagService=id==='meyrin'?upgradeCard(F.UPGRADES.satchel):id==='bard'?contributionCard(id)+tastingCard(true):id==='sebastian'?contributionCard(id):'';
     if(window.Household){modalTab=id;openModal('npc',names[id]+' · 대화와 의뢰',bagService+window.Household.panel(S,id,itemIcon));return;}
     modalTab=id;const relation=Math.min(100,S.relationships[id]||0);const qs=Object.keys(F.QUESTS).filter(q=>(id==='sebastian'?q!=='greenhouse':id==='tanaka'&&q==='greenhouse')&&F.getQuestStatus(S,q).active&&!S.quests[q]);
     const gifts=Object.keys(S.inventory).filter(k=>S.inventory[k]>0&&['crop','food'].includes(F.ITEMS[k]?.type));
@@ -691,7 +707,7 @@
   }
   function openJournal(tab='quests'){
     modalTab=tab;let html='';
-    if(tab==='quests')html='<div class="notice">'+journalHint()+' <button class="small-btn" data-estate="overview">저택 정비</button></div>'+tastingCard()+Object.keys(F.QUESTS).map(id=>{const st=F.getQuestStatus(S,id);return `<div class="list-card ${st.claimed?'completed':''}"><div class="row"><h3>${st.title}</h3><span class="tag ${st.claimed?'complete':''}">${st.claimed?'완료':st.ready?'보고 가능':st.active?'진행 중':'미개방'}</span></div><p>${st.description}</p><div class="journal-meter"><i style="width:${questRatio(id)*100}%"></i></div><div class="progress-copy">${st.progress}</div><p>${st.giver} · ${st.reward}</p>${st.active&&!st.claimed?`<button class="small-btn" data-track="${id}" ${S.trackedQuest===id?'disabled':''}>${S.trackedQuest===id?'추적 중':'화면에 표시'}</button>`:''}</div>`;}).join('');
+    if(tab==='quests')html='<div class="notice">'+journalHint()+' <button class="small-btn" data-estate="overview">저택 정비</button></div>'+contributionCard('journal')+tastingCard()+Object.keys(F.QUESTS).map(id=>{const st=F.getQuestStatus(S,id);return `<div class="list-card ${st.claimed?'completed':''}"><div class="row"><h3>${st.title}</h3><span class="tag ${st.claimed?'complete':''}">${st.claimed?'완료':st.ready?'보고 가능':st.active?'진행 중':'미개방'}</span></div><p>${st.description}</p><div class="journal-meter"><i style="width:${questRatio(id)*100}%"></i></div><div class="progress-copy">${st.progress}</div><p>${st.giver} · ${st.reward}</p>${st.active&&!st.claimed?`<button class="small-btn" data-track="${id}" ${S.trackedQuest===id?'disabled':''}>${S.trackedQuest===id?'추적 중':'화면에 표시'}</button>`:''}</div>`;}).join('');
     if(tab==='estate')html=window.EstateLife.overview(S,itemIcon);
     if(tab==='story')html='<div class="story-intro"><p>팬텀 사의 식품 사업에 쓸 시험 작물을 피니가 기릅니다.</p><button class="small-btn" data-story-intro="1">도입 다시 보기</button></div>'+(window.GardenStory?.journal(S)||'');
     if(tab==='field')html=fieldBook();
@@ -931,7 +947,7 @@
       if(obj.kind==='orchard'){const st=F.treeStatus(S,obj.id);if(st.ready){const r=F.harvestTree(S,obj.id);applyResult(r,{sound:'harvest'});if(r.ok){miniDirty=true;addEffect('sparkle',obj.x,obj.y-35);}return;}return openOrchard(obj.id);}
       if(obj.kind==='inspect')return openInterior(obj);
       if(obj.kind==='greenhouse'){const st=F.getQuestStatus(S,'greenhouse');if(st.ready){const r=F.claimQuest(S,'greenhouse');applyResult(r,{sound:'quest'});miniDirty=true;showDialogue('tanaka',claimLines(r));}else showDialogue('finnian',[S.flags.greenhouseRestored?'온실도 고쳤고 밭도 넓어졌어. 다음에는 뭘 심을까?':st.active?`온실을 고치려면 목재 12개, 돌 10개, 철 3개가 필요해. ${st.progress}`:'이 온실도 다시 쓸 수 있으면 좋겠다. 우선 맡은 밭부터 가꿔 보자.']);return;}
-      if(obj.kind==='gather'){const r=F.gather(S,obj.id);applyResult(r,{sound:'hoe'});if(r.ok)addEffect('text',obj.x,obj.y-25,{text:`+${r.amount} ${F.ITEMS[r.item].name}`,color:'#e9eab5'});return;}
+      if(obj.kind==='gather'){const r=F.gather(S,obj.id);applyResult(r,{sound:'hoe'});if(r.ok)addEffect('text',obj.x,obj.y-25,{text:`+${r.amount} ${F.ITEMS[r.item].name}`,color:'#e9eab5'});if(r.clue)showDialogue('finnian',['어? 이건 나무껍질이 아니네. 끈을 꿴 자국이 있어.','글씨가 반쯤 지워졌는데…… 팬텀 사? 세바스찬 씨께 보여 드려야겠다!']);return;}
       if(obj.kind==='chest'){const r=F.openChest(S,obj.id);applyResult(r,{sound:'harvest'});if(r.ok)addEffect('sparkle',obj.x,obj.y);return;}
     }
     if(!repeat){sfx('error');toast('상호작용할 인물·시설·수확물이 가까이에 없습니다.');}
@@ -1148,6 +1164,24 @@
         else openJournal('estate');
       }
       return;
+    }
+    if(d.duty==='cook' && modalType==='journal' && S.mapId==='woods' && F.estateCredit(S)>=4 && S.flags.trailReported){openCook();return;}
+    if(d.duty==='supply' && modalType==='npc' && modalTab==='bard'){
+      const r=F.patrolSupply(S);applyResult(r);
+      if(r.ok && r.first){closeModal();showDialogue('bard',[
+        '피니, 빵 하나 챙겨 가. 점심때까지 돌아온다는 녀석치고 제때 오는 녀석을 못 봤다.',
+        '피니안|어라? 이 빵 바구니에도 흙이 묻었어요. 아까 씨앗 상자에 묻은 거랑 같은 색인데.',
+        '같은 수레로 왔거든. 그런데 종자 상자가 하나 모자라더라. 숲 입구 첫 장작더미에서 짐을 다시 묶었다니까 거기부터 봐 줘.'
+      ],()=>openNPC('bard'));}else openNPC('bard');return;
+    }
+    if(d.duty==='report' && modalType==='npc' && modalTab==='sebastian'){
+      const r=F.reportTrail(S);applyResult(r);
+      if(r.ok){closeModal();showDialogue('sebastian',[
+        '피니안|세바스찬 씨, 이것 좀 보세요. 장작 틈에 끼어 있었는데, 여기 도련님 회사 이름이 있어요!',
+        '삼나무 상자에 달았던 표찰이군요. 어쩐지 장작은 한 단이 더 왔는데 씨앗은 한 상자가 모자라더군요.',
+        '피니안|앗, 그럼 제가 장작이라고 쌓아 둔 게……! 불 때기 전에 꺼내 올게요!',
+        '예. 다음 짐은 숲에서 피니가 먼저 확인해 주세요. 맡긴 일을 네 건 마치면 오래 머물 수 있도록 취사도 허락하지요.'
+      ],()=>openNPC('sebastian'));}return;
     }
     if(d.tasting && modalType==='npc' && modalTab==='bard'){
       applyResult(F.deliverTasting(S,d.tasting),{sound:'quest'});openNPC('bard');return;

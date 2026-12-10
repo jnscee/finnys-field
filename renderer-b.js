@@ -1226,7 +1226,8 @@
       const scene = this.scene(map);
       if (this.presentation.quality !== 'low' && this.presentation.lighting) {
         const sun = clamp((state.minutes - 390) / 690, 0, 1);
-        const dx = .89 - sun * 1.62, dy = .28 + Math.abs(dx) * .2;
+        const dusk = window.FinnyDesktop ? window.FarmModel.duskLight(state) : 0;
+        const dx = .89 - sun * 1.62 - 1.52*dusk, dy = .28 + Math.abs(dx) * .2 + .40*dusk;
         c.save();
         // Projected shadows end at the retaining wall, even when a low
         // camera sees beyond the map edge.
@@ -1236,7 +1237,7 @@
           const p = project(v, xx, yy); c.lineTo(p.x, p.y);
         }
         c.closePath(); c.clip();
-        if (state.weather === 'rain' || state.minutes >= 1080) c.globalAlpha = .48;
+        if (state.weather === 'rain' || state.minutes >= 1080) c.globalAlpha = .48 + .52*dusk;
         for (const item of this.sceneShadows(map,scene)) this.shadow(c, item, dx, dy);
         this.actorShade(c, state.player, dx, dy);
         for (const actor of visual.entities || []) this.actorShade(c, actor, dx, dy);

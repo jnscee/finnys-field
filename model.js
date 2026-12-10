@@ -688,6 +688,27 @@
     return result(true, `30분 쉬었습니다. RP +${Math.round(recovered)}`, { recovered });
   }
   function getSeason(s) { const index = Math.floor((s.day - 1) / 28) % 4; return { index, name: ['봄','여름','가을','겨울'][index], day: ((s.day - 1) % 28) + 1, year: Math.floor((s.day - 1) / 112) + 1 }; }
+  function duskLight(s){
+    const ramp=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+    return ramp((s.minutes-945)/115)*(1-ramp((s.minutes-1125)/100))*(s.weather==='rain'?.16:1);
+  }
+  function estateCredit(s){
+    return Object.values(QUESTS).filter(q=>q.giver==='세바스찬' && s.quests[q.id]).length;
+  }
+  function patrolSupply(s){
+    if(estateCredit(s)<2 || s.flags.supplyDay===s.day)return result(false,'오늘은 받을 순찰 식량이 없습니다.');
+    const first=!s.flags.patrolPacked;
+    const delivery=receiveItems(s,{bread:1});
+    s.flags.supplyDay=s.day;s.flags.patrolPacked=true;save(s);
+    return result(true,['순찰용 빵 1개를 받았습니다.',delivery.text].filter(Boolean).join(' '),{first});
+  }
+  function reportTrail(s){
+    if(!s.flags.seedLabel || s.flags.trailReported)return result(false,'보고할 표찰이 없습니다.');
+    s.flags.trailReported=true;
+    s.journal.unshift({day:s.day,title:'삼나무 상자의 표찰',text:'피니가 장작더미에서 시험 종자 상자의 표찰을 찾았다. 다음 운반 때는 숲에서 상자를 확인한 뒤 들이기로 했다.'});
+    s.journal=s.journal.slice(0,30);save(s);
+    return result(true,'표찰의 출처를 확인했습니다.');
+  }
   function featuredCrop(s,offset=0) {
     const order=['carrot','potato','strawberry','rose','turnip','herb'];
     return order[(Math.floor((s.day-1)/7)+offset)%order.length];
@@ -947,8 +968,11 @@
     const key = mapId + ':' + objectId; if (s.gathered[key]) return result(false, '오늘은 이미 이곳에서 재료를 모았습니다.');
     if (roomFor(s, obj.resource) < obj.amount) return bagFull();
     if (!payRP(s, 3)) return result(false, '채집할 RP가 부족합니다.');
-    s.gathered[key] = true; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6); advanceMinutes(s,4); save(s);
-    return result(true, `${ITEMS[obj.resource].name} ${obj.amount}개를 모았습니다.`, { item: obj.resource, amount: obj.amount });
+    s.gathered[key] = true; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6); advanceMinutes(s,4);
+    const clue=mapId==='woods' && objectId==='woodsWoodA' && s.flags.patrolPacked && !s.flags.seedLabel;
+    if(clue)s.flags.seedLabel=true;
+    save(s);
+    return result(true, `${ITEMS[obj.resource].name} ${obj.amount}개를 모았습니다.`, { item: obj.resource, amount: obj.amount, clue });
   }
   function openChest(s, objectId, mapId = s.mapId) {
     const obj = MAPS[mapId]?.objects.find(o => o.id === objectId); if (!obj || obj.kind !== 'chest') return result(false,'열 수 없는 상자입니다.');
@@ -968,7 +992,7 @@
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
