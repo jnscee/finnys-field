@@ -23,27 +23,30 @@
   uniform vec2 size;
   uniform vec4 subjects[16];
   uniform int count;
-  uniform float strength,light,warmth;
+  uniform float strength,light,warmth,daylight;
   out vec4 pixel;
   void main() {
     vec2 pos=vec2(uv.x,1.-uv.y)*size;
     vec2 player=subjects[0].xy/size;
-    float band=abs(pos.y/size.y-player.y);
+    float depth=pos.y/size.y-player.y;
+    float nearField=smoothstep(.16,.51,depth);
+    float farField=smoothstep(.13,.49,-depth);
+    float band=max(nearField,farField*.82);
     float focus=1.;
     for(int i=0;i<16;i++){
       if(i>=count)break;
       focus=min(focus,smoothstep(.64,1.18,length((pos-subjects[i].xy)/subjects[i].zw)));
     }
-    float radius=smoothstep(.13,.53,band)*strength*focus*clamp(size.y/820.,.7,1.6);
+    float radius=band*strength*focus*clamp(size.y/820.,.7,1.6);
     vec3 raw=texture(scene,uv).rgb, color=raw;
     if(radius>.15){
       vec3 sum=raw*2.;
-      for(int i=0;i<12;i++){
+      for(int i=0;i<20;i++){
         float n=float(i)+.5,angle=n*2.399963;
-        vec2 offset=vec2(cos(angle),sin(angle))*sqrt(n/12.)*radius/size;
+        vec2 offset=vec2(cos(angle),sin(angle))*sqrt(n/20.)*radius/size;
         sum+=texture(scene,uv+offset).rgb;
       }
-      color=sum/14.;
+      color=sum/22.;
     }
     if(light>0.){
       vec3 glow=vec3(0.);
@@ -52,10 +55,16 @@
         vec3 s=texture(scene,uv+vec2(cos(a),sin(a))*5./size).rgb;
         glow+=s*smoothstep(.75,1.,dot(s,vec3(.2126,.7152,.0722)));
       }
-      color+=glow/6.*.075*light*vec3(1.,.93,.79);
-      float luminance=dot(color,vec3(.2126,.7152,.0722));
-      color+=warmth*light*(smoothstep(.36,.91,luminance)*vec3(.025,.009,-.009)
-        +(1.-smoothstep(.10,.48,luminance))*vec3(-.009,0.,.015));
+      float value=dot(color,vec3(.2126,.7152,.0722));
+      float shade=1.-smoothstep(.12,.54,value);
+      float sun=smoothstep(.36,.84,value);
+      // Keep the paper-white and ink-black endpoints of the sprite palette.
+      vec3 graded=color+(color-.5)*.12*(1.-abs(value*2.-1.));
+      graded*=mix(vec3(1.),vec3(.90,.97,1.045),shade);
+      graded+=sun*(1.-color)*vec3(.21,.103,.016)*warmth;
+      graded+=glow/6.*.095*vec3(1.,.91,.72);
+      graded=mix(graded,vec3(.64,.70,.73),farField*focus*.115*daylight);
+      color=mix(color,graded,light);
     }
     pixel=vec4(color,1.);
   }`;
@@ -74,7 +83,7 @@
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const u={};
-    for(const name of ['scene','size','subjects[0]','count','strength','light','warmth'])u[name]=gl.getUniformLocation(program,name);
+    for(const name of ['scene','size','subjects[0]','count','strength','light','warmth','daylight'])u[name]=gl.getUniformLocation(program,name);
     const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -107,9 +116,12 @@
         const state=renderer.lastState,settings=renderer.presentation;
         gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,world);
         gl.uniform2f(u.size,width,height);gl.uniform1i(u.count,n);gl.uniform4fv(u['subjects[0]'],points);
-        gl.uniform1f(u.strength,settings.edgeBlur==='strong'?6:settings.edgeBlur==='soft'?3:0);
+        gl.uniform1f(u.strength,settings.edgeBlur==='strong'?8:settings.edgeBlur==='soft'?3.6:0);
         gl.uniform1f(u.light,settings.lighting?1:0);
-        gl.uniform1f(u.warmth,state.weather==='rain'?.2:Math.min(1,Math.abs(state.minutes-750)/360));
+        const sun=renderer.iActive?0:Math.max(0,Math.sin((state.minutes-360)*Math.PI/780));
+        const clear=state.weather==='rain'?.32:1;
+        gl.uniform1f(u.daylight,sun*clear);
+        gl.uniform1f(u.warmth,renderer.iActive?.56:clear*(.26+.74*Math.sqrt(sun)));
         gl.drawArrays(gl.TRIANGLES,0,3);fx.visible(true);
       },destroy(){fx.visible(false);gl.deleteTexture(texture);gl.deleteProgram(program);top.remove();layer.remove();}};
     layer.addEventListener('webglcontextlost',e=>{e.preventDefault();fx.visible(false);});
@@ -118,6 +130,39 @@
   }
   window.WorldRenderer=class extends Base{
     constructor(...args){super(...args);this.canvas.addEventListener('pc-restore',()=>{this.pcLayer=undefined;this.focusCompositor=undefined;});}
+    viewFor(map,state,visual){
+      super.viewFor(map,state,visual);
+      if(this.presentation.perspective && this.presentation.quality!=='low')this.bView.focal=2050;
+    }
+    turf(c,w,h,forest,frost){
+      super.turf(c,w,h,forest,frost);
+      // World-space shadow pools stay anchored while the camera travels.
+      // Paths, worked soil, buildings and beds are painted over this layer.
+      c.save();
+      let seed=forest?4187:7329;
+      const sample=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+      for(let n=0;n<Math.ceil(w*h/19500);n++){
+        const x=sample()*w*2,y=sample()*h*2;
+        c.save();c.translate(x,y);c.rotate(-.45);c.scale(100+sample()*130,32+sample()*55);
+        const pool=c.createRadialGradient(0,0,0,0,0,1);
+        pool.addColorStop(0,'rgba(34,62,69,.23)');
+        pool.addColorStop(1,'rgba(34,62,69,0)');
+        c.fillStyle=pool;c.fillRect(-1,-1,2,2);c.restore();
+        for(let j=0;j<5;j++){
+          const bx=Math.round((x+(sample()-.5)*105)/2)*2,by=Math.round((y+(sample()-.5)*45)/2)*2;
+          c.fillStyle='rgba(39,56,38,.34)';c.fillRect(bx-8,by,20,4);
+          for(let k=-2;k<=2;k++){
+            const height=5+Math.floor(sample()*9),root=bx+k*3;
+            c.fillStyle=frost?'#a1bab1':forest?'#496842':'#65813f';
+            c.beginPath();c.moveTo(root-3,by+1);c.lineTo(root+k*2,by-height);
+            c.lineTo(root+3,by);c.fill();
+            c.fillStyle=frost?'#dce8d7':forest?'#99af65':'#b9cd72';
+            c.fillRect(root+k*2,by-height,2,4);
+          }
+        }
+      }
+      c.restore();
+    }
     edgeFocus(c,visual,player,npcs){
       if(this.pcLayer===undefined){
         try{this.pcLayer=makeLayer(this.canvas);}catch(error){console.warn('PC graphics',error);this.pcLayer=null;}
