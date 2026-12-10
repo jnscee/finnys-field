@@ -34,6 +34,7 @@
   #dialogue .stage-cast {--figure:min(52cqw,100cqh)}
 }
 #dialogue .stage-cast .portrait {
+  background-image:url("assets/dialogue-portraits.webp");
   position:absolute;
   bottom:-3%;
   width:var(--figure);
