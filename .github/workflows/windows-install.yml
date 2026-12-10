@@ -1,0 +1,46 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/windows-install.yml'
+      - 'windows/**'
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build installer from verified runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $compiler)) { choco install nsis -y --no-progress }
+          curl.exe -fL --retry 3 'https://github.com/electron/electron/releases/download/v45.7.0/electron-v45.7.0-win32-x64.zip' -o "$env:RUNNER_TEMP\electron.zip"
+          python windows/build.py . "$env:RUNNER_TEMP\electron.zip" FinnysField-Windows-x64-Setup.exe --makensis "$compiler"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Test installation and game window
+        shell: pwsh
+        run: |
+          $setup = Start-Process .\FinnysField-Windows-x64-Setup.exe -ArgumentList '/S' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installer exit $($setup.ExitCode)" }
+          $folder = "$env:LOCALAPPDATA\Programs\FinnysField"
+          if (!(Test-Path "$folder\resources\app\game\assets\garden-map.webp")) { throw 'Missing packaged map' }
+          $game = Start-Process "$folder\FinnysField.exe" -PassThru
+          try {
+            for ($i=0; $i -lt 45; $i++) {
+              Start-Sleep 1
+              $game.Refresh()
+              if ($game.HasExited) { throw 'Game exited before showing a window' }
+              if ($game.MainWindowHandle -ne 0 -and $game.Responding) { break }
+            }
+            if ($game.MainWindowHandle -eq 0 -or !$game.Responding) { throw 'No responding game window' }
+          } finally { if (!$game.HasExited) { Stop-Process -Id $game.Id -Force } }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FinnysField-Windows-x64
+          path: FinnysField-Windows-x64-Setup.exe
+          compression-level: 0
