@@ -26,14 +26,9 @@ def stage(source, dest):
     shutil.copytree(source / 'assets', game / 'assets')
     shutil.copy2(HERE / 'desktop-gpu.js', game)
     html = (game / 'index.html').read_text(encoding='utf8')
-    html = replace_once(html, '<script src="game.js?', '<script src="desktop-gpu.js"></script><script src="game.js?')
+    html = replace_once(html, 'src="windows/desktop-gpu.js?', 'src="desktop-gpu.js?')
     html = '\n'.join(line for line in html.split('\n') if 'class="past-game"' not in line)
     (game / 'index.html').write_text(html, encoding='utf8')
-    js = (game / 'game.js').read_text(encoding='utf8')
-    js = replace_once(js, "edgeBlur:'soft',perspective:true", "edgeBlur:'strong',perspective:true")
-    js = replace_once(js, "value.edgeBlur:'soft'", "value.edgeBlur:'strong'")
-    js = replace_once(js, '    adaptToMovement(p.last?interval:0,moving);', '')
-    (game / 'game.js').write_text(js, encoding='utf8')
 
 def nsis_path(path):
     return str(path).replace('$','$$').replace('"','$\\"')

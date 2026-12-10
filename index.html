@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="estate-life.css?v=15">
   <link rel="stylesheet" href="household.css?v=15">
   <link rel="stylesheet" href="dialogue-stage.css?v=20">
+<style>.past-game a{color:inherit;text-decoration:inherit;white-space:nowrap}.past-game a:hover{text-decoration:underline}</style>
 </head>
 <body class="variant-b">
   <main id="game" aria-label="놀러와요 피니의 밭 게임">
@@ -92,13 +93,13 @@
         <button id="startHelpBtn"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M8 6Q4 6 3 12L1.8 18Q2 23 6 20L10 16H16L20 20Q24 23 24 18L23 12Q22 6 18 6Z"/><path d="M6 11H11M8.5 8.5V13.5M17 12H17.1M20 10H20.1"/></svg>조작 안내</button>
         <button id="startViewBtn"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 8H23M3 18H23"/><circle fill="#ffdb78" cx="9" cy="8" r="3.5"/><circle fill="#8fd9bd" cx="17" cy="18" r="3.5"/></svg>화면 설정</button>
       </div>
-      <a class="past-game" href="https://phantomhive-garden-finnian.aptlamb33.chatgpt.site/" target="_blank" rel="noopener">이전 버전</a>
+      <nav class="past-game" aria-label="게임 버전"><a id="pcPreview" href="?preview=windows">Windows판 미리보기</a> · <a href="https://phantomhive-garden-finnian.aptlamb33.chatgpt.site/" target="_blank" rel="noopener">이전 버전</a></nav>
     </section>
     <section id="dialogue" class="dialogue hidden" role="dialog" aria-label="인물 대화"><div class="stage-cast" aria-hidden="true"><div id="stageFinnian" class="stage-left portrait finnian"></div><div id="dialoguePortrait" class="stage-right portrait sebastian"></div></div><div class="dialogue-box"><div id="dialogueName" class="dialogue-name"></div><p id="dialogueText" aria-live="polite"></p><div id="dialogueChoices"></div><div class="dialogue-footer"><span id="dialogueMeta"></span><button id="dialogueNext">계속 <kbd>X</kbd></button></div></div></section>
     <section id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-shade"></div><div class="modal-card"><header><div><span id="modalEyebrow">FINNY’S GARDEN</span><h2 id="modalTitle">가방</h2></div><button id="closeModal" aria-label="창 닫기">×</button></header><div id="modalTabs" class="modal-tabs"></div><div id="modalContent" class="modal-content"></div></div></section>
     <div id="dayTransition" aria-hidden="true"><span id="dawnHeading">아침</span><strong id="dawnDate"></strong></div><div id="fade" class="fade"></div>
     <div id="loading" class="loading">게임 로딩 중…</div>
   </main>
-  <script src="model.js?v=15"></script><script src="renderer.js?v=15"></script><script src="edge-focus-compositor.js?v=19"></script><script src="renderer-b.js?v=30"></script><script src="renderer-interior.js?v=15"></script><script src="estate-map.js?v=15"></script><script src="field-pointer.js?v=15"></script><script src="household.js?v=15"></script><script src="estate-life.js?v=15"></script><script src="tutorial.js?v=26"></script><script src="story.js?v=15"></script><script src="game.js?v=30"></script>
+  <script src="model.js?v=15"></script><script src="renderer.js?v=15"></script><script src="edge-focus-compositor.js?v=19"></script><script src="renderer-b.js?v=30"></script><script src="renderer-interior.js?v=15"></script><script src="estate-map.js?v=15"></script><script src="field-pointer.js?v=15"></script><script src="household.js?v=15"></script><script src="estate-life.js?v=15"></script><script src="tutorial.js?v=26"></script><script src="story.js?v=15"></script><script src="windows/desktop-gpu.js?v=1"></script><script src="game.js?v=31"></script>
 </body>
 </html>

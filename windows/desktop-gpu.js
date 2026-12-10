@@ -1,6 +1,14 @@
 // PC world post-processing runs before HUD, dialogue, weather and interaction labels.
 (() => {
   'use strict';
+  const installed=location.protocol==='finny:';
+  if(!installed && new URLSearchParams(location.search).get('preview')!=='windows')return;
+  window.FinnyDesktop=true;
+  if(!installed){
+    const link=document.getElementById('pcPreview');
+    link.href='./';link.textContent='기본 웹판으로';
+    document.title+=' · Windows판 미리보기';
+  }
   const Base = window.WorldRenderer;
   const vs = `#version 300 es
   out vec2 uv;

@@ -53,14 +53,15 @@
   let joystick = {x:0,y:0}, mouseHeld = false, wheelTick = 0, lastQuestReady = '', defeatPending = false;
   function readSetting(key){try{return localStorage.getItem(key);}catch(_){return null;}}
   function storeSetting(key,value){try{localStorage.setItem(key,value);}catch(_){toast('설정은 이번 플레이에만 적용됩니다. 브라우저 저장 공간에 접근할 수 없습니다.','error');}}
-  const PRESENTATION_KEY = 'phantomhive-garden-b-presentation';
-  const presentationDefaults = {version:2,edgeBlur:'soft',perspective:true,lighting:true,quality:'standard',atmosphere:'garden'};
+  const pcGraphics = window.FinnyDesktop === true;
+  const PRESENTATION_KEY = pcGraphics && window.location.protocol!=='finny:' ? 'finny-pc-presentation' : 'phantomhive-garden-b-presentation';
+  const presentationDefaults = {version:2,edgeBlur:pcGraphics?'strong':'soft',perspective:true,lighting:true,quality:'standard',atmosphere:'garden'};
   const presentation = (()=>{
     try {
       const value=JSON.parse(readSetting(PRESENTATION_KEY)||'null')||{};
       // Older versions saved frost as the default. Migrate that appearance once;
       // a later deliberate frost preview remains a normal saved preference.
-      const next={version:2,edgeBlur:['off','soft','strong'].includes(value.edgeBlur)?value.edgeBlur:'soft',perspective:typeof value.perspective==='boolean'?value.perspective:true,lighting:typeof value.lighting==='boolean'?value.lighting:true,quality:value.quality==='low'?'low':'standard',atmosphere:value.version===2&&value.atmosphere==='frost'?'frost':'garden'};
+      const next={version:2,edgeBlur:['off','soft','strong'].includes(value.edgeBlur)?value.edgeBlur:presentationDefaults.edgeBlur,perspective:typeof value.perspective==='boolean'?value.perspective:true,lighting:typeof value.lighting==='boolean'?value.lighting:true,quality:value.quality==='low'?'low':'standard',atmosphere:value.version===2&&value.atmosphere==='frost'?'frost':'garden'};
       if(value.version!==2){try{localStorage.setItem(PRESENTATION_KEY,JSON.stringify(next));}catch(_){}}
       return next;
     } catch (_) {return {...presentationDefaults};}
@@ -121,7 +122,7 @@
   function recordMovingFrame(time,cost,moving){
     const p=movementTiming,interval=time-p.last;
     if(moving&&p.last&&interval>0&&interval<1000){p.intervals[p.cursor]=interval;p.work[p.cursor]=cost;for(const key of ['floor','scene','focus'])p[key][p.cursor]=renderer?.frameTimings?.[key]||0;p.cursor=(p.cursor+1)%180;p.count=Math.min(180,p.count+1);}
-    adaptToMovement(p.last?interval:0,moving);
+    if(!pcGraphics)adaptToMovement(p.last?interval:0,moving);
     p.last=moving?time:0;
   }
   function performanceInfo(){
