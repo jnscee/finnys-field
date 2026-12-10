@@ -228,3 +228,19 @@
 @media(prefers-reduced-motion:reduce) {
   #dialogue .stage-cast .portrait,#dialogue button {transition:none}
 }
+
+#dialogue[data-phase="choices"] {pointer-events:auto}
+#dialogue[data-phase="choices"] .dialogue-box {visibility:hidden}
+#dialogue[data-phase="choices"] #dialogueChoices {
+  display:flex;flex-direction:column;align-items:stretch;
+  position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(420px,85vw);max-height:75dvh;overflow-y:auto;overscroll-behavior:contain;
+  padding:10px;gap:7px;pointer-events:auto;
+}
+#dialogue[data-phase="choices"] #dialogueChoices button {
+  flex:none;color:#403225;background:#fff8e9f5;border:2px solid #d7bf94;
+  border-radius:22px;box-shadow:0 3px 6px #35281a55;min-height:42px;
+}
+#dialogue[data-phase="choices"] #dialogueChoices button:is(:hover,:focus-visible) {
+  background:#ffe6ac;border-color:#a77632;outline:2px solid #fff7df;outline-offset:1px;
+}

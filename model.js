@@ -42,6 +42,8 @@
     ITEMS[c.id] = { id: c.id, name: c.name, icon: c.icon, color: c.color, type: 'crop', sell: c.sell, description: c.description };
     ITEMS[c.id + '_seed'] = { id: c.id + '_seed', name: c.name + ' 씨앗', icon: '✦', color: c.color, type: 'seed', crop: c.id, price: c.price, sell: Math.floor(c.price / 3), ...(c.unlockQuest ? { unlockQuest: c.unlockQuest } : {}), description: `물을 주고 ${c.days}일 재배합니다.${c.regrow ? ` 수확 후 ${c.regrow}일마다 다시 자랍니다.` : ''}` };
   }
+  ITEMS.box_seed={id:'box_seed',name:'삼나무 상자의 백딸기 씨앗',type:'seed',crop:'white_strawberry',icon:'✦',description:'표찰을 확인한 시험 종자. 채소밭에 심고 나흘간 물을 주세요.'};
+  ITEMS.box_sample={id:'box_sample',name:'시식용 백딸기',type:'material',icon:'🍓',description:'상자에서 찾은 씨앗으로 기른 첫 열매. 바르도에게 가져가세요.'};
   const RECIPES = {
     patrolLunch: {id:'patrolLunch',name:'순찰용 허브 도시락',ingredients:{potato:1,herb:1},output:{lunch:1},rp:3,tasting:true,description:'감자와 허브로 정원사의 도시락 1개를 만듭니다. HP 80 · RP 85 회복'},
     soup: { id: 'soup', name: '채소 수프', ingredients: { turnip: 1, carrot: 1 }, output: { soup: 1 }, rp: 3, description: 'HP 40 · RP 65 회복' },
@@ -709,6 +711,23 @@
     s.journal=s.journal.slice(0,30);save(s);
     return result(true,'표찰의 출처를 확인했습니다.');
   }
+  function boxTrial(s,id){
+    const f=s.flags,stage=f.boxStage||0;
+    if(!f.trailReported)return result(false,'먼저 표찰을 보고하세요.');
+    if(stage===0 && id==='sebastian'){
+      if(!addItem(s,'box_seed'))return bagFull();
+      s.selectedSeed='box_seed';f.boxStage=1;
+    }else if(stage===2 && id==='bard' && removeItem(s,'box_sample')){
+      f.boxStage=3;f.boxDinner=s.day+(7-s.day%7)%7;
+    }else if(stage===3 && id==='bard' && s.day>=f.boxDinner){
+      f.boxStage=4;
+    }else if(stage===4 && id==='ciel'){
+      f.boxStage=5;
+      s.journal.unshift({day:s.day,title:'흰 열매의 쓰임새',text:'생과와 졸인 백딸기를 비교했다. 시엘은 향이 살아 있는 생과를 첫 견본으로 정했다.'});
+      s.journal=s.journal.slice(0,30);
+    }else return result(false,'아직 준비되지 않았습니다.');
+    save(s);return result(true,'시험 재배 기록을 갱신했습니다.');
+  }
   function featuredCrop(s,offset=0) {
     const order=['carrot','potato','strawberry','rose','turnip','herb'];
     return order[(Math.floor((s.day-1)/7)+offset)%order.length];
@@ -800,13 +819,15 @@
       if (seed.crop !== 'rose' && plotZone(p) === 'flowers') return result(false, '이곳은 꽃을 기르는 화단입니다. 채소와 허브, 딸기는 채소밭에 심어 주세요.');
       if (!num(s.inventory[seed.id])) return result(false, `${seed.name}이 없어요. 씨앗 상점에서 구입할 수 있습니다.`);
       if (!payRP(s, 1)) return result(false, 'RP가 부족해요. 음식을 먹거나 쉬어 주세요.');
-      removeItem(s, seed.id, 1); p.crop = seed.crop; p.growth = 0; p.quality = s.skills.farming >= 4 ? 2 : 1; s.stats.planted++; gainSkill(s, 'farming', 2); message = `${CROPS[p.crop].name} 씨앗을 심었습니다. 물을 주고 ${CROPS[p.crop].days}일 기다려 주세요.`;
+      removeItem(s, seed.id, 1); p.boxTrial=seed.id==='box_seed'; p.crop = seed.crop; p.growth = 0; p.quality = s.skills.farming >= 4 ? 2 : 1; s.stats.planted++; gainSkill(s, 'farming', 2); message = `${CROPS[p.crop].name} 씨앗을 심었습니다. 물을 주고 ${CROPS[p.crop].days}일 기다려 주세요.`;
     } else if (tool === 'harvest' || tool === 'hand' || tool === 'interact') {
       if (!p.crop) return result(false, p.tilled ? '씨앗을 심을 수 있는 땅입니다.' : '괭이로 땅을 갈아 보세요.');
       const c = CROPS[p.crop];
       if (p.growth < c.days) return result(false, `${c.name} · 수확까지 ${c.days - p.growth}일${p.watered ? ' · 오늘 물 주기 완료' : ' · 물이 필요해요'}`);
-      const item = p.crop;
+      const sample=p.boxTrial && s.flags.boxStage===1;
+      const item = sample?'box_sample':p.crop;
       if (!addItem(s, item)) return bagFull();
+      if(sample){s.flags.boxStage=2;p.boxTrial=false;}
       s.stats.harvested++; gainSkill(s, 'farming', 8);
       if (c.regrow) { p.growth = c.days - c.regrow; p.watered = s.weather === 'rain'; } else { p.crop = null; p.growth = 0; p.watered = s.weather === 'rain'; }
       advanceMinutes(s, 2); save(s); return result(true, `${c.name}을 수확했습니다!`, { item, amount: 1, quality: p.quality, harvested: true });
@@ -992,7 +1013,7 @@
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

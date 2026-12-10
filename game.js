@@ -37,7 +37,7 @@
   const orchardIcons={apple:0,pear:1,apple_sapling:2,pear_sapling:3};
   const goodsIndex={fiber:0,timber:1,stone:2,iron:3,soup:4,tea:5,lunch:6,jam:7,gift:8};
   const artIcon = id => {if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
-  const itemIcon = id => id==='white_strawberry'||id==='white_strawberry_seed' ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
+  const itemIcon = id => ['white_strawberry','white_strawberry_seed','box_seed','box_sample'].includes(id) ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
   const tools = [
     {id:'hoe',name:'괭이',key:'1',icon:'hoe',desc:'좌클릭 / C · 빈 밭 경작'},
     {id:'water',name:'물뿌리개',key:'2',icon:'water',desc:'좌클릭 / C · 물 주기'},
@@ -357,6 +357,7 @@
   }
   function showDialogue(npc,lines,done,choices=[],extra={}){
     dialogue={npc,cast:npc,lines:(Array.isArray(lines)?lines:[lines]).filter(Boolean),index:0,done,choices,...extra};
+    $('dialogue').dataset.phase='line';
     if(!dialogue.lines.length){dialogue=null;done?.();return;}
     clearInput();S.player.moving=false;
     $('dialogue').classList.remove('hidden');
@@ -373,13 +374,20 @@
     $('dialogueName').textContent=voice;
     $('dialogueText').textContent=text.replace(/^피니안\|/,'');
     $('dialogueMeta').textContent=`${dialogue.sceneTitle?dialogue.sceneTitle+' · ':''}${index+1} / ${lines.length}`;
-    $('dialogueChoices').innerHTML=index===lines.length-1?choices.map((c,i)=>`<button data-reply="${i}"><kbd>${i+1}</kbd> ${esc(c.text)}</button>`).join(''):'';
-    $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'다른 용건':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
+    $('dialogueChoices').innerHTML='';
+    $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'계속':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
     $('dialogueText').scrollTop=0;sfx('talk');
   }
+  function presentChoices(){
+    dialogue.picking=true;
+    $('dialogue').dataset.phase='choices';
+    $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>`<button data-reply="${i}">${esc(c.text)}</button>`).join('');
+    $('dialogueChoices').scrollTop=0;$('dialogueChoices').firstElementChild?.focus();
+  }
   function chooseReply(i){
-    if(!dialogue||dialogue.index!==dialogue.lines.length-1)return;
+    if(!dialogue?.picking)return;
     const {npc,choices,done}=dialogue,choice=choices[i];if(!choice)return;
+    if(choice.run){dialogue=null;$('dialogue').classList.add('hidden');choice.run();return;}
     const r=window.Household.act(S,npc,choice.action);
     if(!r.ok){toast(r.text,'error');return;}
     updateHUD();miniDirty=true;sfx(r.sound||'talk');
@@ -395,6 +403,8 @@
   };
   function nextDialogue(){
     if(!dialogue)return;
+    if(dialogue.picking)return;
+    if(dialogue.index===dialogue.lines.length-1 && dialogue.choices.length){presentChoices();return;}
     if(++dialogue.index<dialogue.lines.length){renderDialogue();return;}
     const done=dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');done?.();
     if(!modalType&&!dialogue)focusWorld();
@@ -412,7 +422,50 @@
     F.save(S);return lines;
   }
   function talkNPC(npc){
-    const r=F.interactNPC(S,npc);if(window.Household){const intro=window.Household.greeting(S,npc);updateHUD();showDialogue(npc,intro.text,()=>openNPC(npc),intro.choices);return;}showDialogue(npc,r.dialogue||r.text,()=>openNPC(npc));updateHUD();
+    F.interactNPC(S,npc);updateHUD();npcConversation(npc);
+  }
+  const boxScenes=[
+    ['상자를 열어 보기','sebastian',['피니안|장작 밑에 정말 상자가 있었어요! 세바스찬 씨, 안에서 달그락거려요.','흔들지 마세요, 피니. ……다행히 봉투는 멀쩡하군요. 백딸기 씨앗입니다.','피니안|제가 찾아냈으니까 첫 열매도 제가 가져올게요. 어느 포기인지 팻말을 꽂아 둘래요!']],
+    ['첫 백딸기 건네기','bard',['피니안|바르도 씨, 첫 열매예요! 하얘서 덜 익었나 했는데, 꼭지에서 딸기 냄새가 나요.','이리 줘 봐. 반은 그대로 두고 반은 살짝 졸이자. 같은 열매를 써야 불에 올린 차이를 알지.']],
+    ['백딸기 시식하기','bard',['자, 이쪽은 생으로 썬 거고 저쪽은 한 숟갈 졸인 거다. 피니, 네가 먼저 골라 봐.','피니안|생으로 먹은 쪽이요! 졸인 건 더 단데, 아까 밭에서 맡은 냄새가 없어졌어요.','그 말을 그대로 도련님께 해. 빈 접시만 가져가진 말고. 그 한 조각은 남겨 둬라!']],
+    ['시식 결과 보고하기','ciel',['피니안|도련님, 상자에서 찾은 씨앗으로 기른 백딸기예요. 두 가지로 맛봤는데, 이쪽을 드셨으면 좋겠어요.','왜지? 졸인 쪽이 오래 두기에는 편할 텐데.','피니안|네. 그런데 졸이면 빨간 딸기로 만든 거랑 구별이 안 갔어요. 생으로 드셔야 이걸 기른 보람이 있어요.','……향이 먼저 나는군. 첫 견본은 생과로 보내. 다음 수확 때는 상회까지 가는 동안에도 이 향이 남는지 확인하고.','피니안|네! 그럼 다음엔 밭에서 딴 시간이랑 상자 연 시간도 같이 적어 둘게요.']]
+  ];
+  function npcConversation(npc,skipLine=false){
+    const greeting=window.Household.greeting(S,npc), choices=[];
+    const stage=S.flags.boxStage||0;
+    const scene=stage===0?0:stage===2?1:stage===3 && S.day>=S.flags.boxDinner?2:stage===4?3:-1;
+    const row=boxScenes[scene];
+    if(S.flags.trailReported && row?.[1]===npc && (stage!==2 || S.inventory.box_sample))
+      choices.push({text:row[0],run:()=>{
+        const r=F.boxTrial(S,npc);
+        if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
+        updateHUD(true);showDialogue(npc,row[2],()=>openNPC(npc),[],{sceneTitle:'흰 열매의 쓰임새'});
+      }});
+    const returnToMenu=()=>openNPC(npc);
+    if(greeting.choices.length)choices.push({text:'이야기 나누기',run:()=>showDialogue(npc,greeting.text,returnToMenu,greeting.choices)});
+    const panel=document.createElement('div');panel.innerHTML=npcContents(npc);
+    const actions=Array.from(panel.querySelectorAll('button:enabled')).filter(b=>!b.dataset.house?.startsWith('reply'));
+    const gifts=actions.filter(b=>b.dataset.house?.startsWith('gift:'));
+    const asChoice=b=>{
+      const [key,value]=Object.entries(b.dataset)[0];
+      const title=b.closest('article')?.querySelector('h3')?.textContent;
+      const label=(key==='commission'||key==='tasting'||(key==='house'&&['accept','finish'].includes(value)))?
+        (key==='tasting'?F.ITEMS[value].name:title||'부탁')+' · '+b.textContent.trim():b.textContent.trim();
+      return {text:label,run:()=>{
+        openNPCDetails(npc);
+        const live=Array.from($('modalContent').querySelectorAll('button:enabled')).find(el=>el.dataset[key]===value);
+        if(live)live.click();
+      }};
+    };
+    choices.push(...actions.filter(b=>!gifts.includes(b)).map(asChoice));
+    if(gifts.length)choices.push({text:'선물 건네기',run:()=>{
+      showDialogue(npc,'무엇을 건넬까요?',null,[...gifts.map(asChoice),{text:'돌아가기',run:returnToMenu}]);presentChoices();
+    }});
+    choices.push({text:'의뢰와 친밀도 살펴보기',run:()=>openNPCDetails(npc)},{text:'대화 마치기',run:focusWorld});
+    showDialogue(npc,window.Household.hello(S,npc),null,choices);
+    if(skipLine)presentChoices();
+  }
+  function openNPC(npc){if(modalType)closeModal();npcConversation(npc,true);
   }
   function closeModal(){carried=null;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();}
   function openModal(type,title,content,tabs=[]){if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('closeModal').focus();}
@@ -427,6 +480,10 @@
     if(place==='bard' && credit>=2)action=`<button class="small-btn" data-duty="supply" ${flags.supplyDay===S.day?'disabled':''}>${flags.supplyDay===S.day?'오늘 식량 수령 완료':'오늘의 순찰 식량 받기'}</button>`;
     if(place==='sebastian' && flags.seedLabel && !flags.trailReported)action='<button class="small-btn" data-duty="report">주운 표찰 보여 주기</button>';
     if(place==='journal' && credit>=4 && flags.trailReported && S.mapId==='woods')action='<button class="small-btn" data-duty="cook">야외 취사</button>';
+    if(flags.trailReported){
+      const stage=flags.boxStage||0;
+      note+=' '+['세바스찬과 회수한 상자를 열어 보세요.','상자의 백딸기 씨앗을 채소밭에 심고 나흘간 물을 주세요.','첫 열매를 주방의 바르도에게 건네세요.','시식 예정일은 '+flags.boxDinner+'일째입니다. 당일 또는 이후 바르도에게 말을 거세요.','시엘에게 시식 결과를 보고하세요.','생과 견본 보고 완료.'][stage];
+    }
     return `<section class="list-card"><div class="row"><h3>저택 기여 · 종자 상자의 행방</h3><span class="tag">업무 보고 ${credit}건</span></div><p>${note}</p>${action}</section>`;
   }
   function tastingCard(inKitchen=false){
@@ -439,9 +496,12 @@
     }).join('');
     return `<section class="list-card"><div class="row"><h3>주방 시식회 · ${menu.name}</h3><span class="tag">${deadline}</span></div><p>${menu.note}</p>${rows}<p>${ready?'준비 완료. 시식일에 잠을 자면 결과를 확인합니다.':'저택 1층 바르도에게 재료를 나누어 맡기세요. 이번 주를 넘겨도 맡긴 재료는 보관됩니다.'}</p><small>시식 ${served}회 · 완료 보상은 순찰용 도시락과 바르도 친밀도 +5${served?'':' · 첫 시식에서 도시락 조리법 습득'}</small></section>`;
   }
-  function openNPC(id){
+  function npcContents(id){
     const bagService=id==='meyrin'?upgradeCard(F.UPGRADES.satchel):id==='bard'?contributionCard(id)+tastingCard(true):id==='sebastian'?contributionCard(id):'';
-    if(window.Household){modalTab=id;openModal('npc',names[id]+' · 대화와 의뢰',bagService+window.Household.panel(S,id,itemIcon));return;}
+    return bagService+window.Household.panel(S,id,itemIcon);
+  }
+  function openNPCDetails(id){
+    if(window.Household){modalTab=id;openModal('npc',names[id]+' · 대화와 의뢰',npcContents(id));return;}
     modalTab=id;const relation=Math.min(100,S.relationships[id]||0);const qs=Object.keys(F.QUESTS).filter(q=>(id==='sebastian'?q!=='greenhouse':id==='tanaka'&&q==='greenhouse')&&F.getQuestStatus(S,q).active&&!S.quests[q]);
     const gifts=Object.keys(S.inventory).filter(k=>S.inventory[k]>0&&['crop','food'].includes(F.ITEMS[k]?.type));
     let content=`<div class="npc-row"><div class="portrait ${id}"></div><div><h3>${names[id]}</h3><p>친밀도 ${S.relationships[id]||0}</p><div class="relationship-bar"><i style="width:${relation}%"></i></div></div></div>`;
@@ -452,7 +512,7 @@
     if(S.giftsToday[id])content+='<div class="notice">오늘 선물 완료. 다음 날 다시 건넬 수 있습니다.</div>';
     else if(gifts.length)content+=`<div class="inventory-grid">${gifts.map(k=>itemCard(k,S.inventory[k],`<button class="small-btn" data-gift="${id}:${k}">선물하기</button>`)).join('')}</div>`;
     else content+='<div class="notice">선물할 작물이나 음식이 없습니다.</div>';
-    openModal('npc',names[id]+' · 대화와 의뢰',bagService+content);
+    openModal('npc',names[id]+' · 대화와 의뢰',content);
   }
   function itemCard(id,qty,actions=''){const it=F.ITEMS[id];if(!it)return'';return `<div class="item-card"><div class="item-icon" style="color:${it.color||'#d9dba7'}">${itemIcon(id)}</div><span class="qty">${qty?`×${qty}`:''}</span><strong>${esc(it.name)}</strong><small>${esc(it.description||'')}</small>${actions?`<div class="item-actions">${actions}</div>`:''}</div>`;}
   const itemGroups={seed:'씨앗',sapling:'묘목',crop:'수확물',food:'음식',material:'재료'};
@@ -593,7 +653,7 @@
   }
   function openSeeds(){
     modalTab='';
-    openModal('seeds','씨앗 고르기',`<div class="seed-catalog">${Object.values(F.CROPS).filter(c=>F.itemUnlocked(S,c.id+'_seed')).map(c=>{
+    openModal('seeds','씨앗 고르기',`<div class="seed-catalog">${S.inventory.box_seed?'<button data-seed="box_seed"><strong>상자의 백딸기 씨앗</strong><small>시식용 · 4일</small></button>':''}${Object.values(F.CROPS).filter(c=>F.itemUnlocked(S,c.id+'_seed')).map(c=>{
       const id=c.id+'_seed',qty=S.inventory[id]||0;
       return `<button data-seed="${id}" ${qty?'':'disabled'} aria-pressed="${S.selectedSeed===id}">${itemIcon(c.id)}<strong>${c.name} <b>×${qty}</b></strong><small>${c.days}일${c.regrow?` · 재수확 ${c.regrow}일`:''}</small><small>${qty?shortDate(c.days)+' 수확':'창고에서 '+c.price+' G'}</small></button>`;
     }).join('')}</div><p class="modal-footer-note">오늘 심고 매일 물을 줬을 때의 수확일입니다. 씨앗을 고르면 3번에 듭니다.</p>`);
@@ -1309,7 +1369,14 @@
       if(dialogue){if(e.code==='Escape'){const done=dialogue.cancel||dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();if(!modalType)focusWorld();}return;}
       if(modalType)closeModal();else if(started)openBag();return;
     }
-    if(dialogue){if(!e.repeat&&/^Digit[12]$/.test(e.code)){e.preventDefault();chooseReply(+e.code.slice(-1)-1);return;}if(!e.repeat&&['KeyX','KeyC','Enter','Space'].includes(e.code)){e.preventDefault();nextDialogue();}return;}
+    if(dialogue){
+      if(dialogue.picking && ['ArrowUp','ArrowDown','Tab','Space','Enter','KeyX','KeyC'].includes(e.code)){
+        e.preventDefault();if(e.repeat)return;
+        const list=Array.from($('dialogueChoices').children),i=Math.max(0,list.indexOf(document.activeElement));
+        if(['Tab','ArrowUp','ArrowDown'].includes(e.code))list[(i+(e.code==='ArrowUp'||e.shiftKey?-1:1)+list.length)%list.length].focus();
+        else chooseReply(i);return;
+      }
+      if(!e.repeat&&/^Digit[1-9]$/.test(e.code)){e.preventDefault();chooseReply(+e.code.slice(-1)-1);return;}if(!e.repeat&&['KeyX','KeyC','Enter','Space'].includes(e.code)){e.preventDefault();nextDialogue();}return;}
     if(!started||modalType||transition)return;keys[e.code]=true;
     if(MOVE_KEYS[e.code]){if(!e.repeat){moveOrder=moveOrder.filter(k=>k!==e.code);moveOrder.push(e.code);}if(dodgeTime<=0){faceMovement();field?.updateFacing?.();}focusWorld();}
     if(e.repeat)return;

@@ -342,5 +342,5 @@
           ${d.scene?`<details><summary>${a.story}</summary><p>${a.memory}</p><small>${a.boost}</small></details>`:''}</article>`;
       }).join('')}</div></div>`;
   }
-  window.Household={panel,journal,act,greeting,progress};
+  window.Household={hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress};
 })();
