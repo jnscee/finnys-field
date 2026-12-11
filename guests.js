@@ -144,6 +144,11 @@
       const m = s.minutes;
       return m < 540 ? ['hall3', 'snakeRoom'] : m < 720 ? ['garden', 7.3, 24.7] : m < 780 ? ['hall', 'dining'] : m < 1020 ? ['garden', 7.3, 24.7] : m < 1200 ? ['hall', F.hallAt(440, 350).x, F.hallAt(440, 350).y] : ['hall3', 'snakeRoom'];
     }
+    if (id === 'lizzy') {
+      const staysTonight = g.when.includes(s.day % 14) && s.minutes >= g.hours[1];
+      const stayedLastNight = g.when.includes((s.day - 1) % 14) && s.minutes < 540;
+      if (staysTonight || stayedLastNight) return ['upperGallery', 'roseGuestRoom'];
+    }
     if (!g.when.includes(s.day % 14) || s.minutes < g.hours[0] || s.minutes >= g.hours[1]) return null;
     // 머무는 동안 동선을 따라 저택 안팎을 옮겨 다닌다. 머무는 시간을 동선의 칸 수로 똑같이 나눈다.
     const route = ROUTES[id]?.[s.weather === 'rain' ? 1 : 0];
@@ -262,7 +267,7 @@
         <p>${done ? esc(ch.memory) : esc(ch.goal)}</p>${cur ? `<p class="progress-copy">${ch.from && s.day < ch.from ? `${sagaDate(ch.from)}부터 이어집니다<br>` : ''}${ch.hint ? `조건 · ${ch.hint} ${ch.need(s) ? '✓' : ''}<br>` : ''}${who}${g && !g.resident ? ` · 방문일 ${visitDays(g)} ${Math.floor(g.hours[0] / 60)}시~${Math.floor(g.hours[1] / 60)}시` : ''}${ch.primes ? `<br>특상품 ${Math.min(ch.primes, primeCount(s))}/${ch.primes}` : ''}</p>` : ''}</div>`;
     }).join('');
     const people = Object.entries(GUESTS).map(([id, g]) => { const st = gstate(s, id), known = st.met;
-      return `<div class="list-card"><div class="row"><h3>${known ? g.name : '？？？'} <small>${known ? g.role : ''}</small></h3><span class="tag">${g.resident ? '저택에 삶' : visitDays(g)}</span></div>
+      return `<div class="list-card"><div class="row"><h3>${known ? g.name : '？？？'} <small>${known ? g.role : ''}</small></h3><span class="tag">${g.resident ? '저택에 삶' : visitDays(g)}${id === 'lizzy' ? ' · 숙박' : ''}</span></div>
         ${known ? `<div class="relationship-bar"><i style="width:${Math.min(100, st.rel)}%"></i></div><small class="progress-copy">♥ ${st.rel}${st.rel >= 10 ? ` · 좋아하는 선물: ${[...g.love, ...g.like].slice(0, 4).map(k => I[k]?.name).filter(Boolean).join(', ')}` : ' · 친밀도 10에 좋아하는 선물이 공개됩니다.'}</small>` : '<small class="progress-copy">아직 만나지 않았습니다.</small>'}</div>`; }).join('');
     const keeps = Object.keys(c.owned).filter(k => G.DECO[k]).map(k => G.DECO[k][0]).join(', ');
     return `<div class="notice">1장 ‘흰 열매의 쓰임새’에서 이어지는 이야기입니다. ${sg.ended ? `<b>엔딩을 보았습니다 (${sg.ended}일째).</b> <button class="small-btn" data-content="saga:ending">엔딩 다시 보기</button>` : '백딸기가 상회를 거쳐 여왕 폐하의 식탁에 오르기까지.'}</div>
