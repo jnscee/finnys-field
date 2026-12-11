@@ -119,13 +119,35 @@
   function saga(s) { const c = ensure(s); return c.saga; }
   const WEEK = ['토', '일', '월', '화', '수', '목', '금'];
   const visitDays = g => g.when.map(d => `${d >= 1 && d <= 7 ? '1·3' : '2·4'}째 주 ${WEEK[d % 7]}요일`).join(' · ');
+  // 손님별 동선: [맑은 날, 비 오는 날]. 각 칸은 [지도, 방] 또는 [지도, x, y].
+  const ROUTES = {
+    lizzy: [[['hall', 'reception'], ['garden', 16.5, 21.7], ['hall2', 'privateLounge']], [['hall', 'reception'], ['hall', 'musicRoom'], ['hall2', 'privateLounge']]],
+    frances: [[['hall', 'foyer'], ['garden', 20.6, 15.3], ['hall', 'dining']], [['hall', 'foyer'], ['hall', 'musicRoom'], ['hall', 'dining']]],
+    soma: [[['hall', 'kitchen'], ['garden', 24.4, 16.7], ['hall', 'musicRoom']], [['hall', 'kitchen'], ['hall', 'dining'], ['hall', 'musicRoom']]],
+    agni: [[['hall', 'kitchen'], ['hall', 'dining'], ['hall', 'kitchen']], [['hall', 'kitchen'], ['hall', 'dining'], ['hall', 'kitchen']]],
+    phipps: [[['hall', 'foyer'], ['garden', 20.6, 15.3]], [['hall', 'foyer'], ['hall', 'reception']]],
+    grey: [[['hall', 'dining'], ['hall', 'kitchen']], [['hall', 'dining'], ['hall', 'kitchen']]],
+    nina: [[['hall', 'reception'], ['hall3', 'linenRoom'], ['hall2', 'privateLounge']], [['hall', 'reception'], ['hall3', 'linenRoom'], ['hall2', 'privateLounge']]],
+    lau: [[['hall', 'reception'], ['hall2', 'study'], ['hall', 'reception']], [['hall', 'reception'], ['hall2', 'study'], ['hall', 'reception']]],
+  };
+  // 지도에 얼굴로 표시할 그림 조각: [그림, 전체 폭, 전체 높이, 머리 중심 x, y, 한 변].
+  const HEADS = { finnian: [0, 0, .50, .245, .43], sebastian: [1, 0, .486, .277, .337], ciel: [2, 0, .454, .269, .329], meyrin: [0, 1, .483, .275, .42], bard: [1, 1, .466, .309, .30], tanaka: [2, 1, .479, .275, .30] };
+  function mapFace(id) {
+    if (HEADS[id]) { const [c, r, cx, cy, size] = HEADS[id]; return ['assets/dialogue-portraits.webp?v=faces2', 2304, 1536, (c + cx) * 768, (r + cy) * 768, size * 1.22 * 768]; }
+    if (id === 'snake') return ['assets/guest-snake-portrait.webp?v=1', 1024, 1024, 512, 185, 350];
+    if (id === 'grey') return ['assets/guest-grey-portrait.webp?v=1', 1024, 1024, 560, 190, 350];
+    return null;
+  }
   function present(s, id) {
     const g = GUESTS[id]; if (!s.quests?.firstHarvest || (g.gate && !g.gate(s))) return null;
     if (g.resident) {
       const m = s.minutes;
-      return m < 540 ? ['hall3', 'atticCrossHall'] : m < 1020 ? ['garden', 7.3, 24.7] : m < 1200 ? ['hall', 'kitchen'] : ['hall3', 'atticCrossHall'];
+      return m < 540 ? ['hall3', 'atticCrossHall'] : m < 720 ? ['garden', 7.3, 24.7] : m < 780 ? ['hall', 'dining'] : m < 1020 ? ['garden', 7.3, 24.7] : m < 1200 ? ['hall', 'kitchen'] : ['hall3', 'atticCrossHall'];
     }
     if (!g.when.includes(s.day % 14) || s.minutes < g.hours[0] || s.minutes >= g.hours[1]) return null;
+    // 머무는 동안 동선을 따라 저택 안팎을 옮겨 다닌다. 머무는 시간을 동선의 칸 수로 똑같이 나눈다.
+    const route = ROUTES[id]?.[s.weather === 'rain' ? 1 : 0];
+    if (route) return route[Math.min(route.length - 1, Math.floor((s.minutes - g.hours[0]) / (g.hours[1] - g.hours[0]) * route.length))];
     return s.weather === 'rain' ? g.rain : g.at;
   }
   const objects = {}, spots = {};
@@ -133,7 +155,8 @@
     let x, y;
     if (typeof where[1] === 'string') { const r = F.MAPS[mapId].rooms.find(v => v.id === where[1]); x = r.x + r.w * (.25 + (order % 4) * .17); y = r.y + r.h * (.72 - (order % 3) * .12); } else { x = where[1]; y = where[2]; }
     const key = `${mapId}:${x.toFixed(1)}:${y.toFixed(1)}`; if (spots[key]) return spots[key];
-    for (let r = 0; r < 6; r += .25) for (let a = 0; a < 16; a++) { const px = x + Math.cos(a * Math.PI / 8) * r, py = y + Math.sin(a * Math.PI / 8) * r; if (F.canStand(mapId, px * T, py * T, 10)) return (spots[key] = { x: px, y: py }); }
+    const open = (px, py) => { for (let i = 0; i <= 8; i++) if (!F.canStand(mapId, px * T, (py + 1.1 * i / 8) * T, i === 8 ? 10 : 0)) return false; return true; }; // 앞(아래쪽)이 트인 자리여야 말을 걸 수 있다
+    for (let r = 0; r < 6; r += .25) for (let a = 0; a < 16; a++) { const px = x + Math.cos(a * Math.PI / 8) * r, py = y + Math.sin(a * Math.PI / 8) * r; if (F.canStand(mapId, px * T, py * T, 10) && open(px, py)) return (spots[key] = { x: px, y: py }); }
     return (spots[key] = { x, y });
   }
   function placeGuests(s) {
@@ -333,5 +356,5 @@
       if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.`);
     }
   });
-  Object.assign(G, { guestGift, guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
+  Object.assign(G, { mapFace, guestGift, guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
 })();

@@ -234,7 +234,9 @@
   function topic(s,id){const topics=profile[id].topics;return topics[(s.day-1+F.getSeason(s).index)%topics.length];}
   const fail=text=>({ok:false,text});
   function act(s,id,action){
-    if(!Object.hasOwn(profile,id)||s.mapId!==profile[id].map)return fail('직접 찾아가서 말을 걸어 보세요.');
+    // 일과표에 따라 다른 층에 가 있어도, 같은 곳에 있으면 말을 걸 수 있다.
+    const near=s.mapId===profile[id]?.map||(F.MAPS[s.mapId]?.objects||[]).some(o=>o.kind==='npc'&&o.id===id);
+    if(!Object.hasOwn(profile,id)||!near)return fail('직접 찾아가서 말을 걸어 보세요.');
     if(id==='sebastian'&&action==='work')return {ok:true,text:'',dialogue:workDialogue(s),sound:'talk'};
     const a=profile[id],d={...get(s,id)},q=favor(s,id),score=rel(s,id);
     function finish(text,dialogue,sound='talk'){

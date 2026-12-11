@@ -220,10 +220,15 @@
         npc?[[0,2.25],[0,-2.25],[3.9,0],[-3.9,0],[0,3.65]]:
         o.id==='shipping'?[[0,2.04],[0,3.9],[-3.56,0]]:
         o.id==='pondBench'?[[0,2.19],[0,-2.05]]:[[0,1.92],[0,-1.96],[-3,0],[3,0]];
-      const symbol=task?line('M0-.43V.07M0 .43V.44','#fff9df',.3):npc?
+      // 인물은 얼굴 그림으로 표시한다(그림이 없는 손님은 기존 사람 모양).
+      const face=npc&&window.GardenContent?.mapFace?.(o.id), fr=1.12;
+      const faceSymbol=face?`<clipPath id="emf-${m.id}-${o.id}"><circle r="${fr}"/></clipPath>`+circle(0,0,fr,'#fffaf0')+
+        `<g clip-path="url(#emf-${m.id}-${o.id})"><svg x="${-fr}" y="${-fr}" width="${fr*2}" height="${fr*2}" viewBox="${face[3]-face[5]/2} ${face[4]-face[5]/2} ${face[5]} ${face[5]}" preserveAspectRatio="xMidYMid slice"><image href="${face[0]}" width="${face[1]}" height="${face[2]}"/></svg></g>`+
+        `<circle r="${fr}" fill="none" stroke="${task?palette.task:'#fffaf0'}" stroke-width=".16"/>`+(task?icon(circle(0,0,.42,palette.task)+line('M0-.2V.04M0 .2V.21','#fff9df',.16),fr*.74,-fr*.74):''):'';
+      const symbol=faceSymbol?faceSymbol:task?line('M0-.43V.07M0 .43V.44','#fff9df',.3):npc?
         circle(0,-.24,.31,'#fff')+rect(-.51,.15,1.02,.43,'#fff',.27):
         gather?use('bud',0,0,.86):chest?use('crate',0,0,.66):shape('M0-.46L.46 0 0 .46-.46 0Z','#fff');
-      pins.push({x,y,label,c,offsets,symbol,r:npc?.93:gather?.62:.7,title:o.label});
+      pins.push({x,y,label,c,offsets,symbol,r:faceSymbol?fr:npc?.93:gather?.62:.7,title:o.label});
     }
     for(const p of pins){
       const {x,y,r,c,symbol,title}=p;
