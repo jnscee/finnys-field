@@ -101,8 +101,8 @@
     if(modalType==='view')openViewSettings();else if(modalType==='settings')openSettings();
     if(key==='perspective')toast('원근 표현 '+(presentation.perspective?'켜짐':'꺼짐'));
   }
-  let soundOn = readSetting('phantomhive-sound') !== 'off', musicOn = readSetting('phantomhive-music') !== 'off', audioContext, musicTimer, musicStep = 0;
-  let effectsOn = readSetting('phantomhive-effects') !== 'off', effectBus, musicBus, rustleBuffer, wakingAudio;
+  let soundOn = readSetting('phantomhive-sound') !== 'off', musicOn = readSetting('phantomhive-music') !== 'off', audioContext;
+  let effectsOn = readSetting('phantomhive-effects') !== 'off', effectBus, rustleBuffer, wakingAudio;
   let compactHUD = readSetting('garden-compact')==='on';
   function showCompact(value){
     compactHUD=value;
@@ -146,16 +146,31 @@
   const paused = () => !started || !!modalType || !!dialogue || transition || document.hidden;
   const map = () => F.MAPS[S.mapId];
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
-  // Two small Web Audio buses keep muting immediate, even during a long note.
-  // Reuse the same context and one short noise sample for all the textures.
+  const musicFiles = [
+    'Stardew Valley Overture - ConcernedApe.mp3',
+    'Season Suite (Spring) - ConcernedApe.mp3',
+    'Season Suite (Summer) - ConcernedApe.mp3',
+    'Season Suite (Winter) - ConcernedApe.mp3'
+  ];
+  const backgroundMusic = new Audio();
+  backgroundMusic.loop = true;
+  backgroundMusic.preload = 'none';
+  backgroundMusic.volume = 0.45;
+  function syncMusic(){
+    if(!soundOn || !musicOn || document.hidden){
+      backgroundMusic.pause();
+      return;
+    }
+    const file = musicFiles[started ? F.getSeason(S).index : 0];
+    const url = 'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/' + encodeURIComponent(file);
+    if(backgroundMusic.src !== url) backgroundMusic.src = url;
+    if(backgroundMusic.paused) backgroundMusic.play().catch(()=>{});
+  }
+  document.addEventListener('click', syncMusic, true);
+  document.addEventListener('keydown', syncMusic, true);
   function mixAudio(){
-    if(!audioContext)return;
-    const now=audioContext.currentTime;
-    effectBus.gain.setTargetAtTime(soundOn&&effectsOn?1:0,now,.006);
-    musicBus.gain.setTargetAtTime(soundOn&&musicOn?1:0,now,.015);
-    if(started&&soundOn&&musicOn){
-      if(!musicTimer)musicTimer=setInterval(musicBeat,390);
-    }else if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+    syncMusic();
+    if(audioContext) effectBus.gain.setTargetAtTime(soundOn&&effectsOn?1:0,audioContext.currentTime,.006);
   }
   function initAudio(){
     const Audio=window.AudioContext||window.webkitAudioContext;
@@ -163,8 +178,8 @@
     try{
       if(!audioContext){
         audioContext=new Audio();
-        effectBus=audioContext.createGain();musicBus=audioContext.createGain();
-        effectBus.connect(audioContext.destination);musicBus.connect(audioContext.destination);
+        effectBus=audioContext.createGain();
+        effectBus.connect(audioContext.destination);
         rustleBuffer=audioContext.createBuffer(1,Math.ceil(audioContext.sampleRate*.24),audioContext.sampleRate);
         const samples=rustleBuffer.getChannelData(0);
         for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
@@ -187,7 +202,7 @@
     const osc=audioContext.createOscillator(), start=audioContext.currentTime+delay;
     osc.type=type;osc.frequency.setValueAtTime(freq,start);
     if(end!==freq)osc.frequency.exponentialRampToValueAtTime(end,start+duration*.6);
-    envelope(osc,bus,start,duration,volume,bus===musicBus ? .016 : .005);
+    envelope(osc,bus,start,duration,volume,.005);
     osc.start(start);osc.stop(start+duration+.006);
   }
   function rustle(cutoff,duration,volume,delay=0){
@@ -198,16 +213,6 @@
     filter.frequency.exponentialRampToValueAtTime(cutoff*.34,start+duration);
     source.connect(filter);envelope(filter,effectBus,start,duration,volume,.009);
     source.start(start);source.stop(start+duration);
-  }
-  function musicBeat(){
-    if(paused()||!soundOn||!musicOn||audioContext?.state!=='running')return;
-    const chords=[[196,246.94,293.66,392],[174.61,220,261.63,349.23],[164.81,196,246.94,329.63],[174.61,220,293.66,349.23]];
-    const c=chords[Math.floor(musicStep/16)%4],pattern=[0,2,1,3,1,2,0,2];
-    const play=(hz,len,volume)=>note(hz,len,volume,0,hz,'sine',musicBus);
-    if(musicStep%2===0)play(c[pattern[musicStep%8]],.7,.012);
-    if(musicStep%16===0)play(c[0]/2,2.5,.01);
-    if(musicStep%8===5&&S.mapId==='garden')play(c[3]*2,.45,.006);
-    musicStep++;
   }
   const toolPitch=[392,440,523.25,587.33,659.25,784,880,1046.5,1174.66,1318.5];
   function playCue(type){
@@ -319,7 +324,7 @@
     window.GardenStory?.init(S,{legacy:!!S.flags.introSeen});
     cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
     if(!F.canStand(S.mapId,S.player.x,S.player.y)){const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}
-    started=true;if(initAudio())mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
+    started=true;initAudio();mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
     if(!S.flags.introSeen){window.GardenTutorial?.start(S);S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[
       '피니. 오늘부터 뒤뜰의 밭을 맡아 주세요. 주방에서 쓸 채소를 조금 길러 볼 생각입니다.',
       '피니안|네! 아, 그럼 저기 울타리 안을 전부 갈아엎으면 될까요?',
@@ -950,7 +955,7 @@
     closeModal();dialogue=null;$('dialogue').classList.add('hidden');transition=true;
     sfx('sleep');$('fade').classList.add('show');
     await new Promise(r=>setTimeout(r,850));if(session!==gameSession)return;
-    const r=F.sleep(S);resetRuntime();
+    const r=F.sleep(S);syncMusic();resetRuntime();
     const date=F.getSeason(S);
     $('dawnHeading').textContent=S.weather==='rain'?'비 오는 아침':'아침';
     $('dawnDate').textContent=`${date.name} ${date.day}일`;
@@ -1467,7 +1472,7 @@
   });
   document.addEventListener('keyup',e=>{delete keys[e.code];if(MOVE_KEYS[e.code]){moveOrder=moveOrder.filter(k=>k!==e.code);if(started&&!paused()&&dodgeTime<=0){faceMovement();field?.updateFacing?.();}}if(e.code==='KeyC')lastToolTarget='';if(e.code==='KeyX')lastInteractionTarget='';});
   window.addEventListener('blur',()=>{clearInput();if(started)saved();});
-  document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden&&started)saved();});
+  document.addEventListener('visibilitychange',()=>{syncMusic();clearInput();if(document.hidden&&started)saved();});
   window.addEventListener('beforeunload',()=>{if(started)saved();});
   const joystickEl=$('joystick');let joyId=null;
   function updateJoy(e){const r=joystickEl.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy),max=31;if(d>max){dx=dx/d*max;dy=dy/d*max;}joystick={x:dx/max,y:dy/max};$('joystickKnob').style.transform=`translate(${dx}px,${dy}px)`;}
@@ -1478,7 +1483,7 @@
     if(!window.WorldRenderer){$('loading').textContent='화면을 준비하지 못했습니다. 새로고침해 주세요.';return;}
     const migration=F.migrateLegacySave();
     renderer=new window.WorldRenderer($('world'),F);await renderer.ready;renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});
-    refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
+    refreshStartScreen();syncMusic();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');requestAnimationFrame(frame);
   }
   init();
