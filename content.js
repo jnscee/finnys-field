@@ -142,6 +142,9 @@
       learn: { teacher, need, when, hint, line } };
   }
 
+  // 확장 모듈(life.js)이 등록하는 훅 목록.
+  const EXT = [];
+
   /* ---------------- 그림 ---------------- */
   // 아이콘: 작물 시트(2×2: 수확물·씨앗 봉투·성장 중·수확 가능)와 132px 단일 아이콘.
   const ART = {};
@@ -169,6 +172,7 @@
     if (!Array.isArray(c.ranch.animals)) c.ranch.animals = [];
     c.ranch.animals = c.ranch.animals.filter(a => rec(a) && ANIMALS[a.kind]);
     syncRanchMap(c.ranch);
+    for (const x of EXT) x.ensure?.(c, s);
     if (!c.backfilled) {
       c.backfilled = true;
       const mark = id => { if (tracked(id) && !c.collection[id]) c.collection[id] = num(s.day) || 1; };
@@ -439,6 +443,7 @@
         '그건 비단잉어입니다. 창고에 낚싯대가 하나 있으니 가져가십시오. 잡은 것은 바르도 씨가 반길 겁니다.',
         '뒷숲 연못도 가 보십시오. 비 오는 날이나 해가 진 뒤에는 다른 녀석들이 올라옵니다.'] });
     } });
+    for (const x of EXT) out.push(...(x.scenes?.(s, npc) || []));
     return out;
   }
 
@@ -489,7 +494,7 @@
     stopFishing();
     const c = cast(s, spot);
     if (!c.ok) { onDone(c); return false; }
-    const zone = [30, 22, 15][c.difficulty - 1], speed = [55, 78, 105][c.difficulty - 1];
+    const zone = [30, 22, 15][c.difficulty - 1] + (ensure(s).rodLevel ? 6 : 0), speed = [55, 78, 105][c.difficulty - 1];
     const start = 10 + Math.random() * (80 - zone);
     box.innerHTML = `<div class="fishing-game"><p class="fishing-hint">찌가 흔들립니다! 표시가 초록 구간에 들어오면 <kbd>Space</kbd>·<kbd>X</kbd></p>
       <div class="fishing-bar"><i class="fishing-zone" style="left:${start}%;width:${zone}%"></i><b class="fishing-mark"></b></div>
@@ -637,6 +642,7 @@
     if (hungry.length) notes.push(`먹이를 받지 못한 ${hungry.join(', ')}의 애정이 줄었습니다.`);
     const f = festivalToday(s); if (f) notes.push(`오늘은 「${f.name}」 날입니다. ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 가져가 보세요.`);
     for (const id of Object.keys(BIRTHDAYS)) if (birthdayToday(s, id)) notes.push(`오늘은 ${F.NPC_NAMES[id]}의 생일입니다. 선물하면 친밀도가 두 배로 오릅니다.`);
+    for (const x of EXT) x.sleep?.(s, notes, yesterday);
     const d = season(s);
     if (d.day === 1) notes.push(`${d.name}이 시작되었습니다. 씨앗 창고에 ${d.name} 작물이 들어왔습니다.`);
     if (notes.length) { F.save(s); return { ...r, text: r.text + ' ' + notes.join(' ') }; }
@@ -699,6 +705,7 @@
         if (bob && pulling) cell(c, bob, 3, 1, 2, bx, by, 17, .8);
       } });
     }
+    for (const x of EXT) out.push(...(x.layers?.(s, map, now) || []));
     return out;
   }
 
@@ -735,11 +742,12 @@
       if (f) marks.push(`<i class="cal-fest">${esc(f.name)}</i>`);
       for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) marks.push(`<i class="cal-bday">${F.NPC_NAMES[id]} 생일</i>`);
       if (s.quests.firstHarvest && abs % 7 === 0) marks.push('<i class="cal-taste">시식회</i>');
-      if (abs % 7 === 3 || abs % 7 === 6) marks.push('<i class="cal-rain">비</i>');
+      const sky = (day === d.day || day === d.day + 1) && F.hooks.sky ? F.hooks.sky(s.day + day - d.day, s) : '';
+      if (sky && sky !== 'clear') marks.push(`<i class="cal-rain">${day === d.day ? '' : '예보 · '}${({ rain: '비', storm: '폭풍', snow: '눈' })[sky]}</i>`);
       cells.push(`<div class="cal-day ${day === d.day ? 'today' : day < d.day ? 'past' : ''}"><b>${day}</b>${marks.join('')}</div>`);
     }
     const crops = Object.values(C).filter(c => c.seasons?.includes(d.index)).map(c => c.name).join(', ');
-    return `<div class="notice">${d.year}년째 ${d.name} ${d.day}일 · 이번 계절 작물: ${crops}<br>계절 작물은 제철이 아니면 바깥 밭에서 자라지 않습니다. 복구한 온실 밭에서는 언제든 자랍니다.</div>
+    return `<div class="notice">${d.year}년째 ${d.name} ${d.day}일 · 이번 계절 작물: ${crops}<br>계절 작물은 제철이 아니면 바깥 밭에서 자라지 않습니다. 복구한 온실 밭에서는 언제든 자랍니다.${EXT.map(x => x.calendarNote?.(s) || '').join('')}</div>
       <div class="cal-grid">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<span class="cal-week">${w}</span>`).join('')}${cells.join('')}</div>
       <div class="list-card"><h3>계절 축제</h3>${FESTIVALS.map(f => `<p class="fest-row"><img src="assets/${DECOR[f.id]}?v=1" alt="">${SEASONS[f.season]} ${f.day}일 「${f.name}」 · ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}</p>`).join('')}</div>
       <div class="list-card"><h3>생일</h3><p>${Object.entries(BIRTHDAYS).map(([id, b]) => `${F.NPC_NAMES[id]} · ${SEASONS[b[0]]} ${b[1]}일`).join('<br>')}<br><small>생일에 건넨 선물은 친밀도가 두 배로 오릅니다.</small></p></div>`;
@@ -767,9 +775,10 @@
     if (id === 'book') return bookTab(s, icon);
     if (id === 'calendar') return calendarTab(s);
     if (id === 'ranch') return ranchTab(s, icon);
+    for (const x of EXT) if (x.tabs?.[id]) return x.tabs[id](s, icon);
     return '';
   }
-  function action(s, key, a, b) {
+  function action(s, key, a, b, d) {
     ensure(s);
     if (key === 'book') {
       const t = BOOK_TIERS.find(x => x.n === num(a)), c = s.content;
@@ -780,9 +789,11 @@
       return ok(`도감 ${t.n}종 보상 · ${got}`, { tab: 'book' });
     }
     if (key === 'ranch') return { ...ranchAct(s, a, b), tab: 'ranch' };
+    for (const x of EXT) if (x.actions?.[key]) return x.actions[key](s, a, b, d);
     return fail('알 수 없는 동작입니다.');
   }
 
   window.GardenContent = { ensure, tab, action, npcScenes, fishingUI, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
-    fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon) };
+    fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon),
+    extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, festivalKey, nextBond, animalPose } };
 })();

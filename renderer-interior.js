@@ -596,6 +596,7 @@
       for (const npc of npcs) if(this.visible(npc.x,npc.y))layers.push({ y: npc.y, draw: () => this.billboard(c, npc.x, npc.y, () => super.person(c, npc, time, state)) });
       const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
+      for (const l of window.GardenContent?.worldLayers?.(state, map) || []) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.y, () => l.draw(c)) });
       this.drawDepthLayers(c,scene,layers,state,map,true);
       const focusStart=measuring?performance.now():0;
       this.edgeFocus(c,visual,player,npcs);

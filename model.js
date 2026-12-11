@@ -795,7 +795,7 @@
     for (const [id, count] of Object.entries(s.shipping)) income += shippingPrice(s,id) * count;
     s.gold += income; s.stats.earned += income; s.shipping = {};
     const tastingReport=serveTasting(s);
-    s.day++; s.minutes = 360; s.weather = (s.day % 7 === 3 || s.day % 7 === 6) ? 'rain' : 'sunny';
+    s.day++; s.minutes = 360; s.weather = hooks.weather ? hooks.weather(s) : (s.day % 7 === 3 || s.day % 7 === 6) ? 'rain' : 'sunny';
     for (const p of s.plots) p.watered = s.weather === 'rain' && p.tilled;
     let irrigated=0;
     if(s.estate?.irrigation && s.weather!=='rain'){
