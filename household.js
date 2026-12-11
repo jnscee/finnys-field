@@ -297,7 +297,7 @@
     const a=profile[id],d=get(s,id),r=rel(s,id);
     const next=r<5?'5 · 선물 취향':r<10?'10 · '+a.help:r<25?'25 · '+a.story:'';
     return `<div class="hh-head" style="--hh:${a.color}"><div class="portrait ${id}"></div><div class="hh-person"><h3>${full?a.role:F.NPC_NAMES[id]} <small>${window.GardenContent?.whereNow?.(s,id)||a.place}</small></h3>
-      <div class="hh-meter"><span>♥ ${r}</span><div class="relationship-bar"><i style="width:${Math.min(100,r)}%"></i></div><small>${next?'다음 '+next:d.scene?'도움 강화':'일화 열림'}</small></div>
+      <div class="hh-meter"><span>♥ ${Math.floor(r)}</span><div class="relationship-bar"><i style="width:${Math.min(100,r)}%"></i></div><small>${next?'다음 '+next:d.scene?'도움 강화':'일화 열림'}</small></div>
       <small>${r>=5?'좋아하는 선물 · '+a.likes.map(k=>F.ITEMS[k].name).join(', '):'친밀도 5에 좋아하는 선물이 공개됩니다.'}</small></div></div>`;
   }
   function favorCard(s,id,full){

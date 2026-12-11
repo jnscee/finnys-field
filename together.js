@@ -8,7 +8,8 @@
   const CALL = { sebastian: '세바스찬 씨', bard: '바르도 씨', meyrin: '메이린 씨', tanaka: '다나카 씨', ciel: '도련님' };
   const P = '피니안|';
   const social = s => { const c = ensure(s); if (!rec(c.social)) c.social = {}; for (const k of ['together', 'asked']) if (!rec(c.social[k])) c.social[k] = {}; return c.social; };
-  const rel = (s, id, n) => { if (id in (s.relationships || {})) s.relationships[id] = num(s.relationships[id]) + n; };
+  // 함께하는 일은 모두 그날의 '대화' 한 번으로 친다(스타듀밸리와 같은 하루 +20점).
+  const rel = (s, id) => G.talkGain ? G.talkGain(s, id) : 0;
 
   /* ───────── 같이 하기 ─────────  [제목, 대사, 덤] */
   const TOGETHER = {
@@ -113,17 +114,17 @@
     const so = social(s), list = TOGETHER[npc], pick = list[hash(s.day, npc, 'together') % list.length];
     return { social: true, title: `같이 하기 · ${pick[0]}`, start: () => {
       if (so.together[npc] === s.day) return fail('오늘은 이미 함께했습니다.');
-      so.together[npc] = s.day; so.count = num(so.count) + 1; rel(s, npc, 3);
+      so.together[npc] = s.day; so.count = num(so.count) + 1; const up = rel(s, npc);
       let extra = '';
       if (pick[2] === 'bread' && I.bread && F.addItem(s, 'bread', 1)) extra = ' · 빵 1개';
       if (pick[2] === 'rest') { const before = s.player.rp; s.player.rp = Math.min(s.player.maxRp, s.player.rp + 15); if (s.player.rp > before) extra = ` · 기력 +${s.player.rp - before}`; }
       F.save(s);
-      return ok(`${NAME[npc]}${josa(NAME[npc], '과', '와')} 함께했습니다 · 친밀도 +3${extra}`, { lines: pick[1], sceneTitle: pick[0] });
+      return ok(`${NAME[npc]}${josa(NAME[npc], '과', '와')} 함께했습니다${up ? ' · 친밀도가 올랐습니다' : ''}${extra}`, { lines: pick[1], sceneTitle: pick[0] });
     } };
   }
   function answer(s, npc, lines, title) {
     const so = social(s); let text = '';
-    if (so.asked[npc] !== s.day) { so.asked[npc] = s.day; rel(s, npc, 1); text = `${NAME[npc]}${josa(NAME[npc], '과', '와')} 이야기했습니다 · 친밀도 +1`; F.save(s); }
+    if (so.asked[npc] !== s.day) { so.asked[npc] = s.day; if (rel(s, npc)) text = `${NAME[npc]}${josa(NAME[npc], '과', '와')} 이야기했습니다 · 친밀도가 올랐습니다`; F.save(s); }
     return ok(text, { lines, sceneTitle: title });
   }
   function ask(s, npc) {
@@ -157,14 +158,14 @@
           L('meyrin', v ? '맛있습니다요! 한 접시 더 먹어도 됩니까요?' : '피니 씨는 못하는 게 없습니다요! 화분 받침 옮기기만 빼고요!'),
           L('tanaka', v ? '호호호. 잘 먹겠습니다.' : '호호호. 차와 잘 어울리는군요.'),
           L('sebastian', v ? '피니가 만든 겁니까. ……도련님 상에도 한 접시 올려 볼까요.' : '맛을 보겠습니다. ……합격입니다, 피니.')];
-        for (const id of ['bard', 'meyrin', 'tanaka']) rel(s, id, 4); rel(s, 'sebastian', 2);
+        for (const id of ['bard', 'meyrin', 'tanaka', 'sebastian']) rel(s, id);
       } else {
         lines = [L('bard', '오늘은 스튜야. 세바스찬이 끓였으니까 안심하고 먹어.'), L('finnian', '잘 먹겠습니다!'), L('meyrin', v ? '저는 벌써 두 그릇째입니다요!' : '빵은 제가 잘랐습니다요! 두께가 제각각이지만요!'), L('tanaka', '호호호.')];
-        for (const id of ['bard', 'meyrin', 'tanaka']) rel(s, id, 2);
+        for (const id of ['bard', 'meyrin', 'tanaka']) rel(s, id);
       }
       const p = s.player, rp = Math.min(p.maxRp, p.rp + 20) - p.rp, hp = Math.min(p.maxHp, p.hp + 20) - p.hp; p.rp += rp; p.hp += hp;
       F.save(s);
-      return ok(`하인들과 저녁을 먹었습니다 · 친밀도 +${dish ? 4 : 2}${rp ? ` · 기력 +${rp}` : ''}${hp ? ` · 체력 +${hp}` : ''}`, { lines, sceneTitle: '하인들의 저녁' });
+      return ok(`하인들과 저녁을 먹었습니다${rp ? ` · 기력 +${rp}` : ''}${hp ? ` · 체력 +${hp}` : ''}`, { lines, sceneTitle: '하인들의 저녁' });
     };
     return { social: true, title: '저녁 식사 함께하기', start: () => {
       if (so.meal === s.day) return fail('오늘 저녁은 이미 먹었습니다.');
