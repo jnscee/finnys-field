@@ -8,12 +8,12 @@
 
   /* ---------------- 새 요리 ---------------- */
   H.add('food', [
-    ['curry', '카레', '🍛', '#c98a2b', 260, { hp: 70, rp: 70 }, 'HP 70 · RP 70 회복. 아그니에게 배운 채소 카레입니다.'],
-    ['curry_bun', '카레빵', '🥯', '#b9772a', 380, { hp: 60, rp: 90 }, 'HP 60 · RP 90 회복. 카레를 빵 반죽에 싸서 튀긴 팬텀 사의 명물입니다.'],
-    ['chai', '짜이', '🍵', '#c8a070', 150, { hp: 15, rp: 70 }, 'HP 15 · RP 70 회복. 우유에 찻잎을 넣고 끓인 달콤한 차입니다.']
+    ['curry', '카레', '🍛', '#c98a2b', 260, { hp: 70, rp: 70 }, '체력 70 · 기력 70 회복. 아그니에게 배운 채소 카레입니다.'],
+    ['curry_bun', '카레빵', '🥯', '#b9772a', 380, { hp: 60, rp: 90 }, '체력 60 · 기력 90 회복. 카레를 빵 반죽에 싸서 튀긴 팬텀 사의 명물입니다.'],
+    ['chai', '짜이', '🍵', '#c8a070', 150, { hp: 15, rp: 70 }, '체력 15 · 기력 70 회복. 우유에 찻잎을 넣고 끓인 달콤한 차입니다.']
   ]);
   for (const [id, ingredients, rp] of [['curry', { potato: 1, carrot: 1, herb: 1 }, 4], ['curry_bun', { curry: 1, bread: 1 }, 3], ['chai', { milk: 1, tea: 1 }, 2]])
-    R[id] = { id, name: I[id].name, ingredients, output: { [id]: 1 }, rp, description: `HP ${I[id].hp} · RP ${I[id].rp} 회복`, learn: { teacher: 'agni', need: [], when: () => false, hint: '아그니에게 배움', line: '' } };
+    R[id] = { id, name: I[id].name, ingredients, output: { [id]: 1 }, rp, description: `체력 ${I[id].hp} · 기력 ${I[id].rp} 회복`, learn: { teacher: 'agni', need: [], when: () => false, hint: '아그니에게 배움', line: '' } };
 
   /* ---------------- 인물 ---------------- */
   // when: 14일 주기 안의 방문일(day % 14). hours: 머무는 시간(분). at: 맑은 날 자리, rain: 비 오는 날 자리.

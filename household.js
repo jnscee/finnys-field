@@ -54,7 +54,7 @@
       help:'주방의 새참',story:'둘이 먹을 분량',
       scene:['피니, 저녁에 쓸 수프 좀 덜어 가라. 두 그릇이다.','왜 두 그릇이냐고? 어제 네가 메이린이랑 한 그릇으로 나눠 먹는 거 봤거든.','위에 얹은 건 네 밭에서 난 거다. …야, 쟁반은 평평하게!'],
       memory:'바르도가 메이린 씨 몫까지 새참을 챙겨 줬다. 한 그릇씩, 꼭 두 그릇.',
-      boost:'새참 HP 24 → 48 · RP 10 → 20'
+      boost:'새참 체력 24 → 48 · 기력 10 → 20'
     },
     meyrin:{
       role:'하녀',place:'1층 중앙 홀',map:'hall',likes:['rose','strawberry'],color:'#fbd8cf',
@@ -81,7 +81,7 @@
       help:'깨끗한 작업복',story:'앞치마의 작은 주머니',
       scene:['피니 씨, 앞치마를 한번 뒤집어 보세요. 어제 단추를 달다가 주머니도 하나 더 달았어요.','씨앗이 자꾸 흘러내린다고 하셨잖아요. 다물면 입구가 꼭 붙게 만들었어요.','자, 한번 뛰어 보세요! …아니, 여기 말고 정원에서요오!'],
       memory:'메이린 씨가 앞치마 안쪽에 단추 달린 주머니를 꿰매 줬다. 씨앗 한 알도 떨어지지 않았다.',
-      boost:'작업복 RP 22 → 44'
+      boost:'작업복 기력 22 → 44'
     },
     tanaka:{
       role:'하우스 스튜어드',place:'1층 식당',map:'hall',likes:['tea','herb'],color:'#d9e7cf',
@@ -226,9 +226,9 @@
       }};
     }
     const meal=id==='bard',hp=Math.min(Math.max(0,p.maxHp-p.hp),meal?24*k:0),rp=Math.min(Math.max(0,p.maxRp-p.rp),(meal?10:22)*k);
-    return {label:meal?`HP +${24*k} · RP +${10*k} 회복`:`RP +${22*k} 회복`,block:!hp&&!rp?(meal?'HP와 RP가 가득 찼습니다.':'RP가 가득 찼습니다.'):'',use(){
+    return {label:meal?`체력 +${24*k} · 기력 +${10*k} 회복`:`기력 +${22*k} 회복`,block:!hp&&!rp?(meal?'체력과 기력이 가득 찼습니다.':'기력이 가득 찼습니다.'):'',use(){
       p.hp+=hp;p.rp+=rp;
-      return [[hp?`HP +${Math.ceil(hp)}`:'',rp?`RP +${Math.ceil(rp)}`:''].filter(Boolean).join(' · '),meal?'자, 뜨거울 때 먹어. 접시는 나갈 때 두고 가라.':'흙투성이가 된 옷은 저한테 맡기세요. 여기 뽀송뽀송한 걸로요!'];
+      return [[hp?`체력 +${Math.ceil(hp)}`:'',rp?`기력 +${Math.ceil(rp)}`:''].filter(Boolean).join(' · '),meal?'자, 뜨거울 때 먹어. 접시는 나갈 때 두고 가라.':'흙투성이가 된 옷은 저한테 맡기세요. 여기 뽀송뽀송한 걸로요!'];
     }};
   }
   function topic(s,id){const topics=profile[id].topics;return topics[(s.day-1+F.getSeason(s).index)%topics.length];}
@@ -252,7 +252,7 @@
       if(q.done||action==='accept'&&q.active||action==='change'&&(!q.active||q.today===q.index||d.since===s.day))return fail('부탁을 다시 확인하세요.');
       d.since=s.day;d.index=q.today;const job=a.favors[d.index];
       d.start=num(s.stats[job[2]]);
-      return finish(`부탁 수락 · ${job[0]}`,null,'confirm');
+      return finish(`부탁 수락 · ${job[0]}`,job[1],'confirm'); // 맡을 때 그 부탁의 대사를 들려준다
     }
     if(action==='finish'){
       if(!q.ready||q.done)return fail('부탁을 먼저 마쳐 주세요.');

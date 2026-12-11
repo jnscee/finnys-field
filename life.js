@@ -13,7 +13,7 @@
     ['aged_cheese', '숙성 치즈', '🧀', '#e0b040', 420, null, '진한 우유를 닷새 동안 숙성한 치즈입니다.'],
     ['smoked_fish', '훈제 생선', '🐟', '#b07a4a', 150, null, '저장실 훈연통에서 이틀 동안 훈제한 생선입니다.']
   ]);
-  H.add('food', [['apple_cordial', '사과 코디얼', '🧃', '#d9a84a', 240, { hp: 20, rp: 50 }, 'HP 20 · RP 50 회복. 사과를 졸여 병에 담은 달콤한 음료입니다.']]);
+  H.add('food', [['apple_cordial', '사과 코디얼', '🧃', '#d9a84a', 240, { hp: 20, rp: 50 }, '체력 20 · 기력 50 회복. 사과를 졸여 병에 담은 달콤한 음료입니다.']]);
   H.add('forage', [['truffle', '송로버섯', '🟤', '#5a4636', 380, null, '깊은 숲 나무뿌리 밑에서만 나는 귀한 버섯입니다.']]);
   H.add('material', [
     ['amber', '호박석', '🟠', '#e09a30', 300, null, '깊은 숲에서 찾은 굳은 나무 진입니다. 값이 높습니다.'],
@@ -68,10 +68,20 @@
     const r = F.MAPS[e[2]].rooms.find(x => x.id === e[3]);
     return { map: e[2], ...spot(e[2], r.x + r.w * (.3 + order * .1), r.y + r.h * (.45 + (order % 2) * .2)) };
   }
+  // 일과표의 자리가 가구 위이거나 가구 바로 뒤라면 말을 걸 수 없다. 가장 가까운, 앞이 트인 자리로 옮긴다.
+  // 아래쪽(플레이어가 가장 자주 다가오는 쪽)에서 한 칸 거리까지 막힌 것이 없어야 말을 걸 수 있다.
+  const open = (map, x, y) => { for (let i = 0; i <= 8; i++) if (!F.canStand(map, x * 48, (y + 1.1 * i / 8) * 48, i === 8 ? 10 : 0)) return false; return true; };
+  const snapped = {};
+  function snap(w) {
+    const key = `${w.map}:${w.x.toFixed(2)}:${w.y.toFixed(2)}`; if (snapped[key]) return { ...w, ...snapped[key] };
+    let spot = { x: w.x, y: w.y };
+    search: for (let r = 0; r < 6; r += .25) for (let a = 0; a < 16; a++) { const x = w.x + Math.cos(a * Math.PI / 8) * r, y = w.y + Math.sin(a * Math.PI / 8) * r; if (F.canStand(w.map, x * 48, y * 48, 10) && open(w.map, x, y)) { spot = { x, y }; break search; } }
+    snapped[key] = spot; return { ...w, ...spot };
+  }
   function schedule(s) {
     let changed = false;
     for (const id of Object.keys(HOME)) {
-      const w = where(s, id), o = npcObj[id], cur = Object.keys(F.MAPS).find(m => F.MAPS[m].objects.includes(o));
+      const w = snap(where(s, id)), o = npcObj[id], cur = Object.keys(F.MAPS).find(m => F.MAPS[m].objects.includes(o));
       if (cur === w.map && Math.abs(o.x - w.x) < .01 && Math.abs(o.y - w.y) < .01) continue;
       if (cur) F.MAPS[cur].objects.splice(F.MAPS[cur].objects.indexOf(o), 1);
       o.x = w.x; o.y = w.y; F.MAPS[w.map].objects.push(o); changed = true;
@@ -131,7 +141,7 @@
     const ready = c.jobs.some(j => j.ready <= s.day);
     const list = PROCESS.map(p => `<div class="list-card"><div class="row"><h3>${icon(Object.keys(p[4])[0])} ${p[1]}</h3><span class="tag">${p[2]}일</span></div>
       <p>${costLabel(p[3])} → ${F.inventoryText(p[4])}</p><button class="small-btn" data-content="cellar:start:${p[0]}" ${free > 0 && canPay(s, p[3]) ? '' : 'disabled'}>맡기기</button></div>`).join('');
-    return `<div class="notice">주방 옆 저장실에 재료를 맡기면 며칠 뒤에 완성됩니다. RP를 쓰지 않고, 주방에서 만들 때보다 많이 나옵니다.<br>선반 ${c.jobs.length} / ${c.slots}칸 사용 중</div>
+    return `<div class="notice">주방 옆 저장실에 재료를 맡기면 며칠 뒤에 완성됩니다. 기력을 쓰지 않고, 주방에서 만들 때보다 많이 나옵니다.<br>선반 ${c.jobs.length} / ${c.slots}칸 사용 중</div>
       ${ready ? '<div class="big-actions"><button class="primary" data-content="cellar:collect">완성품 모두 꺼내기</button></div>' : ''}${jobs}
       ${c.slots < 5 ? `<div class="list-card"><div class="row"><h3>선반 늘리기</h3><span class="tag">${c.slots} → ${c.slots + 1}칸</span></div><p>500G · 목재 10개</p><button class="small-btn" data-content="cellar:expand" ${s.gold >= 500 && num(s.inventory.timber) >= 10 ? '' : 'disabled'}>늘리기</button></div>` : ''}
       <h3 class="book-heading">맡길 수 있는 일</h3>${list}`;
@@ -370,13 +380,13 @@
     const c = ensure(s).deep, run = c.run;
     if (num(s.stats.enemiesDefeated) < 3) return `<div class="notice">덤불 너머로 좁은 길이 이어집니다. 숲의 침입자를 3명 제압하면 더 깊이 들어갈 수 있습니다. (${num(s.stats.enemiesDefeated)}/3)</div>`;
     if (!run) return `<div class="notice">뒷숲보다 깊은 곳을 한 층씩 탐사합니다. 깊이 들어갈수록 귀한 것이 나오지만 침입자 잔당과 마주칠 수 있습니다.<br>가장 깊이 간 기록 · ${c.best}층 / ${DEEP_MAX}층</div>
-      <div class="list-card"><h3>탐사 준비</h3><p>한 층을 들어갈 때마다 20분이 지나고, 채집에는 RP 6이 듭니다. HP가 바닥나면 쓰러져서 모은 것의 절반을 잃습니다. 음식을 챙겨 가세요.</p>
-      <p class="progress-copy">HP ${s.player.hp}/${s.player.maxHp} · RP ${s.player.rp}/${s.player.maxRp}</p><button class="primary" data-content="deep:start" ${s.player.hp > 20 && s.minutes < 1200 ? '' : 'disabled'}>탐사 시작</button>
+      <div class="list-card"><h3>탐사 준비</h3><p>한 층을 들어갈 때마다 20분이 지나고, 채집에는 기력 6이 듭니다. 체력이 바닥나면 쓰러져서 모은 것의 절반을 잃습니다. 음식을 챙겨 가세요.</p>
+      <p class="progress-copy">체력 ${s.player.hp}/${s.player.maxHp} · 기력 ${s.player.rp}/${s.player.maxRp}</p><button class="primary" data-content="deep:start" ${s.player.hp > 20 && s.minutes < 1200 ? '' : 'disabled'}>탐사 시작</button>
       ${s.minutes >= 1200 ? '<p class="progress-copy">밤 8시 이후에는 들어갈 수 없습니다.</p>' : ''}</div>`;
-    return `<div class="notice">깊은 숲 ${run.floor}층 · HP ${s.player.hp}/${s.player.maxHp} · RP ${s.player.rp}/${s.player.maxRp}<br>모은 것 · ${lootText(run.loot)}</div>
+    return `<div class="notice">깊은 숲 ${run.floor}층 · 체력 ${s.player.hp}/${s.player.maxHp} · 기력 ${s.player.rp}/${s.player.maxRp}<br>모은 것 · ${lootText(run.loot)}</div>
       <div class="list-card"><p>${esc(run.log)}</p></div>
       <div class="big-actions">${run.floor < DEEP_MAX ? '<button class="primary" data-content="deep:go">더 깊이 들어가기</button>' : ''}
-      <button data-content="deep:forage" ${s.player.rp >= 6 ? '' : 'disabled'}>주변 채집하기 (RP 6)</button><button data-content="deep:back">돌아가기</button></div>`;
+      <button data-content="deep:forage" ${s.player.rp >= 6 ? '' : 'disabled'}>주변 채집하기 (기력 6)</button><button data-content="deep:back">돌아가기</button></div>`;
   }
   function deepEnd(s, lost) {
     const c = ensure(s).deep, loot = c.run.loot, floor = c.run.floor; c.run = null;
@@ -397,7 +407,7 @@
     const addLoot = (id, n = 1) => { run.loot[id] = num(run.loot[id]) + n; return `${I[id].name} ${n}개`; };
     if (a === 'back') return ok(deepEnd(s, false), { panel: 'deep' });
     if (a === 'forage') {
-      if (p.rp < 6) return fail('RP가 부족합니다.');
+      if (p.rp < 6) return fail('기력이 부족합니다.');
       p.rp -= 6; F.advanceMinutes(s, 10); const got = addLoot(deepLoot(s, run.floor), 1 + (Math.random() < .3 ? 1 : 0));
       run.log = `주변을 살펴 ${got}${josa(got, '을', '를')} 찾았습니다.`; F.save(s); return ok(run.log, { panel: 'deep' });
     }
@@ -406,7 +416,7 @@
       run.floor++; F.advanceMinutes(s, 20); const roll = Math.random(); let text;
       if (roll < .3) {
         const dmg = Math.max(4, 8 + run.floor * 3 - p.level * 2 - Math.floor(num(p.attack) / 10)); p.hp = Math.max(0, p.hp - dmg); s.stats.enemiesDefeated = num(s.stats.enemiesDefeated) + 1;
-        text = `침입자 잔당과 마주쳤습니다! 한 손으로 밀쳐 냈지만 HP가 ${dmg} 줄었습니다. 달아난 자리에서 ${addLoot(run.floor >= 4 ? 'old_coin' : 'iron')}${josa('개', '을', '를')} 주웠습니다.`;
+        text = `침입자 잔당과 마주쳤습니다! 한 손으로 밀쳐 냈지만 체력이 ${dmg} 줄었습니다. 달아난 자리에서 ${addLoot(run.floor >= 4 ? 'old_coin' : 'iron')}${josa('개', '을', '를')} 주웠습니다.`;
         if (p.hp <= 0) { p.hp = Math.max(1, Math.floor(p.maxHp * .25)); F.advanceMinutes(s, 60); return ok(deepEnd(s, true), { panel: 'deep' }); }
       } else if (roll < .45 && run.floor >= 3) text = `쓰러진 고목 밑에서 반짝이는 것을 발견했습니다. ${addLoot(pick(run.floor >= 6 ? ['amber', 'truffle'] : ['old_coin', 'mushroom']))}${josa('개', '을', '를')} 얻었습니다.`;
       else text = `${pick(['이끼 낀 바위 사이로 좁은 길이 이어집니다.', '머리 위로 나뭇가지가 지붕처럼 얽혀 있습니다.', '어디선가 물 흐르는 소리가 들립니다.', '오래된 사냥꾼의 표식이 나무에 새겨져 있습니다.'])} 가는 길에 ${addLoot(deepLoot(s, run.floor))}${josa('개', '을', '를')} 주웠습니다.`;

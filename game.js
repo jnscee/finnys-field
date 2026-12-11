@@ -609,7 +609,7 @@
       facts=`<li>개당 <b>${F.shippingPrice(S,id)} G</b></li><li>출하 가능액 <b>${(availableToShip(id)*F.shippingPrice(S,id)).toLocaleString()} G</b></li>`;
       if(it.type==='food'){
         const p=S.player;
-        note=`HP +${it.hp} · RP +${it.rp} 회복<br>현재 HP ${Math.ceil(p.hp)}/${p.maxHp} · RP ${Math.floor(p.rp)}/${p.maxRp}`;
+        note=`체력 +${it.hp} · 기력 +${it.rp} 회복<br>현재 체력 ${Math.ceil(p.hp)}/${p.maxHp} · 기력 ${Math.floor(p.rp)}/${p.maxRp}`;
         actions=`<button class="primary" data-food-select="${id}">5번에 들기</button><button data-eat="${id}" ${p.hp>=p.maxHp&&p.rp>=p.maxRp?'disabled':''}>먹기</button>`;
       }else if(id==='turnip'&&!S.quests.firstHarvest)note='첫 납품에 순무 3개가 필요합니다. 출하할 때 자동으로 남겨 둡니다.';
     }
@@ -793,7 +793,7 @@
     openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}<div class="notice">내일 받을 출하 대금 <b class="balance">${income} G</b><br>${S.quests.firstHarvest?'':'납품할 순무 3개는 자동으로 남깁니다. '}출하한 물건은 되돌릴 수 없습니다.</div><div class="inventory-grid">${rows.join('')}</div>${ids.length?'':'<p class="empty-state">수확한 작물이나 모은 재료를 가져와 보세요.</p>'}`);
   }
   function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
-  function openCook(){modalTab='';openModal('cook','요리',`<div class="notice">요리에 필요한 재료와 RP를 확인하세요. 현재 RP ${Math.floor(S.player.rp)} / ${S.player.maxRp}</div>${Object.values(F.RECIPES).filter(r=>F.recipeVisible(S,r)).map(r=>{const can=Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;return `<div class="list-card"><div class="row"><h3>${r.name}</h3><span class="tag">RP ${r.rp}</span></div><p>${r.description}</p><div class="recipe-cost">${costText(r.ingredients)}</div><button class="small-btn" data-craft="${r.id}" ${can?'':'disabled'}>요리하기</button></div>`;}).join('')}`);}
+  function openCook(){modalTab='';openModal('cook','요리',`<div class="notice">요리에 필요한 재료와 기력을 확인하세요. 현재 기력 ${Math.floor(S.player.rp)} / ${S.player.maxRp}</div>${Object.values(F.RECIPES).filter(r=>F.recipeVisible(S,r)).map(r=>{const can=Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;return `<div class="list-card"><div class="row"><h3>${r.name}</h3><span class="tag">기력 ${r.rp}</span></div><p>${r.description}</p><div class="recipe-cost">${costText(r.ingredients)}</div><button class="small-btn" data-craft="${r.id}" ${can?'':'disabled'}>요리하기</button></div>`;}).join('')}`);}
   function openOrchard(id){
     if(S.mapId!=='garden')return;
     const location=F.MAPS.garden.objects.find(o=>o.id===id&&o.kind==='orchard');
@@ -875,7 +875,7 @@
       ['이동',[['WASD','방향키','걷기'],['왼쪽 Shift','달리기'],['Space','회피']]],
       ['밭일',[['좌클릭','발밑 포함 9칸에 도구 쓰기 (끌면 연속)'],['C','바로 앞 칸에 도구 쓰기'],['1','2','3','4','괭이 · 물뿌리개 · 씨앗 · 맨손'],['마우스 휠','도구 바꾸기'],['Tab','씨앗 바꾸기']]],
       ['사람과 물건',[['우클릭','X','대화 · 문 · 수확 · 상자'],['6','7','8','9','등록한 씨앗 · 음식 · 선물 들기'],['들고 X','인물에게 선물 (하루 한 번)'],['5','음식 들기, C로 먹기']]],
-      ['전투',[['J','공격'],['K','괴력 충격 (RP 10)']]],
+      ['전투',[['J','공격'],['K','괴력 충격 (기력 10)']]],
       ['화면과 창',[['E','Esc','I','가방 · 창 닫기'],['F','L','일지'],['M','지도'],['H','간편 화면'],['F8','원근 표현 켜기 · 끄기']]],
     ];
     const row=r=>`<li><span class="help-keys">${r.slice(0,-1).map(k=>`<kbd>${k}</kbd>`).join('')}</span><span>${r[r.length-1]}</span></li>`;
@@ -994,7 +994,7 @@
     if(!r.ok&&!force){openModal('leaveconfirm','자동 저장 실패',`<p class="notice">${esc(r.text)} 현재 진행을 파일로 내보낸 뒤 시작 화면으로 돌아갈 수 있습니다.</p><div class="big-actions"><button data-command="export">현재 진행 내보내기</button><button data-command="title-force">저장 없이 돌아가기</button><button data-command="close">게임으로 돌아가기</button></div>`);return;}
     gameSession++;started=false;mixAudio();dialogue=null;pendingImport=null;pendingSaveAction=null;clearInput();$('dialogue').classList.add('hidden');closeModal();$('hud').classList.add('hidden');$('startScreen').classList.remove('hidden');refreshStartScreen();$('continueBtn').focus();
   }
-  function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=S.plots.filter(p=>p.crop&&p.growth<F.CROPS[p.crop].days&&!p.watered).length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>HP와 RP가 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${shipping}G</div><button class="primary" data-command="sleep">수면</button></div>`);}
+  function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=S.plots.filter(p=>p.crop&&p.growth<F.CROPS[p.crop].days&&!p.watered).length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${shipping}G</div><button class="primary" data-command="sleep">수면</button></div>`);}
   let panelId='';
   function openPanel(id){
     const p=window.GardenContent.panel(S,id,itemIcon);if(!p)return;
@@ -1020,7 +1020,7 @@
     modalTab='';let content='';
     if(obj.id==='pantry'){
       const ingredients=[...new Set(Object.values(F.RECIPES).filter(r=>F.recipeVisible(S,r)).flatMap(r=>Object.keys(r.ingredients)))];
-      content=`<p class="notice">현재 가지고 있는 요리 재료입니다. 재료와 RP를 사용해 주방 레인지에서 요리할 수 있습니다.</p><div class="inventory-grid">${ingredients.map(id=>itemCard(id,String(S.inventory[id]||0))).join('')}</div><div class="big-actions"><button data-open="cook">요리 목록</button></div>`;
+      content=`<p class="notice">현재 가지고 있는 요리 재료입니다. 재료와 기력을 사용해 주방 레인지에서 요리할 수 있습니다.</p><div class="inventory-grid">${ingredients.map(id=>itemCard(id,String(S.inventory[id]||0))).join('')}</div><div class="big-actions"><button data-open="cook">요리 목록</button></div>`;
     }else if(obj.id==='bookshelf'){
       content=`<p class="notice">물을 준 날에 작물이 자랍니다. 비가 오는 날에는 자동으로 물이 공급됩니다.</p>${Object.values(F.CROPS).map(c=>`<div class="list-card"><div class="row"><h3>${c.name}</h3><span class="tag">성장 ${c.days}일</span></div><p>씨앗 ${c.price}G · 기본 출하가 ${c.sell}G${c.regrow?` · 수확 후 ${c.regrow}일마다 다시 수확`:''}</p></div>`).join('')}`;
     }else if(obj.id==='studyLedger'){
@@ -1028,12 +1028,12 @@
       content=`<p class="notice">진행 중인 저택 업무입니다. 의뢰를 마치면 담당 인물에게 직접 보고하세요.</p>${active.length?active.map(q=>`<div class="list-card"><div class="row"><h3>${esc(q.title)}</h3><span class="tag">${q.ready?'보고 가능':'진행 중'}</span></div><p>${esc(q.description)}</p><p class="progress-copy">${esc(q.progress)}</p></div>`).join(''):'<div class="empty-state">진행 중인 의뢰가 없습니다.</div>'}<div class="big-actions"><button data-open="journal">전체 일지</button></div>`;
     }else if(obj.id==='diningTable'){
       const food=Object.keys(S.inventory).filter(id=>S.inventory[id]>0&&F.ITEMS[id]?.type==='food');
-      content=`<p class="notice">가지고 있는 음식을 먹습니다. 음식마다 회복하는 HP와 RP가 다릅니다.</p>${food.length?`<div class="inventory-grid">${food.map(id=>itemCard(id,S.inventory[id],`<button class="small-btn" data-eat="${id}">먹기</button>`)).join('')}</div>`:'<div class="empty-state">가지고 있는 음식이 없습니다. 주방에서 요리하거나 뒤뜰에서 빵을 구입하세요.</div>'}`;
+      content=`<p class="notice">가지고 있는 음식을 먹습니다. 음식마다 회복하는 체력과 기력이 다릅니다.</p>${food.length?`<div class="inventory-grid">${food.map(id=>itemCard(id,S.inventory[id],`<button class="small-btn" data-eat="${id}">먹기</button>`)).join('')}</div>`:'<div class="empty-state">가지고 있는 음식이 없습니다. 주방에서 요리하거나 뒤뜰에서 빵을 구입하세요.</div>'}`;
     }else if(obj.id==='wardrobe'){
-      content=`<div class="list-card"><h3>정원사의 작업복</h3><p>개량 단계 ${S.upgrades.bag} / ${F.UPGRADES.bag.maxLevel} · 최대 RP ${S.player.maxRp}</p><p>작업복과 농기구는 뒤뜰의 농기구 작업대에서 개량할 수 있습니다.</p></div><div class="list-card"><h3>장비 상태</h3><p>괭이 ${S.upgrades.hoe}단계 · 물뿌리개 ${S.upgrades.water}단계 · 작업 장갑 ${S.upgrades.fists}단계</p><p>현재 공격력 ${S.player.attack} · 최대 HP ${S.player.maxHp}</p></div>`;
+      content=`<div class="list-card"><h3>정원사의 작업복</h3><p>개량 단계 ${S.upgrades.bag} / ${F.UPGRADES.bag.maxLevel} · 최대 기력 ${S.player.maxRp}</p><p>작업복과 농기구는 뒤뜰의 농기구 작업대에서 개량할 수 있습니다.</p></div><div class="list-card"><h3>장비 상태</h3><p>괭이 ${S.upgrades.hoe}단계 · 물뿌리개 ${S.upgrades.water}단계 · 작업 장갑 ${S.upgrades.fists}단계</p><p>현재 공격력 ${S.player.attack} · 최대 체력 ${S.player.maxHp}</p></div>`;
     }else if(obj.id==='pondBench'){
       const used=S.flags.benchRestDay===S.day,full=S.player.rp>=S.player.maxRp,late=S.minutes>1410;
-      content=`<div class="list-card"><h3>정원 휴식</h3><p>30분 동안 쉬고 RP를 최대 15 회복합니다. 하루에 한 번 이용할 수 있습니다.</p><p>현재 RP ${Math.ceil(S.player.rp)} / ${S.player.maxRp}</p></div><div class="big-actions"><button class="primary" data-command="bench-rest" ${used||full||late?'disabled':''}>${used?'오늘 휴식 완료':full?'RP가 가득 찼습니다':late?'침대에서 수면이 필요합니다':'30분 쉬기 · RP +15'}</button></div>`;
+      content=`<div class="list-card"><h3>정원 휴식</h3><p>30분 동안 쉬고 기력을 최대 15 회복합니다. 하루에 한 번 이용할 수 있습니다.</p><p>현재 기력 ${Math.ceil(S.player.rp)} / ${S.player.maxRp}</p></div><div class="big-actions"><button class="primary" data-command="bench-rest" ${used||full||late?'disabled':''}>${used?'오늘 휴식 완료':full?'기력이 가득 찼습니다':late?'침대에서 수면이 필요합니다':'30분 쉬기 · 기력 +15'}</button></div>`;
     }
     if(content)openModal('interior',obj.label,content);
   }
@@ -1060,7 +1060,7 @@
     await new Promise(r=>setTimeout(r,1100));if(session!==gameSession)return;
     $('dayTransition').classList.remove('show');transition=false;defeatPending=false;showArea();
     const morning=()=>{
-      openModal('morning','일일 정산',`<div class="day-summary"><div class="day-leaf">${S.weather==='rain'?'☂':'❧'}</div><h3>${date.name} ${date.day}일</h3><p>${forced?'저택으로 돌아와 쉬었습니다.<br>':''}${esc(r.text)}</p>${r.tastingReport?`<p>${esc(r.tastingReport)}</p>`:''}<div class="notice">HP · RP 모두 회복${r.income?`<br>출하 대금 +${r.income}G`:''}${r.ready?`<br>수확할 수 있는 작물 ${r.ready}칸`:''}</div><button class="primary" data-command="close">일과 시작</button></div>`);
+      openModal('morning','일일 정산',`<div class="day-summary"><div class="day-leaf">${S.weather==='rain'?'☂':'❧'}</div><h3>${date.name} ${date.day}일</h3><p>${forced?'저택으로 돌아와 쉬었습니다.<br>':''}${esc(r.text)}</p>${r.tastingReport?`<p>${esc(r.tastingReport)}</p>`:''}<div class="notice">체력 · 기력 모두 회복${r.income?`<br>출하 대금 +${r.income}G`:''}${r.ready?`<br>수확할 수 있는 작물 ${r.ready}칸`:''}</div><button class="primary" data-command="close">일과 시작</button></div>`);
     };
     if(!teach('morning',morning))morning();
   }
@@ -1191,7 +1191,7 @@
   function moveEntity(e,dx,dy){if(!dx&&!dy)return;const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/8)),sx=dx/steps,sy=dy/steps;for(let i=0;i<steps;i++){if(sx&&F.canStand(S.mapId,e.x+sx,e.y,10))e.x+=sx;if(sy&&F.canStand(S.mapId,e.x,e.y+sy,10))e.y+=sy;}}
   function attack(heavy=false){
     if(paused()||cooldown>0||(heavy&&heavyCooldown>0))return;
-    if(heavy&&S.player.rp<10){toast('괴력 충격에는 RP 10이 필요합니다.','error');return;}
+    if(heavy&&S.player.rp<10){toast('괴력 충격에는 기력 10이 필요합니다.','error');return;}
     cooldown=heavy?.85:.34;S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=10;heavyCooldown=4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
     const d=DIR[S.player.face];let hits=0;
     enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158:84)&&(heavy||dot>-.2)){const damage=(S.player.attack||25)*(heavy?1.8:1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);}});
@@ -1201,7 +1201,7 @@
     e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;F.gainSkill(S,'combat',e.boss?40:12);const xp=e.boss?100:25;S.player.xp+=xp;
     const money=e.boss?100:12;S.gold+=money;const loot=F.receiveItems(S,e.boss?{iron:3}:e.type==='raider'?{fiber:2,iron:1}:{fiber:2});
     if(loot.text)toast(loot.text);
-    while(S.player.xp>=S.player.level*70){S.player.xp-=S.player.level*70;S.player.level++;S.player.maxHp+=8;S.player.hp=Math.min(S.player.maxHp,S.player.hp+35);S.player.attack+=2;toast(`피니안 Lv. ${S.player.level} · 최대 HP와 공격력이 올랐습니다.`,'good');sfx('quest');}
+    while(S.player.xp>=S.player.level*70){S.player.xp-=S.player.level*70;S.player.level++;S.player.maxHp+=8;S.player.hp=Math.min(S.player.maxHp,S.player.hp+35);S.player.attack+=2;toast(`피니안 Lv. ${S.player.level} · 최대 체력과 공격력이 올랐습니다.`,'good');sfx('quest');}
     addEffect('sparkle',e.x,e.y,{maxAge:.8});toast(`${e.name} 제압 · ${money}G`,'good');
     if(e.boss){S.flags.campCleared=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started&&!dialogue&&!modalType)showDialogue('finnian',['이제 저택으로 가는 길은 조용해졌네. 저 상자도 살펴보고 돌아가자.','세바스찬 씨에게 보고하고… 오늘 밭에 물을 줬던가?']);},600);sfx('quest');}
     saved();checkQuestNotice();
@@ -1293,7 +1293,7 @@
     $('seedPicker').classList.toggle('hidden',S.mapId!=='garden'||(!plot&&tool!=='seed')||!!(plot?.plot.crop&&tool!=='seed'));
     hudHTML('toolbar',tools.map((t,i)=>{
       const slot=slotInfo(i),it=F.ITEMS[slot.item];
-      const detail=it?.crop?`${F.CROPS[it.crop].days}일 재배`:it?.type==='food'?`HP +${it.hp} · RP +${it.rp}`:slot.empty?'가방에서 등록':i===0?`경작 · RP ${Math.max(1,3-S.upgrades.hoe)}`:i===1?`물 주기 · RP ${Math.max(1,2-S.upgrades.water)}`:'공격';
+      const detail=it?.crop?`${F.CROPS[it.crop].days}일 재배`:it?.type==='food'?`체력 +${it.hp} · 기력 +${it.rp}`:slot.empty?'가방에서 등록':i===0?`경작 · 기력 ${Math.max(1,3-S.upgrades.hoe)}`:i===1?`물 주기 · 기력 ${Math.max(1,2-S.upgrades.water)}`:'공격';
       return `<button class="tool-slot ${selectedSlot===i?'active':''} ${slot.empty?'empty':''}" data-tool="${t.id}" aria-pressed="${selectedSlot===i}" aria-label="${t.key}번 ${esc(slot.name)} 선택" aria-description="${detail}"><span class="hotkey">${t.key}</span>${slot.iconHTML}${slot.count!==null?`<span class="tool-count">${slot.count}</span>`:''}<span class="tool-name">${esc(slot.name)} <small>${detail}</small></span></button>`;
     }).join(''));
     hudHTML('soundBtn',icon(soundOn?'sound':'mute'));if(hudCache.soundAria!==soundOn){$('soundBtn').setAttribute('aria-label',soundOn?'소리 끄기':'소리 켜기');hudCache.soundAria=soundOn;}

@@ -30,11 +30,11 @@
     stone: { id: 'stone', name: '돌', icon: '🪨', color: '#a1aba3', type: 'material', sell: 4, description: '단단한 정원 시설을 만드는 재료입니다.' },
     iron: { id: 'iron', name: '철', icon: '⚙', color: '#8d9d9d', type: 'material', sell: 18, description: '숲속에서 회수한 농기구 개량 재료입니다.' },
     fiber: { id: 'fiber', name: '식물 섬유', icon: '🌾', color: '#9ca968', type: 'material', sell: 3, description: '울타리와 손잡이를 묶는 재료입니다.' },
-    bread: { id: 'bread', name: '빵', icon: '🍞', color: '#daa765', type: 'food', price: 35, sell: 12, hp: 18, rp: 35, description: 'HP 18 · RP 35 회복. 탐험용 식사입니다.' },
-    soup: { id: 'soup', name: '채소 수프', icon: '🥣', color: '#d4a662', type: 'food', price: 95, sell: 38, hp: 40, rp: 65, description: 'HP 40 · RP 65 회복. 순무와 당근으로 만듭니다.' },
-    tea: { id: 'tea', name: '허브차', icon: '🍵', color: '#90a66a', type: 'food', price: 60, sell: 24, hp: 10, rp: 48, description: 'HP 10 · RP 48 회복. 잠깐 쉬어 가기 좋은 차입니다.' },
-    lunch: { id: 'lunch', name: '정원사의 도시락', icon: '🍱', color: '#b5ae77', type: 'food', price: 145, sell: 65, hp: 80, rp: 85, description: 'HP 80 · RP 85 회복. 긴 순찰에 든든합니다.' },
-    jam: { id: 'jam', name: '딸기잼', icon: '🍯', color: '#bd6873', type: 'food', sell: 145, hp: 20, rp: 45, description: 'HP 20 · RP 45 회복. 달콤한 선물로도 좋습니다.' },
+    bread: { id: 'bread', name: '빵', icon: '🍞', color: '#daa765', type: 'food', price: 35, sell: 12, hp: 18, rp: 35, description: '체력 18 · 기력 35 회복. 탐험용 식사입니다.' },
+    soup: { id: 'soup', name: '채소 수프', icon: '🥣', color: '#d4a662', type: 'food', price: 95, sell: 38, hp: 40, rp: 65, description: '체력 40 · 기력 65 회복. 순무와 당근으로 만듭니다.' },
+    tea: { id: 'tea', name: '허브차', icon: '🍵', color: '#90a66a', type: 'food', price: 60, sell: 24, hp: 10, rp: 48, description: '체력 10 · 기력 48 회복. 잠깐 쉬어 가기 좋은 차입니다.' },
+    lunch: { id: 'lunch', name: '정원사의 도시락', icon: '🍱', color: '#b5ae77', type: 'food', price: 145, sell: 65, hp: 80, rp: 85, description: '체력 80 · 기력 85 회복. 긴 순찰에 든든합니다.' },
+    jam: { id: 'jam', name: '딸기잼', icon: '🍯', color: '#bd6873', type: 'food', sell: 145, hp: 20, rp: 45, description: '체력 20 · 기력 45 회복. 달콤한 선물로도 좋습니다.' },
     apple: { id: 'apple', name: '사과', icon: '🍎', color: '#c86260', type: 'crop', sell: 78, description: '과수원에서 수확한 사과. 성숙한 나무는 사흘마다 열매 두 개를 맺습니다.' },
     pear: { id: 'pear', name: '배', icon: '🍐', color: '#bdc578', type: 'crop', sell: 90, description: '과수원에서 수확한 배. 성숙한 나무는 사흘마다 열매 두 개를 맺습니다.' },
     apple_sapling: { id: 'apple_sapling', name: '사과나무 묘목', icon: '🌱', color: '#99ad67', type: 'sapling', tree: 'apple', price: 95, sell: 0, description: '과수원 자리에 심습니다. 7일 후부터 사흘마다 사과 두 개를 수확합니다.' },
@@ -47,18 +47,18 @@
   ITEMS.box_seed={id:'box_seed',name:'삼나무 상자의 백딸기 씨앗',type:'seed',crop:'white_strawberry',icon:'✦',description:'표찰을 확인한 시험 종자. 채소밭에 심고 나흘간 물을 주세요.'};
   ITEMS.box_sample={id:'box_sample',name:'시식용 백딸기',type:'material',icon:'🍓',description:'상자에서 찾은 씨앗으로 기른 첫 열매. 바르도에게 가져가세요.'};
   const RECIPES = {
-    patrolLunch: {id:'patrolLunch',name:'순찰용 허브 도시락',ingredients:{potato:1,herb:1},output:{lunch:1},rp:3,tasting:true,description:'감자와 허브로 정원사의 도시락 1개를 만듭니다. HP 80 · RP 85 회복'},
-    soup: { id: 'soup', name: '채소 수프', ingredients: { turnip: 1, carrot: 1 }, output: { soup: 1 }, rp: 3, description: 'HP 40 · RP 65 회복' },
-    tea: { id: 'tea', name: '허브차', ingredients: { herb: 2 }, output: { tea: 1 }, rp: 2, description: 'HP 10 · RP 48 회복' },
-    lunch: { id: 'lunch', name: '정원사의 도시락', ingredients: { potato: 1, carrot: 1, bread: 1 }, output: { lunch: 1 }, rp: 5, description: 'HP 80 · RP 85 회복' },
+    patrolLunch: {id:'patrolLunch',name:'순찰용 허브 도시락',ingredients:{potato:1,herb:1},output:{lunch:1},rp:3,tasting:true,description:'감자와 허브로 정원사의 도시락 1개를 만듭니다. 체력 80 · 기력 85 회복'},
+    soup: { id: 'soup', name: '채소 수프', ingredients: { turnip: 1, carrot: 1 }, output: { soup: 1 }, rp: 3, description: '체력 40 · 기력 65 회복' },
+    tea: { id: 'tea', name: '허브차', ingredients: { herb: 2 }, output: { tea: 1 }, rp: 2, description: '체력 10 · 기력 48 회복' },
+    lunch: { id: 'lunch', name: '정원사의 도시락', ingredients: { potato: 1, carrot: 1, bread: 1 }, output: { lunch: 1 }, rp: 5, description: '체력 80 · 기력 85 회복' },
     jam: { id: 'jam', name: '딸기잼', ingredients: { strawberry: 3 }, output: { jam: 1 }, rp: 4, description: '판매하거나 선물할 수 있는 잼' }
   };
   const UPGRADES = {
     satchel: { id: 'satchel', name: '가방 확장', cost: 180, materials: { timber: 3, fiber: 5 }, maxLevel: 2, description: '가방을 한 번에 10칸씩, 최대 40칸까지 늘립니다.' },
-    hoe: { id: 'hoe', name: '튼튼한 괭이', cost: 180, materials: { timber: 6, iron: 2 }, maxLevel: 2, description: '경작 RP 소모가 줄어듭니다.' },
-    water: { id: 'water', name: '가벼운 물뿌리개', cost: 160, materials: { iron: 2, fiber: 5 }, maxLevel: 2, description: '물 주기 RP 소모가 줄어듭니다.' },
-    fists: { id: 'fists', name: '튼튼한 작업 장갑', cost: 240, materials: { fiber: 8, iron: 3 }, maxLevel: 2, description: '공격력 +5, 최대 HP +10' },
-    bag: { id: 'bag', name: '정원사의 작업복', cost: 220, materials: { fiber: 10, timber: 4 }, maxLevel: 2, description: '최대 RP +20' }
+    hoe: { id: 'hoe', name: '튼튼한 괭이', cost: 180, materials: { timber: 6, iron: 2 }, maxLevel: 2, description: '경작 기력 소모가 줄어듭니다.' },
+    water: { id: 'water', name: '가벼운 물뿌리개', cost: 160, materials: { iron: 2, fiber: 5 }, maxLevel: 2, description: '물 주기 기력 소모가 줄어듭니다.' },
+    fists: { id: 'fists', name: '튼튼한 작업 장갑', cost: 240, materials: { fiber: 8, iron: 3 }, maxLevel: 2, description: '공격력 +5, 최대 체력 +10' },
+    bag: { id: 'bag', name: '정원사의 작업복', cost: 220, materials: { fiber: 10, timber: 4 }, maxLevel: 2, description: '최대 기력 +20' }
   };
   const QUESTS = {
     prepare: { id: 'prepare', name: '밭 준비', title: '밭 준비', giver: '세바스찬', description: '땅 3칸을 갈고, 씨앗 3개를 심고, 물을 3번 주세요.', reward: '정원 예산 60 · 순무 씨앗 6 · 장미 씨앗 4 · 빵 1', rewards: { gold: 60, items: { turnip_seed: 6, rose_seed: 4, bread: 1 } } },
@@ -692,11 +692,11 @@
     const bench = MAPS.garden.objects.find(o => o.id === 'pondBench');
     if (s.mapId !== 'garden' || Math.hypot(s.player.x - bench.x * TILE, s.player.y - bench.y * TILE) > 100) return result(false, '연못 벤치 앞에서 쉬어 주세요.');
     if (s.flags.benchRestDay === s.day) return result(false, '오늘은 이미 정원에서 쉬었습니다.');
-    if (s.player.rp >= s.player.maxRp) return result(false, 'RP가 가득 찼습니다.');
+    if (s.player.rp >= s.player.maxRp) return result(false, '기력이 가득 찼습니다.');
     if (s.minutes > 1410) return result(false, '시간이 늦었습니다. 3층 침대에서 쉬어 주세요.');
     const recovered = Math.min(15, s.player.maxRp - s.player.rp);
     s.player.rp += recovered; s.flags.benchRestDay = s.day; advanceMinutes(s, 30); save(s);
-    return result(true, `30분 쉬었습니다. RP +${Math.round(recovered)}`, { recovered });
+    return result(true, `30분 쉬었습니다. 기력 +${Math.round(recovered)}`, { recovered });
   }
   // Seasonal crops pause outdoors out of season; the restored greenhouse beds grow all year.
   function greenhousePlot(p) { return p.x >= 22 && p.x < 27 && p.y >= 11 && p.y < 17; }
@@ -819,12 +819,12 @@
     if (tool === 'hoe') {
       if (p.crop) return result(false, '작물이 자라고 있어요. 수확할 때까지 기다려 주세요.');
       if (p.tilled) return result(false, '이미 부드럽게 갈아 둔 땅입니다. 씨앗을 심어 주세요.');
-      if (!payRP(s, Math.max(1, 3 - s.upgrades.hoe))) return result(false, 'RP가 부족해요. 음식을 먹거나 잠시 쉬어 주세요.');
+      if (!payRP(s, Math.max(1, 3 - s.upgrades.hoe))) return result(false, '기력이 부족해요. 음식을 먹거나 잠시 쉬어 주세요.');
       p.tilled = true; p.watered = s.weather === 'rain'; s.stats.tilled++; gainSkill(s, 'farming', 2); message = '땅을 부드럽게 갈았습니다.';
     } else if (tool === 'water') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
       if (p.watered) return result(false, '오늘은 물을 충분히 주었습니다.');
-      if (!payRP(s, Math.max(1, 2 - s.upgrades.water))) return result(false, 'RP가 부족해요. 음식을 먹거나 쉬어 주세요.');
+      if (!payRP(s, Math.max(1, 2 - s.upgrades.water))) return result(false, '기력이 부족해요. 음식을 먹거나 쉬어 주세요.');
       p.watered = true; s.stats.watered++; gainSkill(s, 'farming', 1); message = '촉촉하게 물을 주었습니다.';
     } else if (tool === 'seed') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
@@ -836,7 +836,7 @@
       if (seed.crop !== 'rose' && plotZone(p) === 'flowers') return result(false, '이곳은 꽃을 기르는 화단입니다. 채소와 허브, 딸기는 채소밭에 심어 주세요.');
       if (!num(s.inventory[seed.id])) return result(false, `${seed.name}이 없어요. 씨앗 상점에서 구입할 수 있습니다.`);
       if (!cropInSeason(s, seed.crop, p)) return result(false, `${josa(CROPS[seed.crop].name, '은', '는')} ${CROPS[seed.crop].seasons.map(i => ['봄','여름','가을','겨울'][i]).join('·')}에 바깥 밭에서 자랍니다. 지금은 복구한 온실 밭에 심어 주세요.`);
-      if (!payRP(s, 1)) return result(false, 'RP가 부족해요. 음식을 먹거나 쉬어 주세요.');
+      if (!payRP(s, 1)) return result(false, '기력이 부족해요. 음식을 먹거나 쉬어 주세요.');
       removeItem(s, seed.id, 1); p.boxTrial=seed.id==='box_seed'; p.crop = seed.crop; p.growth = 0; p.quality = s.skills.farming >= 4 ? 2 : 1; s.stats.planted++; gainSkill(s, 'farming', 2); message = `${CROPS[p.crop].name} 씨앗을 심었습니다. 물을 주고 ${CROPS[p.crop].days}일 기다려 주세요.`;
     } else if (tool === 'harvest' || tool === 'hand' || tool === 'interact') {
       if (!p.crop) return result(false, p.tilled ? '씨앗을 심을 수 있는 땅입니다.' : '괭이로 땅을 갈아 보세요.');
@@ -912,13 +912,13 @@
   }
   function sell(s, id, qty = 1) { const item = ITEMS[id]; qty = Math.max(1, Math.floor(num(qty, 1))); if (!item || !item.sell) return result(false, '판매할 수 없는 물품입니다.'); if (!removeItem(s, id, qty)) return result(false, '판매할 물품이 부족합니다.'); const income = item.sell * qty; s.gold += income; s.stats.earned += income; save(s); return result(true, `${item.name} ${qty}개 판매 · ${income}G`, { income }); }
   function ship(s, id, qty = 1) { const item = ITEMS[id]; qty = Math.max(1, Math.floor(num(qty, 1))); if (!item || !item.sell || !removeItem(s, id, qty)) return result(false, '출하할 물품이 부족합니다.'); s.shipping[id] = num(s.shipping[id]) + qty; save(s); return result(true, `${item.name} ${qty}개를 출하했습니다. 내일 아침 ${shippingPrice(s,id) * qty}G를 받습니다.`); }
-  function consume(s, id) { const item = ITEMS[id]; if (!item || item.type !== 'food') return result(false, '먹을 수 있는 물품을 선택해 주세요.'); if (s.player.hp >= s.player.maxHp && s.player.rp >= s.player.maxRp) return result(false, 'HP와 RP가 모두 가득 찼습니다.'); if (!removeItem(s, id, 1)) return result(false, '이 음식이 없습니다.'); s.player.hp = Math.min(s.player.maxHp, s.player.hp + item.hp); s.player.rp = Math.min(s.player.maxRp, s.player.rp + item.rp); save(s); return result(true, `${item.name} · HP +${item.hp} / RP +${item.rp}`); }
+  function consume(s, id) { const item = ITEMS[id]; if (!item || item.type !== 'food') return result(false, '먹을 수 있는 물품을 선택해 주세요.'); if (s.player.hp >= s.player.maxHp && s.player.rp >= s.player.maxRp) return result(false, '체력과 기력이 모두 가득 찼습니다.'); if (!removeItem(s, id, 1)) return result(false, '이 음식이 없습니다.'); s.player.hp = Math.min(s.player.maxHp, s.player.hp + item.hp); s.player.rp = Math.min(s.player.maxRp, s.player.rp + item.rp); save(s); return result(true, `${item.name} · 체력 +${item.hp} / 기력 +${item.rp}`); }
   function craft(s, id) {
     const r = RECIPES[id];
     if (!r || !r.ingredients || (r.tasting && !s.tasting?.served)) return result(false, '아직 모르는 조리법입니다.');
     if (!hasItems(s, r.ingredients)) return result(false, `필요한 재료 · ${inventoryText(r.ingredients)}`);
     if (!canFit(s, r.output, r.ingredients)) return bagFull();
-    if (!payRP(s, r.rp)) return result(false, '요리할 RP가 부족합니다.');
+    if (!payRP(s, r.rp)) return result(false, '요리할 기력이 부족합니다.');
     spendItems(s, r.ingredients);
     for (const [item, n] of Object.entries(r.output)) addItem(s, item, n);
     s.stats.cooked++; gainSkill(s, 'cooking', 10);
@@ -1009,7 +1009,8 @@
     const obj = MAPS[mapId]?.objects.find(o => o.id === objectId); if (!obj || obj.kind !== 'gather') return result(false, '채집할 수 없습니다.');
     const key = mapId + ':' + objectId; if (s.gathered[key]) return result(false, '오늘은 이미 이곳에서 재료를 모았습니다.');
     if (roomFor(s, obj.resource) < obj.amount) return bagFull();
-    if (!payRP(s, 3)) return result(false, '채집할 RP가 부족합니다.');
+    // 피니안은 괴력의 정원사: 풀은 힘들이지 않고 베고, 나무와 돌도 기력 1이면 충분하다.
+    if (!payRP(s, obj.resource === 'fiber' ? 0 : 1)) return result(false, '채집할 기력이 부족합니다.');
     s.gathered[key] = true; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6); advanceMinutes(s,4);
     const clue=mapId==='woods' && objectId==='woodsWoodA' && s.flags.patrolPacked && !s.flags.seedLabel;
     if(clue)s.flags.seedLabel=true;

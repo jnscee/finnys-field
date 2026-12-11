@@ -63,7 +63,7 @@
     ['rosewater', '장미수', '🌹', '#e7a0b4', 260, null, '장미 꽃잎을 우려 낸 향수. 린넨에 뿌리면 좋습니다.'],
     ['pickles', '순무 피클', '🫙', '#d8d0a0', 170, null, '허브를 넣어 절인 순무. 오래 두고 먹습니다.']
   ]);
-  const food = (id, name, icon, color, sell, hp, rp, description) => [id, name, icon, color, sell, { hp, rp }, `HP ${hp} · RP ${rp} 회복. ${description}`];
+  const food = (id, name, icon, color, sell, hp, rp, description) => [id, name, icon, color, sell, { hp, rp }, `체력 ${hp} · 기력 ${rp} 회복. ${description}`];
   add('food', [
     food('rose_tea', '장미 꽃잎차', '☕', '#d9879a', 70, 15, 60, '장미 향이 나는 차입니다.'),
     food('apple_pie', '사과 파이', '🥧', '#c98a4a', 230, 45, 80, '바삭한 껍질 속에 사과를 졸여 넣었습니다.'),
@@ -138,7 +138,7 @@
   for (const [id, ingredients, rp, teacher, need, when, hint, line] of RECIPES) {
     const out = I[id];
     R[id] = { id, name: out.name, ingredients, output: { [id]: 1 }, rp,
-      description: out.type === 'food' ? `HP ${out.hp} · RP ${out.rp} 회복` : out.type === 'goods' ? '선물하거나 출하하는 가공품입니다.' : out.description,
+      description: out.type === 'food' ? `체력 ${out.hp} · 기력 ${out.rp} 회복` : out.type === 'goods' ? '선물하거나 출하하는 가공품입니다.' : out.description,
       learn: { teacher, need, when, hint, line } };
   }
 
@@ -475,7 +475,7 @@
     const c = ensure(s);
     if (!c.rod) return fail('낚싯대가 없습니다. 다나카 씨에게 이야기해 보세요.');
     if (s.minutes > 1410) return fail('너무 늦었습니다. 침대로 돌아가 쉬세요.');
-    if (s.player.rp < 4) return fail('낚시할 RP가 부족합니다. 음식을 먹거나 쉬어 주세요.');
+    if (s.player.rp < 4) return fail('낚시할 기력이 부족합니다. 음식을 먹거나 쉬어 주세요.');
     const pool = FISH.filter(([, at, seasons, cond]) => at === spot && (!seasons || seasons.includes(season(s).index)) && (!cond || cond(s)));
     let roll = Math.random() * pool.reduce((n, f) => n + f[4], 0), pick = pool[0];
     for (const f of pool) { roll -= f[4]; if (roll <= 0) { pick = f; break; } }
@@ -499,7 +499,7 @@
     const start = 10 + Math.random() * (80 - zone);
     box.innerHTML = `<div class="fishing-game"><p class="fishing-hint">찌가 흔들립니다! 표시가 초록 구간에 들어오면 <kbd>Space</kbd>·<kbd>X</kbd></p>
       <div class="fishing-bar"><i class="fishing-zone" style="left:${start}%;width:${zone}%"></i><b class="fishing-mark"></b></div>
-      <div class="fishing-row"><button class="primary" data-fish-hook="1">낚아채기</button><span class="progress-copy">RP −4 · 10분 · 난이도 ${'★'.repeat(c.difficulty)}</span></div></div>`;
+      <div class="fishing-row"><button class="primary" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −4 · 10분 · 난이도 ${'★'.repeat(c.difficulty)}</span></div></div>`;
     const mark = box.querySelector('.fishing-mark');
     fishing = { pos: 0, dir: 1, last: performance.now(), done: false, zone: [start, start + zone], fish: c.fish, s, onDone, raf: 0 };
     pose = { face: s.player.face === 'left' ? 'left' : 'right', stage: 0, t0: performance.now(), mapId: s.mapId };
