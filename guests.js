@@ -1,4 +1,4 @@
-// 인물 확장 1.9: 풋맨 스네이크, 방문객 9명, 본편 ‘여왕 폐하의 식탁’과 엔딩, 시엘의 옷 선물.
+// 인물 확장 1.9: 풋맨 스네이크, 방문객 9명, 본편 ‘로열 워런트’과 엔딩, 시엘의 옷 선물.
 // 방문객의 친밀도와 부탁은 s.content.guests 아래에, 본편 진행은 s.content.saga 아래에 저장한다.
 (function () {
   'use strict';
@@ -160,7 +160,7 @@
     winter_cape: ['겨울 망토 외투', 800, '……따뜻하네. 정원사한테 외투를 받을 줄은 몰랐어. 고마워.']
   };
 
-  /* ---------------- 본편 ‘여왕 폐하의 식탁’ ---------------- */
+  /* ---------------- 본편 ‘로열 워런트’ ---------------- */
   const primeCount = s => Object.keys(s.inventory).filter(id => id.endsWith('_prime')).reduce((n, id) => n + num(s.inventory[id]), 0);
   function takePrimes(s, n) { for (const id of Object.keys(s.inventory).filter(k => k.endsWith('_prime')).sort((a, b) => I[a].sell - I[b].sell)) { const t = Math.min(n, num(s.inventory[id])); F.removeItem(s, id, t); n -= t; if (!n) break; } }
   const SAGA = [
@@ -192,7 +192,7 @@
         'sebastian|피니, 깊은 숲의 폐허를 정리했다고 들었습니다.', '피니안|네! 거기 있던 사람들이 납품 마차가 지나는 길에 덫을 놓고 있었어요.',
         'sebastian|경쟁 상회에 고용된 밀렵단입니다. 백딸기 모종을 훔쳐 오라는 지시서도 나왔지요.', '피니안|모종을요? ……그 사람들, 물은 제대로 줄까요?',
         'sebastian|후후. 그 걱정은 필요 없게 되었습니다. 뒤처리는 제가 맡지요. 팬텀하이브 가의 집사 된 자, 이 정도도 하지 못해서야 되겠습니까.', 'sebastian|이제 가든파티 납품만 남았습니다. 피니의 밭에서 가장 좋은 것들을 골라 주세요.'] },
-    { title: '여왕 폐하의 가든파티', who: 'sebastian', ending: true, cost: { white_strawberry: 5, curry_bun: 2, white_tart: 2 }, primes: 8,
+    { title: '가든파티의 식탁', who: 'sebastian', ending: true, cost: { white_strawberry: 5, curry_bun: 2, white_tart: 2 }, primes: 8,
       need: s => Object.keys(ensure(s).bundles.done).length >= 3, hint: '납품 목록 3개 완료', reward: { gold: 3000 },
       goal: '세바스찬에게 특상품 작물 8개(종류 무관), 백딸기 5개, 카레빵 2개, 백딸기 타르트 2개를 가져가세요.', memory: '내 밭에서 난 것들이 여왕 폐하의 가든파티 식탁에 올랐다. 도련님이 이 정원은 내 것이라고 하셨다.', lines: [
         'sebastian|특상품 여덟 가지, 백딸기, 카레빵, 타르트. ……모두 확인했습니다. 흠잡을 곳이 없군요.', 'bard|하, 여왕님 식탁에 내 주방 이름이 올라간다 이거지! 양키도 하면 된다고!',
