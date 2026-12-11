@@ -24,6 +24,12 @@
   // [시작, 끝(분), 맵, 방 id 또는 [x, y], 하는 일, 말을 걸면 하는 대사]. 비는 시간에는 원래 자리에 있다.
   const SCHED = {
     sebastian: [
+      [360, 420, 'hall', 'kitchen', '아침 식사를 준비하는 중', '아침 식사를 준비하고 있습니다. 바르도가 일어나기 전에 끝내야 주방이 무사하니까요.'],
+      [480, 540, 'hall2', 'cielBedroom', '도련님을 깨우는 중', '도련님의 아침 시중을 드는 중입니다. 피니, 용건은 짧게 부탁합니다.'],
+      [600, 720, 'hall2', 'study', '도련님의 서류를 정리하는 중', '오전 서류를 정리하고 있습니다. 밭에 필요한 게 있으면 말씀하세요.'],
+      [780, 840, 'hall', 'washroom', '린넨을 확인하는 중', '린넨 수를 세고 있습니다. 메이린이 넌 시트가 하나 모자라는군요. ……지붕 위에 있겠죠.'],
+      [840, 900, 'hall', 'kitchen', '오후 다과를 굽는 중', '도련님의 오후 다과를 굽고 있습니다. 피니, 문은 살살 닫아 주세요. 반죽이 꺼집니다.'],
+      [960, 1020, 'hall', 'reception', '응접실을 점검하는 중', '응접실의 꽃을 보고 있었습니다. 피니가 기른 것이죠? 물을 갈아 두었습니다.'],
       [900, 960, 'hall2', 'privateLounge', '오후 차를 올리는 중', '도련님의 오후 차 시간입니다. 피니, 흙 묻은 장화는 문 앞에서 털고 오셨겠지요.'],
       [720, 780, 'hall', 'dining', '점심 식탁을 보는 중', '점심 식탁을 보는 중입니다. 피니, 오후 물 주기 전에 뭐라도 드세요.'],
       [1020, 1200, 'hall', 'dining', '저녁 시중을 드는 중', '저녁 식기를 맞추고 있습니다. 포크 하나가 2밀리미터 비뚤어졌군요.'],
@@ -66,7 +72,8 @@
   }
   const roomName = (mapId, room) => F.MAPS[mapId].rooms?.find(r => r.id === room)?.name || F.MAPS[mapId].shortName;
   function slot(s, id) {
-    if (!s.quests?.firstHarvest) return null;
+    // 세바스찬은 첫 보고를 받은 다음 날부터 저택 일을 보러 다닌다. 다른 사람들의 일과는 순무 납품 뒤에 시작한다.
+    if (id === 'sebastian' ? (!s.quests?.firstHarvest && (s.day <= 1 || !s.quests?.prepare)) : !s.quests?.firstHarvest) return null;
     return (SCHED[id] || []).find(e => s.minutes >= e[0] && s.minutes < e[1] && !(e[6] === 'sunny' && s.weather === 'rain')) || null; // 'sunny' 표시는 비 오는 날 건너뛴다
   }
   function where(s, id) {
