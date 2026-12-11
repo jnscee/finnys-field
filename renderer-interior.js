@@ -373,6 +373,14 @@
           const c = item.img.getContext('2d'); c.scale(.5, .5);
           this.interiorNative(c, { ...item, x: item.w / 2 + 16, y: item.h + 40, runner: theme.rug });
         }
+        if (item.type === 'furniture') {
+          const sprite = this.iFrame(item.frame);
+          if (sprite) {
+            const fit = Math.min(item.w / sprite.w, item.h * 1.18 / sprite.h);
+            item.w = sprite.w * fit;
+            item.h = sprite.h * fit;
+          }
+        }
         if (['furniture', 'sideSofa', 'bench', 'fireplace'].includes(item.type)) {
           item.visualScale = this.model.MANOR_FURNITURE_SCALE || 1;
           item.w *= item.visualScale; item.h *= item.visualScale; item.d *= item.visualScale;
