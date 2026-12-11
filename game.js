@@ -370,6 +370,7 @@
     const m=map();
     npcs=m.objects.filter(o=>o.kind==='npc').map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
     enemies=(m.spawns||[]).filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&S.flags.campCleared)).map((e,i)=>({...e,kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
+    enemies.forEach(e=>window.GardenContent?.spawnTweak?.(S,e));
     updateHUD(true);
   }
   function beginGame(state){
@@ -877,7 +878,7 @@
     const group=(name,list)=>list.length?`<h4 class="q-group">${name} <b>${list.length}</b></h4>${list.map(card).join('')}`:'';
     return `<div class="q-board"><div class="q-next"><span>지금 할 일</span><p>${journalHint()}</p></div>
       <div class="q-count"><span class="ready"><b>${ready.length}</b>보고 가능</span><span><b>${doing.length}</b>진행 중</span><span><b>${done.length}</b>완료</span></div>
-      ${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
+      ${window.GardenContent?.royalCard?.(S)||''}${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
       ${locked>0?`<p class="q-locked">아직 열리지 않은 의뢰 ${locked}개</p>`:''}
       ${done.length?`<details class="q-done"><summary>완료한 의뢰 ${done.length}개</summary><ul>${done.map(q=>`<li><i>✓</i>${esc(q.title)}<small>${esc(q.reward)}</small></li>`).join('')}</ul></details>`:''}
       <details class="q-more"><summary>저택 기여와 시식</summary>${contributionCard('journal')}${tastingCard()}<button class="small-btn" data-estate="overview">저택 정비</button></details></div>`;
@@ -1264,6 +1265,7 @@
     e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;F.gainSkill(S,'combat',e.boss?40:12);const xp=e.boss?100:25;S.player.xp+=xp;
     const money=e.boss?100:12;S.gold+=money;const loot=F.receiveItems(S,e.boss?{iron:3}:e.type==='raider'?{fiber:2,iron:1}:{fiber:2});
     if(loot.text)toast(loot.text);
+    {const more=window.GardenContent?.defeated?.(S,e);if(more)toast(more,'good');}
     while(S.player.xp>=S.player.level*70){S.player.xp-=S.player.level*70;S.player.level++;S.player.maxHp+=8;S.player.hp=Math.min(S.player.maxHp,S.player.hp+35);S.player.attack+=2;toast(`피니안 Lv. ${S.player.level} · 최대 체력과 공격력이 올랐습니다.`,'good');sfx('quest');}
     addEffect('sparkle',e.x,e.y,{maxAge:.8});toast(`${e.name} 제압 · ${money}G`,'good');
     if(e.boss){S.flags.campCleared=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started&&!dialogue&&!modalType)showDialogue('finnian',['이제 저택으로 가는 길은 조용해졌네. 저 상자도 살펴보고 돌아가자.','세바스찬 씨에게 보고하고… 오늘 밭에 물을 줬던가?']);},600);sfx('quest');}

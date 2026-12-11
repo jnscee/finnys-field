@@ -6,20 +6,21 @@
   const SKILL_NAME = { farming: '농사', foraging: '채집', cooking: '요리', combat: '전투' };
 
   /* ================= 1. 숙련 특기 ================= */
-  // 숙련 3, 6에서 둘 중 하나를 고른다. 한 번 고르면 바꿀 수 없다.
+  // 숙련 5, 8에서 둘 중 하나를 고른다. 한 번 고르면 바꿀 수 없다.
+  // (숙련 3은 수확 13번이면 닿아서 너무 일렀다. 5는 수확 약 50번, 8은 약 150번이다.)
   const PERKS = {
     farming: [
-      [3, ['bounty', '덤 수확', '수확할 때 15% 확률로 하나를 더 얻습니다.'], ['eye', '좋은 눈', '수확한 작물이 10% 확률로 특상품이 됩니다.']],
-      [6, ['strong', '괴력 농법', '괭이질과 물 주기에 기력이 들지 않습니다.'], ['plenty', '풍년', '수확할 때 20% 확률로 하나를 더 얻습니다. 덤 수확과 따로 셉니다.']]],
+      [5, ['bounty', '덤 수확', '수확할 때 15% 확률로 하나를 더 얻습니다.'], ['eye', '좋은 눈', '수확한 작물이 10% 확률로 특상품이 됩니다.']],
+      [8, ['strong', '괴력 농법', '괭이질과 물 주기의 기력 소모가 1 줄어듭니다.'], ['plenty', '풍년', '수확할 때 20% 확률로 하나를 더 얻습니다. 덤 수확과 따로 셉니다.']]],
     foraging: [
-      [3, ['hands', '꼼꼼한 손', '채집할 때마다 하나를 더 얻습니다.'], ['friend', '숲 친구', '채집할 때 30% 확률로 제철 채집물을 하나 더 찾습니다.']],
-      [6, ['angler', '낚시 감각', '물고기를 낚을 때 25% 확률로 한 마리를 더 얻습니다.'], ['stride', '가벼운 걸음', '채집에 기력이 들지 않습니다.']]],
+      [5, ['hands', '꼼꼼한 손', '채집할 때마다 하나를 더 얻습니다.'], ['friend', '숲 친구', '채집할 때 30% 확률로 제철 채집물을 하나 더 찾습니다.']],
+      [8, ['angler', '낚시 감각', '물고기를 낚을 때 25% 확률로 한 마리를 더 얻습니다.'], ['stride', '가벼운 걸음', '걸음이 항상 10% 빨라지고, 채집에 기력이 들지 않습니다.']]],
     cooking: [
-      [3, ['generous', '넉넉한 손', '요리할 때 20% 확률로 한 접시가 더 나옵니다.'], ['hearty', '든든한 맛', '음식의 체력·기력 회복량이 30% 늘어납니다.']],
-      [6, ['linger', '맛의 여운', '음식 효과가 두 배로 세집니다.'], ['thrift', '알뜰 주방', '요리에 기력이 들지 않습니다.']]],
+      [5, ['generous', '넉넉한 손', '요리할 때 20% 확률로 한 접시가 더 나옵니다.'], ['hearty', '든든한 맛', '음식의 체력·기력 회복량이 30% 늘어납니다.']],
+      [8, ['linger', '맛의 여운', '음식 효과가 두 배로 세집니다.'], ['thrift', '알뜰 주방', '요리에 기력이 들지 않습니다.']]],
     combat: [
-      [3, ['body', '단단한 몸', '최대 체력이 30 늘어납니다.'], ['fist', '센 주먹', '공격력이 6 늘어납니다.']],
-      [6, ['vigor', '넘치는 기운', '최대 기력이 30 늘어납니다.'], ['iron', '무쇠 주먹', '공격력이 10 늘어납니다.']]],
+      [5, ['body', '단단한 몸', '최대 체력이 30 늘어납니다.'], ['fist', '센 주먹', '공격력이 6 늘어납니다.']],
+      [8, ['vigor', '넘치는 기운', '최대 기력이 30 늘어납니다.'], ['iron', '무쇠 주먹', '공격력이 10 늘어납니다.']]],
   };
   const has = (s, id) => !!ensure(s).perks?.[id];
   function pickPerk(s, skill, tier, id) {
@@ -44,7 +45,7 @@
 
   /* ================= 2. 오늘의 운 (다나카의 찻잎 점) ================= */
   const LUCK = [[-.04, '찻잎이 가라앉았습니다. 오늘은 욕심내지 않는 편이 좋겠습니다.'], [-.02, '찻잎이 조금 흩어졌습니다. 차분히 일하면 됩니다.'], [0, '찻잎이 고르게 떴습니다. 평소 같은 하루입니다.'], [.03, '찻잎이 한쪽으로 모였습니다. 좋은 일이 있을 듯합니다.'], [.06, '찻잎이 똑바로 섰습니다. 호호호, 오늘은 운이 아주 좋습니다.']];
-  const luckToday = s => LUCK[[0, 1, 1, 2, 2, 2, 2, 3, 3, 4][hash(s.day, 'tea-leaf') % 10]];
+  const luckToday = s => s?.content?.luckStar === s.day ? LUCK[4] : LUCK[[0, 1, 1, 2, 2, 2, 2, 3, 3, 4][hash(s.day, 'tea-leaf') % 10]]; // 별똥별이 떨어진 다음 날은 운이 가장 좋다
   const roll = (s, key, chance) => (hash(s.day, s.minutes, key, s.stats?.harvested, s.stats?.gathered, s.stats?.cooked) % 1000) / 1000 < chance + luckToday(s)[0] + buffValue(s, 'luck');
 
   /* ================= 3. 음식 효과 ================= */
@@ -58,9 +59,10 @@
   const buffOf = id => Object.entries(BUFFS).find(([, b]) => b[2].includes(id))?.[0] || null;
   const buffNow = s => { const b = ensure(s).buff; return b && b.day === s.day && BUFFS[b.kind] ? b.kind : null; };
   function buffValue(s, kind) {
-    if (!s || buffNow(s) !== kind) return kind === 'speed' ? 1 : 0;
+    const stride = kind === 'speed' && s && has(s, 'stride') ? 1.1 : 1;
+    if (!s || buffNow(s) !== kind) return kind === 'speed' ? stride : 0;
     const twice = has(s, 'linger') ? 2 : 1;
-    return kind === 'speed' ? 1 + .15 * twice : kind === 'power' ? 8 * twice : kind === 'luck' ? .08 * twice : twice;
+    return kind === 'speed' ? (1 + .15 * twice) * stride : kind === 'power' ? 8 * twice : kind === 'luck' ? .08 * twice : twice;
   }
   // HUD에 붙이는 작은 표시: 오늘의 운과 음식 효과.
   function statusChips(s) {
@@ -73,13 +75,13 @@
   const LETTERS = [
     { id: 'seb_first', from: '세바스찬', title: '첫 납품 장부', when: s => !!s.quests?.firstHarvest, gift: { turnip_seed: 5 },
       body: '피니, 첫 납품 장부를 정리했습니다. 수고한 몫으로 순무 씨앗을 조금 넣어 둡니다. 물은 해가 높아지기 전에 주는 편이 좋습니다.' },
-    { id: 'bard_soup', from: '바르도', title: '남은 빵', when: s => rel(s, 'bard') >= 15, gift: { bread: 2 },
+    { id: 'bard_soup', from: '바르도', title: '남은 빵', when: s => rel(s, 'bard') >= 20, gift: { bread: 2 },
       body: '피니, 네 밭에서 온 걸로 끓인 수프가 반응이 좋았다. 남은 빵을 넣어 둔다. 굳기 전에 먹어라.' },
-    { id: 'meyrin_seed', from: '메이린', title: '린넨실에서 찾은 것', when: s => rel(s, 'meyrin') >= 15, gift: { rose_seed: 2 },
+    { id: 'meyrin_seed', from: '메이린', title: '린넨실에서 찾은 것', when: s => rel(s, 'meyrin') >= 20, gift: { rose_seed: 2 },
       body: '피니 씨! 지난번에 도와주신 덕분에 린넨을 한 장도 안 떨어뜨렸습니다요. 서랍에서 장미 씨앗을 찾아서 넣어 둡니다요!' },
-    { id: 'tanaka_tea', from: '다나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 15, gift: { tea: 2 },
+    { id: 'tanaka_tea', from: '다나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 20, gift: { tea: 2 },
       body: '호호호. 좋은 찻잎이 들어와서 조금 나눕니다. 일하다가 쉴 때 드시지요.' },
-    { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 15, gold: 150,
+    { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 20, gold: 150,
       body: '지난주 장부는 봤어. 나쁘지 않았어. 예산을 조금 얹어 둔다. 낭비하지 마.' },
     { id: 'lizzy_violet', from: '엘리자베스', title: '꽃 답례', when: s => grel(s, 'lizzy') >= 12, gift: { violet: 2 },
       body: '피니! 지난번 꽃 정말 고마웠어! 시엘 방에도 하나 꽂아 뒀어. 답례로 제비꽃을 보낼게. 귀여운 화단으로 만들어 줘!' },
@@ -157,8 +159,8 @@
     const r = farm(s, i, tool, seedId);
     if (!r.ok) return r;
     const spent = rp - s.player.rp; let extra = '';
-    if (spent > 0 && ['hoe', 'water'].includes(tool) && has(s, 'strong')) s.player.rp = rp;
-    else if (spent > 0 && ['hoe', 'water', 'seed'].includes(tool) && buffNow(s) === 'calm') s.player.rp = Math.min(rp, s.player.rp + buffValue(s, 'calm'));
+    if (spent > 0 && ['hoe', 'water'].includes(tool) && has(s, 'strong')) s.player.rp = Math.min(rp, s.player.rp + 1);
+    if (spent > 0 && ['hoe', 'water', 'seed'].includes(tool) && buffNow(s) === 'calm') s.player.rp = Math.min(rp, s.player.rp + buffValue(s, 'calm'));
     if (crop && num(s.stats.harvested) > harvested && I[crop]) {       // 수확이 일어났다
       const prime = crop + '_prime', gotPrime = num(s.inventory[prime]) > before[1];
       if (has(s, 'eye') && !gotPrime && I[prime] && num(s.inventory[crop]) > before[0] && roll(s, 'eye' + i, .10)) { F.removeItem(s, crop, 1); F.addItem(s, prime, 1); extra += ' 좋은 눈으로 특상품을 골라냈습니다.'; }

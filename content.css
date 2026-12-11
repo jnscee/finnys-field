@@ -269,3 +269,7 @@
 #modal[data-view="journal"] #modalContent .perk-list .perk.on{background:#2f6650!important;border-color:#2f6650!important}
 #modal[data-view="journal"] #modalContent .perk-list .perk.on b,#modal[data-view="journal"] #modalContent .perk-list .perk.on span{color:#fffdf2}
 #modal[data-view="journal"] #modalContent .perk-list .perk:not(:disabled):hover{background:#eef6ea!important;border-color:#2f6650!important}
+
+.q-card.royal{border-color:#b9994f;background:linear-gradient(#fffdf4,#fff6dc)}
+.q-card.royal h3::before{content:"♛ ";color:#b9994f}
+.q-card.royal.ready{border-color:#e0a04a}
