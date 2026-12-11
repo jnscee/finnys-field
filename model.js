@@ -91,7 +91,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return { ...frontFootprint(outdoorBase, w - inset * 2, depth), kind, outdoorBase };
   };
   // Manor positions use one architectural plan; furniture keeps its character-relative size.
-  const HALL_W = 36, HALL_H = 27, HALL_LAYOUT_VERSION = 7;
+  const HALL_W = 36, HALL_H = 27, HALL_LAYOUT_VERSION = 8;
   const MANOR_FURNITURE_SCALE = .72;
   const hallAt = (x, y) => ({ x: x * HALL_W / 1448, y: y * HALL_H / 1086 });
   const hallRect = (x, y, w, h, kind) => {
@@ -168,20 +168,20 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         hallRect(840, 600, 34, 161, 'wall'), hallRect(840, 851, 34, 204, 'wall'),
         hallRect(18, 994, 610, 61, 'wall'), hallRect(823, 994, 609, 61, 'wall'),
         hallRect(93, 208, 51, 23, 'shelf'), hallRect(300, 208, 91, 26, 'stove'),
-        hallRect(248, 320, 124, 63, 'prepIsland'), hallRect(250, 795, 153, 111, 'table'),
-        ...[210,315,425].flatMap(x=>[hallRect(x,778,31,29,'chair'),hallRect(x,912,31,29,'chair')]),
-        hallRect(205,815,60,58,'banquet'),hallRect(400,815,60,58,'banquet'),
-        hallRect(910,245,54,55,'urn'),hallRect(1295,245,54,55,'urn'),hallRect(1030,394,72,43,'sofa'),
+        hallRect(248, 320, 124, 63, 'prepIsland'), hallRect(203, 809, 262, 81, 'formalTable'),
+        ...[210,315,425].flatMap(x=>[hallRect(x,778,31,29,'diningChair'),hallRect(x,912,31,29,'diningChair')]),
+        
+        hallRect(910,245,54,55,'urn'),hallRect(1295,245,54,55,'urn'),hallRect(997,245,133,61,'giltSofa'),
         hallRect(52,323,142,9,'wall'), hallRect(191,332,10,48,'wall'), hallRect(191,447,10,30,'wall'), hallRect(120,384,64,48,'tub'),hallRect(214,421,58,30,'sofa'),
-        hallRect(1031, 289, 42, 86, 'sofa'), hallRect(1178, 289, 40, 86, 'sofa'),
-        hallRect(1102, 318, 45, 30, 'table'), hallRect(1082, 758, 76, 77, 'piano'),
+        hallRect(976,337,55,50,'salonChair'), hallRect(1129,337,55,50,'salonChair'),
+        hallRect(1042,321,72,39,'marbleTea'), hallRect(1045,754,117,86,'grandPiano'),
         hallRect(965, 939, 57, 29, 'bench'), hallRect(1227, 939, 59, 29, 'bench'),
         hallRect(90, 743, 61, 27, 'shelf'),
-        hallRect(95,783,55,40,'china'),hallRect(95,849,55,40,'banquet'),hallRect(96,913,48,34,'linen'),
+        hallRect(86,784,86,43,'displayHutch'),hallRect(95,849,60,43,'silverCart'),hallRect(96,913,48,34,'linen'),
         hallRect(206,221,62,33,'sink'),hallRect(401,220,71,33,'baking'),hallRect(496,230,65,42,'crockery'),
         hallRect(1200,389,58,29,'tea'),hallRect(1261,373,42,36,'chair'),hallRect(1282,333,52,34,'books'),
         ...[995,1070,1145,1220].flatMap(x=>[hallRect(x,852,34,33,'chair'),hallRect(x,894,34,33,'chair')]),
-        hallRect(1182,755,56,34,'musicDesk'),hallRect(1247,752,47,37,'books')
+        hallRect(1182,777,46,42,'scoreStand'),hallRect(1254,755,75,75,'harp')
       ],
       objects: [
         { id: 'bard', kind: 'npc', ...hallAt(430, 292), label: '바르도', portrait: 'bard', role: '요리사', color: '#d5bb79' },
@@ -224,15 +224,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         hallRect(594, 595, 33, 190, 'wall'), hallRect(594, 840, 33, 217, 'wall'),
         hallRect(822, 595, 29, 190, 'wall'), hallRect(822, 840, 29, 217, 'wall'),
         hallRect(27, 987, 600, 70, 'wall'), hallRect(822, 987, 601, 70, 'wall'),
-        hallRect(325, 321, 45, 33, 'table'), hallRect(337, 300, 20, 25, 'chair'),
+        hallRect(298,308,98,50,'earlDesk'), hallRect(337, 300, 20, 25, 'chair'),
         hallRect(936, 254, 30, 75, 'shelf'), hallRect(1244, 254, 30, 75, 'shelf'),
-        hallRect(1079, 302, 48, 58, 'table'), hallRect(1180, 818, 33, 65, 'bed'),
-        hallRect(1232, 806, 24, 35, 'shelf'), hallRect(84, 757, 58, 67, 'sofa'),
+        hallRect(1079, 302, 48, 58, 'table'), hallRect(1148,776,106,109,'canopyBed'),
+        hallRect(1283,752,72,52,'armoire'), hallRect(84, 757, 58, 67, 'sofa'),
         hallRect(278, 826, 30, 51, 'chair'), hallRect(363, 826, 30, 51, 'chair'),
         hallRect(317, 848, 35, 30, 'table'), hallRect(690, 914, 68, 35, 'table'),
-        ...[888,966,1213,1291].map(x=>hallRect(x,378,63,42,'books')),
+        ...[888,966,1213,1291].map(x=>hallRect(x,378,68,42,'libraryCase')),
         hallRect(1040,320,34,30,'chair'),hallRect(1140,321,34,30,'chair'),
-        hallRect(150,242,63,38,'books'),hallRect(220,242,63,38,'books'),hallRect(428,310,58,36,'desk'),
+        hallRect(150,242,63,38,'books'),hallRect(220,242,63,38,'books'),hallRect(437,271,60,54,'globe'),
         hallRect(1160,909,65,30,'trunk'),hallRect(1286,821,54,36,'mirror'),hallRect(1003,842,62,40,'desk'),hallRect(1016,890,32,28,'chair'),
         hallRect(94,850,55,35,'tea'),hallRect(170,842,42,40,'chair'),hallRect(480,787,64,42,'books')
       ],
@@ -251,7 +251,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       entry: hallSpawn(725, 345),
       rooms: [
         { id: 'servantsRoom', name: '피니안과 바르도의 방', ...hallRect(55, 170, 549, 302) },
-        { id: 'staffBedroom', name: '메이린의 방', ...hallRect(844, 170, 548, 302) },
+        { id: 'staffBedroom', name: '메이린의 방', ...hallRect(844, 170, 292, 302) },
+        { id: 'snakeRoom', name: '스네이크의 방', ...hallRect(1150, 170, 242, 302) },
         { id: 'linenRoom', name: '린넨실', ...hallRect(55, 739, 165, 248) },
         { id: 'workRoom', name: '사용인 작업실', ...hallRect(1205, 739, 187, 248) },
         { id: 'butlerRoom', name: '상급 사용인실 · 세바스찬', ...hallRect(235,739,369,248) },
@@ -265,20 +266,20 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         hallRect(636, 74, 180, 56, 'wall'), hallRect(687, 130, 76, 162, 'stairs'),
         hallRect(604, 43, 32, 295, 'wall'), hallRect(604, 410, 32, 93, 'wall'),
         hallRect(816, 43, 28, 295, 'wall'), hallRect(816, 410, 28, 93, 'wall'),
-        hallRect(55, 472, 549, 31, 'wall'), hallRect(844, 472, 548, 31, 'wall'),
+        hallRect(55, 472, 549, 31, 'wall'), hallRect(844,472,370,31,'wall'), hallRect(1300,472,92,31,'wall'), hallRect(1136,170,14,302,'wall'),
         hallRect(55,602,40,137,'wall'), hallRect(171,602,433,137,'wall'), hallRect(844,602,420,137,'wall'), hallRect(1340,602,52,137,'wall'),
         hallRect(604, 602, 32, 163, 'wall'), hallRect(604, 827, 32, 234, 'wall'),
         hallRect(816, 602, 28, 163, 'wall'), hallRect(816, 827, 28, 234, 'wall'),
         hallRect(24, 987, 612, 74, 'wall'), hallRect(816, 987, 608, 74, 'wall'),
         hallRect(244, 193, 36, 73, 'bed'), hallRect(965, 193, 36, 73, 'bed'), hallRect(415, 199, 44, 85, 'bed'), hallRect(325,748,49,90,'bed'), hallRect(915,748,49,90,'bed'),
-        ...[220,1189].map(x=>hallRect(x,739,15,248,'wall')), hallRect(1160,205,65,46,'desk'),
+        ...[220,1189].map(x=>hallRect(x,739,15,248,'wall')), hallRect(1176,198,42,78,'bed'), hallRect(1273,208,83,43,'vivarium'),
         hallRect(488, 170, 46, 53, 'shelf'), hallRect(378, 177, 44, 45, 'shelf'),
         hallRect(1053, 812, 75, 65, 'tea'), hallRect(301, 856, 64, 47, 'desk'),
         hallRect(104, 742, 52, 87, 'shelf'), hallRect(1285, 739, 42, 19, 'shelf'),
         hallRect(271, 739, 65, 8, 'shelf'), hallRect(399, 739, 64, 8, 'shelf'),
         hallRect(231,287,62,32,'trunk'),hallRect(410,294,64,32,'trunk'),
         hallRect(308,215,60,42,'desk'),hallRect(325,267,30,26,'chair'),
-        hallRect(1080,213,53,42,'linen'),hallRect(1227,215,45,48,'mirror'),hallRect(1170,261,33,28,'chair'),
+        hallRect(1080,213,53,42,'linen'),hallRect(875,215,45,48,'mirror'),hallRect(1035,301,62,35,'desk'),hallRect(1048,350,33,28,'chair'),
         hallRect(369,839,46,28,'chair'),hallRect(469,879,65,39,'books'),hallRect(479,930,55,30,'trunk'),
         hallRect(975,823,52,35,'tea'),hallRect(964,877,42,34,'chair'),hallRect(1230,860,65,36,'counter'),
         hallRect(82,860,56,40,'linen'),hallRect(140,867,48,34,'trunk')

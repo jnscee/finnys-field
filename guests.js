@@ -142,7 +142,7 @@
     const g = GUESTS[id]; if (!s.quests?.firstHarvest || (g.gate && !g.gate(s))) return null;
     if (g.resident) {
       const m = s.minutes;
-      return m < 540 ? ['hall3', 'atticCrossHall'] : m < 720 ? ['garden', 7.3, 24.7] : m < 780 ? ['hall', 'dining'] : m < 1020 ? ['garden', 7.3, 24.7] : m < 1200 ? ['hall', 'kitchen'] : ['hall3', 'atticCrossHall'];
+      return m < 540 ? ['hall3', 'snakeRoom'] : m < 720 ? ['garden', 7.3, 24.7] : m < 780 ? ['hall', 'dining'] : m < 1020 ? ['garden', 7.3, 24.7] : m < 1200 ? ['hall', F.hallAt(440, 350).x, F.hallAt(440, 350).y] : ['hall3', 'snakeRoom'];
     }
     if (!g.when.includes(s.day % 14) || s.minutes < g.hours[0] || s.minutes >= g.hours[1]) return null;
     // 머무는 동안 동선을 따라 저택 안팎을 옮겨 다닌다. 머무는 시간을 동선의 칸 수로 똑같이 나눈다.

@@ -15,7 +15,7 @@
     hall2: { wall: '#a7bec0', light: '#e1e6d6', trim: '#866751', dark: '#414e50', wood: ['#91745e', '#987b65', '#8b705c'], rug: '#315769' },
     hall3: { wall: '#c8cbb9', light: '#ede5cd', trim: '#9c8062', dark: '#555b4f', wood: ['#b3a083', '#baa58b', '#b09a7e'], rug: '#46685e' }
   };
-  const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19, books:2, counter:9, china:6, linen:10, trunk:12, musicDesk:3, prepIsland:20, sink:21, crockery:22, baking:23 };
+  const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19, books:2, counter:9, china:6, linen:10, trunk:12, musicDesk:3, prepIsland:20, sink:21, crockery:22, baking:23, formalTable:24, displayHutch:25, diningChair:26, silverCart:27, giltSofa:28, salonChair:29, marbleTea:30, grandPiano:31, harp:32, scoreStand:33, earlDesk:34, globe:35, libraryCase:36, canopyBed:37, armoire:38, vivarium:39 };
 
   // All material work is in two-world-unit pixels on the room's static canvas.
   // Even the window reflections therefore follow the floor's perspective.
@@ -121,11 +121,17 @@
         const image=new Image(); image.onload=()=>{this.iKitchenArt=image;resolve();}; image.onerror=()=>resolve();
         image.src='assets/manor-kitchen.webp';
       });
-      this.ready = Promise.all([ready, artReady, extraArt,kitchenArt]).then(() => { if (this.iArt) for (let i = 0; i < 16; i++) this.iFrame(i); });
+      const nobleArt = new Promise(resolve => {
+        const image = new Image();
+        image.onload = () => { this.iNobleArt = image; resolve(); };
+        image.onerror = () => resolve();
+        image.src = 'assets/manor-noble.webp';
+      });
+      this.ready = Promise.all([ready, artReady, extraArt, kitchenArt, nobleArt]).then(() => { if (this.iArt) for (let i = 0; i < 16; i++) this.iFrame(i); });
     }
     iFrame(index) {
       if (this.iFrames.has(index)) return this.iFrames.get(index);
-      const atlas=index<16?this.iArt:index<20?this.iExtraArt:this.iKitchenArt, cols=index<16?4:2, cell=index%(cols*cols);
+      const atlas=index<16?this.iArt:index<20?this.iExtraArt:index<24?this.iKitchenArt:this.iNobleArt, cols=index<16||index>=24?4:2, cell=index>=24?index-24:index%(cols*cols);
       if (!atlas) return null;
       const sw = Math.floor(atlas.naturalWidth / cols), sh = Math.floor(atlas.naturalHeight / cols);
       const tmp = makeCanvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
@@ -356,7 +362,8 @@
             if (o.kind === 'table') frame = 9;
           }
           const targetW = o.kind === 'bed' ? Math.max(60, w + 5) : o.kind === 'chair' ? Math.max(34, w) : w + 8;
-          const height = o.kind === 'prepIsland' ? 96 : o.kind === 'crockery' ? 115 : o.kind === 'bed' ? d * .64 + 44 : o.kind === 'shelf' ? Math.min(145, Math.max(92, d * .67 + 65)) : o.kind === 'table' ? d * .68 + 37 : o.kind === 'piano' ? d * .6 + 60 : o.kind === 'sofa' ? d * .68 + 40 : o.kind === 'stove' ? 72 : 64;
+          const nobleHeight = { formalTable:105, displayHutch:130, grandPiano:118, harp:125, libraryCase:132, canopyBed:156, armoire:138, vivarium:92 };
+          const height = nobleHeight[o.kind] ?? (o.kind === 'prepIsland' ? 96 : o.kind === 'crockery' ? 115 : o.kind === 'bed' ? d * .64 + 44 : o.kind === 'shelf' ? Math.min(145, Math.max(92, d * .67 + 65)) : o.kind === 'table' ? d * .68 + 37 : o.kind === 'piano' ? d * .6 + 60 : o.kind === 'sofa' ? d * .68 + 40 : o.kind === 'stove' ? 72 : 64);
           scene.push({ type: o.kind === 'sofa' && d > w * 1.3 ? 'sideSofa' : o.kind === 'bench' ? 'bench' : 'furniture', x: x + w / 2, y: y + d, w: targetW, h: height, d, frame, src: o });
         }
       }
@@ -366,13 +373,13 @@
       if (map.id === 'hall') {
         add(6, 188, 205, 93, 126); add(6, 492, 205, 82, 113);
         add(14, 908, 200, 42, 69); add(13, 1348, 199, 49, 129);
-        add(6, 485, 740, 96, 120); add(14, 911, 738, 43, 70); add(14, 1344, 738, 43, 70);
+        add(25, 485, 740, 105, 124); add(14, 911, 738, 43, 70); add(14, 1344, 738, 43, 70);
         const p = at(1134, 200); scene.push({ type: 'fireplace', x: p.x, y: p.y, w: 125, h: 98, d: 20 });
       } else if (map.id === 'hall2') {
         for (const x of [121, 223, 489]) add(2, x, 192, 92, 126);
-        for (const x of [913, 1017, 1124, 1233, 1340]) add(2, x, 191, 103, 134);
+        for (const x of [913, 1017, 1124, 1233, 1340]) add(36, x, 191, 103, 134);
         add(14, 544, 192, 43, 69); add(13, 570, 734, 46, 123);
-        add(6, 990, 733, 87, 114); add(11, 1336, 733, 75, 81);
+        add(17, 990, 733, 87, 114);
         const p = at(179, 734); scene.push({ type: 'fireplace', x: p.x, y: p.y, w: 112, h: 90, d: 20 });
       } else if(map.id==='grandHall'){
         for(const x of [235,420,1028,1190])add(19,x,220,78,142);
