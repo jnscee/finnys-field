@@ -237,3 +237,35 @@
 /* 본문 글꼴: 프리텐다드 (SIL OFL, assets/pretendard-LICENSE.txt) */
 @font-face{font-family:'Pretendard';font-weight:500;font-style:normal;src:url('assets/pretendard-500.woff2') format('woff2');font-display:swap}
 @font-face{font-family:'Pretendard';font-weight:700;font-style:normal;src:url('assets/pretendard-700.woff2') format('woff2');font-display:swap}
+
+/* ---------- 깊이: 상태 표시, 특기, 편지, 업적 ---------- */
+.status-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.status-chips:empty{display:none}
+.status-chips .chip{padding:2px 9px;border-radius:999px;font-size:12.5px;line-height:1.5;background:#fff3cf;color:#7a5417;border:1px solid #e6cd86;white-space:nowrap}
+.status-chips .chip.good{background:#e3f0e2;color:#1f4a38;border-color:#9cc7a5}.status-chips .chip.low{background:#eee9df;color:#6b5b44;border-color:#cdbb92}
+.status-chips .chip.buff{background:#ffe6dc;color:#9a4526;border-color:#f0b199}.status-chips .chip.mail{background:#e6ecfb;color:#33508f;border-color:#a9bbe6}
+.perk-title{margin:8px 2px -4px!important}
+.perk-list{display:grid;gap:10px}
+.perk-list article{display:grid;gap:10px;padding:16px 18px;border-radius:16px;background:#fff;border:1.5px solid #dccdaa}
+.perk-list article.locked{opacity:.6}.perk-list article.ready{border-color:#e0a04a;background:#fff8e8}
+.perk-list header{display:flex;justify-content:space-between;align-items:baseline}.perk-list header em{font-style:normal;font-size:14.5px;color:#6b5b44;font-family:var(--round)}
+.perk-list article.ready header em{color:#c0621d}
+.perk-list article>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.perk-list .perk{display:grid;gap:3px;text-align:left;padding:11px 13px;border-radius:12px;border:1.5px solid #cdb98c;background:#fffaf0;color:#2b2319;box-shadow:none;cursor:pointer}
+.perk-list .perk b{font-size:17px;font-weight:400;color:#1f3a2d}.perk-list .perk span{font-family:var(--read);font-size:14.5px;line-height:1.45;color:#4f4332}
+.perk-list .perk:disabled{cursor:default;opacity:.55}.perk-list .perk.on{opacity:1;background:#2f6650;border-color:#2f6650}.perk-list .perk.on b,.perk-list .perk.on span{color:#fffdf2}
+.perk-list .perk:not(:disabled):hover{border-color:#2f6650;background:#eef6ea}
+.mail-list,.feat-list{display:grid;gap:10px}
+.mail-list article,.feat-list article{display:grid;gap:8px;padding:16px 18px;border-radius:16px;background:#fff;border:1.5px solid #dccdaa}
+.mail-list article.new{border-color:#7f9be0;box-shadow:inset 4px 0 0 #7f9be0}
+.mail-list header,.feat-list header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mail-list header span,.feat-list header em{font-style:normal;font-size:14.5px;color:#6b5b44;font-family:var(--round)}
+.mail-list footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.mail-list footer em{font-style:normal;font-family:var(--round);font-size:15px;color:#7a5417;background:#fff1c9;padding:3px 11px;border-radius:8px}
+.feat-list article.done{background:#f1f6ee;border-color:#b9d3b7}.feat-list article.done header em{color:#2f6650}
+.feat-list article.ready{border-color:#e0a04a;background:#fff8e8}.feat-list .small-btn{justify-self:start}
+@media(max-width:640px){.perk-list article>div{grid-template-columns:1fr}}
+#modal[data-view="journal"] #modalContent .perk-list .perk{background:#fffaf0!important;border:1.5px solid #cdb98c!important;border-radius:12px!important;box-shadow:none!important;min-height:0;height:auto;white-space:normal;color:#2b2319!important;opacity:1}
+#modal[data-view="journal"] #modalContent .perk-list .perk b{font-size:18px;color:#1f3a2d}
+#modal[data-view="journal"] #modalContent .perk-list .perk:disabled:not(.on){opacity:.5}
+#modal[data-view="journal"] #modalContent .perk-list .perk.on{background:#2f6650!important;border-color:#2f6650!important}
+#modal[data-view="journal"] #modalContent .perk-list .perk.on b,#modal[data-view="journal"] #modalContent .perk-list .perk.on span{color:#fffdf2}
+#modal[data-view="journal"] #modalContent .perk-list .perk:not(:disabled):hover{background:#eef6ea!important;border-color:#2f6650!important}

@@ -888,13 +888,13 @@
     if(tab==='estate')html=window.EstateLife.overview(S,itemIcon);
     if(tab==='story')html='<div class="story-intro"><p>팬텀 사의 식품 사업에 쓸 시험 작물을 피니가 기릅니다.</p><button class="small-btn" data-story-intro="1">도입 다시 보기</button></div>'+(window.GardenStory?.journal(S)||'');
     if(tab==='field')html=fieldBook();
-    if(tab==='skills')html=`<div class="j-stats"><span><b>${S.player.level}</b>피니안 레벨</span><span><b>${S.player.attack}</b>공격력</span><span><b>${S.stats.enemiesDefeated}</b>제압한 침입자</span></div><div class="j-skillgrid">${Object.entries({farming:['농사','밭을 갈고 심고 거두면 오릅니다.'],combat:['전투','침입자를 제압하면 오릅니다.'],foraging:['채집','숲과 물가에서 모으면 오릅니다.'],cooking:['요리','주방에서 요리하면 오릅니다.']}).map(([k,[n,how]])=>{const xp=S.skillXP[k]||0,lv=S.skills[k]||1,from=25*(lv-1)**2,to=25*lv**2;return `<article><header><h3>${n}</h3><b>Lv. ${lv}</b></header><div class="journal-meter"><i style="width:${Math.max(0,Math.min(100,(xp-from)/(to-from)*100))}%"></i></div><small>다음 레벨까지 ${Math.max(0,to-xp)} · ${how}</small></article>`;}).join('')}</div>`;
-    if(['calendar','book','ranch','bundles','saga'].includes(tab))html=window.GardenContent.tab(S,tab,itemIcon);
+    if(tab==='skills')html=`<div class="j-stats"><span><b>${S.player.level}</b>피니안 레벨</span><span><b>${S.player.attack}</b>공격력</span><span><b>${S.stats.enemiesDefeated}</b>제압한 침입자</span></div><div class="j-skillgrid">${Object.entries({farming:['농사','밭을 갈고 심고 거두면 오릅니다.'],combat:['전투','침입자를 제압하면 오릅니다.'],foraging:['채집','숲과 물가에서 모으면 오릅니다.'],cooking:['요리','주방에서 요리하면 오릅니다.']}).map(([k,[n,how]])=>{const xp=S.skillXP[k]||0,lv=S.skills[k]||1,from=25*(lv-1)**2,to=25*lv**2;return `<article><header><h3>${n}</h3><b>Lv. ${lv}</b></header><div class="journal-meter"><i style="width:${Math.max(0,Math.min(100,(xp-from)/(to-from)*100))}%"></i></div><small>다음 레벨까지 ${Math.max(0,to-xp)} · ${how}</small></article>`;}).join('')}</div>${window.GardenContent.perkPanel?.(S)||''}`;
+    if(['calendar','book','ranch','bundles','saga','mail','feats'].includes(tab))html=window.GardenContent.tab(S,tab,itemIcon);
     if(tab==='people'&&window.Household)html=window.Household.journal(S);
     else if(tab==='people')html=Object.keys(names).map(id=>`<div class="list-card"><div class="npc-row"><div class="portrait ${id}"></div><div style="flex:1"><h3>${names[id]}</h3><p>${id==='sebastian'?'뒤뜰에서 밭과 순찰을 살핍니다.':id==='bard'?'저택 1층 주방에서 재료를 기다리고 있습니다.':id==='ciel'?'저택 2층 서재에서 업무를 봅니다.':id==='meyrin'?'저택 1층 홀을 정리하며 일하고 있습니다.':'저택 1층 식당에서 차를 마십니다.'}</p><div class="relationship-bar"><i style="width:${Math.min(100,S.relationships[id]||0)}%"></i></div><small class="progress-copy">친밀도 ${S.relationships[id]||0}</small></div></div></div>`).join('');
     if(tab==='memories')html=S.journal.length?`<ol class="j-timeline">${S.journal.map(j=>`<li><time>${j.day}일째</time><div><h3>${esc(j.title)}</h3><p>${esc(j.text)}</p></div></li>`).join('')}</ol>`:'<div class="empty-state">아직 기록이 없습니다. 의뢰를 마치면 여기에 남습니다.</div>';
     // 큰 탭 다섯 개 아래에 작은 탭을 둔다. 큰 탭의 id는 그 묶음의 첫 화면이다.
-    const groups=[['할 일',[['quests','의뢰'],['saga','본편'],['story','이야기'],['bundles','납품 목록']]],['농장',[['field','작물'],['ranch','목장'],['calendar','달력']]],['사람들',[['people','저택 사람들']]],['저택',[['estate','저택 정비']]],['기록',[['book','도감'],['skills','숙련'],['memories','기록']]]];
+    const groups=[['할 일',[['quests','의뢰'],['saga','본편'],['story','이야기'],['bundles','납품 목록']]],['농장',[['field','작물'],['ranch','목장'],['calendar','달력']]],['사람들',[['people','저택 사람들']]],['저택',[['estate','저택 정비']]],['기록',[['book','도감'],['skills','숙련'],['feats','업적'],['mail','편지'],['memories','기록']]]];
     const gi=Math.max(0,groups.findIndex(([,list])=>list.some(([id])=>id===tab))),sub=groups[gi][1];
     const subnav=sub.length>1?`<nav class="j-sub" aria-label="${groups[gi][0]}">${sub.map(([id,name])=>`<button data-jtab="${id}" class="${id===tab?'active':''}" aria-pressed="${id===tab}">${name}</button>`).join('')}</nav>`:'';
     openModal('journal','일지',`${subnav}<div class="j-page j-${tab}">${html}</div>`,groups.map(([name,list])=>({id:list[0][0],name})));
@@ -1257,7 +1257,7 @@
     if(heavy&&S.player.rp<10){toast('괴력 충격에는 기력 10이 필요합니다.','error');return;}
     cooldown=heavy?.85:.34;S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=10;heavyCooldown=4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
     const d=DIR[S.player.face];let hits=0;
-    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158:84)&&(heavy||dot>-.2)){const damage=(S.player.attack||25)*(heavy?1.8:1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);}});
+    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158:84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0))*(heavy?1.8:1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);}});
     if(hits)shake=heavy?8:3;updateHUD();
   }
   function defeatEnemy(e){
@@ -1315,7 +1315,7 @@
   function update(dt,time){
     if(paused())return;cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;
     const input=movementInput();let dx=input.x,dy=input.y;if(dodgeTime<=0)faceMovement(input);
-    if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:(keys.ShiftLeft?215:148),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
+    if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:(keys.ShiftLeft?215:148)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
     S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*(speed/148);else walkTime=0;
     if(dodgeTime<=0)field?.updateFacing?.();
     if(pendingTool){pendingTool.life-=dt;if(pendingTool.life<0||pendingTool.slot!==selectedSlot||pendingTool.targetKey!==toolTargetKey())pendingTool=null;else if((tool==='hand'?cooldown:actionCooldown)===0)useTool();}
@@ -1334,6 +1334,7 @@
   function updateHUD(force=false){
     syncSelectedTool();
     const p=S.player,season=F.getSeason(S);
+    {const chips=$('statusChips');if(chips){const html=window.GardenContent?.statusChips?.(S)||'';if(chips.dataset.html!==html){chips.dataset.html=html;chips.innerHTML=html;}}}
     hudWidth('hpFill',`${100*p.hp/p.maxHp}%`);hudWidth('rpFill',`${100*p.rp/p.maxRp}%`);
     hudText('hpText',`${Math.ceil(p.hp)} / ${p.maxHp}`);hudText('rpText',`${Math.floor(p.rp)} / ${p.maxRp}`);hudText('level',`Lv. ${p.level}`);
     hudText('date',`${season.name} ${season.day}일`);hudHTML('weather',S.weather==='rain'?'<svg viewBox="0 0 28 28"><path d="M6 17C-2 13 4 6 8 8C11-1 24 3 22 10Q31 14 24 17Z" fill="#88bcce"/><path d="M10 20l-2 4m9-4-2 4m9-4-2 4" fill="none" stroke="#57a8c4" stroke-width="2.5" stroke-linecap="round"/></svg>비':'<svg viewBox="0 0 28 28"><circle fill="#ffc147" cx="14" cy="14" r="7"/><path d="M14 1v3m0 20v3M1 14h3m20 0h3M5 5l2 2m14 14 2 2M5 23l2-2M21 7l2-2" stroke="#f3a537" stroke-linecap="round" stroke-width="2.8"/></svg>맑음');hudText('time',`${String(Math.floor(S.minutes/60)%24).padStart(2,'0')}:${String(Math.floor(S.minutes%60)).padStart(2,'0')}`);
