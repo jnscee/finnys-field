@@ -751,7 +751,8 @@
   }
   function shippingPrice(s,id) {
     const base=ITEMS[id]?.sell||0;
-    return id===featuredCrop(s)?Math.round(base*1.5):base;
+    const price=id===featuredCrop(s)?Math.round(base*1.5):base;
+    return hooks.price?Math.round(hooks.price(s,id,price)):price; // 주력 작물 같은 가격 보정
   }
   const TASTINGS = [
     {name:'밭에서 온 첫 수프', costs:{turnip:2,carrot:1}, note:'순무와 당근으로 저택의 첫 시식 수프를 준비합니다.'},

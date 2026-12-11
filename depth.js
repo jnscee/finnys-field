@@ -103,8 +103,10 @@
     const d = season(s); if (d.day === 1 && s.day > 1) push(seasonLetter(s));
     return got;
   }
+  // 내용이 그때그때 정해지는 편지(예: 연말 결산)는 글을 함께 저장한다.
+  function sendLetter(s, l) { const c = ensure(s); if (c.mail.some(m => m.id === l.id)) return false; c.mail.unshift({ id: l.id, day: s.day, read: false, claimed: false, data: { from: l.from, title: l.title, body: l.body, gold: l.gold || 0, gift: l.gift || null } }); return true; }
   function mailAct(s, a, id) {
-    const c = ensure(s), m = c.mail.find(x => x.id === id), l = m && letterById(s, m.id);
+    const c = ensure(s), m = c.mail.find(x => x.id === id), l = m && (m.data || letterById(s, m.id));
     if (!m || !l) return fail('편지를 찾지 못했습니다.');
     if (a === 'read') { m.read = true; F.save(s); return ok('', { tab: 'mail' }); }
     if (a === 'claim') {
@@ -121,7 +123,7 @@
   function mailTab(s) {
     const c = ensure(s);
     if (!c.mail.length) return '<div class="empty-state">아직 온 편지가 없습니다. 저택 사람들과 가까워지면 편지가 옵니다.</div>';
-    return `<div class="mail-list">${c.mail.map(m => { const l = letterById(s, m.id); if (!l) return ''; const gift = [l.gold ? `${l.gold} G` : '', ...Object.entries(l.gift || {}).map(([k, n]) => `${I[k]?.name || k} ${n}개`)].filter(Boolean).join(' · ');
+    return `<div class="mail-list">${c.mail.map(m => { const l = m.data || letterById(s, m.id); if (!l) return ''; const gift = [l.gold ? `${l.gold} G` : '', ...Object.entries(l.gift || {}).map(([k, n]) => `${I[k]?.name || k} ${n}개`)].filter(Boolean).join(' · ');
       return `<article class="${m.read ? '' : 'new'}"><header><h3>${esc(l.title)}</h3><span>${esc(l.from)} · ${m.day}일째</span></header><p>${esc(l.body)}</p>${gift ? `<footer><em>동봉 · ${esc(gift)}</em><button class="small-btn" data-content="mail:claim:${m.id}" ${m.claimed ? 'disabled' : ''}>${m.claimed ? '받음' : '받기'}</button></footer>` : m.read ? '' : `<footer><button class="small-btn" data-content="mail:read:${m.id}">읽음</button></footer>`}</article>`; }).join('')}</div>`;
   }
 
@@ -225,5 +227,5 @@
   const action = G.action;
   G.action = (s, key, a, b, d) => { const r = action(s, key, a, b, d); if (key === 'room' && r?.ok) { ensure(s).roomCount++; F.save(s); } return r; };
 
-  Object.assign(G, { perkPanel, statusChips, buffValue, luckToday, deliverMail: deliver, PERKS, BUFFS, LETTERS, FEATS });
+  Object.assign(G, { sendLetter, perkPanel, statusChips, buffValue, luckToday, deliverMail: deliver, PERKS, BUFFS, LETTERS, FEATS });
 })();

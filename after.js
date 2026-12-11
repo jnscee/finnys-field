@@ -35,11 +35,32 @@
       close: '네 밭 장부, 요즘은 고칠 데가 없더라. 그대로 해.',
       after: '인증서 하나 받았다고 느슨해지지 마. ……다음 분기 물량도 맡길 테니까.' },
   };
+  // 상황별 인사: 생일, 축제 전날, 도둑 든 날, 지쳤을 때, 아침, 밤, 손님 온 날, 아주 친할 때.
+  const SITU = {
+    sebastian: { birthday: '피니, 오늘이 제 생일이라는 걸 누가 말했습니까. ……일은 평소대로입니다.', festEve: '피니, 내일은 저택 행사가 있습니다. 낼 것을 오늘 미리 챙겨 두십시오.', thief: '피니, 밭에 발자국이 남아 있더군요. 뒷숲 쪽입니다. 다녀오시겠습니까.', tired: '피니, 안색이 좋지 않습니다. 주방에서 뭐라도 드시고 하십시오.', morning: '좋은 아침입니다, 피니. 이슬이 마르기 전에 물을 주면 좋습니다.', night: '피니, 해가 졌습니다. 내일 일은 내일 하시지요.', guest: '피니, 오늘은 손님이 계십니다. 저택 안에서는 뛰지 마십시오.', dear: '피니, 이 정원은 이제 당신 없이는 돌아가지 않습니다. ……칭찬입니다.' },
+    bard: { birthday: '뭐? 내 생일? ……그런 걸 다 기억하냐. 오늘 저녁은 내가 쏜다. 내가 만들지만.', festEve: '내일 행사 음식 준비로 정신없다. 피니, 좋은 재료 있으면 오늘 넘겨라.', thief: '밭에 도둑이 들었다고? 화염방사기 빌려줄까. ……농담이다. 반쯤은.', tired: '어이, 얼굴이 반쪽이다. 여기 앉아서 이거라도 먹고 가.', morning: '일찍 나왔네. 아침은 먹었냐? 안 먹었으면 빵 한 쪽 집어 가.', night: '아직 안 잤냐. 내일 새벽에 밭 나갈 녀석이.', guest: '손님 오는 날은 접시가 두 배다. 피니, 설거지할 생각 있냐?', dear: '피니, 전쟁터에서도 너 같은 녀석은 못 봤다. 든든하다는 뜻이야.' },
+    meyrin: { birthday: '제, 제 생일을 기억해 주셨습니까요? 피니 씨……! 안경에 김이 서립니다요!', festEve: '내일 행사 때문에 은식기를 전부 닦는 중입니다요! 이번에는 하나도 안 구부렸습니다요!', thief: '밭에 도둑이 들었다고 들었습니다요! 제가 지붕에서 봤어야 했는데……!', tired: '피니 씨, 비틀거리십니다요! 잠깐 앉으십시오. 물 떠 오겠습니다요!', morning: '좋은 아침입니다요, 피니 씨! 오늘은 아직 아무것도 안 깼습니다요!', night: '피니 씨도 아직 안 주무셨습니까요? 저는 복도 불을 끄는 중입니다요.', guest: '손님이 오시는 날은 긴장됩니다요. 찻잔을 든 손이 자꾸 떨려서…….', dear: '피니 씨랑 있으면 실수를 해도 웃게 됩니다요. 늘 고맙습니다요!' },
+    tanaka: { birthday: '호호호. 이 나이에 생일이라니요. 그래도 기억해 주시니 기쁩니다.', festEve: '호호호. 내일은 저택이 떠들썩하겠군요. 차를 넉넉히 준비해 두겠습니다.', thief: '호호호. 밭에 손님 아닌 손님이 다녀갔다지요. 조심해서 다녀오십시오.', tired: '호호호. 쉬는 것도 일입니다. 여기 앉아서 차 한 모금 드시지요.', morning: '호호호. 좋은 아침입니다. 아침 공기가 달군요.', night: '호호호. 밤이 깊었습니다. 좋은 꿈 꾸십시오.', guest: '호호호. 손님이 오시면 저택에 생기가 돕니다.', dear: '호호호. 피니안 씨는 이 저택의 봄 같은 사람입니다.' },
+    ciel: { birthday: '……누가 말한 거야. 생일 같은 건 챙기지 않아도 돼. ……그건 두고 가.', festEve: '내일 행사에 낼 건 정했어? 팬텀하이브의 이름으로 나가는 거야. 대충 하지 마.', thief: '밭에 도둑이 들었다고 들었어. 팬텀하이브의 물건에 손댄 대가는 치르게 해.', tired: '서 있는 것도 힘들어 보이는데. 쓰러지기 전에 쉬어. 명령이야.', morning: '아침부터 시끄러워. ……보고가 있으면 짧게 해.', night: '이 시간에 뭐야. 밭은 내일도 거기 있어. 가서 자.', guest: '오늘은 손님이 있어. 흙투성이로 응접실 앞을 지나가지 마.', dear: '……네가 기른 건 믿고 먹을 수 있어. 그게 전부야.' },
+  };
+  function situation(s, id) {
+    const g = SITU[id], c = ensure(s), d = season(s), out = [];
+    const b = G.BIRTHDAYS?.[id]; if (b && b[0] === d.index && b[1] === d.day) return g.birthday;        // 생일은 반드시
+    if ((G.FESTIVALS || []).some(f => f.season === d.index && f.day === d.day + 1)) out.push(g.festEve);
+    if (c.thief?.day === s.day && !c.thief.caught) out.push(g.thief);
+    if (s.player.rp < 25) out.push(g.tired);
+    if (s.minutes < 540) out.push(g.morning); else if (s.minutes >= 1200) out.push(g.night);
+    if (Object.entries(G.GUESTS || {}).some(([k, v]) => !v.resident && G.guestPresent?.(s, k))) out.push(g.guest);
+    if (num(s.relationships?.[id]) >= 50) out.push(g.dear);
+    return out.length ? out[hash(s.day, id, Math.floor(s.minutes / 180), 'situ') % out.length] : null;
+  }
   function greeting(s, id) {
     const g = GREET[id]; if (!g || !s.quests?.firstHarvest) return null;
     if (id === 'sebastian' && Object.keys(F.QUESTS).some(q => { const st = F.getQuestStatus(s, q); return st.ready && !st.claimed; })) return null;   // 보고 안내가 먼저다
     const block = Math.floor(s.minutes / 180), pick = hash(s.day, id, block, 'greet');
-    if (pick % 100 >= 55) return null;
+    const special = situation(s, id);
+    if (special && (pick % 100 < 40 || special === SITU[id].birthday)) return special;   // 상황에 맞는 인사가 먼저
+    if (pick % 100 >= 70) return null;
     const pool = [g.season[season(s).index]];
     if (s.weather === 'rain') pool.push(g.rain, g.rain);
     if (num(s.relationships?.[id]) >= 30) pool.push(g.close);
@@ -80,13 +101,24 @@
   /* ================= 3. 전투의 변화 ================= */
   // 정예: 그날그날 일부 침입자가 더 세고(★), 쓰러뜨리면 더 많이 떨어뜨린다.
   function spawnTweak(s, e) {
-    if (e.boss || hash(s.day, e.id, 'elite') % 5) return;
-    e.elite = true; e.hp = e.maxHp = Math.round(e.hp * 1.7); e.attack = Math.round(e.attack * 1.25); e.name = '노련한 ' + (e.name || '침입자');
+    if (e.boss || (!e.raid && hash(s.day, e.id, 'elite') % 5)) return;
+    // 정예는 세 종류: 날쌘(빠름), 단단한(체력), 사나운(공격).
+    const kind = ELITE[hash(s.day, e.id, 'kind') % ELITE.length];
+    e.elite = kind[0]; e.hp = e.maxHp = Math.round(e.hp * kind[2]); e.attack = Math.round(e.attack * kind[3]); e.speed = Math.round((e.speed || 60) * kind[4]); e.name = kind[1] + ' ' + (e.name || '침입자');
   }
+  const ELITE = [['swift', '날쌘', 1.3, 1.1, 1.4], ['tough', '단단한', 2.1, 1.1, .9], ['fierce', '사나운', 1.4, 1.5, 1.05]];
+  // 습격의 날: 이레에 한 번, 뒷숲에 정예 둘이 더 나타난다. 하루에 다섯을 제압하면 격퇴 포상이 나온다.
+  const raidDay = s => !!s.quests?.firstHarvest && s.day > 7 && s.day % 7 === 3;
+  function extraSpawns(s, mapId) {
+    if (mapId !== 'woods' || !raidDay(s)) return [];
+    const base = F.MAPS.woods.spawns, spot = (x, y) => { for (let r = 0; r < 5; r += .5) for (let k = 0; k < 8; k++) { const px = x + Math.cos(k * Math.PI / 4) * r, py = y + Math.sin(k * Math.PI / 4) * r; if (F.canStand('woods', px * 48, py * 48, 12)) return [px, py]; } return [x, y]; };
+    return [[18, 14], [28, 17]].map(([x, y], i) => { const [px, py] = spot(x, y), b = base[i % base.length]; return { ...b, id: 'raid' + i, x: px, y: py, raid: true, name: '습격조' }; });
+  }
+  const RANKS = [[5, '순찰 견습'], [15, '저택의 파수꾼'], [30, '팬텀하이브의 방패']];
   const BOUNTY = 3;
   function defeated(s, e) {
     const c = ensure(s), out = [];
-    if (e.elite) { const gold = 40 + hash(s.day, e.id) % 30; s.gold += gold; add(s, 'iron', 1); if (hash(s.day, e.id, 'amber') % 3 === 0 && add(s, 'amber', 1)) out.push('호박 조각을 떨어뜨렸습니다.'); out.push(`노련한 침입자 제압 · ${gold} G`); }
+    if (e.elite) { const gold = (e.elite === 'tough' ? 55 : 40) + hash(s.day, e.id) % 30; if (e.elite === 'swift') add(s, 'fiber', 2); if (e.elite === 'fierce') add(s, 'iron', 1); s.gold += gold; add(s, 'iron', 1); if (hash(s.day, e.id, 'amber') % 3 === 0 && add(s, 'amber', 1)) out.push('호박 조각을 떨어뜨렸습니다.'); out.push(`정예 제압 · ${gold} G`); }
     else if (hash(s.day, e.id, s.stats.enemiesDefeated) % 100 < 30) { const pick = ['timber', 'stone', 'herb'].filter(k => I[k])[hash(s.day, e.id, 'drop') % 3]; if (pick && add(s, pick)) out.push(`${I[pick].name}${josa(I[pick].name, '을', '를')} 떨어뜨렸습니다.`); }
     if (c.thief?.day === s.day && !c.thief.caught && s.mapId === 'woods') {     // 작물 도둑 추적
       c.thief.caught = true; add(s, c.thief.crop, 2); out.push(`도둑맞은 ${I[c.thief.crop].name}${josa(I[c.thief.crop].name, '을', '를')} 되찾았습니다. 덤으로 하나가 더 나왔습니다.`);
@@ -94,6 +126,12 @@
     if (c.patrol.day !== s.day) c.patrol = { day: s.day, n: 0, paid: false };
     c.patrol.n++;
     if (!c.patrol.paid && c.patrol.n >= BOUNTY) { c.patrol.paid = true; const pay = 90 + 10 * Math.min(6, num(s.skills?.combat)); s.gold += pay; out.push(`오늘의 순찰 완료 (${BOUNTY}명) · 세바스찬의 수당 ${pay} G`); }
+    if (c.patrol.paid && !c.patrol.counted) {                     // 순찰 등급: 수당을 받은 날 수가 쌓인다
+      c.patrol.counted = true; c.patrolDays = num(c.patrolDays) + 1;
+      const rank = RANKS.find(r => r[0] === c.patrolDays);
+      if (rank) { s.player.maxHp += 10; s.player.hp += 10; out.push(`순찰 등급 「${rank[1]}」 · 최대 체력 +10`); }
+    }
+    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 200; add(s, 'amber', 1); out.push('습격 격퇴 · 포상 200 G와 호박 조각'); }
     F.save(s);
     return out.join(' ');
   }
@@ -152,9 +190,10 @@
     },
     sleep(s, notes) {
       night(s, notes);
+      if (raidDay(s)) notes.push('오늘은 뒷숲이 소란스럽습니다. 침입자가 평소보다 많습니다. 다섯을 제압하면 포상이 나옵니다.');
       if (ended(s) && (s.day - 1) % 7 === 0) notes.push(`이번 주 왕실 주문 · ${costText(order(s).cost)}. 일지의 의뢰에서 볼 수 있습니다.`);
       F.save(s);
     },
   });
-  Object.assign(G, { spawnTweak, defeated, royalCard, royalOrder: order, greetingFor: greeting, GREET, nightEvent: night });
+  Object.assign(G, { extraSpawns, raidDay, SITU, RANKS, spawnTweak, defeated, royalCard, royalOrder: order, greetingFor: greeting, GREET, nightEvent: night });
 })();
