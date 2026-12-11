@@ -469,13 +469,19 @@
     const g=window.GardenContent.guest(S,id);if(!g)return;
     const wrap=c=>({text:c.text,run:()=>{
       if(c.end)return focusWorld();
-      if(c.menu){showDialogue(id,c.prompt,null,[...c.menu.map(wrap),{text:'돌아가기',run:()=>openGuest(id,true)}]);presentChoices();return;}
+      if(c.menu){showDialogue(id,c.prompt,null,[...c.menu.map(wrap),{text:'뒤로가기',run:()=>openGuest(id,true)}]);presentChoices();return;}
       const r=c.start();
       if(!r.ok){toast(r.text,'error');openGuest(id,true);return;}
       updateHUD(true);miniDirty=true;sfx('quest');
       showDialogue(id,r.lines,()=>{if(r.text)toast(r.text,'good');if(r.ending)window.GardenContent.playEnding(S);else openGuest(id,true);},[],{sceneTitle:r.sceneTitle});
     }});
-    showDialogue(id,g.hello,null,g.choices.map(wrap));
+    // 방문객도 첫 메뉴는 이야기 나누기 / 의뢰 / 대화 마치기 세 가지.
+    const talk=g.choices.find(c=>c.text==='이야기 나누기'),end=g.choices.find(c=>c.end),tasks=g.choices.filter(c=>c!==talk&&c!==end),top=[];
+    const last=Array.isArray(g.hello)?g.hello[g.hello.length-1]:g.hello;
+    if(talk)top.push(talk);
+    if(tasks.length)top.push({text:'의뢰',prompt:last,menu:tasks});
+    if(end)top.push(end);
+    showDialogue(id,g.hello,null,top.map(wrap));
     if(skip)presentChoices();
   }
   function talkNPC(npc){
@@ -524,8 +530,12 @@
       }};
     };
     choices.push(...actions.filter(b=>!gifts.includes(b)).map(asChoice));
-    choices.push({text:'대화 마치기',run:focusWorld});
-    showDialogue(npc,window.Household.hello(S,npc),null,choices);
+    // 첫 메뉴는 세 가지로 줄인다: 이야기 나누기 / 의뢰(나머지 전부) / 대화 마치기.
+    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),tasks=choices.filter(c=>c!==talk),top=[];
+    if(talk)top.push(talk);
+    if(tasks.length)top.push({text:'의뢰',run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
+    top.push({text:'대화 마치기',run:focusWorld});
+    showDialogue(npc,hello,null,top);
     if(skipLine)presentChoices();
   }
   function openNPC(npc){if(modalType)closeModal();npcConversation(npc,true);
