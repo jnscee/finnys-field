@@ -3,7 +3,7 @@
   --menu-width: clamp(170px, 20vw, 306px);
   --row-height: clamp(34px, 5.7vh, 54px);
   --menu-gap: clamp(4px, .85vh, 10px);
-  background: #faf5ea url("assets/title-estate-cast.webp") center / cover no-repeat;
+  background: #faf5ea url("assets/title-estate-cast.webp?v=2") center / cover no-repeat;
 }
 #startScreen:not(.hidden) {
   display: grid;
@@ -47,7 +47,7 @@
   background:#f8db7e;border:1px solid #fff4c5;border-radius:1px;transform:rotate(45deg)
 }
 #startScreen .past-game {left:1.4vw;right:auto;bottom:max(9px,env(safe-area-inset-bottom));font-size:clamp(11px,1.1vw,15px);background:#fff9edee;color:#354e3c;padding:4px 12px}
-#startScreen.title-duo {--menu-x:50%;background-image:url("assets/title-estate-duo.webp")}
+#startScreen.title-duo {--menu-x:50%;background-image:url("assets/title-estate-duo.webp?v=2")}
 @media(max-aspect-ratio:1/1) {
   #startScreen,#startScreen.title-duo {--menu-x:50%;--menu-width:min(70vw,320px);--row-height:clamp(36px,5.2vh,48px);
     background-color:#faf5ea;background-size:auto 51%;background-position:82% top}
