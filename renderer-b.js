@@ -730,6 +730,12 @@
         for (const [x, y] of [[1.5, 26.7], [14.5, 27], [16, 26.6], [24, 27], [26, 26.8], [37, 26.7], [38.5, 26.6]]) add('tree', x, y, 153, 201, 0);
         if (map.solids.some(o => o.kind === 'archPost')) add('ornament', 20.7, 25.1, 164, 154, 2);
         for(const [x,y] of [[1.6,40.3],[4.1,40.6],[17.9,40.4],[36.8,40.5],[38.4,40.3]])add('tree',x,y,150,196,0);
+        // 가장자리 숲: 맵 밖에 나무를 두 줄씩 엇갈려 세워 사각형 경계선을 가린다. 장식이라 충돌은 없다.
+        const edgeTree=(x,y)=>{const n=noise(x*7.3,y*5.1);add('tree',x+(n-.5)*.5,y+(n-.5)*.3,142+n*34,186+n*44,n>.72?1:0);};
+        for(let y=17.2;y<=39.6;y+=2.05){edgeTree(-.55,y);edgeTree(-1.75,y+1.02);}
+        for(const [a,b] of [[.8,6.6],[19.6,39.6]])for(let y=a;y<=b;y+=2.05){edgeTree(40.55,y);edgeTree(41.75,y+1.02);}
+        // 남쪽은 카메라 앞이라 나무가 밭을 덮으므로 낮은 덤불로 담장 아래 경계만 가린다.
+        for(let x=-2.4;x<=42.4;x+=1.45){const n=noise(x*9.1,4.2);add('shrub',x+(n-.5)*.4,42.35+(n-.5)*.2,74+n*22,52+n*14,2);}
         // Follow the actual boundary. The old south arch now leads to the beds.
         for(const wall of map.solids.filter(o=>o.kind==='wall'&&o.y>=map.h-3))
           items.push({kind:'fence',x:wall.x*T,y:(wall.y+.3)*T,w:wall.w*T,h:0});
