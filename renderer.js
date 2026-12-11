@@ -239,7 +239,7 @@
       if(npcs.length){npcs.forEach(e=>layers.push({y:e.y,draw:()=>this.person(c,e,time,state)}));}
       else (map.objects||[]).filter(o=>o.kind==='npc').forEach(o=>layers.push({y:o.y*T,draw:()=>this.person(c,{...o,x:o.x*T,y:o.y*T,type:'npc'},time,state)}));
       (visual.enemies||[]).filter(e=>!e.dead&&e.hp>0).forEach(e=>layers.push({y:e.y,draw:()=>this.enemy(c,e,time)}));
-      layers.push({y:state.player.y,draw:()=>this.person(c,{...state.player,id:'finnian',type:'player',moving:visual.moving||state.player.moving,walkTime:visual.walkTime,attackT:visual.attackT||state.player.attackT},time,state)});
+      layers.push({y:state.player.y,draw:()=>this.person(c,{...state.player,id:'finnian',type:'player',running:!!visual.running,moving:visual.moving||state.player.moving,walkTime:visual.walkTime,attackT:visual.attackT||state.player.attackT},time,state)});
       layers.sort((a,b)=>a.y-b.y).forEach(x=>x.draw());
       if(map.id==='camp'&&!illustrated)this.fire(c,18*T,12.5*T,time);
       (visual.effects||[]).filter(e=>e.kind!=='warning').forEach(e=>this.effect(c,e,time));
@@ -275,6 +275,15 @@
       const bases={down:0,up:2,left:4,right:6};
       const cadence=isPlayer?145:id==='tanaka'?300:id==='sebastian'?220:245;
       const step=p.moving?Math.floor((p.walkTime||0)/cadence)%2:0;
+      // 통통 걷기: 한 걸음마다 한 번 튀어 오른다. 달리면 더 높이, 도구를 쓸 때도 한 번 폴짝. 서 있을 때는 숨 쉬듯 아주 조금 움직인다.
+      const calm=this.reducedMotion??(this.reducedMotion=!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches);
+      const phase=p.moving?((p.walkTime||0)%cadence)/cadence:0,amp=isPlayer?(p.running?5.5:3):['sebastian','ciel','tanaka'].includes(id)?1.6:2.6;
+      let hop=p.moving?Math.sin(phase*Math.PI)*amp:0;
+      if(isPlayer&&p.attackT>0&&['hoe','water','seed'].includes(p.actionKind))hop=Math.max(hop,Math.sin(Math.min(1,p.attackT/.26)*Math.PI)*5);
+      if(calm)hop=p.moving&&step?1:0;
+      const breath=p.moving||calm?0:Math.sin(time*.0028+(p.x||0)*.013)*.011;
+      const sx=1-hop*.006-breath*.5,sy=1+hop*.009+breath;
+      const ground=(rx,ry)=>shadow(c,p.x,p.y,rx*(1-hop*.035),ry*(1-hop*.035));
       const fishing=isPlayer&&window.GardenContent?.fishFrame?.();
       if(fishing?.image){
         // finnian-fishing.webp는 보행 시트와 칸 크기·발밑이 같지만 인물이 작게 그려져 있다(머리~발 236px). 보행과 같은 74px 키로 맞춘다.
@@ -286,8 +295,8 @@
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
       if(guestArt){
         const im=guestArt.img,cw=im.naturalWidth/4,ch=im.naturalHeight/2,i=(bases[p.face]||0)+step,sc=guestArt.h/(ch*225/256);
-        shadow(c,p.x,p.y,19,7);c.save();c.imageSmoothingEnabled=true;
-        c.drawImage(im,(i%4)*cw,Math.floor(i/4)*ch,cw,ch,p.x-cw*sc/2,p.y-ch*sc*(241/256)-(p.moving&&step?1:0),cw*sc,ch*sc);c.restore();return true;
+        ground(19,7);c.save();c.imageSmoothingEnabled=true;c.translate(p.x,p.y-hop);c.scale(sx,sy);
+        c.drawImage(im,(i%4)*cw,Math.floor(i/4)*ch,cw,ch,-cw*sc/2,-ch*sc*(241/256),cw*sc,ch*sc);c.restore();return true;
       }
       if(isPlayer&&this.art.finnian)frame=this.atlasFrame('finnian',4,2,(bases[p.face]||0)+step);
       else if(['sebastian','ciel'].includes(id)&&this.art.nobles)frame=this.atlasFrame('nobles',4,4,(id==='ciel'?8:0)+(bases[p.face]||0)+step);
@@ -295,8 +304,7 @@
       else if(this.art.actors&&order[id]!==undefined)frame=this.atlasFrame('actors',3,2,order[id]);
       if(!frame)return false;
       const heights={finnian:74,sebastian:91,ciel:66,meyrin:80,bard:85,tanaka:71};const h=heights[id]||76,w=frame.sw/frame.sh*h;
-      const bob=p.moving&&step?1:0;
-      shadow(c,p.x,p.y,isPlayer?20:19,7);c.save();c.translate(Math.round(p.x),Math.round(p.y-bob));
+      ground(isPlayer?20:19,7);c.save();c.translate(Math.round(p.x),p.y-hop);c.scale(sx,sy);
       if(p.invincible>0&&Math.sin(time*.035)>0)c.globalAlpha=.48;
       if(p.attackT>0){const direction=p.face==='left'?-1:1;c.translate(direction*4,0);c.rotate(direction*.09);}
       c.imageSmoothingEnabled=true;c.drawImage(frame.img,frame.sx,frame.sy,frame.sw,frame.sh,-w/2,-h,w,h);c.restore();

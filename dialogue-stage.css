@@ -302,3 +302,16 @@
 }
 #dialogue[data-phase="choices"] .stage-cast {grid-area:1 / 1}
 #dialogue[data-phase="choices"] .dialogue-box {grid-area:2 / 1}
+
+/* 대화 인물 움직임: 서 있을 때는 숨 쉬듯, 말을 시작할 때는 한 번 폴짝 */
+#dialogue .stage-cast .portrait {animation:stageBreath 3.6s ease-in-out infinite}
+#dialogue .stage-cast .stage-right {animation-delay:-1.3s}
+@keyframes stageBreath {0%,100%{scale:1 1}50%{scale:1.004 1.012}}
+@keyframes stageHopA {0%{translate:0 0}30%{translate:0 -2.6%}62%{translate:0 .5%}100%{translate:0 0}}
+@keyframes stageHopB {0%{translate:0 0}30%{translate:0 -2.6%}62%{translate:0 .5%}100%{translate:0 0}}
+#dialogue[data-beat="a"]:is([data-side="left"],[data-side="solo"]) .stage-left,
+#dialogue[data-beat="a"][data-side="right"] .stage-right {animation:stageHopA .42s cubic-bezier(.3,1.4,.5,1),stageBreath 3.6s ease-in-out .42s infinite}
+#dialogue[data-beat="b"]:is([data-side="left"],[data-side="solo"]) .stage-left,
+#dialogue[data-beat="b"][data-side="right"] .stage-right {animation:stageHopB .42s cubic-bezier(.3,1.4,.5,1),stageBreath 3.6s ease-in-out .42s infinite}
+#dialogue[data-phase="choices"] .stage-cast .portrait {animation:stageBreath 3.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce) {#dialogue .stage-cast .portrait {animation:none!important}}

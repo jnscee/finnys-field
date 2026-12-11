@@ -413,6 +413,7 @@
     if(!left)dialogue.cast=speaker;
     $('dialoguePortrait').className='stage-right portrait '+dialogue.cast;
     $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
+    $('dialogue').dataset.beat=$('dialogue').dataset.beat==='a'?'b':'a'; // 대사가 바뀔 때마다 말하는 사람이 한 번 폴짝
     $('dialogueName').textContent=voice;
     $('dialogueText').textContent=text.replace(/^피니안\|/,'');
     $('dialogueMeta').textContent=dialogue.sceneTitle||'';
@@ -1285,7 +1286,7 @@
       const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
-      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
+      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,running:!!keys.ShiftLeft&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}
@@ -1302,6 +1303,12 @@
   const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let clickEffects=readSetting('garden-click-effects')!=='off',lastBurst=-Infinity;
   const bursts=[];
+  document.addEventListener('click',e=>{
+    const el=e.target.closest?.('button:enabled,.tool-slot,.bgm-pick');
+    if(!el||motionPreference?.matches)return;
+    el.classList.remove('tap-pop');void el.offsetWidth;el.classList.add('tap-pop');
+    setTimeout(()=>el.classList.remove('tap-pop'),260);
+  },true);
   function burst(x,y,type){
     const now=performance.now();
     if(!clickEffects || document.hidden || now-lastBurst<60 || !Number.isFinite(x+y))return;
@@ -1311,7 +1318,7 @@
     group.className='click-burst '+type+(small?' simple':'');
     group.setAttribute('aria-hidden','true');
     group.style.left=x+'px';group.style.top=y+'px';
-    if(!small)group.innerHTML='<i></i><i></i><i></i><i></i><i></i><i></i>';
+    if(!small)group.innerHTML='<b></b><i></i><i></i><i></i><i></i><i></i><i></i>';
     if(bursts.length===3)bursts.shift().remove();
     bursts.push(group);$('game').append(group);
     setTimeout(()=>{const i=bursts.indexOf(group);if(i!==-1)bursts.splice(i,1);group.remove();},small?140:510);
