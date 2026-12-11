@@ -531,8 +531,9 @@
     };
     choices.push(...actions.filter(b=>!gifts.includes(b)).map(asChoice));
     // 첫 메뉴는 세 가지로 줄인다: 이야기 나누기 / 의뢰(나머지 전부) / 대화 마치기.
-    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),tasks=choices.filter(c=>c!==talk),top=[];
+    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기'].includes(c.text)),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)),top=[];
     if(talk)top.push(talk);
+    top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
     if(tasks.length)top.push({text:'의뢰',run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push({text:'대화 마치기',run:focusWorld});
     showDialogue(npc,hello,null,top);
