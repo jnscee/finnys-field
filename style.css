@@ -118,14 +118,16 @@ button svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;st
 }
 
 /* The ornamental edge occupies its own space around the playfield. */
-html.web-fullscreen {--frame-edge:clamp(15px,5vmin,56px)}
+html.web-fullscreen {--frame-slice:clamp(32px,11vmin,110px)}
 html.web-fullscreen body {background:linear-gradient(115deg,#efe4c8,#fffae9 38%,#f1e7d0)}
 html.web-fullscreen body::after {
   content:"";position:fixed;inset:0;pointer-events:none;
-  z-index:60;border:clamp(32px,11vmin,110px) solid transparent;
+  z-index:60;border:var(--frame-slice) solid transparent;
   border-image:url("assets/garden-window-frame.webp") 147 195 stretch;
 }
 html.web-fullscreen #game {
-  inset:var(--frame-edge);width:auto;height:auto;overflow:hidden;
-  border-radius:clamp(8px,3.3vmin,36px);box-shadow:0 0 0 1px #988759,0 0 0 3px #f7ebc9,0 0 0 4px #c5ae77;
+  /* The rails sit 24/147, 25/195 and 28/147 into the image slices. */
+  inset:calc(var(--frame-slice) * .165) calc(var(--frame-slice) * .13) calc(var(--frame-slice) * .19);
+  width:auto;height:auto;overflow:hidden;
+  border-radius:calc(var(--frame-slice) * .18);
 }
