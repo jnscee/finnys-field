@@ -855,15 +855,37 @@
     if(tab==='estate')html=window.EstateLife.overview(S,itemIcon);
     if(tab==='story')html='<div class="story-intro"><p>팬텀 사의 식품 사업에 쓸 시험 작물을 피니가 기릅니다.</p><button class="small-btn" data-story-intro="1">도입 다시 보기</button></div>'+(window.GardenStory?.journal(S)||'');
     if(tab==='field')html=fieldBook();
-    if(tab==='skills')html=`<div class="notice">농사·전투·채집·요리 행동으로 해당 숙련도가 상승합니다.</div>${Object.entries({farming:'농사',combat:'전투',foraging:'채집',cooking:'요리'}).map(([k,n])=>`<div class="list-card"><div class="row"><h3>${n}</h3><span class="tag">Lv. ${S.skills[k]}</span></div><p>누적 경험 ${S.skillXP[k]||0}</p></div>`).join('')}<p>피니안 Lv. ${S.player.level} · 공격력 ${S.player.attack} · 제압한 침입자 ${S.stats.enemiesDefeated}명</p>`;
+    if(tab==='skills')html=`<div class="j-stats"><span><b>${S.player.level}</b>피니안 레벨</span><span><b>${S.player.attack}</b>공격력</span><span><b>${S.stats.enemiesDefeated}</b>제압한 침입자</span></div><div class="j-skillgrid">${Object.entries({farming:['농사','밭을 갈고 심고 거두면 오릅니다.'],combat:['전투','침입자를 제압하면 오릅니다.'],foraging:['채집','숲과 물가에서 모으면 오릅니다.'],cooking:['요리','주방에서 요리하면 오릅니다.']}).map(([k,[n,how]])=>{const xp=S.skillXP[k]||0,lv=S.skills[k]||1,from=25*(lv-1)**2,to=25*lv**2;return `<article><header><h3>${n}</h3><b>Lv. ${lv}</b></header><div class="journal-meter"><i style="width:${Math.max(0,Math.min(100,(xp-from)/(to-from)*100))}%"></i></div><small>다음 레벨까지 ${Math.max(0,to-xp)} · ${how}</small></article>`;}).join('')}</div>`;
     if(['calendar','book','ranch','bundles','saga'].includes(tab))html=window.GardenContent.tab(S,tab,itemIcon);
     if(tab==='people'&&window.Household)html=window.Household.journal(S);
     else if(tab==='people')html=Object.keys(names).map(id=>`<div class="list-card"><div class="npc-row"><div class="portrait ${id}"></div><div style="flex:1"><h3>${names[id]}</h3><p>${id==='sebastian'?'뒤뜰에서 밭과 순찰을 살핍니다.':id==='bard'?'저택 1층 주방에서 재료를 기다리고 있습니다.':id==='ciel'?'저택 2층 서재에서 업무를 봅니다.':id==='meyrin'?'저택 1층 홀을 정리하며 일하고 있습니다.':'저택 1층 식당에서 차를 마십니다.'}</p><div class="relationship-bar"><i style="width:${Math.min(100,S.relationships[id]||0)}%"></i></div><small class="progress-copy">친밀도 ${S.relationships[id]||0}</small></div></div></div>`).join('');
-    if(tab==='memories')html=S.journal.length?S.journal.map(j=>`<div class="list-card"><span class="tag">${j.day}일째</span><h3 style="margin-top:12px">${esc(j.title)}</h3><p>${esc(j.text)}</p></div>`).join(''):'<div class="empty-state">완료 기록이 없습니다. 의뢰를 완료하면 기록이 추가됩니다.</div>';
-    openModal('journal','일지',html,[{id:'quests',name:'의뢰'},{id:'story',name:'이야기'},{id:'field',name:'작물'},{id:'calendar',name:'달력'},{id:'saga',name:'본편'},{id:'book',name:'도감'},{id:'bundles',name:'납품 목록'},{id:'people',name:'저택 사람들'},{id:'estate',name:'저택 정비'},{id:'ranch',name:'목장'},{id:'skills',name:'숙련'},{id:'memories',name:'기록'}]);
+    if(tab==='memories')html=S.journal.length?`<ol class="j-timeline">${S.journal.map(j=>`<li><time>${j.day}일째</time><div><h3>${esc(j.title)}</h3><p>${esc(j.text)}</p></div></li>`).join('')}</ol>`:'<div class="empty-state">아직 기록이 없습니다. 의뢰를 마치면 여기에 남습니다.</div>';
+    // 큰 탭 다섯 개 아래에 작은 탭을 둔다. 큰 탭의 id는 그 묶음의 첫 화면이다.
+    const groups=[['할 일',[['quests','의뢰'],['saga','본편'],['story','이야기'],['bundles','납품 목록']]],['농장',[['field','작물'],['ranch','목장'],['calendar','달력']]],['사람들',[['people','저택 사람들']]],['저택',[['estate','저택 정비']]],['기록',[['book','도감'],['skills','숙련'],['memories','기록']]]];
+    const gi=Math.max(0,groups.findIndex(([,list])=>list.some(([id])=>id===tab))),sub=groups[gi][1];
+    const subnav=sub.length>1?`<nav class="j-sub" aria-label="${groups[gi][0]}">${sub.map(([id,name])=>`<button data-jtab="${id}" class="${id===tab?'active':''}" aria-pressed="${id===tab}">${name}</button>`).join('')}</nav>`:'';
+    openModal('journal','일지',`${subnav}<div class="j-page j-${tab}">${html}</div>`,groups.map(([name,list])=>({id:list[0][0],name})));
+    $('modalTabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===gi));
   }
   function openMap(){modalTab='';const desc={deepwoods:'뒷숲 북동쪽 오솔길 너머. 밀렵단이 돌아다니고, 개울과 풀숲에서 귀한 것이 납니다.',ruins:'깊은 숲 동쪽 끝의 폐허. 밀렵단 두목이 숨어 있습니다.',garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',hall:'1층 홀과 식당·주방·응접실입니다. 중앙 계단으로 위층에 갈 수 있습니다.',hall2:'시엘의 서재와 침실, 서고가 있는 2층입니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
-  function openHelp(){modalTab='';openModal('help','조작 안내',`<div class="notice"><b>첫 의뢰</b><br>밭 3칸 경작 → 순무 3개 파종 → 물 3번 주기 → 세바스찬에게 보고.<br>매일 물을 주고 침대에서 이틀을 보내면 순무를 수확할 수 있습니다.</div><div class="help-grid">${[['WASD / 방향키','이동'],['좌클릭','발밑 포함 9칸의 밭에 도구 사용'],['C','바라보는 앞 칸에 사용'],['우클릭 / X','대화 · 문 · 수확 · 상자 이용'],['1 / 2 / 3 / 4','괭이 · 물 · 씨앗 · 맨손'],['6 / 7 / 8 / 9','등록한 씨앗 · 음식 · 선물'],['물건 들고 인물에게 X','선물하기 (하루 한 번)'],['마우스 휠','도구 전환'],['5','장착한 음식'],['Esc / E','인벤토리 · 창 닫기'],['I','인벤토리 보조키'],['F / L','일지 · 작물 현황'],['H','간편 화면 전환'],['M','지도'],['왼쪽 Shift','달리기'],['Space','회피'],['J / K','공격 · 괴력 충격(RP 10)'],['Tab','씨앗 변경'],['F8','원근 표현 켜기 / 끄기']].map(([k,v])=>`<div class="help-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div><p>피니가 선 칸을 포함한 3×3의 9칸을 클릭하거나 드래그하세요. 이동 중에는 WASD·방향키를 향해 몸을 돌리고, 멈춘 뒤 새로 마우스를 움직이거나 클릭하면 커서를 바라봅니다. 좌클릭은 경작·파종·물 주기, 우클릭은 수확입니다. C와 X는 피니안 바로 앞 칸에 적용됩니다. 키를 누른 채 이동하면 연속 작업합니다. 음식은 한 번 누를 때 하나씩 먹습니다. 가방에서 씨앗·음식을 6~9번 퀵슬롯에 등록할 수 있습니다.</p><p>모바일에서는 조이스틱 이동, 사용 버튼으로 도구 사용·근처 인물과 대화·수확, 공격·회피 버튼.</p><p>대화와 메뉴 중에는 시간이 정지합니다. 비가 오면 물이 자동 공급됩니다. 물을 주지 않은 작물은 해당 날짜의 성장이 멈춥니다.</p>`);}
+  // 조작 안내: 쓰임새별 다섯 묶음. 왼쪽에 키, 오른쪽에 하는 일.
+  function openHelp(){
+    modalTab='';
+    const groups=[
+      ['이동',[['WASD','방향키','걷기'],['왼쪽 Shift','달리기'],['Space','회피']]],
+      ['밭일',[['좌클릭','발밑 포함 9칸에 도구 쓰기 (끌면 연속)'],['C','바로 앞 칸에 도구 쓰기'],['1','2','3','4','괭이 · 물뿌리개 · 씨앗 · 맨손'],['마우스 휠','도구 바꾸기'],['Tab','씨앗 바꾸기']]],
+      ['사람과 물건',[['우클릭','X','대화 · 문 · 수확 · 상자'],['6','7','8','9','등록한 씨앗 · 음식 · 선물 들기'],['들고 X','인물에게 선물 (하루 한 번)'],['5','음식 들기, C로 먹기']]],
+      ['전투',[['J','공격'],['K','괴력 충격 (RP 10)']]],
+      ['화면과 창',[['E','Esc','I','가방 · 창 닫기'],['F','L','일지'],['M','지도'],['H','간편 화면'],['F8','원근 표현 켜기 · 끄기']]],
+    ];
+    const row=r=>`<li><span class="help-keys">${r.slice(0,-1).map(k=>`<kbd>${k}</kbd>`).join('')}</span><span>${r[r.length-1]}</span></li>`;
+    const first=!S.quests?.prepare||!started;
+    openModal('help','조작 안내',`<div class="help-page">
+      ${first?`<ol class="help-steps" aria-label="첫 의뢰 순서"><li><b>1</b>밭 3칸 갈기</li><li><b>2</b>순무 씨앗 3개 심기</li><li><b>3</b>물 3번 주기</li><li><b>4</b>세바스찬에게 보고</li></ol>`:''}
+      <div class="help-groups">${groups.map(([name,rows])=>`<section><h3>${name}</h3><ul>${rows.map(row).join('')}</ul></section>`).join('')}</div>
+      <ul class="help-tips"><li>매일 물을 주어야 자랍니다. 비가 오는 날은 물을 주지 않아도 됩니다.</li><li>대화와 메뉴가 열려 있는 동안에는 시간이 멈춥니다.</li><li>가방에서 씨앗 · 음식 · 선물할 물건을 6~9번에 등록할 수 있습니다.</li><li>모바일: 조이스틱으로 이동, 사용 버튼으로 도구 · 대화 · 수확, 공격 · 회피 버튼.</li></ul>
+    </div>`);
+  }
   function updateWebFrame(){
     const framed = location.protocol !== 'finny:';
     if(document.documentElement.classList.contains('web-fullscreen') !== framed){
@@ -1379,6 +1401,7 @@
       if(r.text)applyResult(r,{sound:'quest'});updateHUD(true);miniDirty=true;
       if(r.close)closeModal();else if(r.panel)openPanel(r.panel);else if(modalType==='panel')openPanel(panelId);else if(modalType==='ranch')openRanch();else openJournal(r.tab||modalTab);return;
     }
+    if(d.jtab&&modalType==='journal'){sfx('tab');openJournal(d.jtab);return;}
     if(d.storyIntro&&modalType==='journal'){
       const lines=window.GardenTutorial?.opening();if(!lines)return;closeModal();showDialogue('sebastian',lines,()=>openJournal('story'),[],{sceneTitle:'도입 · 시험 재배를 맡기다',cancel:()=>openJournal('story')});return;
     }
