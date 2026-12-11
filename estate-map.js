@@ -2,17 +2,17 @@
 // including the gaps between walls and the complete footprint of each building.
 (() => {
   'use strict';
-  const order = ['garden', 'hall', 'hall2', 'hall3', 'woods', 'camp', 'deepwoods', 'ruins'];
-  const names = {garden:'뒤뜰 정원', hall:'저택 1층', hall2:'저택 2층', hall3:'저택 3층', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
+  const order = ['garden', 'hall', 'grandHall', 'hall2', 'hall3', 'woods', 'camp', 'deepwoods', 'ruins'];
+  const names = {garden:'뒤뜰 정원', grandHall:'대현관 홀', hall:'저택 1층', hall2:'저택 2층', hall3:'저택 3층', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
   const exits = {
-    manorDoor:['북쪽 저택 문',0], woodsPath:['동쪽 오솔길',90], hallExit:['남쪽 현관',180],
+    manorDoor:['북쪽 저택 문',0], woodsPath:['동쪽 오솔길',90], grandDoor:['대현관 홀',180],galleryReturn:['본관',0],hallExit:['주방 후문',180],
     hallStairsUp:['중앙 계단',0], hall2StairsDown:['왼쪽 계단',180],
     hall2StairsUp:['오른쪽 계단',0], hall3StairsDown:['중앙 계단',180],
     woodsBack:['서쪽 길',270], campPath:['동쪽 숲길',90], campBack:['서쪽 길',270],
     deepPath:['북동쪽 오솔길',45], deepBack:['서쪽 길',270], ruinsPath:['동쪽 덩굴길',90], ruinsBack:['서쪽 길',270]
   };
   const places = {
-    seedShop:'상점',shipping:'출하함',workbench:'작업대',greenhouse:'온실',pondBench:'벤치',
+    seedShop:'상점',shipping:'출하함',workbench:'작업대',greenhouse:'온실',pondBench:'휴식 벤치',kitchenSeat:'후문 긴의자',salonSeat:'살롱 소파',
     stove:'레인지',pantry:'식료품',diningTable:'식탁',studyLedger:'장부',bookshelf:'농사 참고서',
     bed:'침대',wardrobe:'작업복',woodsChest:'상자',campChest:'보급 상자'
   };
@@ -142,8 +142,8 @@
   function indoors(m,room) {
     let out=rect(-2,-2,m.w+4,m.h+4,'#ffe8b8')+rect(-2,-2,m.w+4,m.h+4,'url(#estate-parquet)')+
       rect(22,10,4,25,'#d88171')+rect(22.3,10,3.4,25,'#ffe299')+rect(22.45,10,3.1,25,'#df9284');
-    m.rooms.slice(0,4).forEach((r,i)=>{
-      const c=room===r.name?'#bde1b2':['#f6c88a','#bfdfd8','#f9d0af','#d4c6df'][i];
+    m.rooms.filter(r=>!['foyer','crossHall','upperLanding','upperCrossHall','atticLanding','atticCrossHall'].includes(r.id)).forEach((r,i)=>{
+      const c=room===r.name?'#bde1b2':['#f6c88a','#bfdfd8','#f9d0af','#d4c6df'][i%4];
       out+=rect(r.x,r.y,r.w,r.h,c)+rect(r.x,r.y,r.w,r.h,'url(#estate-parquet)');
       out+=rect(r.x+r.w*.22,r.y+r.h*.21,r.w*.56,r.h*.6,'#fff9df82',1.2);
     });
@@ -235,7 +235,7 @@
       reserve(x,y,(r*2+.25)*k,(r*2+.25)*k);
       markers+=icon(`<title>${title}</title>`+circle(0,.11,r+.18,'#64563a44')+circle(0,0,r+.13,'#fff9ea')+circle(0,0,r,c)+symbol,x,y,k);
     }
-    if(m.interior) for (const r of m.rooms.slice(0,4))caption(r.x+r.w/2,r.y-2.04,r.name,'#5d402b',[[0,0]],Math.max(typeSize,1.44));
+    if(m.interior) for (const r of m.rooms.filter(r=>!['foyer','crossHall','upperLanding','upperCrossHall','atticLanding','atticCrossHall'].includes(r.id)))caption(r.x+r.w/2,r.y-2.04,r.name,'#5d402b',[[0,0]],Math.max(typeSize,1.44));
     for(const p of pins)if(p.label)caption(p.x,p.y,p.label,p.c,p.offsets);
     if(m.id==='garden'){
       caption(13,13.53,'채소밭','#694328',[[0,0],[0,1.84]]);

@@ -916,12 +916,12 @@
     openModal('journal','일지',`${subnav}<div class="j-page j-${tab}">${html}</div>`,groups.map(([name,list])=>({id:list[0][0],name})));
     $('modalTabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===gi));
   }
-  function openMap(){modalTab='';const desc={deepwoods:'뒷숲 북동쪽 오솔길 너머. 밀렵단이 돌아다니고, 개울과 풀숲에서 귀한 것이 납니다.',ruins:'깊은 숲 동쪽 끝의 폐허. 밀렵단 두목이 숨어 있습니다.',garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',hall:'1층 홀과 식당·주방·응접실입니다. 중앙 계단으로 위층에 갈 수 있습니다.',hall2:'시엘의 서재와 침실, 서고가 있는 2층입니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
+  function openMap(){modalTab='';const desc={deepwoods:'뒷숲 북동쪽 오솔길 너머. 밀렵단이 돌아다니고, 개울과 풀숲에서 귀한 것이 납니다.',ruins:'깊은 숲 동쪽 끝의 폐허. 밀렵단 두목이 숨어 있습니다.',garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',grandHall:'본관 남쪽 문으로 연결된 대현관입니다. 서쪽은 흉상 회랑, 동쪽은 겨울 살롱입니다.',hall:'뒤뜰 후문은 주방으로 이어집니다. 복도 남쪽은 연회 식당과 대현관, 북동쪽은 대응접실입니다.',hall2:'시엘의 서재와 침실, 서고가 있는 2층입니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
   // 조작 안내: 쓰임새별 다섯 묶음. 왼쪽에 키, 오른쪽에 하는 일.
   function openHelp(){
     modalTab='';
     const groups=[
-      ['이동',[['WASD','방향키','걷기'],['왼쪽 Shift','달리기'],['Space','회피']]],
+      ['이동',[['WASD','방향키','걷기'],['Shift / R','누른 채 이동 · 달리기'],['Space','회피']]],
       ['밭일',[['좌클릭','발밑 포함 9칸에 도구 쓰기 (끌면 연속)'],['C','바로 앞 칸에 도구 쓰기'],['1','2','3','4','괭이 · 물뿌리개 · 씨앗 · 맨손'],['마우스 휠','도구 바꾸기'],['Tab','씨앗 바꾸기']]],
       ['사람과 물건',[['우클릭','X','대화 · 문 · 수확 · 상자'],['6','7','8','9','등록한 씨앗 · 음식 · 선물 들기'],['들고 X','인물에게 선물 (하루 한 번)'],['5','음식 들기, C로 먹기']]],
       ['전투',[['J','공격'],['K','괴력 충격 (기력 10)']]],
@@ -1080,9 +1080,9 @@
       content=`<p class="notice">가지고 있는 음식을 먹습니다. 음식마다 회복하는 체력과 기력이 다릅니다.</p>${food.length?`<div class="inventory-grid">${food.map(id=>itemCard(id,S.inventory[id],`<button class="small-btn" data-eat="${id}">먹기</button>`)).join('')}</div>`:'<div class="empty-state">가지고 있는 음식이 없습니다. 주방에서 요리하거나 뒤뜰에서 빵을 구입하세요.</div>'}`;
     }else if(obj.id==='wardrobe'){
       content=`<div class="list-card"><h3>정원사의 작업복</h3><p>개량 단계 ${S.upgrades.bag} / ${F.UPGRADES.bag.maxLevel} · 최대 기력 ${S.player.maxRp}</p><p>작업복과 농기구는 뒤뜰의 농기구 작업대에서 개량할 수 있습니다.</p></div><div class="list-card"><h3>장비 상태</h3><p>괭이 ${S.upgrades.hoe}단계 · 물뿌리개 ${S.upgrades.water}단계 · 작업 장갑 ${S.upgrades.fists}단계</p><p>현재 공격력 ${S.player.attack} · 최대 체력 ${S.player.maxHp}</p></div>`;
-    }else if(obj.id==='pondBench'){
-      const used=S.flags.benchRestDay===S.day,full=S.player.rp>=S.player.maxRp,late=S.minutes>1410;
-      content=`<div class="list-card"><h3>정원 휴식</h3><p>30분 동안 쉬고 기력을 최대 15 회복합니다. 하루에 한 번 이용할 수 있습니다.</p><p>현재 기력 ${Math.ceil(S.player.rp)} / ${S.player.maxRp}</p></div><div class="big-actions"><button class="primary" data-command="bench-rest" ${used||full||late?'disabled':''}>${used?'오늘 휴식 완료':full?'기력이 가득 찼습니다':late?'침대에서 수면이 필요합니다':'30분 쉬기 · 기력 +15'}</button></div>`;
+    }else if(obj.rest){
+      const full=S.player.rp>=S.player.maxRp,late=S.minutes>=1410;
+      content=`<div class="list-card"><h3>낮 휴식</h3><p>30분 동안 쉬고 기력을 최대 15 회복합니다. 같은 날 다시 쉴 수 있습니다.</p><p>현재 기력 ${Math.ceil(S.player.rp)} / ${S.player.maxRp}</p></div><div class="big-actions"><button class="primary" data-command="bench-rest" ${full||late?'disabled':''}>${full?'기력이 가득 찼습니다':late?'침대에서 수면이 필요합니다':'30분 쉬기 · 기력 +15'}</button></div>`;
     }
     if(content)openModal('interior',obj.label,content);
   }
@@ -1345,7 +1345,7 @@
   function update(dt,time){
     if(paused())return;cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;
     const input=movementInput();let dx=input.x,dy=input.y;if(dodgeTime<=0)faceMovement(input);
-    if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:(keys.ShiftLeft?215:148)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
+    if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:((keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?235:148)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
     S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*(speed/148);else walkTime=0;
     if(dodgeTime<=0)field?.updateFacing?.();
     if(pendingTool){pendingTool.life-=dt;if(pendingTool.life<0||pendingTool.slot!==selectedSlot||pendingTool.targetKey!==toolTargetKey())pendingTool=null;else if((tool==='hand'?cooldown:actionCooldown)===0)useTool();}
@@ -1402,7 +1402,7 @@
       const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
-      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,running:!!keys.ShiftLeft&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
+      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,running:!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}

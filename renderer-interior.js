@@ -15,7 +15,7 @@
     hall2: { wall: '#a7bec0', light: '#e1e6d6', trim: '#866751', dark: '#414e50', wood: ['#91745e', '#987b65', '#8b705c'], rug: '#315769' },
     hall3: { wall: '#c8cbb9', light: '#ede5cd', trim: '#9c8062', dark: '#555b4f', wood: ['#b3a083', '#baa58b', '#b09a7e'], rug: '#46685e' }
   };
-  const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5 };
+  const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19 };
 
   // All material work is in two-world-unit pixels on the room's static canvas.
   // Even the window reflections therefore follow the floor's perspective.
@@ -113,14 +113,19 @@
         const image = new Image(); image.onload = () => { this.iArt = image; resolve(true); }; image.onerror = () => resolve(false);
         image.src = 'assets/v8-interior-atlas.webp?v=9';
       });
-      this.ready = Promise.all([ready, artReady]).then(() => { if (this.iArt) for (let i = 0; i < 16; i++) this.iFrame(i); });
+      const extraArt = new Promise(resolve=>{
+        const image=new Image(); image.onload=()=>{this.iExtraArt=image;resolve();}; image.onerror=()=>resolve();
+        image.src='assets/manor-fittings.webp';
+      });
+      this.ready = Promise.all([ready, artReady, extraArt]).then(() => { if (this.iArt) for (let i = 0; i < 16; i++) this.iFrame(i); });
     }
     iFrame(index) {
       if (this.iFrames.has(index)) return this.iFrames.get(index);
-      if (!this.iArt) return null;
-      const sw = Math.floor(this.iArt.naturalWidth / 4), sh = Math.floor(this.iArt.naturalHeight / 4);
+      const atlas=index<16?this.iArt:this.iExtraArt, cols=index<16?4:2, cell=index%16;
+      if (!atlas) return null;
+      const sw = Math.floor(atlas.naturalWidth / cols), sh = Math.floor(atlas.naturalHeight / cols);
       const tmp = makeCanvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
-      c.drawImage(this.iArt, (index % 4) * sw, Math.floor(index / 4) * sh, sw, sh, 0, 0, sw, sh);
+      c.drawImage(atlas, (cell % cols) * sw, Math.floor(cell / cols) * sh, sw, sh, 0, 0, sw, sh);
       const data = c.getImageData(0, 0, sw, sh).data;
       let x0 = sw, y0 = sh, x1 = 0, y1 = 0;
       for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (data[(y * sw + x) * 4 + 3] > 64) {
@@ -154,7 +159,7 @@
       for (const room of map.rooms || []) {
         const x = room.x * T, y = room.y * T, w = room.w * T, h = room.h * T;
         if (/Hall|Landing|foyer/.test(room.id)) continue;
-        const tile = room.id === 'kitchen';
+        const tile = ['kitchen','washroom'].includes(room.id);
         fill(c, x, y, w, h, tile ? '#b5beaf' : '#695b4b');
         c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
         if (tile) {
@@ -192,6 +197,8 @@
         placeRug(655, 365, 139, 590); placeRug(90, 516, 1265, 48);
         placeRug(234, 269, 259, 145, '#768d89'); placeRug(1020, 277, 188, 138, '#9b907a');
         placeRug(240, 802, 192, 134, '#92937f'); placeRug(1088, 790, 190, 155, '#8498a0');
+      } else if(map.id==='grandHall'){
+        placeRug(590,260,260,585,'#904957'); placeRug(995,395,224,242,'#537c70');
       } else {
         placeRug(667, 380, 118, 573); placeRug(118, 526, 1210, 48);
         placeRug(209, 228, 120, 129, '#8f9a8a'); placeRug(936, 230, 100, 127, '#8a9d91'); placeRug(1182, 230, 100, 127, '#9a9485');
@@ -360,7 +367,11 @@
         add(14, 544, 192, 43, 69); add(13, 570, 734, 46, 123);
         add(6, 990, 733, 87, 114); add(11, 1336, 733, 75, 81);
         const p = at(179, 734); scene.push({ type: 'fireplace', x: p.x, y: p.y, w: 112, h: 90, d: 20 });
+      } else if(map.id==='grandHall'){
+        for(const x of [235,420,1028,1190])add(19,x,220,78,142);
+        add(13,580,215,64,142);add(17,865,215,90,150);
       } else {
+        add(17,1168,175,72,110);add(3,492,744,94,74);add(15,1060,752,82,62);
         add(12, 126, 168, 64, 44); add(14, 580, 168, 38, 60);
         add(11, 1115, 168, 77, 79); add(10, 1330, 168, 76, 109);
         add(10, 508, 737, 100, 111); add(10, 922, 737, 94, 106); add(9, 1160, 737, 134, 77);
@@ -614,7 +625,7 @@
         const x = (portal.x + portal.w / 2) * T, y = (portal.y + portal.h / 2) * T;
         this.billboard(c, x, y, () => super.portal(c, portal, map, time));
         // Static floor numbers make the two 2F staircases unambiguous.
-        const p = project(this.bView, x, y), label = portal.to === 'garden' ? '정원' : portal.to === 'hall' ? '1F ↓' : portal.to === 'hall2' ? (map.id === 'hall' ? '2F ↑' : '2F ↓') : '3F ↑';
+        const p = project(this.bView, x, y), label = portal.to === 'grandHall' ? '대현관' : map.id==='grandHall' ? '본관' : portal.to === 'garden' ? '뒤뜰' : portal.to === 'hall' ? '1F ↓' : portal.to === 'hall2' ? (map.id === 'hall' ? '2F ↑' : '2F ↓') : '3F ↑';
         if (this.visible(x, y, 35)) {
           c.save(); c.font = '14px "Garden Round", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
           c.beginPath(); c.roundRect(p.x - 26,p.y + 11,52,23,12); c.fillStyle='#397460'; c.fill();

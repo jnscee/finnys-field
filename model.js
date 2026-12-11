@@ -134,12 +134,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         { id: 'shipping', kind: 'ship', x: 18.1, y: 12.3, label: '출하 상자' },
         { id: 'workbench', kind: 'workbench', x: 33.1, y: 23.7, label: '농기구 작업대' },
         { id: 'greenhouse', kind: 'greenhouse', x: 5.3, y: 22.15, label: '오래된 온실' },
-        { id: 'pondBench', kind: 'inspect', x: 32.7, y: 12.75, label: '연못 벤치 · 휴식' },
+        { id: 'pondBench', kind: 'inspect', x: 32.7, y: 12.75, rest:true, label: '연못 벤치 · 낮 휴식' },
         ...ORCHARD_SPOTS.map(p => ({ ...p, kind: 'orchard', label: '과수원' })),
         resource('gardenWood', 29.5, 23.7, 'timber', 3), resource('gardenStone', 26.2, 20.6, 'stone', 3), resource('gardenFiber', 23.5, 18.0, 'fiber', 3)
       ],
       portals: [
-        { id: 'manorDoor', x: 19.9, y: 8.1, w: 1.6, h: 1.1, to: 'hall', spawn: hallSpawn(722, 966, 'up'), label: '저택 1층으로' },
+        { id: 'manorDoor', x: 19.9, y: 8.1, w: 1.6, h: 1.1, to: 'hall', spawn: hallSpawn(480, 403, 'left'), label: '저택 주방 후문' },
         { id: 'woodsPath', x: 37.3, y: 8.3, w: 1.7, h: 2.0, to: 'woods', spawn: point(3, 14.6), label: '뒷숲으로' }
       ], spawns: []
     },
@@ -147,9 +147,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       id: 'hall', name: '팬텀하이브 저택 · 1층', shortName: '저택 1층', w: HALL_W, h: HALL_H, ground: 'wood', interior: true, floor: 1,
       entry: hallSpawn(722, 966, 'up'),
       rooms: [
+        { id: 'washroom', name:'세탁실', ...hallRect(52,332,139,146) },
         { id: 'kitchen', name: '주방', ...hallRect(52, 208, 523, 270) },
-        { id: 'reception', name: '응접실', ...hallRect(874, 201, 522, 276) },
-        { id: 'dining', name: '식당', ...hallRect(52, 743, 523, 251) },
+        { id: 'reception', name: '대응접실', ...hallRect(874, 201, 522, 276) },
+        { id: 'dining', name: '연회 식당', ...hallRect(52, 743, 523, 251) },
         { id: 'musicRoom', name: '연주실', ...hallRect(874, 742, 522, 252) },
         { id: 'foyer', name: '중앙 홀', ...hallRect(603, 326, 237, 702) },
         { id: 'crossHall', name: '1층 복도', ...hallRect(52, 502, 1344, 97) }
@@ -168,6 +169,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         hallRect(18, 994, 610, 61, 'wall'), hallRect(823, 994, 609, 61, 'wall'),
         hallRect(93, 208, 51, 23, 'shelf'), hallRect(300, 208, 91, 26, 'stove'),
         hallRect(248, 320, 124, 63, 'table'), hallRect(250, 795, 153, 111, 'table'),
+        ...[210,315,425].flatMap(x=>[hallRect(x,778,31,29,'chair'),hallRect(x,912,31,29,'chair')]),
+        hallRect(205,815,60,58,'banquet'),hallRect(400,815,60,58,'banquet'),
+        hallRect(910,245,54,55,'urn'),hallRect(1295,245,54,55,'urn'),hallRect(1030,394,72,43,'sofa'),
+        hallRect(52,323,142,9,'wall'), hallRect(191,332,10,48,'wall'), hallRect(191,447,10,30,'wall'), hallRect(120,384,64,48,'tub'),hallRect(214,421,58,30,'sofa'),
         hallRect(1031, 289, 42, 86, 'sofa'), hallRect(1178, 289, 40, 86, 'sofa'),
         hallRect(1102, 318, 45, 30, 'table'), hallRect(1082, 758, 76, 77, 'piano'),
         hallRect(965, 939, 57, 29, 'bench'), hallRect(1227, 939, 59, 29, 'bench'),
@@ -179,10 +184,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         { id: 'tanaka', kind: 'npc', ...hallAt(470, 878), label: '다나카', portrait: 'tanaka', role: '하우스 스튜어드', color: '#a99e91' },
         { id: 'stove', kind: 'stove', ...hallAt(345, 258), label: '주방 레인지 · 요리' },
         { id: 'pantry', kind: 'inspect', ...hallAt(117, 266), label: '식료품 선반' },
+        { id: 'kitchenSeat', kind:'inspect', rest:true, ...hallAt(244,462), label:'주방 후문 긴의자 · 낮 휴식' },
         { id: 'diningTable', kind: 'inspect', ...hallAt(330, 937), label: '식탁 · 식사' }
       ],
       portals: [
-        { id: 'hallExit', ...hallRect(646, 1016, 159, 40), to: 'garden', spawn: { ...point(20.7, 9.6), face: 'down' }, label: '뒤뜰로 나가기' },
+        { id: 'grandDoor', ...hallRect(646, 1016, 159, 40), to: 'grandHall', spawn: hallSpawn(724, 290), label: '대현관 홀 · 흉상 회랑' },
+        { id: 'hallExit', ...hallRect(460, 442, 80, 32), to: 'garden', spawn: { ...point(20.7, 9.6), face: 'down' }, label: '뒤뜰로 나가기' },
         { id: 'hallStairsUp', ...hallRect(640, 323, 164, 40), to: 'hall2', spawn: hallSpawn(680, 340), label: '2층 · 서재와 침실' }
       ], spawns: []
     },
@@ -231,10 +238,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       id: 'hall3', name: '팬텀하이브 저택 · 3층', shortName: '저택 3층', w: HALL_W, h: HALL_H, ground: 'wood', interior: true, floor: 3,
       entry: hallSpawn(725, 345),
       rooms: [
-        { id: 'servantsRoom', name: '피니안의 사용인실', ...hallRect(55, 170, 549, 302) },
-        { id: 'staffBedroom', name: '사용인 침실', ...hallRect(844, 170, 548, 302) },
-        { id: 'linenRoom', name: '린넨실', ...hallRect(55, 739, 549, 248) },
-        { id: 'workRoom', name: '사용인 작업실', ...hallRect(844, 739, 548, 248) },
+        { id: 'servantsRoom', name: '피니안과 바르도의 방', ...hallRect(55, 170, 549, 302) },
+        { id: 'staffBedroom', name: '메이린의 방', ...hallRect(844, 170, 548, 302) },
+        { id: 'linenRoom', name: '린넨실', ...hallRect(55, 739, 165, 248) },
+        { id: 'workRoom', name: '사용인 작업실', ...hallRect(1205, 739, 187, 248) },
+        { id: 'butlerRoom', name: '상급 사용인실 · 세바스찬', ...hallRect(235,739,369,248) },
+        { id: 'stewardRoom', name: '상급 사용인실 · 다나카', ...hallRect(844,739,345,248) },
         { id: 'atticLanding', name: '3층 계단 홀', ...hallRect(636, 300, 180, 729) },
         { id: 'atticCrossHall', name: '3층 복도', ...hallRect(55, 503, 1337, 99) }
       ],
@@ -249,7 +258,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         hallRect(604, 602, 32, 163, 'wall'), hallRect(604, 827, 32, 234, 'wall'),
         hallRect(816, 602, 28, 163, 'wall'), hallRect(816, 827, 28, 234, 'wall'),
         hallRect(24, 987, 612, 74, 'wall'), hallRect(816, 987, 608, 74, 'wall'),
-        hallRect(244, 193, 36, 73, 'bed'), hallRect(965, 193, 36, 73, 'bed'), hallRect(1216, 193, 36, 73, 'bed'),
+        hallRect(244, 193, 36, 73, 'bed'), hallRect(965, 193, 36, 73, 'bed'), hallRect(415, 199, 44, 85, 'bed'), hallRect(325,748,49,90,'bed'), hallRect(915,748,49,90,'bed'),
+        ...[220,1189].flatMap(x=>[hallRect(x,739,15,100,'wall'),hallRect(x,903,15,84,'wall')]), hallRect(1160,205,65,46,'desk'),
         hallRect(488, 170, 46, 53, 'shelf'), hallRect(378, 177, 44, 45, 'shelf'),
         hallRect(1053, 812, 107, 105, 'table'), hallRect(250, 851, 64, 47, 'table'),
         hallRect(104, 742, 52, 87, 'shelf'), hallRect(1285, 739, 42, 19, 'shelf'),
@@ -292,6 +302,19 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       portals: [{ id: 'campBack', x: .6, y: 10.8, w: 1.6, h: 3, to: 'woods', spawn: point(35.7, 12.2), label: '뒷숲으로 돌아가기' }],
       spawns: [{ id: 'guard1', x: 11.5, y: 12, type: 'raider', hp: 90, attack: 11, speed: 58, name: '야영지 경비' }, { id: 'guard2', x: 24.5, y: 13, type: 'scout', hp: 75, attack: 9, speed: 72, name: '침입 정찰꾼' }, { id: 'captain', x: 19.5, y: 12.7, type: 'boss', hp: 260, attack: 18, speed: 45, name: '침입조 대장', boss: true }]
     }
+  };
+  MAPS.grandHall = {
+    id:'grandHall', name:'팬텀하이브 저택 · 대현관 홀', shortName:'대현관 홀', ground:'marble', interior:true, floor:1,
+    w:HALL_W,h:HALL_H,entry:hallSpawn(724,290),
+    rooms:[{id:'portraitGallery',name:'흉상 회랑',...hallRect(180,210,300,680)},
+      {id:'grandFoyer',name:'대현관 홀',...hallRect(480,210,475,680)},
+      {id:'winterSalon',name:'겨울 살롱',...hallRect(955,210,313,680)}],
+    solids:[hallRect(145,100,1140,110,'wall'),hallRect(145,210,35,715,'wall'),hallRect(1268,210,34,715,'wall'),hallRect(180,890,1088,35,'wall'),
+      ...[315,1090].flatMap(x=>[hallRect(x,300,50,50,'urn'),hallRect(x,710,50,50,'urn')]),
+      ...[485,910].flatMap(x=>[hallRect(x,290,42,53,'candle'),hallRect(x,735,42,53,'candle')]),
+      hallRect(190,455,75,64,'mirror'),hallRect(1100,460,100,50,'sofa'),hallRect(1040,535,58,38,'tea')],
+    objects:[{id:'salonSeat',kind:'inspect',rest:true,...hallAt(1148,521),label:'겨울 살롱 소파 · 낮 휴식'}],
+    portals:[{id:'galleryReturn',...hallRect(667,215,114,45),to:'hall',spawn:hallSpawn(722,966,'up'),label:'본관 · 식당과 대응접실'}],spawns:[]
   };
   const NPC_NAMES = { sebastian: '세바스찬', ciel: '시엘', bard: '바르도', meyrin: '메이린', tanaka: '다나카' };
   const DIALOGUE = {
@@ -693,13 +716,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function gainSkill(s, key, amount) { s.skillXP[key] = num(s.skillXP[key]) + amount; s.skills[key] = 1 + Math.floor(Math.sqrt(s.skillXP[key] / 25)); }
   function advanceMinutes(s, minutes) { s.minutes = Math.min(1440, s.minutes + Math.max(0, num(minutes))); return result(true, '', { exhausted: s.minutes >= 1440, dayEnded: s.minutes >= 1440 }); }
   function restAtBench(s) {
-    const bench = MAPS.garden.objects.find(o => o.id === 'pondBench');
-    if (s.mapId !== 'garden' || Math.hypot(s.player.x - bench.x * TILE, s.player.y - bench.y * TILE) > 100) return result(false, '연못 벤치 앞에서 쉬어 주세요.');
-    if (s.flags.benchRestDay === s.day) return result(false, '오늘은 이미 정원에서 쉬었습니다.');
+    const near = MAPS[s.mapId]?.objects.some(o=>o.rest && Math.hypot(s.player.x-o.x*TILE,s.player.y-o.y*TILE)<=100);
+    if (!near) return result(false,'쉴 수 있는 의자 가까이로 와 주세요.');
     if (s.player.rp >= s.player.maxRp) return result(false, '기력이 가득 찼습니다.');
-    if (s.minutes > 1410) return result(false, '시간이 늦었습니다. 3층 침대에서 쉬어 주세요.');
+    if (s.minutes >= 1410) return result(false, '시간이 늦었습니다. 3층 침대에서 쉬어 주세요.');
     const recovered = Math.min(15, s.player.maxRp - s.player.rp);
-    s.player.rp += recovered; s.flags.benchRestDay = s.day; advanceMinutes(s, 30); save(s);
+    s.player.rp += recovered; advanceMinutes(s, 30); save(s);
     return result(true, `30분 쉬었습니다. 기력 +${Math.round(recovered)}`, { recovered });
   }
   // Seasonal crops pause outdoors out of season; the restored greenhouse beds grow all year.
@@ -824,12 +846,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (tool === 'hoe') {
       if (p.crop) return result(false, '작물이 자라고 있어요. 수확할 때까지 기다려 주세요.');
       if (p.tilled) return result(false, '이미 부드럽게 갈아 둔 땅입니다. 씨앗을 심어 주세요.');
-      if (!payRP(s, Math.max(1, 3 - s.upgrades.hoe))) return result(false, '기력이 부족해요. 음식을 먹거나 잠시 쉬어 주세요.');
+      if (!payRP(s, Math.max(1, 3 - s.upgrades.hoe))) return result(false, '기력이 부족해요. 연못 벤치나 주방 후문 긴의자에서 쉬어 주세요.');
       p.tilled = true; p.watered = s.weather === 'rain'; s.stats.tilled++; gainSkill(s, 'farming', 2); message = '땅을 부드럽게 갈았습니다.';
     } else if (tool === 'water') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
       if (p.watered) return result(false, '오늘은 물을 충분히 주었습니다.');
-      if (!payRP(s, Math.max(1, 2 - s.upgrades.water))) return result(false, '기력이 부족해요. 음식을 먹거나 쉬어 주세요.');
+      if (!payRP(s, Math.max(1, 2 - s.upgrades.water))) return result(false, '기력이 부족해요. 연못 벤치나 주방 후문 긴의자에서 쉬어 주세요.');
       p.watered = true; s.stats.watered++; gainSkill(s, 'farming', 1); message = '촉촉하게 물을 주었습니다.';
     } else if (tool === 'seed') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
@@ -841,7 +863,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       if (seed.crop !== 'rose' && plotZone(p) === 'flowers') return result(false, '이곳은 꽃을 기르는 화단입니다. 채소와 허브, 딸기는 채소밭에 심어 주세요.');
       if (!num(s.inventory[seed.id])) return result(false, `${seed.name}이 없어요. 씨앗 상점에서 구입할 수 있습니다.`);
       if (!cropInSeason(s, seed.crop, p)) return result(false, `${josa(CROPS[seed.crop].name, '은', '는')} ${CROPS[seed.crop].seasons.map(i => ['봄','여름','가을','겨울'][i]).join('·')}에 바깥 밭에서 자랍니다. 지금은 복구한 온실 밭에 심어 주세요.`);
-      if (!payRP(s, 1)) return result(false, '기력이 부족해요. 음식을 먹거나 쉬어 주세요.');
+      if (!payRP(s, 1)) return result(false, '기력이 부족해요. 연못 벤치나 주방 후문 긴의자에서 쉬어 주세요.');
       removeItem(s, seed.id, 1); p.boxTrial=seed.id==='box_seed'; p.crop = seed.crop; p.growth = 0; p.quality = s.skills.farming >= 4 ? 2 : 1; s.stats.planted++; gainSkill(s, 'farming', 2); message = `${CROPS[p.crop].name} 씨앗을 심었습니다. 물을 주고 ${CROPS[p.crop].days}일 기다려 주세요.`;
     } else if (tool === 'harvest' || tool === 'hand' || tool === 'interact') {
       if (!p.crop) return result(false, p.tilled ? '씨앗을 심을 수 있는 땅입니다.' : '괭이로 땅을 갈아 보세요.');
