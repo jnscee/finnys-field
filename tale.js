@@ -390,7 +390,7 @@
   function finish(s, id) {
     const x = BY[id], t = state(s); if (!x || t.seen[id]) return '';
     t.seen[id] = s.day; t.lastDay = s.day;
-    for (const who of x.who) if (who in (s.relationships || {})) s.relationships[who] = num(s.relationships[who]) + 4;
+    for (const who of x.who) if (who in (s.relationships || {})) s.relationships[who] = (+s.relationships[who] || 0) + 2;   // 하트 이벤트 한 번 = 50점
     if (x.gold) s.gold += x.gold;
     const got = Object.entries(x.items || {}).filter(([id, n]) => F.ITEMS[id] && F.addItem(s, id, n)).map(([id, n]) => `${F.ITEMS[id].name} ${n}개`);
     remember(s, x.title, x.memory); F.save(s);

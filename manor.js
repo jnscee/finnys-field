@@ -20,7 +20,7 @@
     if (id === 'vase') {
       const flower = ['rose', 'violet'].find(k => num(s.inventory[k]) > 0);
       if (!flower) return fail('꽃병에 꽂을 장미나 제비꽃이 없습니다.');
-      F.removeItem(s, flower, 1); for (const n of HOUSE) s.relationships[n] = num(s.relationships[n]) + 1;
+      F.removeItem(s, flower, 1); for (const n of HOUSE) s.relationships[n] = (+s.relationships[n] || 0) + 1;
       text = `응접실 꽃병에 ${F.ITEMS[flower].name}${josa(F.ITEMS[flower].name, '을', '를')} 꽂았습니다. 저택 사람들의 친밀도 +1`;
     }
     if (id === 'reading') { F.gainSkill(s, 'farming', 6); F.advanceMinutes?.(s, 20); text = '『채소 기르기』를 한 장 읽었습니다. 농사 경험 +6'; }

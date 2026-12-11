@@ -139,7 +139,7 @@
     return null;
   }
   function present(s, id) {
-    const g = GUESTS[id]; if (!s.quests?.firstHarvest || (g.gate && !g.gate(s))) return null;
+    const g = GUESTS[id]; if ((!g.resident && !s.quests?.firstHarvest) || (g.gate && !g.gate(s))) return null;   // 저택에 사는 스네이크는 첫날부터 있다
     if (g.resident) {
       const m = s.minutes;
       return m < 540 ? ['hall3', 'snakeRoom'] : m < 720 ? ['garden', 7.3, 24.7] : m < 780 ? ['hall', 'dining'] : m < 1020 ? ['garden', 7.3, 24.7] : m < 1200 ? ['hall', F.hallAt(440, 350).x, F.hallAt(440, 350).y] : ['hall3', 'snakeRoom'];

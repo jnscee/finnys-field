@@ -368,7 +368,7 @@
     selectedSlot=Math.max(0,Math.min(tools.length-1,S.activeSlot||0));syncSelectedTool();
     window.GardenContent?.schedule?.(S);schedulePhase=Math.floor(S.minutes/30);
     const m=map();
-    npcs=m.objects.filter(o=>o.kind==='npc').map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
+    npcs=m.objects.filter(o=>o.kind==='npc'&&o.id!==buddyId()).map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
     enemies=[...(m.spawns||[]),...(window.GardenContent?.extraSpawns?.(S,S.mapId)||[])].filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&S.flags.campCleared)).map((e,i)=>({...e,kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
     enemies.forEach(e=>window.GardenContent?.spawnTweak?.(S,e));
     updateHUD(true);
@@ -449,7 +449,7 @@
     $('dialogue').dataset.beat=$('dialogue').dataset.beat==='a'?'b':'a'; // 대사가 바뀔 때마다 말하는 사람이 한 번 폴짝
     $('dialogueName').textContent=voice;
     $('dialogueText').textContent=text.replace(/^피니안\|/,'');
-    $('dialogueMeta').textContent='';
+    $('dialogueMeta').textContent=dialogue.npc in (S.relationships||{})?`♥ ${(+S.relationships[dialogue.npc]||0).toFixed(1)} / 100`:'';
     $('dialogueChoices').innerHTML='';
     $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'계속':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
     $('dialogueText').scrollTop=0;sfx('talk');
@@ -1317,12 +1317,35 @@
     }
   }
   let schedulePhase=-1;
+  // 동행: 오늘 함께 다니기로 한 사람이 따라오며 가까운 침입자를 공격한다.
+  let buddy=null,buddyT=0;
+  const buddyId=()=>{const b=S?.content?.social?.buddy;return b&&b.day===S.day?b.id:'';};
+  function buddyStep(dt){
+    const id=buddyId();if(!id){buddy=null;return;}
+    if(S.minutes>=1200){S.content.social.buddy=null;buddy=null;lastPaintKey='';toast(`${names[id]}${window.GardenContent._.josa(names[id],'이','가')} 저택으로 돌아갔습니다.`);return;}
+    if(!buddy||buddy.id!==id||buddy.mapId!==S.mapId){
+      let o=null;for(const m of Object.values(F.MAPS)){o=(m.objects||[]).find(x=>x.kind==='npc'&&x.id===id);if(o)break;}if(!o)return;
+      buddy={...o,type:'npc',name:o.label,x:S.player.x-58,y:S.player.y+6,homeX:S.player.x,homeY:S.player.y,face:'down',walkTime:0,moving:false,mapId:S.mapId};npcs=npcs.filter(n=>n.id!==id);
+    }
+    const dx=S.player.x-buddy.x,dy=S.player.y-buddy.y,d=Math.hypot(dx,dy),ox=buddy.x,oy=buddy.y;
+    if(d>520){buddy.x=S.player.x-58;buddy.y=S.player.y+6;}else if(d>62){const st=Math.min(d-58,250*dt);moveEntity(buddy,dx/d*st,dy/d*st);if(d>200&&Math.hypot(buddy.x-ox,buddy.y-oy)<.01){buddy.x=S.player.x-58;buddy.y=S.player.y+6;}}
+    const mx=buddy.x-ox,my=buddy.y-oy;buddy.moving=Math.hypot(mx,my)>.01;
+    if(buddy.moving){buddy.walkTime+=dt*1000;buddy.face=Math.abs(mx)>Math.abs(my)?mx>0?'right':'left':my>0?'down':'up';}else buddy.walkTime=0;
+    buddyT-=dt;if(buddyT>0)return;
+    const k=window.GardenContent?.BUDDY?.[id];if(!k)return;let best=null,near=k.range;
+    for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.x-buddy.x,e.y-buddy.y);if(q<near){near=q;best=e;}}
+    if(!best)return;buddyT=k.every;
+    const hit=e=>{e.hp-=k.damage;e.hitT=.16;addEffect('text',e.x,e.y-30,{text:String(k.damage),color:'#ffe9a8'});if(e.hp<=0&&!e.dead)defeatEnemy(e);};
+    if(k.area){for(const e of [...enemies])if(!e.dead&&Math.hypot(e.x-best.x,e.y-best.y)<k.area)hit(e);addEffect('shockwave',best.x,best.y,{maxAge:.5,color:'#ffb36b',radius:k.area});}
+    else{hit(best);addEffect('slash',best.x,best.y,{face:buddy.face,maxAge:.25});}
+    sfx('hit');if(Math.random()<.2)toast(`${names[id]}: ${k.lines[Math.floor(Math.random()*k.lines.length)]}`);
+  }
   function updateNPCs(dt,time){
     // 일과: 30분마다 인물의 자리를 다시 정한다. 대화나 메뉴가 열려 있으면 닫힐 때까지 미룬다.
     if(schedulePhase!==Math.floor(S.minutes/30)&&!dialogue&&!modalType){
       schedulePhase=Math.floor(S.minutes/30);
       if(window.GardenContent?.schedule?.(S)){
-        const here=map().objects.filter(o=>o.kind==='npc');
+        const here=map().objects.filter(o=>o.kind==='npc'&&o.id!==buddyId());
         npcs=here.map(o=>{const old=npcs.find(n=>n.id===o.id);return old&&Math.abs(old.homeX-o.x*T)<1&&Math.abs(old.homeY-o.y*T)<1?old:{...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false};});
         miniDirty=true;
       }
@@ -1353,7 +1376,7 @@
     if(keys.KeyJ&&cooldown===0)attack();if((keys.KeyC||mouseHeld)&&(tool==='hand'?cooldown===0:actionCooldown===0))useTool(true);
     if((keys.KeyX||interactHeld)&&interactionCooldown===0)interact(true);
     if(paused())return;
-    updateEnemies(dt);updateNPCs(dt,time);
+    updateEnemies(dt);updateNPCs(dt,time);buddyStep(dt);
     tick+=dt;while(tick>=.5){F.advanceMinutes(S,1.25);tick-=.5;}if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
     tutorialStep(dt);
     storyStep(dt);
@@ -1402,7 +1425,7 @@
       const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
-      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,running:!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
+      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,running:!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddy?[...npcs,buddy]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}

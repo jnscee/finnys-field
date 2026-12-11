@@ -10,7 +10,7 @@
     ['작물에 물 주기', 12, stat('watered')], ['작물 수확하기', 6, stat('harvested')], ['밭 갈기', 4, stat('tilled')], ['씨앗 심기', 4, stat('planted')],
     ['채집하기', 5, stat('gathered')], ['요리하기', 1, stat('cooked')], ['침입자 제압하기', 3, stat('enemiesDefeated')],
     ['방에서 일 돕기', 2, s => num(ensure(s).roomCount)],
-    ['저택 사람과 같이 하기', 2, s => num(ensure(s).social?.count)]
+    ['저택 사람과 동행하거나 식사하기', 1, s => num(ensure(s).social?.count)]
   ];
   function today(s) {
     const c = ensure(s);
@@ -31,7 +31,7 @@
   /* 친밀도는 스타듀밸리와 같은 비율로 오른다. 이 게임의 10점이 하트 한 칸(250점)이다.
      대화 하루 한 번 +0.8(20점) · 선물은 하루 한 번, 한 주에 두 번까지: 아주 좋아함 +3.2(80) · 좋아함 +1.8(45) · 보통 +0.8(20) · 싫어함 -0.8 · 아주 싫어함 -1.6
      부탁을 들어주면 +6(150점). */
-  const TALK = .8, QUEST = 6, r1 = n => Math.round(n * 10) / 10;
+  const TALK = .8, QUEST = 6, r1 = n => Math.round(n * 100) / 100, DECAY = .08;   // 말을 걸지 않은 날 -2점(스타듀밸리)
   const val = x => Number.isFinite(+x) ? +x : 0;   // 친밀도는 소수 첫째 자리까지 쓴다(G._.num은 내림을 한다)
   const relState = s => { const c = ensure(s), w = Math.floor((s.day - 1) / 7); if (!rec(c.relDay) || c.relDay.day !== s.day) c.relDay = { day: s.day, talk: {} }; if (!rec(c.relDay.talk)) c.relDay.talk = {}; if (!rec(c.relWeek) || c.relWeek.week !== w) c.relWeek = { week: w, gifts: {} }; return c; };
   function talkGain(s, id) {
@@ -66,6 +66,7 @@
         if (done === 3) { const gift = F.ITEMS.fertilizer ? 'fertilizer' : 'turnip_seed'; F.addItem(s, gift, 1); notes.push(`어제의 할 일을 모두 마쳤습니다 · 세바스찬이 ${F.ITEMS[gift].name} 1개를 두고 갔습니다`); }
         else if (done) notes.push(`어제의 할 일 ${done} / 3`);
       }
+      if (rec(c.relDay) && c.relDay.day === s.day - 1 && s.quests?.prepare) for (const id of Object.keys(s.relationships || {})) { const v = val(s.relationships[id]); if (!c.relDay.talk?.[id] && v > 0 && v < 100) s.relationships[id] = r1(Math.max(0, v - DECAY)); }
       relState(s);
       today(s); F.save(s);
     }

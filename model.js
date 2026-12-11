@@ -1017,7 +1017,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (id === 'gardenExtension' || id === 'greenhouse') syncGardenPlots(s);
     const delivery = receiveItems(s, q.rewards.items);
     const recipient = id === 'greenhouse' ? 'tanaka' : 'sebastian';
-    s.relationships[recipient] = Math.min(100, num(s.relationships[recipient]) + 10);
+    s.relationships[recipient] = Math.min(100, (+s.relationships[recipient] || 0) + 10);
     const events = {
       prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겼습니다. 남쪽 화단에서 길러 응접실에 쓸 꽃 세 송이를 준비하세요.'],
       firstHarvest: ['세바스찬', '피니, 모양도 단단함도 나쁘지 않군요. 오늘 저녁에 쓰겠습니다.', '다음 주방 납품은 당근과 감자입니다. 남쪽 채소밭 정비도 맡아 주세요.'],
@@ -1037,7 +1037,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function interactNPC(s, id) {
     if (!DIALOGUE[id]) return result(false, '지금은 대화할 수 없습니다.');
-    if (!s.talkedToday[id]) { s.relationships[id] = num(s.relationships[id]) + 2; s.talkedToday[id] = true; }
+    if (!s.talkedToday[id]) { s.relationships[id] = (+s.relationships[id] || 0) + 2; s.talkedToday[id] = true; }
     let index = (s.day - 1) % DIALOGUE[id].length;
     const gardenDuties = ['gardenExtension', 'receptionFlowers', 'pantryDelivery', 'rareTrial', 'orchardStart'];
     if (id === 'sebastian') index = !s.quests.prepare ? 0 : !s.quests.firstHarvest ? 1 : gardenDuties.some(q => !s.quests[q]) ? 2 : 3;

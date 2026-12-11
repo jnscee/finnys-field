@@ -110,6 +110,24 @@
     ciel: ['날씨? 창밖은 안 봤어. ……밝긴 하군.', '비 오는 날은 마차가 늦어. 서류도 늦고.', '벌써 이런 시간이야. 넌 일찍 자. 내일도 밭에 나가야 하잖아.']
   };
 
+  /* ───────── 동행: 친밀도 30(하트 세 칸)부터 침입자를 잡으러 같이 간다 ───────── */
+  const BUDDY = {
+    meyrin: { min: 30, range: 300, every: 1.8, damage: 22, join: '저, 저도 가도 됩니까요? 안경은…… 벗고 가겠습니다요!', lines: ['명중입니다요!', '거기입니다요!', '피니 씨, 왼쪽입니다요!'] },
+    bard: { min: 30, range: 170, every: 2.6, damage: 16, area: 110, join: '좋아, 드디어 내 차례네. 주방보다 이쪽이 전공이야.', lines: ['요리는 못해도 이건 자신 있다고!', '화력으로 간다!', '피니, 엎드려!'] },
+    tanaka: { min: 30, range: 90, every: 4, damage: 45, join: '호호호. 이 늙은이도 가끔은 걸어야지요.', lines: ['호호호.', '실례.'] },
+    sebastian: { min: 60, range: 200, every: 1.4, damage: 40, join: '도련님의 일정이 비는 동안이라면 함께 가죠, 피니.', lines: ['실례하겠습니다.', '정원을 어지럽히시면 곤란합니다.'] }
+  };
+  const buddyOf = s => { const b = social(s).buddy; return rec(b) && b.day === s.day ? b.id : ''; };
+  function party(s, npc) {
+    const k = BUDDY[npc];
+    return { social: true, title: '같이 가요 (동행)', start: () => {
+      if (buddyOf(s)) return fail(`오늘은 이미 ${NAME[buddyOf(s)]}${josa(NAME[buddyOf(s)], '과', '와')} 함께 다니고 있습니다.`);
+      if (+s.relationships?.[npc] < k.min) return fail(`${NAME[npc]}${josa(NAME[npc], '과', '와')}의 친밀도가 ${k.min}이 되면 함께 갈 수 있습니다.`);
+      if (s.minutes >= 1140) return fail('오늘은 시간이 늦었습니다.');
+      const so = social(s); so.buddy = { id: npc, day: s.day }; so.count = num(so.count) + 1; rel(s, npc); F.save(s);
+      return ok(`${NAME[npc]}${josa(NAME[npc], '이', '가')} 함께 갑니다. 저녁 8시에 저택으로 돌아갑니다.`, { lines: [P + '같이 가요!', k.join], sceneTitle: '동행' });
+    } };
+  }
   function together(s, npc) {
     const so = social(s), list = TOGETHER[npc], pick = list[hash(s.day, npc, 'together') % list.length];
     return { social: true, title: `같이 하기 · ${pick[0]}`, start: () => {
@@ -149,7 +167,7 @@
     const serve = dish => () => {
       if (so.meal === s.day) return fail('오늘 저녁은 이미 먹었습니다.');
       if (dish && num(s.inventory[dish]) < 1) return fail('내놓을 요리가 없습니다.');
-      so.meal = s.day; const v = hash(s.day, 'meal') % 2, name = dish ? I[dish].name : '';
+      so.meal = s.day; so.count = num(so.count) + 1; const v = hash(s.day, 'meal') % 2, name = dish ? I[dish].name : '';
       let lines;
       if (dish) {
         s.inventory[dish]--; if (s.inventory[dish] <= 0) delete s.inventory[dish];
@@ -180,11 +198,12 @@
     scenes(s, npc) {
       if (!TOGETHER[npc] || !s.quests?.prepare) return [];
       const so = social(s), out = [];
-      if (so.together[npc] !== s.day) out.push(together(s, npc));
+      if (BUDDY[npc] && buddyOf(s) !== npc) out.push(party(s, npc));
       if (npc === 'bard' && s.minutes >= 1080 && so.meal !== s.day) out.push(meal(s));
       out.push(ask(s, npc));
       return out;
     }
   });
+  G.BUDDY = BUDDY; G.buddyOf = buddyOf;
   G.SOCIAL = { TOGETHER, SELF, OTHERS, TODAY, PROMPT };
 })();

@@ -411,11 +411,11 @@
       out.push({ title: `축제 · ${f.name} (${costText(f.cost)})`, start: () => {
         if (!has(s, f.cost)) return fail(`${f.name}에는 ${costText(f.cost)}${josa(costText(f.cost), '이', '가')} 필요합니다.`);
         spend(s, f.cost); c.festivals[festivalKey(s, f)] = s.day;
-        for (const id of Object.keys(F.NPC_NAMES)) s.relationships[id] = num(s.relationships[id]) + 3;
+        for (const id of Object.keys(F.NPC_NAMES)) s.relationships[id] = (+s.relationships[id] || 0) + 2;
         const got = grant(s, f.reward);
         remember(s, f.name, `${SEASONS[f.season]} ${f.day}일, ${f.name}에 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 냈다.`);
         F.save(s);
-        return ok(`${f.name} 참가 · 모두의 친밀도 +3 · ${got}`, { lines: f.lines, sceneTitle: f.name });
+        return ok(`${f.name} 참가 · 모두의 친밀도가 올랐습니다 · ${got}`, { lines: f.lines, sceneTitle: f.name });
       } });
     const b = nextBond(s, npc);
     if (b) out.push({ title: `일화 · ${b.title}${b.cost ? ` (${costText(b.cost)})` : ''}`, start: () => {
