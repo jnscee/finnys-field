@@ -154,17 +154,50 @@
   ];
   const backgroundMusic = new Audio();
   backgroundMusic.loop = true;
-  backgroundMusic.preload = 'none';
+  backgroundMusic.preload = 'auto';
   backgroundMusic.volume = 0.45;
-  function syncMusic(){
-    if(!soundOn || !musicOn || document.hidden){
+  const musicNotice = $('musicNotice');
+  let musicScene = '', musicLabel = '', noticeTimer;
+  function musicStatus(message, timeout = 0){
+    clearTimeout(noticeTimer);
+    musicNotice.textContent = message;
+    musicNotice.hidden = !message;
+    if(timeout) noticeTimer = setTimeout(()=>musicStatus(''), timeout);
+  }
+  function musicAllowed(){ return soundOn && musicOn && !document.hidden; }
+  function playingMusic(){
+    if(musicAllowed() && !backgroundMusic.paused) musicStatus('♪ ' + musicLabel, 3500);
+  }
+  backgroundMusic.addEventListener('playing', playingMusic);
+  backgroundMusic.addEventListener('error', ()=>{
+    if(musicAllowed()) musicStatus('음악을 불러오지 못했습니다. 화면을 누르면 다시 시도합니다.');
+  });
+  function syncMusic(event){
+    if(!musicAllowed()){
       backgroundMusic.pause();
+      musicScene = '';
+      musicStatus('');
       return;
     }
-    const file = musicFiles[started ? F.getSeason(S).index : 0];
+    const season = F.getSeason(S);
+    const scene = started ? season.name : '타이틀';
+    const file = musicFiles[started ? season.index : 0];
     const url = 'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/' + encodeURIComponent(file);
+    const changed = musicScene !== scene;
+    musicScene = scene;
+    musicLabel = scene + ' · ' + file.replace(' - ConcernedApe.mp3','');
     if(backgroundMusic.src !== url) backgroundMusic.src = url;
-    if(backgroundMusic.paused) backgroundMusic.play().catch(()=>{});
+    else if(backgroundMusic.error && event?.isTrusted) backgroundMusic.load();
+    if(changed){
+      if(!backgroundMusic.paused && backgroundMusic.readyState >= 3) playingMusic();
+      else musicStatus(scene + ' 음악 준비 중…');
+    }
+    if(backgroundMusic.paused){
+      backgroundMusic.play().catch(error=>{
+        if(musicAllowed() && musicScene === scene && backgroundMusic.paused && error.name === 'NotAllowedError')
+          musicStatus('화면을 누르면 음악이 시작됩니다.');
+      });
+    }
   }
   document.addEventListener('click', syncMusic, true);
   document.addEventListener('keydown', syncMusic, true);
@@ -1481,9 +1514,10 @@
   window.addEventListener('resize',()=>{renderer?.resize();lastPaintKey='';miniDirty=true;});
   async function init(){
     if(!window.WorldRenderer){$('loading').textContent='화면을 준비하지 못했습니다. 새로고침해 주세요.';return;}
+    syncMusic();
     const migration=F.migrateLegacySave();
     renderer=new window.WorldRenderer($('world'),F);await renderer.ready;renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});
-    refreshStartScreen();syncMusic();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
+    refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');requestAnimationFrame(frame);
   }
   init();
