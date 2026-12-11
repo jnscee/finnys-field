@@ -39,6 +39,11 @@ jobs:
             }
             if ($game.MainWindowHandle -eq 0 -or !$game.Responding) { throw 'No responding game window' }
           } finally { if (!$game.HasExited) { Stop-Process -Id $game.Id -Force } }
+      - name: Test the updater against the live repository
+        shell: pwsh
+        run: |
+          node windows/update-check.cjs "$env:LOCALAPPDATA\Programs\FinnysField\resources\app"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: FinnysField-Windows-x64

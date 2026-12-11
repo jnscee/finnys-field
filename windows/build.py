@@ -18,7 +18,7 @@ def replace_once(text, old, new):
 def stage(source, dest):
     game = dest / 'game'
     game.mkdir(parents=True)
-    for name in ('package.json','main.cjs'):
+    for name in ('package.json','main.cjs','updater.cjs'):
         shutil.copy2(HERE / name, dest / name)
     for pattern in ('*.js','*.css','index.html'):
         for item in source.glob(pattern):
@@ -29,6 +29,32 @@ def stage(source, dest):
     html = replace_once(html, 'src="windows/desktop-gpu.js?', 'src="desktop-gpu.js?')
     html = '\n'.join(line for line in html.split('\n') if 'class="past-game"' not in line)
     (game / 'index.html').write_text(html, encoding='utf8')
+    write_manifest(source, dest)
+
+def game_path(repo_path):
+    """Same mapping as gamePath() in updater.cjs."""
+    import re
+    if repo_path == 'windows/desktop-gpu.js':
+        return 'desktop-gpu.js'
+    if repo_path == 'index.html' or re.fullmatch(r'[A-Za-z0-9_.-]+\.(js|css)', repo_path):
+        return repo_path
+    if re.fullmatch(r'assets/[A-Za-z0-9_.-]+\.(webp|woff2)', repo_path):
+        return repo_path
+    return None
+
+def write_manifest(source, dest):
+    """Record which commit this installer holds, with git's own blob hashes, so the updater can tell what changed."""
+    import json
+    git = lambda *a: subprocess.run(['git','-C',str(source),*a],check=True,capture_output=True,text=True).stdout
+    commit, date = git('log','-1','--format=%H%n%cI').split()
+    files = {}
+    for line in git('ls-tree','-r','HEAD').splitlines():
+        meta, repo_path = line.split('\t',1)
+        mode, kind, sha = meta.split()
+        name = game_path(repo_path)
+        if kind == 'blob' and name:
+            files[name] = sha
+    (dest / 'bundle.json').write_text(json.dumps({'commit':commit,'date':date,'files':files}), encoding='utf8')
 
 def nsis_path(path):
     return str(path).replace('$','$$').replace('"','$\\"')

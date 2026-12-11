@@ -1,10 +1,39 @@
 const { app, BrowserWindow, protocol, net, session } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const root = path.join(__dirname, 'game');
+const fs = require('node:fs');
+const updater = require('./updater.cjs');
+// 설치된 게임 폴더와, 자동 업데이트로 내려받은 폴더 중 더 새로운 쪽을 쓴다.
+const bundleDir = path.join(__dirname, 'game');
+let bundleManifest = null;
+try { bundleManifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'bundle.json'), 'utf8')); } catch { /* 개발 중에는 없을 수 있다 */ }
 const origin = 'finny://garden';
 protocol.registerSchemesAsPrivileged([{ scheme: 'finny', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 app.setPath('userData', path.join(app.getPath('appData'), 'FinnysField'));
+const dataDir = path.join(app.getPath('userData'), 'updates');
+const active = updater.resolve({ bundleDir, bundleManifest, dataDir });
+const root = active.root;
+updater.cleanup({ dataDir, keep: active.source === 'update' ? active.manifest.dir : '' });
+function note(text) { try { fs.mkdirSync(dataDir, { recursive: true }); fs.appendFileSync(path.join(dataDir, 'update.log'), `${new Date().toISOString()} ${text}\n`); } catch { /* 기록 실패는 무시 */ } }
+// 새 버전을 다 받으면 화면 구석에 알림을 띄운다. 누르면 저장한 뒤 다시 시작한다.
+const banner = `(() => {
+  if (document.getElementById('finnyUpdate')) return;
+  const box = document.createElement('div'); box.id = 'finnyUpdate'; box.setAttribute('role', 'status');
+  box.style.cssText = 'position:fixed;left:18px;bottom:18px;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#fffaf0;color:#2b2319;border:2px solid #2f6650;box-shadow:0 6px 18px #0004;font:16px/1.4 sans-serif';
+  const text = document.createElement('span'); text.textContent = '새 버전을 받았습니다. 다시 시작하면 적용됩니다.';
+  const button = (label, primary) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit;border:1.5px solid #2f6650;background:' + (primary ? '#2f6650' : '#fffaf0') + ';color:' + (primary ? '#fffdf2' : '#2f6650'); return b; };
+  const now = button('지금 다시 시작', true), later = button('나중에', false);
+  now.onclick = () => { window.dispatchEvent(new Event('beforeunload')); location.href = 'finny://garden/__restart'; };
+  later.onclick = () => box.remove();
+  box.append(text, now, later); document.body.append(box);
+})()`;
+async function checkForUpdate() {
+  try {
+    const result = await updater.check({ bundleDir, bundleManifest, dataDir, log: note });
+    note(`${result.status}${result.commit ? ' ' + result.commit.slice(0, 7) : ''}${result.changed != null ? ' changed=' + result.changed : ''}${result.reason ? ' ' + result.reason : ''}`);
+    if (result.status === 'updated' && window && !window.isDestroyed()) window.webContents.executeJavaScript(banner).catch(() => {});
+  } catch (error) { note('error ' + (error && error.message || error)); }
+}
 let window;
 function openWindow() {
   window = new BrowserWindow({ width: 1366, height: 820, minWidth: 800, minHeight: 520,
@@ -12,7 +41,11 @@ function openWindow() {
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
   window.removeMenu();
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', (event, url) => { if (url !== origin + '/index.html') event.preventDefault(); });
+  window.webContents.on('will-navigate', (event, url) => {
+    if (url === origin + '/__restart') { event.preventDefault(); app.relaunch(); app.quit(); return; }
+    if (url !== origin + '/index.html') event.preventDefault();
+  });
+  window.webContents.once('did-finish-load', () => { setTimeout(checkForUpdate, 3000); });
   window.webContents.on('before-input-event', (event,input) => {
     if (input.type === 'keyDown' && input.key === 'F11' && !input.isAutoRepeat) {
       event.preventDefault(); window.setFullScreen(!window.isFullScreen());
