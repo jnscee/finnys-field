@@ -52,8 +52,8 @@
       s.quests?.firstHarvest ? '납품할 몫은 따로 챙겨 두셨겠지요? 나머지만 상자에 넣으세요.' : '첫 납품에 쓸 순무 세 개는 제게 가져오세요. 상자에는 남은 것만 넣으시면 됩니다.',
       '넣기 전에 수량과 예상 금액도 확인해 주시겠어요?'
     ],
-    bed: () => [
-      '피니, 오늘 일을 마치셨으면 사용인실 침대에서 쉬세요. 저택 3층으로 올라가는 길은 기억하시죠?',
+    bed: s => [
+      ...(s?.mapId === 'hall3' ? [] : ['피니, 오늘 일을 마치셨으면 사용인실 침대에서 쉬세요. 저택 3층으로 올라가는 길은 기억하시죠?']),
       '물을 준 작물은 밤사이 자랍니다. 물을 못 먹은 작물은 내일도 그대로일 테니, 들어오기 전에 한 번 살펴보세요.',
       '한숨 자고 나면 체력과 기력도 회복됩니다. 출하 대금은 내일 아침에 정산해 두겠습니다.'
     ],
@@ -114,6 +114,8 @@
       if (number(s.stats?.[stage.after]) < 3) return null;
       return { id: stage.id, lines: explain(s, stage.id) };
     }
+    // 첫 보고를 마치면 잠자리 안내를 뒤뜰에서 미리 듣는다(침대 앞에서 다시 나오지 않는다).
+    if (s.quests?.prepare && !hasSeen(tutorial, 'bed')) return { id: 'bed', lines: explain(s, 'bed') };
     if (s.quests?.prepare && !hasSeen(tutorial, 'flowers') && s.player?.x > 21 * F.TILE && s.player?.y > 28 * F.TILE) {
       return { id: 'flowers', lines: explain(s, 'flowers') };
     }

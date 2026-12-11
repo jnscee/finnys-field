@@ -315,3 +315,6 @@
 #dialogue[data-beat="b"][data-side="right"] .stage-right {animation:stageHopB .42s cubic-bezier(.3,1.4,.5,1),stageBreath 3.6s ease-in-out .42s infinite}
 #dialogue[data-phase="choices"] .stage-cast .portrait {animation:stageBreath 3.6s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce) {#dialogue .stage-cast .portrait {animation:none!important}}
+
+/* 메이린의 그림은 얼굴이 크게 그려져 있어 피니안과 머리 크기를 맞춘다 */
+#dialogue .stage-cast .portrait.meyrin {transform:scale(.82)}

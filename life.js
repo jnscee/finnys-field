@@ -542,7 +542,7 @@
       const f = G.festivalToday(s), key = f && H.festivalKey(s, f);
       if (f && f.host === npc && c.festivals[key] && c.festGames[key] == null) out.push({ title: `축제 놀이 · ${GAMES[f.id][1]}`, start: () => {
         game = { fest: f.id, key, round: 0, hits: 0 };
-        return ok('', { lines: [({ meyrin: '피니 씨, 꽃꽂이 놀이도 같이 합시다요! 제가 꽂는 순서를 잘 봐 주십시오.', bard: '좋아, 그럼 시식회 과일 써는 것도 도와라. 구령에 맞춰서 한 번에!', tanaka: '호호호. 감사제의 호박 무게 달기입니다. 바늘을 잘 보십시오.', sebastian: '성찬의 촛불을 켤 시간입니다. 피니, 제가 켜는 순서를 기억해 두세요.' })[npc]], sceneTitle: GAMES[f.id][1], panel: 'festgame' });
+        return ok('', { lines: [({ meyrin: '피니 씨, 꽃꽂이 놀이도 같이 합시다요! 제가 꽂는 순서를 잘 봐 주십시오요.', bard: '좋아, 그럼 시식회 과일 써는 것도 도와라. 구령에 맞춰서 한 번에!', tanaka: '호호호. 감사제의 호박 무게 달기입니다. 바늘을 잘 보십시오.', sebastian: '성찬의 촛불을 켤 시간입니다. 피니, 제가 켜는 순서를 기억해 두세요.' })[npc]], sceneTitle: GAMES[f.id][1], panel: 'festgame' });
       } });
       return out;
     },
