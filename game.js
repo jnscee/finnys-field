@@ -170,7 +170,6 @@
   function syncMusic(event){
     if(!musicAllowed()){
       backgroundMusic.pause();
-      musicScene = '';
       musicStatus('');
       return;
     }
@@ -184,13 +183,13 @@
       else if (area.ground === 'forest') file = 'In the Deep Woods - ConcernedApe.mp3';
     }
     const url = 'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/' + encodeURIComponent(file);
-    const scene = file;
+    const scene = started ? file : 'title';
     const changed = musicScene !== scene;
     musicScene = scene;
     if(backgroundMusic.src !== url) backgroundMusic.src = url;
-    else if(backgroundMusic.error && event?.isTrusted) backgroundMusic.load();
+    else if(changed || (backgroundMusic.error && event?.isTrusted)) backgroundMusic.load();
     if(changed) musicStatus('');
-    if(backgroundMusic.paused){
+    if(changed || backgroundMusic.paused){
       backgroundMusic.play().catch(error=>{
         if(musicAllowed() && musicScene === scene && backgroundMusic.paused && error.name === 'NotAllowedError')
           musicStatus('화면을 누르면 음악이 시작됩니다.');
