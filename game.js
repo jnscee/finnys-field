@@ -1094,7 +1094,20 @@
     await new Promise(r=>setTimeout(r,1100));if(session!==gameSession)return;
     $('dayTransition').classList.remove('show');transition=false;defeatPending=false;showArea();
     const morning=()=>{
-      openModal('morning','일일 정산',`<div class="day-summary"><div class="day-leaf">${S.weather==='rain'?'☂':'❧'}</div><h3>${date.name} ${date.day}일</h3><p>${forced?'저택으로 돌아와 쉬었습니다.<br>':''}${esc(r.text)}</p>${r.tastingReport?`<p>${esc(r.tastingReport)}</p>`:''}<div class="notice">체력 · 기력 모두 회복${r.income?`<br>출하 대금 +${r.income}G`:''}${r.ready?`<br>수확할 수 있는 작물 ${r.ready}칸`:''}</div><button class="primary" data-command="close">일과 시작</button></div>`);
+      // 아침 알림: 숫자는 위쪽 칸에, 소식은 종류별 묶음으로. 수확·물 칸 수는 밤사이 일까지 반영된 지금 값이다.
+      const readyNow=S.plots.filter(p=>p.crop&&F.CROPS[p.crop]&&p.growth>=F.CROPS[p.crop].days).length;
+      const dryNow=S.weather==='rain'?0:S.plots.filter(p=>p.crop&&!p.watered&&!(F.CROPS[p.crop]&&p.growth>=F.CROPS[p.crop].days)).length;
+      const stolen=S.content?.thief?.day===S.day?(S.content.thief.n||1):0,luck=window.GardenContent?.luckToday?.(S)?.[0]||0;
+      const kinds=[['field','밭과 목장',/밤이슬|뽑아 갔|쫓아냈|스프링클러|저장통|사과 두 알|목장|먹이를|씨앗 창고|물을 주고|물을 줬/],['manor','저택',/찾아옵니다|소동|생일|날입니다|시식|주방에 보관/],['news','소식',/편지|찻잎|별똥별|현관 앞|물어다|결산/],['patrol','순찰',/뒷숲이 소란|습격/],['royal','왕실 주문',/왕실 주문/]];
+      const groups={};for(const note of [...(r.irrigated?[`빗물 저장통이 ${r.irrigated}칸에 물을 줬습니다.`]:[]),...(r.notes||[]),...(r.tastingReport?[r.tastingReport]:[])]){const kind=(kinds.find(k=>k[2].test(note))||['etc'])[0];(groups[kind]||(groups[kind]=[])).push(note);}
+      const tile=(value,label,cls='')=>`<span class="${cls}"><b>${value}</b>${label}</span>`;
+      openModal('morning','아침 알림',`<div class="dawn">
+        <header class="dawn-head"><div><small>${date.year}년째</small><h3>${date.name} ${date.day}일</h3></div><ul><li>${S.weather==='rain'?'비':'맑음'}</li>${luck?`<li class="${luck>0?'good':'low'}">${luck>0?'운 좋음':'운 낮음'}</li>`:''}<li>체력 · 기력 회복</li></ul></header>
+        ${forced?'<p class="dawn-note">저택으로 돌아와 쉬었습니다.</p>':''}
+        <div class="dawn-tiles">${tile((r.income?'+':'')+(r.income||0).toLocaleString()+' G','출하 대금',r.income?'gold':'')}${tile(readyNow,'수확할 칸',readyNow?'ready':'')}${tile(dryNow,'물 줄 칸')}${stolen?tile(stolen,'도둑맞은 작물','lost'):''}</div>
+        ${[...kinds,['etc','그 밖에']].filter(k=>groups[k[0]]).map(k=>`<section class="dawn-group ${k[0]}"><h4>${k[1]}</h4><ul>${groups[k[0]].map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section>`).join('')}
+        ${Object.keys(groups).length?'':'<p class="dawn-note">조용한 아침입니다. 밭으로 나가 볼까요.</p>'}
+        <button class="primary" data-command="close">일과 시작</button></div>`);
     };
     if(!teach('morning',morning))morning();
   }

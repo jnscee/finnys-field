@@ -273,3 +273,26 @@
 .q-card.royal{border-color:#b9994f;background:linear-gradient(#fffdf4,#fff6dc)}
 .q-card.royal h3::before{content:"♛ ";color:#b9994f}
 .q-card.royal.ready{border-color:#e0a04a}
+
+/* ---------- 아침 알림 ---------- */
+#modal[data-view="morning"] .modal-card{width:min(600px,100%)}
+.dawn{display:grid;gap:12px;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:500;color:#2b2319;text-align:left}
+.dawn-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 18px;border-radius:16px;background:#2f6650}
+.dawn-head small{display:block;font-size:13.5px;color:#e6cd86;font-family:var(--round)}
+#modal .dawn-head h3{margin:0;font:400 28px var(--round);color:#fffdf2}
+.dawn-head ul{display:flex;gap:6px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.dawn-head li{padding:4px 11px;border-radius:999px;background:#ffffff22;color:#fffdf2;font:400 14.5px var(--round)}
+.dawn-head li.good{background:#e6cd86;color:#24473a}.dawn-head li.low{background:#ffffff14;color:#d8e3d6}
+.dawn-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.dawn-tiles span{display:grid;justify-items:center;gap:2px;padding:10px 4px;border-radius:14px;background:#fff;border:1.5px solid #dccdaa;font:400 14px var(--round);color:#6b5b44}
+.dawn-tiles b{font:400 25px/1.15 var(--round);color:#2f4a3a}
+.dawn-tiles .gold b{color:#b7791f}.dawn-tiles .ready{border-color:#9cc7a5;background:#f1f8ee}.dawn-tiles .ready b{color:#2f7353}
+.dawn-tiles .lost{border-color:#e3a79c;background:#fff1ee}.dawn-tiles .lost b{color:#c0492f}
+.dawn-group{padding:12px 16px;border-radius:14px;background:#fff;border:1.5px solid #dccdaa;border-left:6px solid #9bb59a}
+.dawn-group.manor{border-left-color:#d9a05b}.dawn-group.news{border-left-color:#7f9be0}.dawn-group.patrol{border-left-color:#c66a55}.dawn-group.royal{border-left-color:#b9994f}.dawn-group.etc{border-left-color:#b8a67f}
+#modal .dawn-group h4{margin:0 0 6px;font:400 15.5px var(--round);color:#2f6650}
+.dawn-group ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dawn-group li{font-size:16px;line-height:1.55;color:#2b2319;padding-left:14px;position:relative}
+.dawn-group li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:#b8a67f}
+.dawn-note{margin:0;font-size:16px;color:#5b4a37;text-align:center}
+.dawn .primary{justify-self:center;margin-top:4px}

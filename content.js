@@ -646,8 +646,8 @@
     for (const x of EXT) x.sleep?.(s, notes, yesterday);
     const d = season(s);
     if (d.day === 1) notes.push(`${d.name}이 시작되었습니다. 씨앗 창고에 ${d.name} 작물이 들어왔습니다.`);
-    if (notes.length) { F.save(s); return { ...r, text: r.text + ' ' + notes.join(' ') }; }
-    return r;
+    if (notes.length) { F.save(s); return { ...r, text: r.text + ' ' + notes.join(' '), notes }; }
+    return { ...r, notes };
   };
 
   /* ---------------- 월드 그리기 ---------------- */

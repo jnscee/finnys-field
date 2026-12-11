@@ -79,8 +79,8 @@
       if (!list.length) return;
       if (c.snakeGuard) { add(s, 'fiber', 2); notes.push('밤사이 누가 밭에 들었지만, 스네이크의 뱀들이 쫓아냈습니다. 덫에 쓰던 끈만 떨어져 있었습니다.'); return; }
       const [p] = list[hash(s.day, 'thief') % list.length], crop = p.crop;
-      p.crop = null; p.growth = 0; p.quality = 1; c.thief = { day: s.day, crop };
-      notes.push(`밤사이 누가 ${I[crop].name} 한 포기를 뽑아 갔습니다. 발자국이 뒷숲으로 이어집니다. 오늘 안에 뒷숲의 침입자를 제압하면 되찾을 수 있습니다.`);
+      p.crop = null; p.growth = 0; p.quality = 1; c.thief = { day: s.day, crop, n: 1 };
+      notes.push(`밤사이 누가 ${I[crop].name} 1개를 뽑아 갔습니다. 발자국이 뒷숲으로 이어집니다. 오늘 안에 뒷숲의 침입자를 제압하면 되찾을 수 있습니다.`);
     } else if (r < 15) {                                        // 누가 두고 간 것
       const pick = ['jam', 'tea', 'bread', 'fertilizer'].filter(k => I[k])[hash(s.day, 'gift') % 4];
       if (pick && add(s, pick)) notes.push(`현관 앞에 ${I[pick].name}${josa(I[pick].name, '이', '가')} 놓여 있었습니다. 쪽지는 없습니다.`);
@@ -104,7 +104,7 @@
     if (e.boss || (!e.raid && hash(s.day, e.id, 'elite') % 5)) return;
     // 정예는 세 종류: 날쌘(빠름), 단단한(체력), 사나운(공격).
     const kind = ELITE[hash(s.day, e.id, 'kind') % ELITE.length];
-    e.elite = kind[0]; e.hp = e.maxHp = Math.round(e.hp * kind[2]); e.attack = Math.round(e.attack * kind[3]); e.speed = Math.round((e.speed || 60) * kind[4]); e.name = kind[1] + ' ' + (e.name || '침입자');
+    e.elite = kind[0]; e.hp = e.maxHp = Math.round(Math.min(e.hp * kind[2], e.hp + (F.BALANCE?.eliteHpCap || 110))); e.attack = Math.round(e.attack * kind[3]); e.speed = Math.round((e.speed || 60) * kind[4]); e.name = kind[1] + ' ' + (e.name || '침입자');
   }
   const ELITE = [['swift', '날쌘', 1.3, 1.1, 1.4], ['tough', '단단한', 2.1, 1.1, .9], ['fierce', '사나운', 1.4, 1.5, 1.05]];
   // 습격의 날: 이레에 한 번, 뒷숲에 정예 둘이 더 나타난다. 하루에 다섯을 제압하면 격퇴 포상이 나온다.
@@ -147,7 +147,9 @@
     if (crops.length < 2) crops = Object.keys(C).filter(k => I[k + '_prime']);
     const a = crops[hash(w, 'royal-a') % crops.length], rest = crops.filter(k => k !== a), b = rest[hash(w, 'royal-b') % rest.length];
     const qty = 2 + Math.min(2, tierOf(c.royal.seals));
-    return { week: w, cost: { [a + '_prime']: qty, [b + '_prime']: qty }, pay: 500 + 150 * tierOf(c.royal.seals) + 60 * Math.min(4, d.year - 1) };
+    // 대금은 그냥 출하하는 값의 1.5배에 문장·연차 수당을 더한다(주문에 내는 편이 늘 이득이어야 한다).
+    const worth = (I[a + '_prime'].sell + I[b + '_prime'].sell) * qty;
+    return { week: w, cost: { [a + '_prime']: qty, [b + '_prime']: qty }, pay: Math.round(worth * (F.BALANCE?.royalMarkup || 1.5) / 10) * 10 + 100 * tierOf(c.royal.seals) + 60 * Math.min(4, d.year - 1) };
   }
   const orderOpen = s => ended(s) && ensure(s).royal.done !== week(s);
   function royalCard(s) {
