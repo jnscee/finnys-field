@@ -78,6 +78,16 @@
   ]);
   const food = (id, name, icon, color, sell, hp, rp, description) => [id, name, icon, color, sell, { hp, rp }, `체력 ${hp} · 기력 ${rp} 회복. ${description}`];
   add('food', [
+    food('wheat_bread', '통밀빵', '🍞', '#c99a5a', 70, 25, 35, '직접 빻은 밀가루로 구운 빵입니다.'),
+    food('garlic_bread', '마늘빵', '🥖', '#d9b46a', 110, 30, 45, '마늘 버터를 발라 구운 빵입니다.'),
+    food('fried_chips', '감자튀김', '🍟', '#e8c25a', 230, 40, 50, '해바라기씨유에 튀긴 감자입니다.'),
+    food('pepper_stew', '매운 스튜', '🍲', '#c8452f', 300, 70, 60, '고추를 넣어 얼큰하게 끓인 스튜입니다.'),
+    food('beet_soup', '비트 수프', '🥣', '#8e2f4e', 380, 60, 80, '붉은 비트를 우유와 함께 끓인 수프입니다.'),
+    food('cauliflower_gratin', '콜리플라워 그라탱', '🧀', '#f1e3b0', 480, 80, 90, '치즈를 올려 오븐에 구운 그라탱입니다.'),
+    food('rhubarb_pie', '루바브 파이', '🥧', '#c9475a', 420, 50, 100, '새콤한 루바브를 졸여 넣은 파이입니다.'),
+    food('grape_tart', '포도 타르트', '🍇', '#6f4a9a', 330, 40, 90, '포도알을 가지런히 올린 타르트입니다.'),
+    food('cranberry_scone', '크랜베리 스콘', '🍪', '#b5263a', 480, 40, 110, '크랜베리 잼을 곁들인 오후의 스콘입니다.'),
+    food('melon_sorbet', '멜론 셔벗', '🍧', '#b7d98a', 400, 30, 120, '멜론을 갈아 얼린 여름 디저트입니다.'),
     food('rose_tea', '장미 꽃잎차', '☕', '#d9879a', 70, 15, 60, '장미 향이 나는 차입니다.'),
     food('apple_pie', '사과 파이', '🥧', '#c98a4a', 230, 45, 80, '바삭한 껍질 속에 사과를 졸여 넣었습니다.'),
     food('pear_compote', '배 콩포트', '🍮', '#d8c378', 200, 25, 55, '배를 통째로 졸인 후식입니다.'),
@@ -102,6 +112,27 @@
   /* ---------------- 조리법 ----------------
      learn.need의 재료를 한 번이라도 얻고 when 조건을 채우면 담당 인물에게서 배운다. */
   const RECIPES = [
+    // 새 작물과 가공품을 쓰는 조리법. 가르치는 사람: 세바스찬 5, 다나카 2, 메이린 1, 바르도 2
+    ['wheat_bread', { flour: 2 }, 2, 'sebastian', ['flour'], null, '밀가루 만들기',
+      '밀가루를 빻아 오셨군요. 반죽은 주무르지 말고 접으세요, 피니. 피니의 힘으로 주무르면 반죽이 아니라 돌이 됩니다.'],
+    ['garlic_bread', { bread: 1, garlic: 1 }, 2, 'sebastian', ['garlic'], null, '마늘 수확',
+      '마늘은 칼 옆면으로 눌러 으깨세요. ……도마까지 으깨라는 말은 아니었습니다만, 마늘은 잘 으깨졌군요.'],
+    ['cauliflower_gratin', { cauliflower: 1, milk: 1, cheese: 1 }, 4, 'sebastian', ['cauliflower', 'cheese'], null, '콜리플라워 수확 · 치즈 만들기',
+      '콜리플라워는 먼저 데친 뒤에 오븐에 넣습니다. 치즈가 갈색이 되면 꺼내세요. 검은색이 되면 바르도의 방식입니다.'],
+    ['grape_tart', { grape: 2, flour: 1, egg: 1 }, 4, 'sebastian', ['grape', 'flour'], null, '포도 수확 · 밀가루 만들기',
+      '포도알은 한 알씩 같은 방향으로 올리세요. 도련님께서는 줄이 맞지 않으면 드시기 전에 먼저 세어 보시니까요.'],
+    ['cranberry_scone', { cranberry_jam: 1, flour: 1, milk: 1 }, 4, 'sebastian', ['cranberry_jam', 'flour'], s => num(s.relationships.sebastian) >= 20, '크랜베리 잼 만들기 · 세바스찬 친밀도 20',
+      '도련님의 오후 차에 올리는 스콘입니다. 반죽은 차갑게, 오븐은 뜨겁게. 잼은 피니가 졸인 것을 쓰죠.'],
+    ['beet_soup', { beet: 2, potato: 1, milk: 1 }, 3, 'tanaka', ['beet'], null, '비트 수확',
+      '호호호. 비트는 껍질째 삶은 뒤에 벗기십시오. 손이 붉게 물들어도 사흘이면 빠집니다.'],
+    ['melon_sorbet', { melon: 1, milk: 1 }, 3, 'tanaka', ['melon'], null, '멜론 수확',
+      '호호호. 선대 때에는 여름마다 얼음 창고에서 이것을 만들었지요. 멜론은 잘 익은 것일수록 설탕이 덜 듭니다.'],
+    ['rhubarb_pie', { rhubarb: 1, flour: 1, egg: 1 }, 4, 'meyrin', ['rhubarb', 'flour'], s => num(s.relationships.meyrin) >= 15, '루바브 수확 · 밀가루 만들기 · 메이린 친밀도 15',
+      '루바브는 잎을 꼭 떼어 내야 합니다요! 줄기만 졸이는 겁니다요. 파이 접시는…… 피니 씨가 들어 주시면 안 깨집니다요.'],
+    ['pepper_stew', { hot_pepper: 2, potato: 2, tomato: 1 }, 3, 'bard', ['hot_pepper'], null, '고추 수확',
+      '이건 내가 유일하게 안 태우는 요리야. 왜냐면 처음부터 까맣게 볶는 거거든. ……농담이고, 고추는 씨를 빼. 안 빼면 세바스찬도 기침한다.'],
+    ['fried_chips', { potato: 2, sunflower_oil: 1 }, 3, 'bard', ['sunflower_oil'], null, '해바라기씨유 만들기',
+      '기름이 끓으면 감자를 넣는 거야. 튀는 건 화력이 좋다는 뜻이지. ……뚜껑은 들고 있어. 방패로 써야 하니까.'],
     ['rose_tea', { rose: 1, herb: 1 }, 2, 'sebastian', ['rose', 'herb'], s => s.quests.receptionFlowers, '응접실의 꽃 업무 완료',
       '장미 꽃잎은 끓는 물이 아니라 한 김 식힌 물에 넣으세요, 피니. 향이 쓰게 변하지 않습니다.'],
     ['dried_herb', { herb: 3 }, 1, 'tanaka', ['herb'], s => num(s.tasting?.served) >= 1, '시식회 1회 완료',

@@ -368,7 +368,7 @@
     selectedSlot=Math.max(0,Math.min(tools.length-1,S.activeSlot||0));syncSelectedTool();
     window.GardenContent?.schedule?.(S);schedulePhase=Math.floor(S.minutes/30);
     const m=map();
-    npcs=m.objects.filter(o=>o.kind==='npc'&&o.id!==buddyId()).map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
+    npcs=m.objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)).map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
     enemies=[...(m.spawns||[]),...(window.GardenContent?.extraSpawns?.(S,S.mapId)||[])].filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&S.flags.campCleared)).map((e,i)=>({...e,kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
     enemies.forEach(e=>window.GardenContent?.spawnTweak?.(S,e));
     updateHUD(true);
@@ -1251,7 +1251,7 @@
     if(dialogue){if(!repeat)nextDialogue();return;}if(paused())return;
     field?.updateFacing?.();
     const obj=interactionTarget(),targetKey=interactionKey(obj);
-    if(!obj&&!repeat&&buddyFacing()){talkBuddy();return;}
+    {const near=!obj&&!repeat&&buddyFacing();if(near){talkBuddy(near);return;}}
     if(interactionCooldown>0){if(!repeat&&obj)pendingInteraction={life:.2,targetKey};return;}
     pendingInteraction=null;
     if(repeat&&(!obj||obj.kind!=='plot'||obj.action!=='harvest'||lastInteractionTarget===targetKey))return;
@@ -1308,7 +1308,7 @@
   }
   function updateEnemies(dt){
     for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const dx=S.player.x-e.x,dy=S.player.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
-      if(e.phase===1){if(e.attackT<=0){if(dist<(e.boss?110:70))damagePlayer(e.attack,e);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
+      if(e.phase===1){if(e.attackT<=0){if(dist<(e.boss?110:70))damagePlayer(e.attack,e);for(const m of [...buddies])if(Math.hypot(m.x-e.x,m.y-e.y)<(e.boss?110:70))hurtBuddy(m,e.attack);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
       if(e.hitT>0)continue;
       if(dist<(e.boss?330:265)){
         e.moving=dist>48;
@@ -1318,37 +1318,49 @@
     }
   }
   let schedulePhase=-1;
-  // 동행: 오늘 함께 다니기로 한 사람이 따라오며 가까운 침입자를 공격한다.
-  let buddy=null,buddyT=0;
-  const buddyId=()=>{const b=S?.content?.social?.buddy;return b&&b.day===S.day?b.id:'';};
+  // 동행(룬팩토리 4 방식): 두 명까지 함께 다닌다. 각자 체력이 있고, 침입자의 공격에 맞으며, 체력이 다하면 저택으로 돌아간다.
+  let buddies=[];
+  function party(){const so=S?.content?.social;if(!so)return [];if(so.buddy){so.party=[...(so.party||[]),{...so.buddy}];so.buddy=null;}return (so.party||[]).filter(p=>p.day===S.day);}
+  const partyIds=()=>party().map(p=>p.id);
+  function leaveParty(id,text){const so=S.content.social;so.party=(so.party||[]).filter(p=>p.id!==id);buddies=buddies.filter(x=>x.id!==id);lastPaintKey='';if(text)toast(text);saved();}
   function buddyStep(dt){
-    const id=buddyId();if(!id){buddy=null;return;}
-    if(S.minutes>=1200){S.content.social.buddy=null;buddy=null;lastPaintKey='';toast(`${names[id]}${window.GardenContent._.josa(names[id],'이','가')} 저택으로 돌아갔습니다.`);return;}
-    if(!buddy||buddy.id!==id||buddy.mapId!==S.mapId){
-      let o=null;for(const m of Object.values(F.MAPS)){o=(m.objects||[]).find(x=>x.kind==='npc'&&x.id===id);if(o)break;}if(!o)return;
-      buddy={...o,type:'npc',name:o.label,x:S.player.x-58,y:S.player.y+6,homeX:S.player.x,homeY:S.player.y,face:'down',walkTime:0,moving:false,mapId:S.mapId};npcs=npcs.filter(n=>n.id!==id);
-    }
-    const dx=S.player.x-buddy.x,dy=S.player.y-buddy.y,d=Math.hypot(dx,dy),ox=buddy.x,oy=buddy.y;
-    if(d>520){buddy.x=S.player.x-58;buddy.y=S.player.y+6;}else if(d>62){const st=Math.min(d-58,250*dt);moveEntity(buddy,dx/d*st,dy/d*st);if(d>200&&Math.hypot(buddy.x-ox,buddy.y-oy)<.01){buddy.x=S.player.x-58;buddy.y=S.player.y+6;}}
-    const mx=buddy.x-ox,my=buddy.y-oy;buddy.moving=Math.hypot(mx,my)>.01;
-    if(buddy.moving){buddy.walkTime+=dt*1000;buddy.face=Math.abs(mx)>Math.abs(my)?mx>0?'right':'left':my>0?'down':'up';}else buddy.walkTime=0;
-    buddyT-=dt;if(buddyT>0)return;
-    const k=window.GardenContent?.BUDDY?.[id];if(!k)return;let best=null,near=k.range;
-    for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.x-buddy.x,e.y-buddy.y);if(q<near){near=q;best=e;}}
-    if(!best)return;buddyT=k.every;
-    const hit=e=>{e.hp-=k.damage;e.hitT=.16;addEffect('text',e.x,e.y-30,{text:String(k.damage),color:'#ffe9a8'});if(e.hp<=0&&!e.dead)defeatEnemy(e);};
-    if(k.area){for(const e of [...enemies])if(!e.dead&&Math.hypot(e.x-best.x,e.y-best.y)<k.area)hit(e);addEffect('shockwave',best.x,best.y,{maxAge:.5,color:'#ffb36b',radius:k.area});}
-    else{hit(best);addEffect('slash',best.x,best.y,{face:buddy.face,maxAge:.25});}
-    sfx('hit');if(Math.random()<.2)toast(`${names[id]}: ${k.lines[Math.floor(Math.random()*k.lines.length)]}`);
+    const list=party(),K=window.GardenContent?.BUDDY||{},josa=window.GardenContent._.josa;
+    if(!list.length){buddies=[];return;}
+    if(S.minutes>=1200){for(const p of list)leaveParty(p.id,`${names[p.id]}${josa(names[p.id],'이','가')} 저택으로 돌아갔습니다.`);return;}
+    buddies=buddies.filter(x=>list.some(p=>p.id===x.id));
+    list.forEach((p,slot)=>{
+      const k=K[p.id];if(!k)return;let m=buddies.find(x=>x.id===p.id);const sx=slot?40:-58,sy=slot?44:6;
+      if(!m||m.mapId!==S.mapId){
+        let o=null;for(const mp of Object.values(F.MAPS)){o=(mp.objects||[]).find(x=>x.kind==='npc'&&x.id===p.id);if(o)break;}if(!o)return;
+        m={...o,type:'npc',name:o.label,x:S.player.x+sx,y:S.player.y+sy,homeX:S.player.x,homeY:S.player.y,face:'down',walkTime:0,moving:false,mapId:S.mapId,cool:0};
+        buddies=buddies.filter(x=>x.id!==p.id).concat(m);npcs=npcs.filter(n=>n.id!==p.id);
+      }
+      const tx=S.player.x+(slot?30:-30),ty=S.player.y+(slot?34:0),dx=tx-m.x,dy=ty-m.y,d=Math.hypot(dx,dy),ox=m.x,oy=m.y;
+      if(d>520){m.x=S.player.x+sx;m.y=S.player.y+sy;}else if(d>40){const st=Math.min(d-36,250*dt);moveEntity(m,dx/d*st,dy/d*st);if(d>200&&Math.hypot(m.x-ox,m.y-oy)<.01){m.x=S.player.x+sx;m.y=S.player.y+sy;}}
+      const mx=m.x-ox,my=m.y-oy;m.moving=Math.hypot(mx,my)>.01;
+      if(m.moving){m.walkTime+=dt*1000;m.face=Math.abs(mx)>Math.abs(my)?mx>0?'right':'left':my>0?'down':'up';}else m.walkTime=0;
+      m.cool-=dt;if(m.cool>0)return;
+      let best=null,near=k.range;for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.x-m.x,e.y-m.y);if(q<near){near=q;best=e;}}
+      if(!best)return;m.cool=k.every;
+      const hit=e=>{e.hp-=k.damage;e.hitT=.16;addEffect('text',e.x,e.y-30,{text:String(k.damage),color:'#ffe9a8'});if(e.hp<=0&&!e.dead)defeatEnemy(e);};
+      if(k.area){for(const e of [...enemies])if(!e.dead&&Math.hypot(e.x-best.x,e.y-best.y)<k.area)hit(e);addEffect('shockwave',best.x,best.y,{maxAge:.5,color:'#ffb36b',radius:k.area});}
+      else{hit(best);addEffect('slash',best.x,best.y,{face:m.face,maxAge:.25});}
+      sfx('hit');if(Math.random()<.2)toast(`${names[p.id]}: ${k.lines[Math.floor(Math.random()*k.lines.length)]}`);
+    });
+  }
+  // 침입자의 공격이 닿는 자리에 있으면 동행도 다친다.
+  function hurtBuddy(m,amount){
+    const p=party().find(x=>x.id===m.id),k=window.GardenContent?.BUDDY?.[m.id];if(!p||!k)return;
+    p.hp=Math.max(0,(p.hp??k.hp)-amount);addEffect('text',m.x,m.y-34,{text:`-${amount}`,color:'#ff9a8a'});
+    if(p.hp<=0){const so=S.content.social;so.rested={...(so.rested||{}),[m.id]:S.day};leaveParty(m.id,`${names[m.id]}${window.GardenContent._.josa(names[m.id],'이','가')} 다쳐서 저택으로 돌아갔습니다. 오늘은 다시 부를 수 없습니다.`);}
   }
   // 동행 중인 사람을 바라보고 X를 누르면 말을 걸 수 있다(이야기하기 / 돌려보내기).
-  function buddyFacing(){if(!buddy)return false;const d=DIR[S.player.face],dx=buddy.x-S.player.x,dy=buddy.y-S.player.y,q=Math.hypot(dx,dy);return q<96&&(dx*d.x+dy*d.y)/(q||1)>.5;}
-  function talkBuddy(){
-    const id=buddy.id,k=window.GardenContent?.BUDDY?.[id];if(!k)return;
-    const say=k.chat[Math.floor(Math.random()*k.chat.length)];
-    showDialogue(id,say,null,[
-      {text:'계속 같이 가요',run:focusWorld},
-      {text:'이제 돌아가도 돼요',run:()=>{S.content.social.buddy=null;buddy=null;lastPaintKey='';saved();showDialogue(id,k.leave,focusWorld);}}
+  function buddyFacing(){const d=DIR[S.player.face];return buddies.find(m=>{const dx=m.x-S.player.x,dy=m.y-S.player.y,q=Math.hypot(dx,dy);return q<96&&(dx*d.x+dy*d.y)/(q||1)>.5;})||null;}
+  function talkBuddy(m){
+    const id=m.id,k=window.GardenContent?.BUDDY?.[id],p=party().find(x=>x.id===id);if(!k||!p)return;
+    showDialogue(id,k.chat[Math.floor(Math.random()*k.chat.length)],null,[
+      {text:`계속 같이 가요 (체력 ${Math.ceil(p.hp??k.hp)} / ${k.hp})`,run:focusWorld},
+      {text:'이제 돌아가도 돼요',run:()=>{leaveParty(id,'');showDialogue(id,k.leave,focusWorld);}}
     ]);
   }
   function updateNPCs(dt,time){
@@ -1356,7 +1368,7 @@
     if(schedulePhase!==Math.floor(S.minutes/30)&&!dialogue&&!modalType){
       schedulePhase=Math.floor(S.minutes/30);
       if(window.GardenContent?.schedule?.(S)){
-        const here=map().objects.filter(o=>o.kind==='npc'&&o.id!==buddyId());
+        const here=map().objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id));
         npcs=here.map(o=>{const old=npcs.find(n=>n.id===o.id);return old&&Math.abs(old.homeX-o.x*T)<1&&Math.abs(old.homeY-o.y*T)<1?old:{...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false};});
         miniDirty=true;
       }
@@ -1436,7 +1448,7 @@
       const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
-      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,running:!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddy?[...npcs,buddy]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
+      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,running:!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddies.length?[...npcs,...buddies]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}

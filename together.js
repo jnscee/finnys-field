@@ -112,24 +112,27 @@
 
   /* ───────── 동행: 친밀도 30(하트 세 칸)부터 침입자를 잡으러 같이 간다 ───────── */
   const BUDDY = {
-    meyrin: { min: 30, range: 300, every: 1.8, damage: 22, join: '저, 저도 가도 됩니까요? 안경은…… 벗고 가겠습니다요!', lines: ['명중입니다요!', '거기입니다요!', '피니 씨, 왼쪽입니다요!'],
+    meyrin: { min: 30, hp: 90, range: 300, every: 1.8, damage: 22, join: '저, 저도 가도 됩니까요? 안경은…… 벗고 가겠습니다요!', lines: ['명중입니다요!', '거기입니다요!', '피니 씨, 왼쪽입니다요!'],
       chat: ['숲은 멀리까지 잘 보여서 좋습니다요. 가까운 나뭇가지에는 자꾸 걸리지만요…….', '피니 씨 뒤는 제가 보고 있겠습니다요!', '안경을 벗으니 피니 씨 얼굴이 흐릿합니다요. 노란 덩어리입니다요.'], leave: '그럼 저는 빨래를 걷으러 가 보겠습니다요! 조심히 다니십시오요!' },
-    bard: { min: 30, range: 170, every: 2.6, damage: 16, area: 110, join: '좋아, 드디어 내 차례네. 주방보다 이쪽이 전공이야.', lines: ['요리는 못해도 이건 자신 있다고!', '화력으로 간다!', '피니, 엎드려!'],
+    bard: { min: 30, hp: 150, range: 170, every: 2.6, damage: 16, area: 110, join: '좋아, 드디어 내 차례네. 주방보다 이쪽이 전공이야.', lines: ['요리는 못해도 이건 자신 있다고!', '화력으로 간다!', '피니, 엎드려!'],
       chat: ['주방보다 여기가 마음이 편해. ……세바스찬한테는 말하지 마.', '넌 앞만 봐. 옆이랑 뒤는 내가 볼 테니까.', '이따 돌아가면 뭐 좀 구워 줄까? ……왜 대답이 없어.'], leave: '그래, 먼저 들어갈게. 다치지 말고 와.' },
-    tanaka: { min: 30, range: 90, every: 4, damage: 45, join: '호호호. 이 늙은이도 가끔은 걸어야지요.', lines: ['호호호.', '실례.'],
+    tanaka: { min: 30, hp: 80, range: 90, every: 4, damage: 45, join: '호호호. 이 늙은이도 가끔은 걸어야지요.', lines: ['호호호.', '실례.'],
       chat: ['호호호. 숲 공기가 좋군요.', '호호호. 피니안 씨는 걸음이 빠르십니다. 이 늙은이는 천천히 따라가지요.'], leave: '호호호. 그럼 차를 끓여 두겠습니다.' },
-    sebastian: { min: 60, range: 200, every: 1.4, damage: 40, join: '도련님의 일정이 비는 동안이라면 함께 가죠, 피니.', lines: ['실례하겠습니다.', '정원을 어지럽히시면 곤란합니다.'],
+    sebastian: { min: 60, hp: 320, range: 200, every: 1.4, damage: 40, join: '도련님의 일정이 비는 동안이라면 함께 가죠, 피니.', lines: ['실례하겠습니다.', '정원을 어지럽히시면 곤란합니다.'],
       chat: ['피니, 힘은 어디에 쓸지 정하고 쓰세요. 지금은 써도 되는 때입니다.', '도련님의 차 시간 전에는 돌아가야 합니다. 서두르죠.'], leave: '그럼 저는 저택으로 돌아가겠습니다. 저녁 전에는 들어오세요, 피니.' }
   };
-  const buddyOf = s => { const b = social(s).buddy; return rec(b) && b.day === s.day ? b.id : ''; };
+  const partyOf = s => { const so = social(s); if (rec(so.buddy)) { so.party = [...(Array.isArray(so.party) ? so.party : []), { ...so.buddy }]; so.buddy = null; } if (!Array.isArray(so.party)) so.party = []; return so.party.filter(p => rec(p) && p.day === s.day).map(p => p.id); };
+  const buddyOf = s => partyOf(s)[0] || '';
   function party(s, npc) {
     const k = BUDDY[npc];
     return { social: true, title: '같이 가요 (동행)', start: () => {
-      if (buddyOf(s)) return fail(`오늘은 이미 ${NAME[buddyOf(s)]}${josa(NAME[buddyOf(s)], '과', '와')} 함께 다니고 있습니다.`);
+      const so = social(s), now = partyOf(s);
+      if (now.length >= 2) return fail('두 명까지 함께 다닐 수 있습니다.');
+      if (so.rested?.[npc] === s.day) return fail(`${NAME[npc]}${josa(NAME[npc], '은', '는')} 오늘 다쳐서 쉬고 있습니다.`);
       if (+s.relationships?.[npc] < k.min) return fail(`${NAME[npc]}${josa(NAME[npc], '과', '와')}의 친밀도가 ${k.min}이 되면 함께 갈 수 있습니다.`);
       if (s.minutes >= 1140) return fail('오늘은 시간이 늦었습니다.');
-      const so = social(s); so.buddy = { id: npc, day: s.day }; so.count = num(so.count) + 1; rel(s, npc); F.save(s);
-      return ok(`${NAME[npc]}${josa(NAME[npc], '이', '가')} 함께 갑니다. 바라보고 말을 걸면 돌려보낼 수 있습니다. 저녁 8시에는 저택으로 돌아갑니다.`, { lines: [P + '같이 가요!', k.join], sceneTitle: '동행' });
+      so.party = [...so.party.filter(p => p.day === s.day), { id: npc, day: s.day, hp: k.hp }]; so.count = num(so.count) + 1; rel(s, npc); F.save(s);
+      return ok(`${NAME[npc]}${josa(NAME[npc], '이', '가')} 함께 갑니다 (체력 ${k.hp}). 바라보고 말을 걸면 돌려보낼 수 있습니다. 저녁 8시에는 저택으로 돌아갑니다.`, { lines: [P + '같이 가요!', k.join], sceneTitle: '동행' });
     } };
   }
   function together(s, npc) {
@@ -202,12 +205,12 @@
     scenes(s, npc) {
       if (!TOGETHER[npc] || !s.quests?.prepare) return [];
       const so = social(s), out = [];
-      if (BUDDY[npc] && buddyOf(s) !== npc) out.push(party(s, npc));
+      if (BUDDY[npc] && !partyOf(s).includes(npc)) out.push(party(s, npc));
       if (npc === 'bard' && s.minutes >= 1080 && so.meal !== s.day) out.push(meal(s));
       out.push(ask(s, npc));
       return out;
     }
   });
-  G.BUDDY = BUDDY; G.buddyOf = buddyOf;
+  G.BUDDY = BUDDY; G.buddyOf = buddyOf; G.partyOf = partyOf;
   G.SOCIAL = { TOGETHER, SELF, OTHERS, TODAY, PROMPT };
 })();
