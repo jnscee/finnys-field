@@ -99,7 +99,7 @@
       return canvas;
     }
     drawGround(c, map) {
-      const dark = map.id === 'woods' || map.id === 'camp';
+      const dark = map.id === 'woods' || map.id === 'camp' || !!map.wild;
       const colors = dark ? PAL.darkGrass : PAL.grass;
       for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
         const n = noise(x, y, 8);
@@ -627,6 +627,7 @@
       else if(id.includes('meyrin'))style={skin:'#ebbd9c',hair:'#793d56',hairLight:'#aa6177',coat:'#424b55',coatLight:'#6c7580',pants:'#35434b',height:46};
       else if(id.includes('bard'))style={skin:'#e1b993',hair:'#d2b874',hairLight:'#ead297',coat:'#d6d4b9',coatLight:'#f0e9cf',pants:'#4e5b54',height:48};
       else if(id.includes('tanaka'))style={skin:'#dfbda0',hair:'#d7d7bd',hairLight:'#efead4',coat:'#7c8a79',coatLight:'#a0ac92',pants:'#647361',height:39};
+      if(p.style)style={...style,...p.style};
       shadow(c,x,y,isPlayer?17:16,6);
       c.save();c.translate(Math.round(x),Math.round(y-bob));
       if(p.invulnerable>0||p.invincible>0){if(Math.sin(time*.03)>0)c.globalAlpha=.55;}
@@ -743,7 +744,7 @@
       c.restore();
     }
     ambient(c,map,state,time) {
-      const forest=map.id==='woods'||map.id==='camp';
+      const forest=map.id==='woods'||map.id==='camp'||!!map.wild;
       if(state.weather!=='rain'){
         for(let i=0;i<18;i++){let x=(noise(i,21)*map.w*T+Math.sin(time*.0002+i)*20),y=(noise(i,14)*map.h*T+Math.sin(time*.00035+i*2)*13);if(!this.visible(x,y,15))continue;c.globalAlpha=.2+.25*Math.abs(Math.sin(time*.001+i));ellipse(c,x,y,forest?2:1.5,forest?2:1.5,forest?'#e2d989':'#fff2b8');}c.globalAlpha=1;
       }

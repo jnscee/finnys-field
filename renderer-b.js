@@ -190,6 +190,8 @@
       } else if (map.id === 'woods') {
         path([[0, 14.6], [8, 14.6], [13, 10], [21, 10], [26, 13], [40, 12.2]], 2);
         path([[14, 10], [15, 21], [29, 22]], 1.25); path([[26, 13], [29, 6], [34, 4]], 1.05);
+      } else if (map.trails) {
+        for (const t of map.trails) path(t[0], t[1]);
       } else {
         // Scuffed clearing. Keep the turf visible through compacted lanes.
         for (let i = 0; i < 220; i++) {
@@ -727,7 +729,7 @@
       const edgeTree=(x,y)=>{const n=noise(x*7.3,y*5.1);add('tree',x+(n-.5)*.5,y+(n-.5)*.3,142+n*34,186+n*44,n>.72?1:0);};
       const southForest=h=>{for(let x=-2.2;x<=map.w+2.2;x+=2.25){edgeTree(x,h+4.6);edgeTree(x+1.12,h+5.8);}};
       const sideForest=(x,ranges)=>{for(const [a,b] of ranges)for(let y=a;y<=b;y+=2.05){edgeTree(x<0?-.55:map.w+.55,y);edgeTree(x<0?-1.75:map.w+1.75,y+1.02);}};
-      if (map.id === 'woods' || map.id === 'camp') {
+      if (map.id === 'woods' || map.id === 'camp' || map.wild) {
         // 출입 오솔길(서쪽·동쪽 포털) 앞뒤 2칸은 비워 둔다.
         const open=(map.portals||[]).map(p=>[p.x<map.w/2?-1:1,p.y-2,p.y+p.h+2]);
         for(const side of [-1,1]){

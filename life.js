@@ -178,7 +178,7 @@
         const done = !!c.done[id], got = c.given[id] || {};
         const rows = Object.entries(need).map(([item, n]) => got[item] ? `<span class="bundle-item given">${icon(item)} ${I[item].name} ${n}개 ✓</span>`
           : `<button class="small-btn bundle-item" data-content="bundle:${id}:${item}" ${num(s.inventory[item]) >= n ? '' : 'disabled'}>${icon(item)} ${I[item].name} ${num(s.inventory[item])}/${n}</button>`).join('');
-        const prize = [reward.gold + 'G', reward.items ? F.inventoryText(reward.items) : '', reward.rod ? '낚싯대 손질(초록 구간 넓어짐)' : '', reward.slot ? '저장실 선반 +1칸' : '', reward.decor ? '장식 ‘' + DECO[reward.decor][0] + '’' : ''].filter(Boolean).join(' · ');
+        const prize = [reward.gold + 'G', reward.items ? F.inventoryText(reward.items) : '', reward.rod ? '낚싯대 손질(초록 구간 넓어짐)' : '', reward.slot ? '저장실 선반 +1칸' : '', reward.decor ? '기념품 ‘' + DECO[reward.decor][0] + '’' : ''].filter(Boolean).join(' · ');
         return `<div class="list-card ${done ? 'completed' : ''}"><div class="row"><h3>${name} <small>${place}</small></h3><span class="tag ${done ? 'complete' : ''}">${done ? '완료' : Object.keys(got).length + '/' + Object.keys(need).length}</span></div>
           <div class="bundle-row">${rows}</div><p class="progress-copy">보상 · ${prize}</p></div>`;
       }).join('');
@@ -194,14 +194,14 @@
       c.bundles.done[id] = s.day; const r = b[4], got = [grant(s, r)];
       if (r.rod) { c.rodLevel = 1; got.push('낚싯대 손질'); }
       if (r.slot) { c.cellar.slots = Math.min(6, c.cellar.slots + 1); got.push('저장실 선반 +1칸'); }
-      if (r.decor) { c.owned[r.decor] = s.day; got.push(`장식 ‘${DECO[r.decor][0]}’`); }
+      if (r.decor) { c.owned[r.decor] = s.day; got.push(`기념품 ‘${DECO[r.decor][0]}’`); }
       s.relationships.sebastian = num(s.relationships.sebastian) + 5;
       say(s, `${b[1]} 납품 완료`, `${b[2]}${josa(b[2], '이', '가')} 내 밭에서 난 것들로 채워졌다.`);
       text = `${b[1]} 완료! ${b[2]}${josa(b[2], '이', '가')} 채워졌습니다 · ${got.filter(Boolean).join(' · ')}`;
       if (bundleDone(s) === BUNDLES.length && !c.bundles.all) {
         c.bundles.all = s.day; s.gold += 2000; c.owned.garden_plaque = s.day;
         say(s, '팬텀하이브 정원 인증패', '납품 목록 일곱 개를 모두 채웠다. 도련님의 인장이 찍힌 인증패를 받았다.');
-        text += ' · 모든 목록 완료! 2000G와 장식 ‘정원 인증패’를 받았습니다.';
+        text += ' · 모든 목록 완료! 2000G와 기념품 ‘정원 인증패’를 받았습니다.';
       }
     }
     F.save(s); return ok(text, { tab: 'bundles' });
@@ -214,7 +214,7 @@
     const fests = Object.keys(c.festivals).filter(k => k.endsWith(':' + year)).length;
     const bonds = Object.values(c.bonds).reduce((n, v) => n + num(v), 0) + Object.keys(c.keepsake).length;
     const parts = [['출하 수입', Math.min(30, Math.floor(earned / 200)), 30], ['도감 기록', Math.min(25, Math.floor(count(s) * .4)), 25], ['납품 목록', bundleDone(s) * 3, 21],
-      ['축제 참가', fests * 3, 12], ['저택 사람들', Math.min(8, Math.floor(bonds / 2)), 8], ['방과 정원 꾸미기', Math.min(4, Object.keys(c.decor).length), 4]];
+      ['축제 참가', fests * 3, 12], ['저택 사람들', Math.min(8, Math.floor(bonds / 2)), 8], ['스네이크와 방문객', Math.min(4, Object.values(c.guests || {}).filter(g => num(g.rel) >= 20).length), 4]];
     const total = parts.reduce((n, p) => n + p[1], 0);
     return { parts, total, grade: total >= 80 ? 'S' : total >= 60 ? 'A' : total >= 35 ? 'B' : 'C' };
   }
@@ -229,9 +229,9 @@
   const BOND4 = {
     sebastian: ['손에 맞춘 가위', 'silver_shears', ['피니, 잠시 손을 내밀어 보시겠습니까.', '피니안|어, 가위예요? 엄청 반짝거려요. 제가 쥐면 부러지지 않을까요?',
       '피니의 손힘에 맞춰 날과 축을 다시 벼렸습니다. 쉽게 부러지지 않을 겁니다.', '이 정원은 이제 피니의 손을 닮았습니다. 팬텀하이브의 정원사로서 부끄럽지 않은 솜씨입니다.'],
-      '세바스찬 씨가 내 손힘에 맞춘 은 전지가위를 주셨다. 방에 걸어 두기로 했다.'],
+      '세바스찬 씨가 내 손힘에 맞춘 은 전지가위를 주셨다.'],
     ciel: ['귀가 비뚤어진 토끼', 'funtom_rabbit', ['피니안. 이거 가져가.', '피니안|토끼 인형이요? 팬텀 사 상표가 달려 있어요!',
-      '시제품이야. 귀 한쪽 바느질이 비뚤어져서 매장에는 못 내놔. 버리긴 아까우니까 네 방에 둬.', '……정원 일, 계속 맡길게. 그만두고 싶다는 말은 안 들을 거야.'],
+      '시제품이야. 귀 한쪽 바느질이 비뚤어져서 매장에는 못 내놔. 버리긴 아까우니까 네가 가져.', '……정원 일, 계속 맡길게. 그만두고 싶다는 말은 안 들을 거야.'],
       '도련님이 팬텀 사 토끼 인형 시제품을 주셨다. 정원 일을 계속 맡기겠다고 하셨다.'],
     bard: ['손잡이를 새로 단 팬', 'iron_pan', ['피니, 이거 받아라. 내가 처음 이 주방에 왔을 때 쓰던 팬이다.', '피니안|바르도 씨 거잖아요! 제가 받아도 돼요?',
       '손잡이를 새로 달았다. 네가 쥐어도 안 휘어지게 두꺼운 걸로.', '네 밭에서 캔 걸 네가 볶아 먹는 거다. 그게 제일 맛있는 법이야.'],
@@ -314,7 +314,7 @@
     const c = ensure(s), g = GAMES[game.fest], score = hits >= total ? 3 : hits >= total / 2 ? 2 : hits > 0 ? 1 : 0;
     c.festGames[game.key] = score; const gold = [30, 80, 150, 250][score]; s.gold += gold;
     let text = `${gold}G를 받았습니다.`;
-    if (score === 3 && !c.owned[g[5]]) { c.owned[g[5]] = s.day; text += ` 장식 ‘${DECO[g[5]][0]}’${josa(DECO[g[5]][0], '을', '를')} 받았습니다. 방에서 꾸며 보세요.`; }
+    if (score === 3 && !c.owned[g[5]]) { c.owned[g[5]] = s.day; text += ` 기념품 ‘${DECO[g[5]][0]}’${josa(DECO[g[5]][0], '을', '를')} 받았습니다.`; }
     game.score = score; game.result = text; F.save(s); stopMini(); refreshPanel();
   }
   function stopMini() { if (mini) { cancelAnimationFrame(mini.raf); (mini.timers || []).forEach(clearTimeout); mini = null; } }
@@ -480,9 +480,6 @@
   /* ---------------- 지도에 놓는 것 ---------------- */
   const pantry = F.MAPS.hall.objects.find(o => o.id === 'pantry');
   F.MAPS.hall.objects.push({ id: 'cellar', kind: 'inspect', live: true, panel: 'cellar', x: pantry.x + 1.9, y: pantry.y + .15, label: '저장실 선반 · 가공' });
-  F.MAPS.hall3.objects.push({ id: 'roomDecor', kind: 'inspect', live: true, panel: 'decor', ...room3(405, 262), label: '방 꾸미기' });
-  F.MAPS.woods.objects.push({ id: 'deepWoods', kind: 'inspect', live: true, panel: 'deep', x: 34.6, y: 4.6, label: '깊은 숲 · 탐사' });
-  F.MAPS.garden.objects.push({ id: 'gardenDecor', kind: 'inspect', live: true, panel: 'decor', x: 12.6, y: 21.6, label: '정원 꾸미기' });
 
   /* ---------------- 확장 등록 ---------------- */
   G.extend({
@@ -511,7 +508,7 @@
       const b4 = BOND4[npc];
       if (b4 && num(c.bonds[npc]) >= 3 && num(s.relationships[npc]) >= 100 && !c.keepsake[npc]) out.push({ title: `일화 · ${b4[0]}`, start: () => {
         c.keepsake[npc] = s.day; c.owned[b4[1]] = s.day; say(s, `${N[npc]} · ${b4[0]}`, b4[3]); F.save(s);
-        return ok(`일화 · ${b4[0]} · 장식 ‘${DECO[b4[1]][0]}’`, { lines: b4[2], sceneTitle: b4[0] });
+        return ok(`일화 · ${b4[0]} · 기념품 ‘${DECO[b4[1]][0]}’`, { lines: b4[2], sceneTitle: b4[0] });
       } });
       if (num(c.bonds[npc]) >= 3 && s.day - num(c.hang[npc]?.day) >= 7) out.push({ title: '함께 시간 보내기 (30분)', start: () => {
         const h = HANG[npc], n = num(c.hang[npc]?.n); c.hang[npc] = { day: s.day, n: n + 1 };
@@ -549,7 +546,7 @@
     layers(s, map, now) {
       skyOverlay(s, map); catState = s;
       const out = [], c = ensure(s);
-      for (const [id, [, mapId, pos]] of Object.entries(SLOTS)) if (mapId === map.id && c.decor[id]) {
+      for (const [id, [, mapId, pos]] of Object.entries(SLOTS)) if (false && mapId === map.id && c.decor[id]) {
         const d = DECO[c.decor[id]];
         out.push({ x: pos.x * T, y: pos.y * T, draw: g => { g.save(); g.globalAlpha = 1; g.fillStyle = '#000'; g.font = '30px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText(d[1], pos.x * T, pos.y * T + 4); g.restore(); } });
       }

@@ -33,12 +33,14 @@
     star:'<path d="m12 2 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/>'
   };
   // Items added before their pixel art exists fall back to their emoji instead of a generic leaf.
-  const icon = id => !iconPaths[id] && F.ITEMS[id]?.icon && F.ITEMS[id].type !== 'seed' ? `<span class="emoji-icon" aria-hidden="true">${F.ITEMS[id].icon}</span>` : `<svg viewBox="0 0 26 26" aria-hidden="true">${iconPaths[id] || iconPaths.leaf}</svg>`;
+  const icon = id => !iconPaths[id] && F.ITEMS[id]?.icon && (F.ITEMS[id].type !== 'seed' || F.ITEMS[id].field) ? `<span class="emoji-icon" aria-hidden="true">${F.ITEMS[id].icon}</span>` : `<svg viewBox="0 0 26 26" aria-hidden="true">${iconPaths[id] || iconPaths.leaf}</svg>`;
   const artIndex={hoe:0,water:1,seed:2,hand:3,food:4,bread:4,turnip:5,carrot:6,strawberry:7,potato:8,herb:9,rose:10,bag:11};
   const orchardIcons={apple:0,pear:1,apple_sapling:2,pear_sapling:3};
   const goodsIndex={fiber:0,timber:1,stone:2,iron:3,soup:4,tea:5,lunch:6,jam:7,gift:8};
   const artIcon = id => {const extra=window.GardenContent?.ART?.[id];if(extra)return `<span class="item-art content-art" aria-hidden="true" style="background-image:url('assets/${extra.file}?v=1');background-size:${extra.sheet?'200% 200%':'100% 100%'};background-position:${extra.pos||'0 0'}"></span>`;if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
-  const itemIcon = id => ['white_strawberry','white_strawberry_seed','box_seed','box_sample'].includes(id) ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') && window.GardenContent?.ART?.[id] ? artIcon(id) : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
+  // 특상품은 원래 아이콘에 별을 얹는다.
+  const itemIcon = id => id.endsWith('_prime') && F.ITEMS[id] ? `<span class="prime-wrap">${itemIconBase(id.slice(0,-6))}<b class="prime-star">★</b></span>` : itemIconBase(id);
+  const itemIconBase = id => ['white_strawberry','white_strawberry_seed','box_seed','box_sample'].includes(id) ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') && window.GardenContent?.ART?.[id] ? artIcon(id) : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
   const tools = [
     {id:'hoe',name:'괭이',key:'1',icon:'hoe',desc:'좌클릭 / C · 빈 밭 경작'},
     {id:'water',name:'물뿌리개',key:'2',icon:'water',desc:'좌클릭 / C · 물 주기'},
@@ -369,7 +371,7 @@
   function renderDialogue(){
     const {npc,lines,index,choices}=dialogue;
     const raw=lines[index],text=typeof raw==='string'?raw:String(raw.text||''),speaker=typeof raw==='object'?raw.speaker:text.startsWith('피니안|')?'finnian':npc;
-    const left=speaker==='finnian',voice=left?'피니안':names[speaker]||'대화';
+    const left=speaker==='finnian',voice=left?'피니안':names[speaker]||window.GardenContent?.GUESTS?.[speaker]?.name||'대화';
     if(!left)dialogue.cast=speaker;
     $('dialoguePortrait').className='stage-right portrait '+dialogue.cast;
     $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
@@ -423,7 +425,22 @@
     if(F.QUESTS[r.quest]?.giver==='세바스찬' && credit===4 && S.flags.trailReported)lines.push('피니, 약속한 취사 도구를 숲으로 보내 두었습니다. 뒷숲에서 의뢰 일지를 열어 사용하세요.');
     F.save(S);return lines;
   }
+  function openGuest(id,skip=false){
+    if(modalType)closeModal();
+    const g=window.GardenContent.guest(S,id);if(!g)return;
+    const wrap=c=>({text:c.text,run:()=>{
+      if(c.end)return focusWorld();
+      if(c.menu){showDialogue(id,c.prompt,null,[...c.menu.map(wrap),{text:'돌아가기',run:()=>openGuest(id,true)}]);presentChoices();return;}
+      const r=c.start();
+      if(!r.ok){toast(r.text,'error');openGuest(id,true);return;}
+      updateHUD(true);miniDirty=true;sfx('quest');
+      showDialogue(id,r.lines,()=>{if(r.text)toast(r.text,'good');if(r.ending)window.GardenContent.playEnding(S);else openGuest(id,true);},[],{sceneTitle:r.sceneTitle});
+    }});
+    showDialogue(id,g.hello,null,g.choices.map(wrap));
+    if(skip)presentChoices();
+  }
   function talkNPC(npc){
+    if(window.GardenContent?.GUESTS?.[npc])return openGuest(npc);
     F.interactNPC(S,npc);updateHUD();npcConversation(npc);
   }
   const boxScenes=[
@@ -447,7 +464,7 @@
       const r=ev.start();
       if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
       updateHUD(true);miniDirty=true;sfx('quest');
-      showDialogue(npc,r.lines,()=>{if(r.text)toast(r.text,'good');if(r.panel)openPanel(r.panel);else openNPC(npc);},[],{sceneTitle:r.sceneTitle});
+      showDialogue(npc,r.lines,()=>{if(r.text)toast(r.text,'good');if(r.ending)window.GardenContent.playEnding(S);else if(r.panel)openPanel(r.panel);else openNPC(npc);},[],{sceneTitle:r.sceneTitle});
     }});
     const returnToMenu=()=>openNPC(npc);
     if(greeting.choices.length)choices.push({text:'이야기 나누기',run:()=>showDialogue(npc,greeting.text,returnToMenu,greeting.choices)});
@@ -538,12 +555,14 @@
     return slots;
   }
   function pocketDetail(id){
-    const it=F.ITEMS[id],qty=S.inventory[id],slots=assigned(id),c=F.CROPS[it.crop||id];
+    const it=F.ITEMS[id],qty=S.inventory[id],slots=assigned(id),c=F.CROPS[it.crop||it.prime||id];
     let facts='', actions='',note=it.description;
-    if(it.type==='seed'){
+    if(it.type==='seed'&&c){
       facts=`<li>재배 <b>${c.days}일</b></li><li>기본가 <b>${c.sell} G</b></li>`;
       note=`오늘 심고 매일 물을 주면 <em>${shortDate(c.days)}</em>에 수확합니다.${c.regrow?` 이후 ${c.regrow}일마다 다시 열립니다.`:''}`;
       actions=`<button class="primary" data-seed="${id}">3번에 들기</button>`;
+    }else if(it.field){
+      facts=`<li>구입가 <b>${it.price} G</b></li>`;actions=`<button class="primary" data-seed="${id}">3번에 들기</button>`;
     }else if(it.type==='sapling'){
       facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note='남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
     }else{
@@ -708,7 +727,7 @@
       if(tool==='water'&&!p.watered)return key('C / 좌클릭','물 주기');
       const id=tool==='seed'?seed:S.selectedSeed;
       if(!S.inventory[id])return '씨앗을 골라 주세요';
-      return tool==='seed'?key('C / 좌클릭',F.CROPS[F.ITEMS[id].crop].name+' 심기'):key('3',F.ITEMS[id].name+' 들기');
+      return tool==='seed'?key('C / 좌클릭',(F.CROPS[F.ITEMS[id].crop]?.name?F.CROPS[F.ITEMS[id].crop].name+' 심기':F.ITEMS[id].name+' 쓰기')):key('3',F.ITEMS[id].name+' 들기');
     }
     if(status==='wet')return `${c.name} · 물 충분 · 수확까지 ${c.days-p.growth}일`;
     return tool==='water'?key('C / 좌클릭',c.name+' 물 주기'):key('2',c.name+' · 물뿌리개 들기');
@@ -780,13 +799,13 @@
     if(tab==='story')html='<div class="story-intro"><p>팬텀 사의 식품 사업에 쓸 시험 작물을 피니가 기릅니다.</p><button class="small-btn" data-story-intro="1">도입 다시 보기</button></div>'+(window.GardenStory?.journal(S)||'');
     if(tab==='field')html=fieldBook();
     if(tab==='skills')html=`<div class="notice">농사·전투·채집·요리 행동으로 해당 숙련도가 상승합니다.</div>${Object.entries({farming:'농사',combat:'전투',foraging:'채집',cooking:'요리'}).map(([k,n])=>`<div class="list-card"><div class="row"><h3>${n}</h3><span class="tag">Lv. ${S.skills[k]}</span></div><p>누적 경험 ${S.skillXP[k]||0}</p></div>`).join('')}<p>피니안 Lv. ${S.player.level} · 공격력 ${S.player.attack} · 제압한 침입자 ${S.stats.enemiesDefeated}명</p>`;
-    if(['calendar','book','ranch','bundles'].includes(tab))html=window.GardenContent.tab(S,tab,itemIcon);
+    if(['calendar','book','ranch','bundles','saga'].includes(tab))html=window.GardenContent.tab(S,tab,itemIcon);
     if(tab==='people'&&window.Household)html=window.Household.journal(S);
     else if(tab==='people')html=Object.keys(names).map(id=>`<div class="list-card"><div class="npc-row"><div class="portrait ${id}"></div><div style="flex:1"><h3>${names[id]}</h3><p>${id==='sebastian'?'뒤뜰에서 밭과 순찰을 살핍니다.':id==='bard'?'저택 1층 주방에서 재료를 기다리고 있습니다.':id==='ciel'?'저택 2층 서재에서 업무를 봅니다.':id==='meyrin'?'저택 1층 홀을 정리하며 일하고 있습니다.':'저택 1층 식당에서 차를 마십니다.'}</p><div class="relationship-bar"><i style="width:${Math.min(100,S.relationships[id]||0)}%"></i></div><small class="progress-copy">친밀도 ${S.relationships[id]||0}</small></div></div></div>`).join('');
     if(tab==='memories')html=S.journal.length?S.journal.map(j=>`<div class="list-card"><span class="tag">${j.day}일째</span><h3 style="margin-top:12px">${esc(j.title)}</h3><p>${esc(j.text)}</p></div>`).join(''):'<div class="empty-state">완료 기록이 없습니다. 의뢰를 완료하면 기록이 추가됩니다.</div>';
-    openModal('journal','일지',html,[{id:'quests',name:'의뢰'},{id:'story',name:'이야기'},{id:'field',name:'작물'},{id:'calendar',name:'달력'},{id:'book',name:'도감'},{id:'bundles',name:'납품 목록'},{id:'people',name:'저택 사람들'},{id:'estate',name:'저택 정비'},{id:'ranch',name:'목장'},{id:'skills',name:'숙련'},{id:'memories',name:'기록'}]);
+    openModal('journal','일지',html,[{id:'quests',name:'의뢰'},{id:'story',name:'이야기'},{id:'field',name:'작물'},{id:'calendar',name:'달력'},{id:'saga',name:'본편'},{id:'book',name:'도감'},{id:'bundles',name:'납품 목록'},{id:'people',name:'저택 사람들'},{id:'estate',name:'저택 정비'},{id:'ranch',name:'목장'},{id:'skills',name:'숙련'},{id:'memories',name:'기록'}]);
   }
-  function openMap(){modalTab='';const desc={garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',hall:'1층 홀과 식당·주방·응접실입니다. 중앙 계단으로 위층에 갈 수 있습니다.',hall2:'시엘의 서재와 침실, 서고가 있는 2층입니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
+  function openMap(){modalTab='';const desc={deepwoods:'뒷숲 북동쪽 오솔길 너머. 밀렵단이 돌아다니고, 개울과 풀숲에서 귀한 것이 납니다.',ruins:'깊은 숲 동쪽 끝의 폐허. 밀렵단 두목이 숨어 있습니다.',garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',hall:'1층 홀과 식당·주방·응접실입니다. 중앙 계단으로 위층에 갈 수 있습니다.',hall2:'시엘의 서재와 침실, 서고가 있는 2층입니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
   function openHelp(){modalTab='';openModal('help','조작 안내',`<div class="notice"><b>첫 의뢰</b><br>밭 3칸 경작 → 순무 3개 파종 → 물 3번 주기 → 세바스찬에게 보고.<br>매일 물을 주고 침대에서 이틀을 보내면 순무를 수확할 수 있습니다.</div><div class="help-grid">${[['WASD / 방향키','이동'],['좌클릭','발밑 포함 9칸의 밭에 도구 사용'],['C','바라보는 앞 칸에 사용'],['우클릭 / X','대화 · 문 · 수확 · 상자 이용'],['1 / 2 / 3 / 4','괭이 · 물 · 씨앗 · 맨손'],['6 / 7 / 8 / 9','등록한 씨앗 · 음식'],['마우스 휠','도구 전환'],['5','장착한 음식'],['Esc / E','인벤토리 · 창 닫기'],['I','인벤토리 보조키'],['F / L','일지 · 작물 현황'],['H','간편 화면 전환'],['M','지도'],['왼쪽 Shift','달리기'],['Space','회피'],['J / K','공격 · 괴력 충격(RP 10)'],['Tab','씨앗 변경'],['F8','원근 표현 켜기 / 끄기']].map(([k,v])=>`<div class="help-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div><p>피니가 선 칸을 포함한 3×3의 9칸을 클릭하거나 드래그하세요. 이동 중에는 WASD·방향키를 향해 몸을 돌리고, 멈춘 뒤 새로 마우스를 움직이거나 클릭하면 커서를 바라봅니다. 좌클릭은 경작·파종·물 주기, 우클릭은 수확입니다. C와 X는 피니안 바로 앞 칸에 적용됩니다. 키를 누른 채 이동하면 연속 작업합니다. 음식은 한 번 누를 때 하나씩 먹습니다. 가방에서 씨앗·음식을 6~9번 퀵슬롯에 등록할 수 있습니다.</p><p>모바일에서는 조이스틱 이동, 사용 버튼으로 도구 사용·근처 인물과 대화·수확, 공격·회피 버튼.</p><p>대화와 메뉴 중에는 시간이 정지합니다. 비가 오면 물이 자동 공급됩니다. 물을 주지 않은 작물은 해당 날짜의 성장이 멈춥니다.</p>`);}
   function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>원근 표현</b><small>실내·야외의 바닥 깊이와 물체 크기 변화 · F8</small></span><button data-presentation="perspective" aria-pressed="${presentation.perspective}">${presentation.perspective?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>나무와 가구·물체 아래의 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${presentation.quality==='low'?'disabled':''}>${presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
   function openViewSettings(){modalTab='';openModal('view','화면 설정',`<p class="notice">정원·외곽과 저택 1~3층의 원근·그림자를 조절합니다. 새 게임은 봄 1일의 초록 정원에서 시작합니다.</p>${presentationControls()}<div class="view-footer"><kbd>F8</kbd><span>플레이 중 원근 바로 전환</span><button class="small-btn" data-command="close">게임 화면으로</button></div>`);}

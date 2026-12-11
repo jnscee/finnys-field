@@ -2,13 +2,14 @@
 // including the gaps between walls and the complete footprint of each building.
 (() => {
   'use strict';
-  const order = ['garden', 'hall', 'hall2', 'hall3', 'woods', 'camp'];
-  const names = {garden:'뒤뜰 정원', hall:'저택 1층', hall2:'저택 2층', hall3:'저택 3층', woods:'뒷숲', camp:'야영지'};
+  const order = ['garden', 'hall', 'hall2', 'hall3', 'woods', 'camp', 'deepwoods', 'ruins'];
+  const names = {garden:'뒤뜰 정원', hall:'저택 1층', hall2:'저택 2층', hall3:'저택 3층', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
   const exits = {
     manorDoor:['북쪽 저택 문',0], woodsPath:['동쪽 오솔길',90], hallExit:['남쪽 현관',180],
     hallStairsUp:['중앙 계단',0], hall2StairsDown:['왼쪽 계단',180],
     hall2StairsUp:['오른쪽 계단',0], hall3StairsDown:['중앙 계단',180],
-    woodsBack:['서쪽 길',270], campPath:['동쪽 숲길',90], campBack:['서쪽 길',270]
+    woodsBack:['서쪽 길',270], campPath:['동쪽 숲길',90], campBack:['서쪽 길',270],
+    deepPath:['북동쪽 오솔길',45], deepBack:['서쪽 길',270], ruinsPath:['동쪽 덩굴길',90], ruinsBack:['서쪽 길',270]
   };
   const places = {
     seedShop:'상점',shipping:'출하함',workbench:'작업대',greenhouse:'온실',pondBench:'벤치',

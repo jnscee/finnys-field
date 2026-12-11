@@ -162,7 +162,7 @@
 
   /* ---------------- 상태 ---------------- */
   const TRACK = new Set(['crop', 'food', 'goods', 'forage', 'fish', 'animal']);
-  const tracked = id => !!I[id] && TRACK.has(I[id].type) && !id.startsWith('box_');
+  const tracked = id => !!I[id] && TRACK.has(I[id].type) && !id.startsWith('box_') && !id.endsWith('_prime');
   function ensure(s) {
     if (!rec(s)) return {};
     if (!rec(s.content)) s.content = {};
@@ -485,9 +485,10 @@
   function reel(s, fish, success) {
     if (!success) { F.save(s); return fail('놓쳤습니다! 다시 던져 보세요.'); }
     if (!F.addItem(s, fish)) { F.save(s); return fail('가방이 가득 차서 물고기를 놓아주었습니다.'); }
+    const extra = EXT.map(x => x.caught?.(s, fish) || '').join('');
     const c = ensure(s); c.fishLog[fish] = num(c.fishLog[fish]) + 1;
     F.gainSkill(s, 'foraging', 5); F.save(s);
-    return ok(`${I[fish].name}${josa(I[fish].name, '을', '를')} 낚았습니다!`, { item: fish });
+    return ok(`${I[fish].name}${josa(I[fish].name, '을', '를')} 낚았습니다!${extra}`, { item: fish });
   }
   let fishing = null;
   function fishingUI(box, s, spot, onDone) {
@@ -634,7 +635,7 @@
     for (const a of c.ranch.animals) {
       if (a.fedDay === yesterday) {
         const id = num(a.love) >= 60 ? ANIMALS[a.kind].large : ANIMALS[a.kind].product;
-        got[id] = num(got[id]) + 1; a.love = Math.min(100, num(a.love) + 1);
+        a.fedN = num(a.fedN) + 1; if (a.fedN % (ANIMALS[a.kind].every || 1) === 0) got[id] = num(got[id]) + 1; a.love = Math.min(100, num(a.love) + 1);
       } else { a.love = Math.max(0, num(a.love) - 3); hungry.push(a.name); }
     }
     const notes = [];
@@ -683,7 +684,9 @@
         out.push({ x: site.cx * T, y: site.base * T, draw: c => { c.imageSmoothingEnabled = false; c.drawImage(im, site.cx * T - 120, site.base * T - 228 * 293 / 304, 240, 228); } });
       }
       c0.ranch.animals.forEach((a, i) => {
-        const p = animalPose(a, i, now), im = img(a.kind === 'cow' ? 'cow.webp' : 'hen.webp'); if (!im) return;
+        const p = animalPose(a, i, now);
+        if (ANIMALS[a.kind].draw) { out.push({ x: p.x * T, y: p.y * T, draw: c => ANIMALS[a.kind].draw(c, p.x * T, p.y * T, p, now) }); return; }
+        const im = img(a.kind === 'cow' ? 'cow.webp' : 'hen.webp'); if (!im) return;
         const h = a.kind === 'cow' ? 74 : 34, heart = hearts.find(e => e.i === i && now - e.t < 1400);
         out.push({ x: p.x * T, y: p.y * T, draw: c => {
           c.save(); c.globalAlpha = .22; c.fillStyle = '#2d3b22'; c.beginPath(); c.ellipse(p.x * T, p.y * T, h * .38, h * .12, 0, 0, Math.PI * 2); c.fill(); c.restore();
@@ -729,8 +732,8 @@
       const ids = Object.keys(I).filter(id => tracked(id) && I[id].type === type);
       const got = ids.filter(id => c.collection[id]).length;
       return `<h3 class="book-heading">${label} <small>${got}/${ids.length}</small></h3><div class="book-grid">${ids.map(id => c.collection[id]
-        ? `<div class="book-entry" title="${esc(I[id].description || '')}">${icon(id)}<span>${esc(I[id].name)}</span><small>${c.collection[id]}일째</small></div>`
-        : `<div class="book-entry unknown"><b>?</b><span>미기록</span></div>`).join('')}</div>`;
+        ? `<div class="book-entry" title="${esc(I[id].description || '')}">${icon(id)}<span>${esc(I[id].name)}</span><small>${c.collection[id]}일째${EXT.map(x => x.bookExtra?.(s, id) || '').join('')}</small></div>`
+        : `<div class="book-entry unknown"><b>?</b><span>${EXT.map(x => x.bookHint?.(s, id) || '').join('') || '미기록'}</span></div>`).join('')}</div>`;
     }).join('');
     return `<img class="book-cover" src="assets/field-guide-cover.webp?v=1" alt="정원 도감"><div class="notice">처음 얻은 작물·채집물·물고기·목장 산물·요리를 기록합니다. 현재 ${n} / ${total}종</div>${tiers}${groups}`;
   }
@@ -743,6 +746,7 @@
       for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) marks.push(`<i class="cal-bday">${F.NPC_NAMES[id]} 생일</i>`);
       if (s.quests.firstHarvest && abs % 7 === 0) marks.push('<i class="cal-taste">시식회</i>');
       const sky = (day === d.day || day === d.day + 1) && F.hooks.sky ? F.hooks.sky(s.day + day - d.day, s) : '';
+      for (const x of EXT) marks.push(x.dayMarks?.(s, s.day + day - d.day) || '');
       if (sky && sky !== 'clear') marks.push(`<i class="cal-rain">${day === d.day ? '' : '예보 · '}${({ rain: '비', storm: '폭풍', snow: '눈' })[sky]}</i>`);
       cells.push(`<div class="cal-day ${day === d.day ? 'today' : day < d.day ? 'past' : ''}"><b>${day}</b>${marks.join('')}</div>`);
     }
@@ -795,5 +799,5 @@
 
   window.GardenContent = { ensure, tab, action, npcScenes, fishingUI, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
     fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon),
-    extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, festivalKey, nextBond, animalPose } };
+    extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, FISH, festivalKey, nextBond, animalPose, seen, known } };
 })();
