@@ -149,8 +149,8 @@
   const titleMusicFile = 'Stardew Valley Overture - ConcernedApe.mp3';
   const seasonalMusicFiles = [
     'Season Suite (Spring) - ConcernedApe.mp3',
-    'Season Suite (Spring) - ConcernedApe.mp3',
     'Season Suite (Summer) - ConcernedApe.mp3',
+    'Season Suite (Fall) - ConcernedApe.mp3',
     'Season Suite (Winter) - ConcernedApe.mp3'
   ];
   const backgroundMusic = new Audio();
