@@ -278,7 +278,7 @@
     }
     if(action.startsWith('gift:')){
       const key=action.slice(5);
-      if(!['food','crop'].includes(F.ITEMS[key]?.type))return fail('작물이나 음식을 골라 주세요.');
+      if(!F.GIFT_TYPES.includes(F.ITEMS[key]?.type))return fail('선물할 수 없는 물건입니다.');
       const r=F.gift(s,id,key);
       return r.ok?{...r,sound:'gift',dialogue:[r.reaction||(r.liked?a.like:a.gift)]}:r;
     }
@@ -311,24 +311,30 @@
       <small>${q.reward} G · 친밀도 +4${!q.done&&!q.it&&!q.active?' · 수락 후 집계':''}</small>
       <div class="hh-actions">${cmd}</div></article>`;
   }
+  // 인물 정보: 맨 위에 사람, 그 아래 "지금 할 수 있는 일"을 한 줄씩. 버튼의 data 속성은 대화 메뉴가 그대로 쓴다.
   function panel(s,id,icon=()=> ''){
-    const a=profile[id],d=get(s,id),r=rel(s,id),help=aid(s,id),today=d.help===s.day;
-    const main=commissions(s,id).map(t=>{
-      return `<article class="hh-main"><div class="hh-line"><h3>${t.title}</h3>${pill(t.ready?'보고 가능':'저택 의뢰',t.ready)}</div><p>${t.description}</p><strong>${t.progress}</strong>${t.ready?`<button data-commission="${t.id}">완료 보고하기</button>`:''}<small>${t.reward}</small></article>`;
-    }).join('');
-    const gifts=Object.keys(F.ITEMS).filter(k=>s.inventory[k]>0&&['food','crop','forage','fish','goods','animal'].includes(F.ITEMS[k].type));
-    const reply=greeting(s,id);
-    return `<div class="hh-wrap">${head(s,id,true)}
-      <div class="hh-line hh-greeting"><p>${a.intro(s)}</p>${id==='sebastian'?'<div class="hh-actions">'+button('work','맡은 일과 예산 확인')+'<button data-open="shop">씨앗과 물품</button></div>':id==='bard'?'<button data-open="cook">요리하기</button>':''}</div>
-      ${reply.choices.length?`<article class="hh-choices"><p>${reply.text}</p><div class="hh-actions">${reply.choices.map(c=>button(c.action,c.text)).join('')}</div></article>`:''}
-      ${!d.scene&&r>=25?`<article class="hh-line">${pill('새 일화')}${button('scene',a.story)} <span>${a.boost}</span></article>`:''}
-      ${id==='sebastian'?budgetCard(s):''}${main}
-      <div class="hh-pair">${favorCard(s,id,true)}
-      <article><div class="hh-line"><h3>${a.help}</h3>${pill(d.scene?'강화됨':'하루 한 번',d.scene)}</div>
-      <p>${help.label}</p><small>${r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||'오늘 도움을 받을 수 있습니다.'}</small>
-      <div class="hh-actions">${button('help',today?'오늘 도움 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)}</div></article></div>
-      <section class="hh-gifts"><div class="hh-line"><h3>선물</h3>${pill(s.giftsToday[id]?'오늘 선물 완료':'하루 한 번',s.giftsToday[id])}</div>
-      ${s.giftsToday[id]?'':gifts.length?`<div class="hh-actions">${gifts.map(k=>button('gift:'+k,`${icon(k)}${F.ITEMS[k].name} ×${s.inventory[k]}${r>=5&&a.likes.includes(k)?' ♥':''}`)).join('')}</div><small>선택하면 한 개를 바로 건넵니다.${s.inventory.turnip&&!s.quests.firstHarvest?' 첫 납품에 쓸 순무 3개는 남겨 두세요.':''}</small>`:'<small>선물할 작물이나 음식이 없습니다.</small>'}</section>
+    const a=profile[id],d=get(s,id),r=rel(s,id),help=aid(s,id),today=d.help===s.day,q=favor(s,id),reply=greeting(s,id);
+    const row=(title,note,actions,cls='',extra='')=>`<article class="hh-row ${cls}"><div class="hh-row-text"><h3>${title}</h3>${note?`<small>${note}</small>`:''}${extra}</div><div class="hh-actions">${actions}</div></article>`;
+    const meter=v=>`<div class="journal-meter"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div>`;
+    const rows=[];
+    if(reply.choices.length)rows.push(row('이야기',reply.text,reply.choices.map(c=>button(c.action,c.text)).join(''),'hh-talk'));
+    for(const t of commissions(s,id))rows.push(row(`${t.title} ${pill(t.ready?'보고 가능':'저택 의뢰',t.ready)}`,`${t.progress} · ${t.reward}`,t.ready?`<button data-commission="${t.id}">완료 보고하기</button>`:'',t.ready?'hh-ready':''));
+    {
+      const state=q.done?'완료':q.ready?'보고 가능':q.active?'진행 중':'새 부탁';
+      let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기',q.ready):button('accept','맡기');
+      if(q.active&&q.today!==q.index&&!q.ready)cmd+=button('change','오늘 부탁으로 교체');
+      rows.push(row(`${q.title} ${pill(state,q.done||q.ready)}`,`${q.done?q.end:q.desc}`,cmd,q.ready?'hh-ready':'',`<small class="hh-count">${q.label} ${q.qty}/${q.n} · ${q.reward} G · 친밀도 +4</small>${meter(100*q.qty/q.n)}`));
+    }
+    rows.push(row(a.help,r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||help.label,button('help',today?'오늘 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)));
+    if(!d.scene&&r>=25)rows.push(row(`새 일화 ${pill('열림',true)}`,a.boost,button('scene',a.story)));
+    const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인')+'<button data-open="shop">씨앗과 물품</button>':id==='bard'?'<button data-open="cook">요리하기</button>':'';
+    if(shortcuts)rows.push(row('바로 가기','',shortcuts));
+    const gifted=s.giftsToday[id];
+    return `<div class="hh-wrap hh-simple">${head(s,id,true)}
+      <p class="hh-say">${a.intro(s)}</p>
+      <div class="hh-list">${rows.join('')}</div>
+      <p class="hh-gift-hint"><b>선물</b> 건넬 물건을 퀵슬롯에 들고 다가가 X(우클릭)를 누르세요. ${pill(gifted?'오늘 건넴':'하루 한 번',gifted)}</p>
+      ${id==='sebastian'&&budgetCard(s)?`<details class="hh-more"><summary>정원 예산 장부</summary>${budgetCard(s)}</details>`:''}
     </div>`;
   }
   function journal(s){

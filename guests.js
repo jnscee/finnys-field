@@ -149,6 +149,15 @@
     });
     return changed;
   }
+  // 들고 있는 물건을 방문객에게 바로 건넨다. 하루 한 번.
+  function guestGift(s, id, k) {
+    const g = GUESTS[id], st = G.ensure(s).guests[id];
+    if (!g || !st) return fail('건넬 수 없습니다.');
+    if (!F.GIFT_TYPES.includes(I[k]?.type) || !(num(s.inventory[k]) > 0)) return fail('선물할 수 없는 물건입니다.');
+    if (st.gift === s.day) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
+    const tier = g.love.includes(k) ? 12 : g.like.includes(k) ? 8 : 4; F.removeItem(s, k, 1); st.gift = s.day; st.rel += tier; F.save(s);
+    return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도 +${tier}`, { dialogue: [g.thanks], liked: tier > 4 });
+  }
   const baseSchedule = G.schedule;
   G.schedule = s => { const a = baseSchedule(s), b = placeGuests(s); return a || b; };
 
@@ -292,11 +301,6 @@
         return ok(`${o[0]}${josa(o[0], '을', '를')} 맞췄습니다. 시엘에게 가져가 보세요.`, { lines: ['치수는 내 머릿속에 다 있어! 자, 완성이야. 백작님께 잘 전해 줘!'] });
       } })) });
     }
-    const gifts = Object.keys(s.inventory).filter(k => num(s.inventory[k]) > 0 && ['food', 'crop', 'forage', 'fish', 'goods', 'animal'].includes(I[k]?.type)).sort((a, b2) => (g.love.includes(b2) ? 2 : g.like.includes(b2) ? 1 : 0) - (g.love.includes(a) ? 2 : g.like.includes(a) ? 1 : 0)).slice(0, 7);
-    if (st.gift !== s.day && gifts.length) choices.push({ text: '선물 건네기', prompt: '무엇을 건넬까요?', menu: gifts.map(k => ({ text: `${I[k].name} (${s.inventory[k]})`, start: () => {
-      const tier = g.love.includes(k) ? 12 : g.like.includes(k) ? 8 : 4; F.removeItem(s, k, 1); st.gift = s.day; st.rel += tier; F.save(s);
-      return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도 +${tier}`, { lines: [g.thanks] });
-    } })) });
     choices.push({ text: '대화 마치기', end: true });
     return { hello: pick(g.hello, s.day + id.length), choices };
   }
@@ -329,5 +333,5 @@
       if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.`);
     }
   });
-  Object.assign(G, { guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
+  Object.assign(G, { guestGift, guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
 })();

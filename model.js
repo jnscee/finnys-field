@@ -2,6 +2,8 @@
   'use strict';
   const TILE = 48;
   const QUICK_COUNT = 4;
+  // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
+  const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
   const STACK_SIZE = 20;
   // The original single save is retained as a migration backup.
   const SAVE_KEY = 'phantomhive-garden-v1';
@@ -367,7 +369,7 @@
     s.storage = itemCounts(s.storage);
     s.upgrades.satchel = bagLevel(s);
     const oldKeys=Array.isArray(s.quickSlots)?s.quickSlots:Object.prototype.hasOwnProperty.call(s,'quickSlots')?[]:defaults.quickSlots;
-    const validQuick=id=>stockedHotbarItem(s,id,['seed','food'])?id:null;
+    const validQuick=id=>stockedHotbarItem(s,id,['seed',...GIFT_TYPES])?id:null;
     s.quickSlots=Array.from({length:QUICK_COUNT},(_,i)=>validQuick(oldKeys[i]));
     const active=Math.floor(num(s.activeSlot,0));
     s.activeSlot=active>=0&&active<5+QUICK_COUNT?active:0;
@@ -558,7 +560,7 @@
     }
     if (Array.isArray(s.quickSlots)) {
       for (let i = 0; i < s.quickSlots.length; i++) {
-        if (s.quickSlots[i] != null && !stockedHotbarItem(s, s.quickSlots[i], ['seed','food'])) { s.quickSlots[i] = null; changed = true; }
+        if (s.quickSlots[i] != null && !stockedHotbarItem(s, s.quickSlots[i], ['seed', ...GIFT_TYPES])) { s.quickSlots[i] = null; changed = true; }
       }
     }
     return changed;
@@ -1032,7 +1034,7 @@
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
