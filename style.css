@@ -117,17 +117,17 @@ button svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;st
   .variant-b .view-settings .setting-line{gap:12px;padding:12px 0}.variant-b .view-settings b{font-size:15px}.variant-b .view-settings small{font-size:12px}.variant-b .view-settings button{font-size:13px;min-width:81px}.variant-b .view-footer{font-size:12px;margin-top:14px}
 }
 
-/* The ornamental edge occupies its own space around the playfield. */
-html.web-fullscreen {--frame-slice:clamp(32px,11vmin,110px)}
+/* One scale for both axes keeps the botanical corners in their painted proportions. */
+html.web-fullscreen {--frame-unit:clamp(.25px,.085vmin,.95px)}
 html.web-fullscreen body {background:linear-gradient(115deg,#efe4c8,#fffae9 38%,#f1e7d0)}
 html.web-fullscreen body::after {
-  content:"";position:fixed;inset:0;pointer-events:none;
-  z-index:60;border:var(--frame-slice) solid transparent;
-  border-image:url("assets/garden-window-frame.webp") 147 195 stretch;
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:60;
+  border-style:solid;border-color:transparent;
+  border-width:calc(160 * var(--frame-unit)) calc(230 * var(--frame-unit));
+  border-image:url("assets/garden-window-frame.webp") 160 230 / 1 / 0 repeat;
 }
 html.web-fullscreen #game {
-  /* The rails sit 24/147, 25/195 and 28/147 into the image slices. */
-  inset:calc(var(--frame-slice) * .165) calc(var(--frame-slice) * .13) calc(var(--frame-slice) * .19);
-  width:auto;height:auto;overflow:hidden;
-  border-radius:calc(var(--frame-slice) * .18);
+  /* Register the actual playfield boundary with the center of each painted rail. */
+  inset:calc(24 * var(--frame-unit)) calc(25 * var(--frame-unit)) calc(28 * var(--frame-unit));
+  width:auto;height:auto;overflow:hidden;border-radius:calc(26 * var(--frame-unit));
 }
