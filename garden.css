@@ -368,3 +368,17 @@ button,.tool-slot{transition:scale .08s ease-out}
 .click-burst.water i{border-radius:80% 20% 65% 35%;clip-path:none;width:5px;height:9px}
 .click-burst.seed{--a:#80bb73;--b:#548852;--c:#e8edaa;--spread:19px}
 .click-burst.cook{--a:#e5ad70;--b:#fff5dd;--c:#fff0b7;--spread:29px}
+
+/* 모바일 세로 화면: 가로 안내 */
+#rotateAsk{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:#15382cf2;color:#fff8e6;text-align:center}
+#rotateAsk.hidden{display:none}
+.rotate-card{display:grid;gap:12px;justify-items:center;max-width:300px}
+.rotate-card h2{margin:6px 0 0;font-size:22px}
+.rotate-card p{margin:0;font-size:15px;opacity:.9}
+.rotate-card small{font-size:13px;line-height:1.5;color:#ffd9a8}
+.rotate-go{margin-top:8px;padding:13px 22px;border:0;border-radius:999px;background:#ffd166;color:#3a2a12;font:inherit;font-weight:700;font-size:16px}
+.rotate-skip{padding:8px 12px;border:0;background:none;color:#fff8e6;opacity:.75;font:inherit;font-size:13px;text-decoration:underline}
+.rotate-phone{width:54px;height:92px;border:4px solid #fff8e6;border-radius:12px;position:relative;animation:rotatePhone 2.4s ease-in-out infinite}
+.rotate-phone i{position:absolute;left:50%;bottom:5px;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:#fff8e6}
+@keyframes rotatePhone{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){.rotate-phone{animation:none;transform:rotate(-90deg)}}

@@ -1,0 +1,11 @@
+{
+  "name": "놀러와요 피니의 밭",
+  "short_name": "피니의 밭",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#15382c",
+  "theme_color": "#15382c",
+  "icons": [{ "src": "assets/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
