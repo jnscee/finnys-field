@@ -106,6 +106,10 @@
         'lau|정원사 군. 이 밭에서 제일 값진 것이 뭔지 알아?', '피니안|백딸기요! 아니면…… 호박? 엄청 크니까요!',
         'lau|후후. 내가 보기엔 매일 물을 주는 그 손이야. 물건은 흉내 낼 수 있어도 손은 못 훔치거든.', '피니안|라우 씨, 눈을 감고 계신데 어떻게 보셨어요?', 'lau|흠, 감고 있는 걸로 보이나?'] }] }
   };
+  // 그림이 들어온 인물: 걷기 시트와 초상화. 나머지는 색만 다른 기본 인물로 그린다.
+  const ART = { snake: 84, grey: 72 }, sprites = {};
+  for (const id of Object.keys(ART)) { const im = new Image(); im.src = `assets/guest-${id}-walk.webp?v=1`; sprites[id] = im; }
+  const guestSprite = id => ART[id] && sprites[id].complete && sprites[id].naturalWidth ? { img: sprites[id], h: ART[id] } : null;
   const ALL_NAMES = { ...F.NPC_NAMES }; for (const [id, g] of Object.entries(GUESTS)) ALL_NAMES[id] = g.name;
   // "id|대사" 형식의 줄을 대화창이 읽는 { speaker, text }로 바꾼다. "피니안|"으로 시작하는 줄은 그대로 둔다.
   const cast = lines => lines.map(l => { const m = typeof l === 'string' && /^([a-z]+)\|(.*)$/s.exec(l); return m && ALL_NAMES[m[1]] ? { speaker: m[1], text: m[2] } : l; });
@@ -236,7 +240,7 @@
     const c = ensure(s), d = season(s), el = document.createElement('div'); el.id = 'endingCard';
     const rows = [['함께한 날', `${s.day}일 (${d.year}년째 ${d.name})`], ['출하 수입', `${num(s.stats.earned)}G`], ['도감 기록', `${count(s)}종`], ['납품 목록', `${Object.keys(c.bundles.done).length} / ${G.BUNDLES.length}`],
       ['만난 사람', `${5 + Object.keys(GUESTS).filter(id => c.guests[id]?.met).length}명`], ['깊은 숲', s.flags.ruinsCleared ? '폐허 정리 완료' : '—']];
-    el.innerHTML = `<div class="ending-inner"><p class="ending-kicker">놀러와요 피니의 밭</p><h2>여왕 폐하의 정원사</h2>
+    el.innerHTML = `<div class="ending-inner"><img class="ending-art" src="assets/ending.webp?v=1" alt="가든파티에 모인 팬텀하이브 저택 사람들"><p class="ending-kicker">놀러와요 피니의 밭</p><h2>여왕 폐하의 정원사</h2>
       <p class="ending-copy">팬텀하이브의 뒤뜰에서 난 것들이 여왕 폐하의 식탁에 올랐습니다.<br>내일도 피니안은 해가 뜨기 전에 물뿌리개를 듭니다.</p>
       <dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>
       <p class="ending-thanks">플레이해 주셔서 고맙습니다. 정원은 계속 가꿀 수 있습니다.</p><button class="primary" id="endingClose">계속 가꾸기</button></div>`;
@@ -325,5 +329,5 @@
       if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.`);
     }
   });
-  Object.assign(G, { GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
+  Object.assign(G, { guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
 })();

@@ -282,6 +282,13 @@
         shadow(c,p.x,p.y,20,7);c.save();c.imageSmoothingEnabled=true;
         c.drawImage(im,(fishing.index%3)*cw,Math.floor(fishing.index/3)*ch,cw,ch,p.x-cw*sc/2,p.y-ch*sc*(423/444),cw*sc,ch*sc);c.restore();return true;
       }
+      // 방문객 걷기 시트(4×2: 정면·뒷면 / 왼쪽·오른쪽, 한 칸에서 발끝은 위에서 94%)가 있으면 그것으로 그린다.
+      const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
+      if(guestArt){
+        const im=guestArt.img,cw=im.naturalWidth/4,ch=im.naturalHeight/2,i=(bases[p.face]||0)+step,sc=guestArt.h/(ch*225/256);
+        shadow(c,p.x,p.y,19,7);c.save();c.imageSmoothingEnabled=true;
+        c.drawImage(im,(i%4)*cw,Math.floor(i/4)*ch,cw,ch,p.x-cw*sc/2,p.y-ch*sc*(241/256)-(p.moving&&step?1:0),cw*sc,ch*sc);c.restore();return true;
+      }
       if(isPlayer&&this.art.finnian)frame=this.atlasFrame('finnian',4,2,(bases[p.face]||0)+step);
       else if(['sebastian','ciel'].includes(id)&&this.art.nobles)frame=this.atlasFrame('nobles',4,4,(id==='ciel'?8:0)+(bases[p.face]||0)+step);
       else if(['meyrin','bard','tanaka'].includes(id)&&this.art.staff)frame=this.atlasFrame('staff',4,6,({meyrin:0,bard:8,tanaka:16}[id])+(bases[p.face]||0)+step);

@@ -54,12 +54,15 @@
 @media (prefers-reduced-motion:reduce){#skyfx.snow,#skyfx.storm{animation:none}}
 
 /* 1.9 인물·본편·밭 확장 */
-.portrait.snake,.portrait.lizzy,.portrait.frances,.portrait.soma,.portrait.agni,.portrait.phipps,.portrait.grey,.portrait.nina,.portrait.lau{background-image:none!important;background:none!important}
+.portrait.lizzy,.portrait.frances,.portrait.soma,.portrait.agni,.portrait.phipps,.portrait.nina,.portrait.lau{background-image:none!important;background:none!important}
+.portrait.snake,.portrait.grey{background-size:contain!important;background-position:50% 100%!important;background-repeat:no-repeat!important}
+.portrait.snake{background-image:url('assets/guest-snake-portrait.webp?v=1')!important}.portrait.grey{background-image:url('assets/guest-grey-portrait.webp?v=1')!important}
 .prime-wrap{position:relative;display:inline-block;line-height:0}.prime-star{position:absolute;right:-3px;top:-5px;font-size:13px;line-height:1;color:#f2b632;text-shadow:0 0 2px #5a3b22,0 1px 0 #5a3b22}
 #modal .item-card .prime-star{font-size:20px}
 .cal-guest{background:#d9d2ee;color:#3f2f6a}
 #endingCard{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#f7efd6f2,#e9dcb4f5 60%,#cdbd8ef7);animation:endingIn 1.2s ease both;padding:20px;overflow:auto}
-.ending-inner{max-width:560px;text-align:center;color:#4a3524;display:grid;gap:14px;justify-items:center}
+.ending-art{width:min(100%,calc(56vh * 16 / 9));border-radius:18px;border:5px solid #fffaf0;box-shadow:0 8px 24px #4a352440;display:block}
+.ending-inner{max-width:680px;text-align:center;color:#4a3524;display:grid;gap:14px;justify-items:center}
 .ending-kicker{margin:0;letter-spacing:.2em;font-size:14px;color:#7a6a4a}.ending-inner h2{margin:0;font-size:38px;color:#2f5d3a}
 .ending-copy{margin:0;line-height:1.8}.ending-inner dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin:6px 0;width:100%}
 .ending-inner dl div{display:flex;justify-content:space-between;border-bottom:1px dashed #b8a67a;padding:4px 2px}.ending-inner dt{color:#7a6a4a}.ending-inner dd{margin:0;font-weight:700}
