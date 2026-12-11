@@ -72,8 +72,7 @@
   }
   const roomName = (mapId, room) => F.MAPS[mapId].rooms?.find(r => r.id === room)?.name || F.MAPS[mapId].shortName;
   function slot(s, id) {
-    // 세바스찬은 첫 보고를 받은 다음 날부터 저택 일을 보러 다닌다. 다른 사람들의 일과는 순무 납품 뒤에 시작한다.
-    if (id === 'sebastian' ? (!s.quests?.firstHarvest && (s.day <= 1 || !s.quests?.prepare)) : !s.quests?.firstHarvest) return null;
+        if (id === 'sebastian' ? !(s.content?.tale?.seen?.week7 || s.day > 14) : !s.quests?.firstHarvest) return null;   // 세바스찬은 첫 일주일 동안 뒤뜰에서 지켜보다가, 「첫 일주일」 뒤부터 제 일을 하러 간다
     return (SCHED[id] || []).find(e => s.minutes >= e[0] && s.minutes < e[1] && !(e[6] === 'sunny' && s.weather === 'rain')) || null; // 'sunny' 표시는 비 오는 날 건너뛴다
   }
   function where(s, id) {

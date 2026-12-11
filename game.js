@@ -449,7 +449,7 @@
     $('dialogue').dataset.beat=$('dialogue').dataset.beat==='a'?'b':'a'; // 대사가 바뀔 때마다 말하는 사람이 한 번 폴짝
     $('dialogueName').textContent=voice;
     $('dialogueText').textContent=text.replace(/^피니안\|/,'');
-    $('dialogueMeta').textContent=dialogue.npc in (S.relationships||{})?`♥ ${(+S.relationships[dialogue.npc]||0).toFixed(1)} / 100`:'';
+    $('dialogueMeta').textContent=dialogue.npc in (S.relationships||{})?`♥ ${Math.floor(+S.relationships[dialogue.npc]||0)} / 100`:'';
     $('dialogueChoices').innerHTML='';
     $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'계속':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
     $('dialogueText').scrollTop=0;sfx('talk');
@@ -1251,6 +1251,7 @@
     if(dialogue){if(!repeat)nextDialogue();return;}if(paused())return;
     field?.updateFacing?.();
     const obj=interactionTarget(),targetKey=interactionKey(obj);
+    if(!obj&&!repeat&&buddyFacing()){talkBuddy();return;}
     if(interactionCooldown>0){if(!repeat&&obj)pendingInteraction={life:.2,targetKey};return;}
     pendingInteraction=null;
     if(repeat&&(!obj||obj.kind!=='plot'||obj.action!=='harvest'||lastInteractionTarget===targetKey))return;
@@ -1339,6 +1340,16 @@
     if(k.area){for(const e of [...enemies])if(!e.dead&&Math.hypot(e.x-best.x,e.y-best.y)<k.area)hit(e);addEffect('shockwave',best.x,best.y,{maxAge:.5,color:'#ffb36b',radius:k.area});}
     else{hit(best);addEffect('slash',best.x,best.y,{face:buddy.face,maxAge:.25});}
     sfx('hit');if(Math.random()<.2)toast(`${names[id]}: ${k.lines[Math.floor(Math.random()*k.lines.length)]}`);
+  }
+  // 동행 중인 사람을 바라보고 X를 누르면 말을 걸 수 있다(이야기하기 / 돌려보내기).
+  function buddyFacing(){if(!buddy)return false;const d=DIR[S.player.face],dx=buddy.x-S.player.x,dy=buddy.y-S.player.y,q=Math.hypot(dx,dy);return q<96&&(dx*d.x+dy*d.y)/(q||1)>.5;}
+  function talkBuddy(){
+    const id=buddy.id,k=window.GardenContent?.BUDDY?.[id];if(!k)return;
+    const say=k.chat[Math.floor(Math.random()*k.chat.length)];
+    showDialogue(id,say,null,[
+      {text:'계속 같이 가요',run:focusWorld},
+      {text:'이제 돌아가도 돼요',run:()=>{S.content.social.buddy=null;buddy=null;lastPaintKey='';saved();showDialogue(id,k.leave,focusWorld);}}
+    ]);
   }
   function updateNPCs(dt,time){
     // 일과: 30분마다 인물의 자리를 다시 정한다. 대화나 메뉴가 열려 있으면 닫힐 때까지 미룬다.

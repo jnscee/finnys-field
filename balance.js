@@ -9,7 +9,8 @@
      고치기 전: 사철 작물인 딸기(29.6)·백딸기(37.9)가 계절 작물(9~19)을 크게 앞서서, 계절 작물을 심을 이유가 없었다.
      고친 뒤: 사철 기본 작물 10~16, 계절 작물 14~21, 딸기 약 21, 백딸기 약 33. */
   // 값의 단위는 파딩(¼d)이다. 48 = 1s, 960 = £1. 장바구니 하나(한 묶음)를 기준으로 1889년 무렵 런던 시세에 맞춘다.
-  const SELL = { turnip: 40, rose: 120, strawberry: 48, white_strawberry: 112, pea: 64, blueberry: 56, tomato: 72, corn: 100, pumpkin: 280, eggplant: 88, sweet_potato: 128, sprouts: 60, leek: 116, spinach: 60 };
+  const SELL = { turnip: 40, rose: 120, strawberry: 48, white_strawberry: 112, pea: 64, blueberry: 56, tomato: 72, corn: 100, pumpkin: 280, eggplant: 88, sweet_potato: 128, sprouts: 60, leek: 116, spinach: 60,
+    garlic: 60, tulip: 40, cauliflower: 175, rhubarb: 220, wheat: 25, hot_pepper: 40, sunflower: 80, hops: 25, melon: 250, beet: 100, grape: 80, cranberry: 130 };
   for (const [id, sell] of Object.entries(SELL)) if (C[id] && I[id]) { C[id].sell = sell; I[id].sell = sell; }
   for (const id of Object.keys(C)) if (I[id + '_prime']) I[id + '_prime'].sell = Math.round(I[id].sell * 1.6);   // 특상품은 1.6배
 
