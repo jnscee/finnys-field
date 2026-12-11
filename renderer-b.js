@@ -722,6 +722,22 @@
         }
         else if (o.kind !== 'pond' && o.kind !== 'wall') items.push({ kind: 'solid', x: (o.x + o.w / 2) * T, y: (o.y + o.h) * T, w: o.w * T, h: o.h * T, o });
       }
+      // 가장자리 숲: 맵 밖에 나무를 엇갈려 세워 사각형 경계선을 가린다. 장식이라 충돌은 없다.
+      // 남쪽은 카메라 앞이라 맵 끝에서 4.6칸 떨어뜨려 수관만 경계 위로 보이게 한다.
+      const edgeTree=(x,y)=>{const n=noise(x*7.3,y*5.1);add('tree',x+(n-.5)*.5,y+(n-.5)*.3,142+n*34,186+n*44,n>.72?1:0);};
+      const southForest=h=>{for(let x=-2.2;x<=map.w+2.2;x+=2.25){edgeTree(x,h+4.6);edgeTree(x+1.12,h+5.8);}};
+      const sideForest=(x,ranges)=>{for(const [a,b] of ranges)for(let y=a;y<=b;y+=2.05){edgeTree(x<0?-.55:map.w+.55,y);edgeTree(x<0?-1.75:map.w+1.75,y+1.02);}};
+      if (map.id === 'woods' || map.id === 'camp') {
+        // 출입 오솔길(서쪽·동쪽 포털) 앞뒤 2칸은 비워 둔다.
+        const open=(map.portals||[]).map(p=>[p.x<map.w/2?-1:1,p.y-2,p.y+p.h+2]);
+        for(const side of [-1,1]){
+          const gaps=open.filter(o=>o[0]===side).sort((a,b)=>a[1]-b[1]),ranges=[];let start=.8;
+          for(const [,a,b] of gaps){if(a>start)ranges.push([start,a]);start=b;}
+          if(start<map.h-.4)ranges.push([start,map.h-.4]);
+          sideForest(side,ranges);
+        }
+        southForest(map.h);
+      }
       if (map.id === 'garden') {
         for (const [a, b] of [[9.8, 18.3], [23.0, 31]]) for (let x = a; x <= b; x += 1.7) add('shrub', x, 8.42, 79, 56, 2);
         for (const [x, y] of [[18.4, 10.5], [22.7, 10.5], [29.75, 12.55], [35.6, 12.55], [9.5, 21.45], [18.55, 21.45], [8.95, 23.2]]) add('pot', x, y, 35, 48, 3);
@@ -730,12 +746,8 @@
         for (const [x, y] of [[1.5, 26.7], [14.5, 27], [16, 26.6], [24, 27], [26, 26.8], [37, 26.7], [38.5, 26.6]]) add('tree', x, y, 153, 201, 0);
         if (map.solids.some(o => o.kind === 'archPost')) add('ornament', 20.7, 25.1, 164, 154, 2);
         for(const [x,y] of [[1.6,40.3],[4.1,40.6],[17.9,40.4],[36.8,40.5],[38.4,40.3]])add('tree',x,y,150,196,0);
-        // 가장자리 숲: 맵 밖에 나무를 두 줄씩 엇갈려 세워 사각형 경계선을 가린다. 장식이라 충돌은 없다.
-        const edgeTree=(x,y)=>{const n=noise(x*7.3,y*5.1);add('tree',x+(n-.5)*.5,y+(n-.5)*.3,142+n*34,186+n*44,n>.72?1:0);};
-        for(let y=17.2;y<=39.6;y+=2.05){edgeTree(-.55,y);edgeTree(-1.75,y+1.02);}
-        for(const [a,b] of [[.8,6.6],[19.6,39.6]])for(let y=a;y<=b;y+=2.05){edgeTree(40.55,y);edgeTree(41.75,y+1.02);}
-        // 남쪽은 카메라 앞이라 나무가 밭을 덮으므로 낮은 덤불로 담장 아래 경계만 가린다.
-        for(let x=-2.4;x<=42.4;x+=1.45){const n=noise(x*9.1,4.2);add('shrub',x+(n-.5)*.4,42.35+(n-.5)*.2,74+n*22,52+n*14,2);}
+        sideForest(-1,[[17.2,39.6]]);sideForest(1,[[.8,6.6],[19.6,39.6]]);
+        southForest(map.h);
         // Follow the actual boundary. The old south arch now leads to the beds.
         for(const wall of map.solids.filter(o=>o.kind==='wall'&&o.y>=map.h-3))
           items.push({kind:'fence',x:wall.x*T,y:(wall.y+.3)*T,w:wall.w*T,h:0});
