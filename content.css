@@ -54,7 +54,7 @@
 @media (prefers-reduced-motion:reduce){#skyfx.snow,#skyfx.storm{animation:none}}
 
 /* 1.9 인물·본편·밭 확장 */
-.portrait.snake,.portrait.lizzy,.portrait.frances,.portrait.soma,.portrait.agni,.portrait.phipps,.portrait.grey,.portrait.nina,.portrait.lau,.portrait.undertaker{background-image:none!important;background:none!important}
+.portrait.snake,.portrait.lizzy,.portrait.frances,.portrait.soma,.portrait.agni,.portrait.phipps,.portrait.grey,.portrait.nina,.portrait.lau{background-image:none!important;background:none!important}
 .prime-wrap{position:relative;display:inline-block;line-height:0}.prime-star{position:absolute;right:-3px;top:-5px;font-size:13px;line-height:1;color:#f2b632;text-shadow:0 0 2px #5a3b22,0 1px 0 #5a3b22}
 #modal .item-card .prime-star{font-size:20px}
 .cal-guest{background:#d9d2ee;color:#3f2f6a}
