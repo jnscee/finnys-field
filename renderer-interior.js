@@ -15,7 +15,8 @@
     hall2: { wall: '#a7bec0', light: '#e1e6d6', trim: '#866751', dark: '#414e50', wood: ['#91745e', '#987b65', '#8b705c'], rug: '#315769' },
     hall3: { wall: '#c8cbb9', light: '#ede5cd', trim: '#9c8062', dark: '#555b4f', wood: ['#b3a083', '#baa58b', '#b09a7e'], rug: '#46685e' }
   };
-  const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19, books:2, counter:9, china:6, linen:10, trunk:12, musicDesk:3, prepIsland:20, sink:21, crockery:22, baking:23, formalTable:24, displayHutch:25, diningChair:26, silverCart:27, giltSofa:28, salonChair:29, marbleTea:30, grandPiano:31, harp:32, scoreStand:33, earlDesk:34, globe:35, libraryCase:36, canopyBed:37, armoire:38, vivarium:39, roseBed:40, dressingTable:41, guestScreen:42, guestLuggage:43 };
+  const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19, books:2, counter:9, china:6, linen:10, trunk:12, musicDesk:3, prepIsland:20, sink:21, crockery:22, baking:23, formalTable:24, displayHutch:25, diningChair:26, silverCart:27, giltSofa:28, salonChair:29, marbleTea:30, grandPiano:31, harp:32, scoreStand:33, earlDesk:34, globe:35, libraryCase:36, canopyBed:37, armoire:38, vivarium:39, roseBed:40, dressingTable:41, guestScreen:42, guestLuggage:43,
+    ridingBed:44, saddleRack:45, princeBed:46, marigoldChest:47, teakBed:48, spiceChest:49, campaignBed:50, uniformValet:51, silverBed:52, dessertCart:53, quiltBed:54, dressForm:55, lacquerBed:56, celadonCabinet:57, gothicBed:58, specimenCase:59, potRack:60, mangle:61, hallClock:62, bust:63, cloche:64, chaise:65, cello:66, mapCabinet:67, bookWheel:68, crestChest:69, gardenRack:70, sewingMachine:71, keyCabinet:72, teaBrazier:73, bootStand:74, cuttingTable:75 };
 
   // All material work is in two-world-unit pixels on the room's static canvas.
   // Even the window reflections therefore follow the floor's perspective.
@@ -133,11 +134,24 @@
         image.onerror = () => resolve();
         image.src = 'assets/manor-guest-suite.webp';
       });
-      this.ready = Promise.all([ready, artReady, extraArt, kitchenArt, nobleArt, guestArt]).then(() => { if (this.iArt) for (let i = 0; i < 16; i++) this.iFrame(i); });
+      const collections = ['guest-furniture','room-accents'].map(name=>new Promise(resolve=>{
+        const image = new Image();
+        image.onload=()=>resolve(image); image.onerror=()=>resolve(null);
+        image.src='assets/'+name+'.webp';
+      }));
+      this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections]).then(results=>{
+        this.interiorSheets = [
+          [0,4,this.iArt],[16,2,this.iExtraArt],[20,2,this.iKitchenArt],[24,4,this.iNobleArt],
+          [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]]
+        ];
+        if(this.iArt) for(let i=0;i<16;i++) this.iFrame(i);
+      });
     }
     iFrame(index) {
       if (this.iFrames.has(index)) return this.iFrames.get(index);
-      const atlas=index<16?this.iArt:index<20?this.iExtraArt:index<24?this.iKitchenArt:index<40?this.iNobleArt:this.iGuestArt, cols=index<16||(index>=24&&index<40)?4:2, cell=index>=40?index-40:index>=24?index-24:index%(cols*cols);
+      const sheet=this.interiorSheets?.find(([first,cols])=>index>=first && index<first+cols*cols);
+      if (!sheet) return null;
+      const [first,cols,atlas]=sheet, cell=index-first;
       if (!atlas) return null;
       const sw = Math.floor(atlas.naturalWidth / cols), sh = Math.floor(atlas.naturalHeight / cols);
       const tmp = makeCanvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
@@ -214,7 +228,11 @@
         placeRug(655, 365, 139, 590); placeRug(90, 516, 1265, 48);
         placeRug(234, 269, 259, 145, '#768d89'); placeRug(1020, 277, 188, 138, '#9b907a');
         placeRug(240, 802, 192, 134, '#92937f'); placeRug(1088, 790, 190, 155, '#8498a0');
-      } else if (map.id === 'upperGallery' || map.id === 'staffGallery') {
+      } else if (map.id === 'upperGallery') {
+        const textiles = ['#597966','#805782','#a17c49','#485a73','#827583','#a35c72','#43776d','#5f566e','#ac647a'];
+        map.rooms.slice(0,9).forEach((r,i)=>carpet(c,(r.x+r.w*.21)*T,(r.y+r.h*.53)*T,r.w*.52*T,r.h*.26*T,textiles[i]));
+        placeRug(225,509,984,51,'#786477'); placeRug(701,618,48,218,'#786477');
+      } else if (map.id === 'staffGallery') {
         placeRug(642,285,160,548); placeRug(236,384,163,299); placeRug(1005,440,185,234,map.floor===2?'#a65e70':theme.rug);
       } else if(map.id==='grandHall'){
         placeRug(646,245,155,615,'#904957');
@@ -371,7 +389,7 @@
           }
           const targetW = o.kind === 'bed' ? Math.max(60, w + 5) : o.kind === 'chair' ? Math.max(34, w) : w + 8;
           const nobleHeight = { formalTable:105, displayHutch:130, grandPiano:118, harp:125, libraryCase:132, canopyBed:156, armoire:138, vivarium:92, roseBed:145, dressingTable:98, guestScreen:103, guestLuggage:72 };
-          const height = nobleHeight[o.kind] ?? (o.kind === 'prepIsland' ? 96 : o.kind === 'crockery' ? 115 : o.kind === 'bed' ? d * .64 + 44 : o.kind === 'shelf' ? Math.min(145, Math.max(92, d * .67 + 65)) : o.kind === 'table' ? d * .68 + 37 : o.kind === 'piano' ? d * .6 + 60 : o.kind === 'sofa' ? d * .68 + 40 : o.kind === 'stove' ? 72 : 64);
+          const height = (frame>=44 ? (/Bed$/.test(o.kind)?132:102) : nobleHeight[o.kind]) ?? (o.kind === 'prepIsland' ? 96 : o.kind === 'crockery' ? 115 : o.kind === 'bed' ? d * .64 + 44 : o.kind === 'shelf' ? Math.min(145, Math.max(92, d * .67 + 65)) : o.kind === 'table' ? d * .68 + 37 : o.kind === 'piano' ? d * .6 + 60 : o.kind === 'sofa' ? d * .68 + 40 : o.kind === 'stove' ? 72 : 64);
           scene.push({ type: o.kind === 'sofa' && d > w * 1.3 ? 'sideSofa' : o.kind === 'bench' ? 'bench' : 'furniture', x: x + w / 2, y: y + d, w: targetW, h: height, d, frame, src: o });
         }
       }

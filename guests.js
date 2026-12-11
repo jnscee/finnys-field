@@ -150,6 +150,10 @@
       if (staysTonight || stayedLastNight) return ['upperGallery', 'roseGuestRoom'];
     }
     if (!g.when.includes(s.day % 14) || s.minutes < g.hours[0] || s.minutes >= g.hours[1]) return null;
+    const roomId = id + 'Room';
+    if (id !== 'lizzy' && s.minutes >= g.hours[1] - 30 && F.MAPS.upperGallery.rooms.some(r=>r.id===roomId)) {
+      return ['upperGallery', roomId];
+    }
     // 머무는 동안 동선을 따라 저택 안팎을 옮겨 다닌다. 머무는 시간을 동선의 칸 수로 똑같이 나눈다.
     const route = ROUTES[id]?.[s.weather === 'rain' ? 1 : 0];
     if (route) return route[Math.min(route.length - 1, Math.floor((s.minutes - g.hours[0]) / (g.hours[1] - g.hours[0]) * route.length))];

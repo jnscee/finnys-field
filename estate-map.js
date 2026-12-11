@@ -3,9 +3,9 @@
 (() => {
   'use strict';
   const order = ['garden', 'hall', 'grandHall', 'hall2', 'upperGallery', 'hall3', 'staffGallery', 'woods', 'camp', 'deepwoods', 'ruins'];
-  const names = {garden:'뒤뜰 정원', upperGallery:'2층 남관', staffGallery:'3층 남관', grandHall:'대현관 홀', hall:'저택 1층', hall2:'저택 2층', hall3:'저택 3층', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
+  const names = {garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'대현관 홀', hall:'저택 1층', hall2:'저택 2층', hall3:'저택 3층', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
   const exits = {
-    upperGalleryDoor:['2층 남관',180],upperGalleryReturn:['2층 본관',0],staffGalleryDoor:['3층 남관',180],staffGalleryReturn:['3층 본관',0],manorDoor:['북쪽 저택 문',0], woodsPath:['동쪽 오솔길',90], diningGallery:['흉상 회랑',180],musicSalon:['겨울 살롱',180],galleryDining:['연회 식당',0],salonMusic:['연주실',0],grandDoor:['대현관 홀',180],galleryReturn:['본관',0],hallExit:['주방 후문',180],
+    upperGalleryDoor:['2층 북관',0],upperGalleryReturn:['2층 본관',180],staffGalleryDoor:['3층 북관',0],staffGalleryReturn:['3층 본관',180],manorDoor:['북쪽 저택 문',0], woodsPath:['동쪽 오솔길',90], diningGallery:['흉상 회랑',180],musicSalon:['겨울 살롱',180],galleryDining:['연회 식당',0],salonMusic:['연주실',0],grandDoor:['대현관 홀',0],galleryReturn:['본관',180],hallExit:['주방 후문',180],
     hallStairsUp:['중앙 계단',0], hall2StairsDown:['왼쪽 계단',180],
     hall2StairsUp:['오른쪽 계단',0], hall3StairsDown:['중앙 계단',180],
     woodsBack:['서쪽 길',270], campPath:['동쪽 숲길',90], campBack:['서쪽 길',270],
@@ -298,6 +298,7 @@
       const detail=id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방 · 침입자 3명을 제압하고 세바스찬에게 보고하세요.':
         id==='camp'&&S.flags.campCleared?'대장 제압 완료'+(S.openedChests['camp:campChest']?' · 보급 상자 회수 완료':' · 천막 앞의 보급 상자를 확인하세요.'):desc[id];
       sheet.innerHTML=`<div class="em-chart">
+        ${m.interior ? `<details open><summary>층별 전체 평면도</summary><img style="width:100%;height:auto" src="assets/manor-plan-${m.floor}.svg" alt="${m.floor}층 본관·북관 평면도와 문, 계단"></details>` : ''}
         ${atlas(F,S,npcs,m,quest)}
         <div class="em-key">${tag('player','현재 위치')}${tag('person','사람')}${tag('task','의뢰인')}${tag('facility','시설·재료')}${tag('exit','출입구')}</div>
       </div>
