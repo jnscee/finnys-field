@@ -135,7 +135,7 @@
     ['cook20', '주방 보조', '요리 20번', s => num(s.stats.cooked), 20, 192], ['gather60', '숲을 아는 손', '채집 60번', s => num(s.stats.gathered), 60, 192],
     ['fish20', '연못의 단골', '물고기 20마리', fishTotal, 20, 192],
     ['guard10', '저택의 방패', '침입자 10명 제압', s => num(s.stats.enemiesDefeated), 10, 192], ['guard40', '괴력의 정원사', '침입자 40명 제압', s => num(s.stats.enemiesDefeated), 40, 576],
-    ['earn5k', '장부에 남는 이름', '출하 수익 £5', s => num(s.stats.earned), 4800, 288], ['earn30k', '팬텀 사의 효자 상품', '출하 수익 £30', s => num(s.stats.earned), 28800, 960],
+    ['earn5k', '장부에 남는 이름', '출하 수익 £4,800', s => num(s.stats.earned), 4800, 288], ['earn30k', '팬텀 사의 효자 상품', '출하 수익 £28,800', s => num(s.stats.earned), 28800, 960],
     ['book30', '두꺼운 도감', '도감 30종 기록', s => count(s), 30, 288],
     ['friends', '저택의 식구', '저택 다섯 사람 모두 친밀도 30', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'].map(id => rel(s, id))), 30, 480],
     ['rooms20', '저택을 누비는 발', '방에서 하는 일 20번', s => num(ensure(s).roomCount), 20, 192],

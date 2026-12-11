@@ -1,13 +1,7 @@
-// 화폐: 안의 숫자 1은 1파딩(¼페니)이다. 4파딩 = 1페니(d), 12펜스 = 1실링(s), 20실링 = 1파운드(£).
-// 화면에는 당시 표기대로 "£1 4s 6½d"처럼 보여 준다.
-window.coin = n => {
-  n = Math.round(Number(n) || 0); const neg = n < 0; n = Math.abs(n);
-  const pounds = Math.floor(n / 960), shillings = Math.floor(n % 960 / 48), pence = Math.floor(n % 48 / 4), q = n % 4;
-  const d = pence || q ? `${pence || !q ? pence : ''}${['', '¼', '½', '¾'][q]}d` : '';
-  return (neg ? '-' : '') + ([pounds ? `£${pounds.toLocaleString()}` : '', shillings ? `${shillings}s` : '', d].filter(Boolean).join(' ') || '0d');
-};
-// 금액 뒤에 붙는 조사: 실링(s)으로 끝나면 받침이 있고, 펜스(d)·파운드로 끝나면 없다.
-window.coinJosa = (n, withFinal, without) => { const t = window.coin(n); return t + (t.endsWith('s') ? withFinal : without); };
+// 화폐: 화면에는 파운드(£) 하나만 쓴다. 안의 숫자 1이 그대로 £1이다.
+window.coin = n => { n = Math.round(Number(n) || 0); return (n < 0 ? '-' : '') + '£' + Math.abs(n).toLocaleString('en-US'); };
+// 금액은 '파운드'로 읽으므로 뒤에 붙는 조사는 받침이 없는 쪽을 쓴다.
+window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
 (function () {
   'use strict';
   const TILE = 48;
@@ -71,16 +65,16 @@ window.coinJosa = (n, withFinal, without) => { const t = window.coin(n); return 
     bag: { id: 'bag', name: '정원사의 작업복', cost: 220, materials: { fiber: 10, timber: 4 }, maxLevel: 2, description: '최대 기력 +20' }
   };
   const QUESTS = {
-    prepare: { id: 'prepare', name: '밭 준비', title: '밭 준비', giver: '세바스찬', description: '땅 3칸을 갈고, 씨앗 3개를 심고, 물을 3번 주세요.', reward: '정원 예산 1s 3d · 순무 씨앗 6 · 장미 씨앗 4 · 빵 1', rewards: { gold: 60, items: { turnip_seed: 6, rose_seed: 4, bread: 1 } } },
-    firstHarvest: { id: 'firstHarvest', name: '순무 납품', title: '순무 납품', giver: '세바스찬', prerequisite: 'prepare', costs: { turnip: 3 }, description: '순무 3개를 수확해 세바스찬에게 가져다주세요.', reward: '정원 예산 4s 6d · 새 씨앗 · 납품 이벤트', rewards: { gold: 216, items: { carrot_seed: 6, potato_seed: 4, herb_seed: 4 } } },
-    gardenExtension: { id: 'gardenExtension', name: '남쪽 채소밭 정비', title: '남쪽 채소밭 정비', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { timber: 6, stone: 4, fiber: 4 }, description: '목재 6 · 돌 4 · 식물 섬유 4를 모아 남쪽 채소밭을 정비하세요.', reward: '채소밭 56칸 · 정원 예산 1s 9d · 당근 씨앗 8 · 감자 씨앗 8', rewards: { gold: 84, items: { carrot_seed: 8, potato_seed: 8 } } },
-    receptionFlowers: { id: 'receptionFlowers', name: '응접실의 꽃', title: '응접실의 꽃', giver: '세바스찬', prerequisite: 'prepare', costs: { rose: 3 }, description: '남쪽 화단에서 장미 3송이를 길러 응접실 꽃꽂이에 납품하세요.', reward: '정원 예산 2s 3d · 장미 씨앗 6 · 온실 복구 의뢰', rewards: { gold: 108, items: { rose_seed: 6 } } },
-    pantryDelivery: { id: 'pantryDelivery', name: '주방 채소 납품', title: '주방 채소 납품', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { carrot: 3, potato: 3 }, description: '주방에서 쓸 당근 3개와 감자 3개를 세바스찬에게 납품하세요.', reward: '정원 예산 3s 9d · 허브 씨앗 6 · 딸기 씨앗 4 · 백딸기 씨앗 6', rewards: { gold: 180, items: { herb_seed: 6, strawberry_seed: 4, white_strawberry_seed: 6 } } },
-    rareTrial: { id: 'rareTrial', name: '희귀 품종 시험 재배', title: '희귀 품종 시험 재배', giver: '세바스찬', prerequisite: 'pantryDelivery', costs: { white_strawberry: 3 }, description: '채소밭이나 온실에서 백딸기를 길러 시험 재배용 열매 3개를 세바스찬에게 납품하세요.', reward: '시험 재배 완료 · 정원 예산 4s 6d · 백딸기 씨앗 4', rewards: { gold: 216, items: { white_strawberry_seed: 4 } } },
-    orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 3s · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 144, items: { apple_sapling: 2, pear_sapling: 2 } } },
-    patrol: { id: 'patrol', name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 5s · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
-    camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: '정원 예산 8s 9d · 철 5 · 딸기 씨앗 6', rewards: { gold: 420, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
-    greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '다나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 밭 30칸 · 정원 예산 3s 9d · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
+    prepare: { id: 'prepare', name: '밭 준비', title: '밭 준비', giver: '세바스찬', description: '땅 3칸을 갈고, 씨앗 3개를 심고, 물을 3번 주세요.', reward: '정원 예산 £60 · 순무 씨앗 6 · 장미 씨앗 4 · 빵 1', rewards: { gold: 60, items: { turnip_seed: 6, rose_seed: 4, bread: 1 } } },
+    firstHarvest: { id: 'firstHarvest', name: '순무 납품', title: '순무 납품', giver: '세바스찬', prerequisite: 'prepare', costs: { turnip: 3 }, description: '순무 3개를 수확해 세바스찬에게 가져다주세요.', reward: '정원 예산 £216 · 새 씨앗 · 납품 이벤트', rewards: { gold: 216, items: { carrot_seed: 6, potato_seed: 4, herb_seed: 4 } } },
+    gardenExtension: { id: 'gardenExtension', name: '남쪽 채소밭 정비', title: '남쪽 채소밭 정비', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { timber: 6, stone: 4, fiber: 4 }, description: '목재 6 · 돌 4 · 식물 섬유 4를 모아 남쪽 채소밭을 정비하세요.', reward: '채소밭 56칸 · 정원 예산 £84 · 당근 씨앗 8 · 감자 씨앗 8', rewards: { gold: 84, items: { carrot_seed: 8, potato_seed: 8 } } },
+    receptionFlowers: { id: 'receptionFlowers', name: '응접실의 꽃', title: '응접실의 꽃', giver: '세바스찬', prerequisite: 'prepare', costs: { rose: 3 }, description: '남쪽 화단에서 장미 3송이를 길러 응접실 꽃꽂이에 납품하세요.', reward: '정원 예산 £108 · 장미 씨앗 6 · 온실 복구 의뢰', rewards: { gold: 108, items: { rose_seed: 6 } } },
+    pantryDelivery: { id: 'pantryDelivery', name: '주방 채소 납품', title: '주방 채소 납품', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { carrot: 3, potato: 3 }, description: '주방에서 쓸 당근 3개와 감자 3개를 세바스찬에게 납품하세요.', reward: '정원 예산 £180 · 허브 씨앗 6 · 딸기 씨앗 4 · 백딸기 씨앗 6', rewards: { gold: 180, items: { herb_seed: 6, strawberry_seed: 4, white_strawberry_seed: 6 } } },
+    rareTrial: { id: 'rareTrial', name: '희귀 품종 시험 재배', title: '희귀 품종 시험 재배', giver: '세바스찬', prerequisite: 'pantryDelivery', costs: { white_strawberry: 3 }, description: '채소밭이나 온실에서 백딸기를 길러 시험 재배용 열매 3개를 세바스찬에게 납품하세요.', reward: '시험 재배 완료 · 정원 예산 £216 · 백딸기 씨앗 4', rewards: { gold: 216, items: { white_strawberry_seed: 4 } } },
+    orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 £144 · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 144, items: { apple_sapling: 2, pear_sapling: 2 } } },
+    patrol: { id: 'patrol', name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 £240 · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
+    camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: '정원 예산 £420 · 철 5 · 딸기 씨앗 6', rewards: { gold: 420, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
+    greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '다나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 밭 30칸 · 정원 예산 £180 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
   };
   const point = (x, y) => ({ x: x * TILE, y: y * TILE });
   const rect = (x, y, w, h, kind) => ({ x, y, w, h, kind });

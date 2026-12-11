@@ -131,7 +131,7 @@
       const rank = RANKS.find(r => r[0] === c.patrolDays);
       if (rank) { s.player.maxHp += 10; s.player.hp += 10; out.push(`순찰 등급 「${rank[1]}」 · 최대 체력 +10`); }
     }
-    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 192; add(s, 'amber', 1); out.push('습격 격퇴 · 포상 4s과 호박 조각'); }
+    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 192; add(s, 'amber', 1); out.push('습격 격퇴 · 포상 £192와 호박 조각'); }
     F.save(s);
     return out.join(' ');
   }

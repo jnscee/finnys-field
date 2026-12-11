@@ -301,7 +301,7 @@
         memory: '세바스찬 씨와 저녁 점검을 돌았다. 동쪽 담장에 덩굴장미를 함께 심기로 했다.' }
     ],
     ciel: [
-      { level: 40, title: '장부의 숫자', need: s => num(s.stats.earned) >= 2880, hint: '누적 수입 £3', progress: s => `누적 수입 ${coin(Math.min(2880, num(s.stats.earned)))} / £3`,
+      { level: 40, title: '장부의 숫자', need: s => num(s.stats.earned) >= 2880, hint: '누적 수입 £2,880', progress: s => `누적 수입 ${coin(Math.min(2880, num(s.stats.earned)))} / £2,880`,
         reward: s => grant(s, { gold: 400 }),
         lines: ['피니안, 잠깐. 이번 달 정원 장부를 봤어.',
           '피니안|혹시 씨앗을 너무 많이 샀나요? 그, 그건 다 심을 거예요!',

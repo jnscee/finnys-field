@@ -13,7 +13,7 @@
     irrigation:{name:'빗물 저장통',pic:'iron',price:90,cost:{timber:4,iron:2,stone:5},
       unlock:s=>s.stats.harvested>=6,goal:s=>`작물 수확 ${Math.min(6,s.stats.harvested)}/6`,desc:'맑은 아침마다 자라는 작물에 자동으로 물을 줍니다. 밭 순서대로 최대 8칸입니다.'},
     terrace:{name:'다과회 테라스',pic:'gift',price:110,cost:{rose:2,strawberry:2,timber:4},
-      unlock:s=>count(s)>=2&&favors(s)>=2,goal:s=>`시설 ${Math.min(2,count(s))}/2 · 부탁 ${Math.min(2,favors(s))}/2`,desc:'매주 뒤뜰에서 다과회를 열 수 있습니다. 전원 친밀도 +3, 4s과 다음 주 우대 작물 씨앗 5개를 받습니다.'}
+      unlock:s=>count(s)>=2&&favors(s)>=2,goal:s=>`시설 ${Math.min(2,count(s))}/2 · 부탁 ${Math.min(2,favors(s))}/2`,desc:'매주 뒤뜰에서 다과회를 열 수 있습니다. 전원 친밀도 +3, £192와 다음 주 우대 작물 씨앗 5개를 받습니다.'}
   };
   const menu=s=>week(s)%2?{jam:1,bread:1}:{tea:1,bread:1};
   const enough=(s,cost)=>Object.entries(cost).every(([id,n])=>(s.inventory[id]||0)>=n);
@@ -44,7 +44,7 @@
       for(const id of Object.keys(F.NPC_NAMES))s.relationships[id]=Math.min(100,(s.relationships[id]||0)+3);
       s.gold+=192;s.stats.earned+=192;
       const gift=F.receiveItems(s,{[F.featuredCrop(s,1)+'_seed']:5});
-      text=`전원 친밀도 +3 · 4s · ${F.ITEMS[F.featuredCrop(s,1)+'_seed'].name} 5개${gift.text?' · '+gift.text:''}`;record(s,'뒤뜰 다과회',text);
+      text=`전원 친밀도 +3 · £192 · ${F.ITEMS[F.featuredCrop(s,1)+'_seed'].name} 5개${gift.text?' · '+gift.text:''}`;record(s,'뒤뜰 다과회',text);
       dialogue=week(s)%2?['빵이 한 조각도 안 남았군.','피니안|바르도 씨가 잼 맛을 좀 본다고 하시더니…….','그럼 그 접시도 직접 치우라고 전해. 내 몫은 미리 덜어 뒀겠지?']:['오늘은 차 향이 좀 다르군.','피니안|네! 아침에 제가 딴 허브를 조금 넣어 봤어요.','그래? 그럼 그 허브는 뽑아 버리지 마. 내일도 마실 테니까.'];
     }else return fail('사용할 수 없는 기능입니다.');
     s.estate=e;F.save(s);return {ok:true,text,dialogue};
