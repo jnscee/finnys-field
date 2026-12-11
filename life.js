@@ -285,7 +285,7 @@
     feast_candle: ['성찬 촛대', '🕯️', 0, false, '겨울 성찬'], silver_vase: ['은 꽃병', '🏺', 0, false, '응접실 진열장 납품'], garden_plaque: ['정원 인증패', '🏅', 0, true, '납품 목록 전체'],
     forest_lantern: ['숲의 등불', '🏮', 0, true, '깊은 숲 10층']
   };
-  const room3 = (x, y) => ({ x: x * 48 / 1448, y: y * 36 / 1086 });
+  const room3 = F.hallAt;
   const SLOTS = {
     window: ['방 · 창가', 'hall3', room3(350, 270)], wall: ['방 · 벽', 'hall3', room3(150, 270)], bedside: ['방 · 침대 곁', 'hall3', room3(228, 292)],
     shelf: ['방 · 선반', 'hall3', room3(458, 270)], floor: ['방 · 바닥', 'hall3', room3(380, 365)],

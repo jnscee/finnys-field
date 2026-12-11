@@ -5,7 +5,7 @@
   const order = ['garden', 'hall', 'grandHall', 'hall2', 'hall3', 'woods', 'camp', 'deepwoods', 'ruins'];
   const names = {garden:'뒤뜰 정원', grandHall:'대현관 홀', hall:'저택 1층', hall2:'저택 2층', hall3:'저택 3층', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
   const exits = {
-    manorDoor:['북쪽 저택 문',0], woodsPath:['동쪽 오솔길',90], grandDoor:['대현관 홀',180],galleryReturn:['본관',0],hallExit:['주방 후문',180],
+    manorDoor:['북쪽 저택 문',0], woodsPath:['동쪽 오솔길',90], diningGallery:['흉상 회랑',180],musicSalon:['겨울 살롱',180],galleryDining:['연회 식당',0],salonMusic:['연주실',0],grandDoor:['대현관 홀',180],galleryReturn:['본관',0],hallExit:['주방 후문',180],
     hallStairsUp:['중앙 계단',0], hall2StairsDown:['왼쪽 계단',180],
     hall2StairsUp:['오른쪽 계단',0], hall3StairsDown:['중앙 계단',180],
     woodsBack:['서쪽 길',270], campPath:['동쪽 숲길',90], campBack:['서쪽 길',270],
@@ -141,7 +141,7 @@
 
   function indoors(m,room) {
     let out=rect(-2,-2,m.w+4,m.h+4,'#ffe8b8')+rect(-2,-2,m.w+4,m.h+4,'url(#estate-parquet)')+
-      rect(22,10,4,25,'#d88171')+rect(22.3,10,3.4,25,'#ffe299')+rect(22.45,10,3.1,25,'#df9284');
+      rect(m.w*.46,m.h*.28,m.w*.08,m.h*.69,'#d88171');
     m.rooms.filter(r=>!['foyer','crossHall','upperLanding','upperCrossHall','atticLanding','atticCrossHall'].includes(r.id)).forEach((r,i)=>{
       const c=room===r.name?'#bde1b2':['#f6c88a','#bfdfd8','#f9d0af','#d4c6df'][i%4];
       out+=rect(r.x,r.y,r.w,r.h,c)+rect(r.x,r.y,r.w,r.h,'url(#estate-parquet)');

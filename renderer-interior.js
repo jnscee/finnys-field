@@ -9,13 +9,13 @@
   const fill = (c, x, y, w, h, color) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   const oval = (c, x, y, rx, ry, color) => { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
   const poly = (c, points, color) => { c.fillStyle = color; c.beginPath(); points.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.fill(); };
-  const at = (x, y) => ({ x: x * 2304 / 1448, y: y * 1728 / 1086 });
+  const at = (x,y) => { const pos=window.FarmModel.hallAt(x,y); return {x:pos.x*T,y:pos.y*T}; };
   const THEMES = {
     hall: { wall: '#c9d0b8', light: '#ece5ce', trim: '#9a735e', dark: '#4c4c43', wood: ['#a48469', '#aa896e', '#a17f65'], rug: '#843d47' },
     hall2: { wall: '#a7bec0', light: '#e1e6d6', trim: '#866751', dark: '#414e50', wood: ['#91745e', '#987b65', '#8b705c'], rug: '#315769' },
     hall3: { wall: '#c8cbb9', light: '#ede5cd', trim: '#9c8062', dark: '#555b4f', wood: ['#b3a083', '#baa58b', '#b09a7e'], rug: '#46685e' }
   };
-  const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19 };
+  const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19, books:2, counter:9, china:6, linen:10, trunk:12, musicDesk:3, prepIsland:20, sink:21, crockery:22, baking:23 };
 
   // All material work is in two-world-unit pixels on the room's static canvas.
   // Even the window reflections therefore follow the floor's perspective.
@@ -88,7 +88,7 @@
   }
   function windowLight(c, wall) {
     const w = wall.w * T, d = wall.h * T;
-    if (w <= d || d <= 100 || wall.y * T >= 1400 || w <= 245) return;
+    if (w <= d || d <= 75 || wall.y * T >= 1050 || w <= 245) return;
     const n = Math.max(1, Math.floor(w / 260)), y = (wall.y + wall.h) * T;
     for (let i = 0; i < n; i++) {
       const x = wall.x * T + (i + .5) * w / n;
@@ -117,11 +117,15 @@
         const image=new Image(); image.onload=()=>{this.iExtraArt=image;resolve();}; image.onerror=()=>resolve();
         image.src='assets/manor-fittings.webp';
       });
-      this.ready = Promise.all([ready, artReady, extraArt]).then(() => { if (this.iArt) for (let i = 0; i < 16; i++) this.iFrame(i); });
+      const kitchenArt = new Promise(resolve=>{
+        const image=new Image(); image.onload=()=>{this.iKitchenArt=image;resolve();}; image.onerror=()=>resolve();
+        image.src='assets/manor-kitchen.webp';
+      });
+      this.ready = Promise.all([ready, artReady, extraArt,kitchenArt]).then(() => { if (this.iArt) for (let i = 0; i < 16; i++) this.iFrame(i); });
     }
     iFrame(index) {
       if (this.iFrames.has(index)) return this.iFrames.get(index);
-      const atlas=index<16?this.iArt:this.iExtraArt, cols=index<16?4:2, cell=index%16;
+      const atlas=index<16?this.iArt:index<20?this.iExtraArt:this.iKitchenArt, cols=index<16?4:2, cell=index%(cols*cols);
       if (!atlas) return null;
       const sw = Math.floor(atlas.naturalWidth / cols), sh = Math.floor(atlas.naturalHeight / cols);
       const tmp = makeCanvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
@@ -192,15 +196,18 @@
       const placeRug = (sx, sy, sw, sh, color = theme.rug) => { const p = at(sx, sy), q = at(sw, sh); carpet(c, p.x, p.y, q.x, q.y, color); };
       if (map.id === 'hall') {
         placeRug(639, 378, 166, 605); placeRug(90, 528, 1265, 48);
+        placeRug(965,840,322,95,'#687e79'); placeRug(981,214,264,40,'#879487');
         placeRug(984, 266, 277, 158, '#718e85'); placeRug(185, 772, 287, 188, '#8c9887'); placeRug(1035, 850, 195, 105, '#8b867e');
       } else if (map.id === 'hall2') {
         placeRug(655, 365, 139, 590); placeRug(90, 516, 1265, 48);
         placeRug(234, 269, 259, 145, '#768d89'); placeRug(1020, 277, 188, 138, '#9b907a');
         placeRug(240, 802, 192, 134, '#92937f'); placeRug(1088, 790, 190, 155, '#8498a0');
       } else if(map.id==='grandHall'){
-        placeRug(590,260,260,585,'#904957'); placeRug(995,395,224,242,'#537c70');
+        placeRug(646,245,155,615,'#904957');
+        for(const x of [505,835]) for(const y of [320,596]) placeRug(x,y,106,158,'#61786e'); placeRug(995,395,224,242,'#537c70');
       } else {
         placeRug(667, 380, 118, 573); placeRug(118, 526, 1210, 48);
+        placeRug(264,841,245,82,'#58675d');placeRug(882,851,245,91,'#9a7961');
         placeRug(209, 228, 120, 129, '#8f9a8a'); placeRug(936, 230, 100, 127, '#8a9d91'); placeRug(1182, 230, 100, 127, '#9a9485');
       }
       fill(c, 0, 0, map.w * T, map.h * T, '#241c3227');
@@ -325,10 +332,10 @@
         const base = o.furnitureBase || o;
         const x = base.x * T, y = base.y * T, w = base.w * T, d = base.h * T;
         if (o.kind === 'wall') {
-          if (w > d && d > 100 && y < 1400) {
+          if (w > d && d > 75 && y < 1050) {
             const height = map.id === 'hall3' ? 135 : 155;
             scene.push({ type: 'wall', x: x + w / 2, y: y + d, w, h: height, src: o, img: this.wallTexture(w, height, theme, true) });
-          } else if (w > d * 2 && y < 140 && w > 1700) {
+          } else if (w > d * 2 && y < 140 && w > 1275) {
             // The very back outline is covered by room walls and stair landings.
           } else {
             const count = d > w ? Math.max(1, Math.ceil(d / 48)) : 1;
@@ -340,16 +347,16 @@
           let frame = TYPE_FRAME[o.kind] ?? 12;
           if (map.id === 'hall') {
             if (o.kind === 'shelf') frame = 6;
-            if (o.kind === 'table') frame = y < 800 && x < 900 ? 9 : x < 900 ? 4 : 15;
+            if (o.kind === 'table') frame = x < at(566,0).x ? 4 : 15;
           } else if (map.id === 'hall2') {
-            if (o.kind === 'table' && x < 900 && y < 800) frame = 3;
-            if (o.kind === 'shelf' && y > 800) frame = 11;
+            if (o.kind === 'table' && x < at(566,0).x && y < at(0,503).y) frame = 3;
+            if (o.kind === 'shelf' && y > at(0,503).y) frame = 11;
           } else {
-            if (o.kind === 'shelf') frame = y < 800 ? (x < 700 ? 11 : 6) : 10;
+            if (o.kind === 'shelf') frame = y < at(0,503).y ? (x < at(440,0).x ? 11 : 6) : 10;
             if (o.kind === 'table') frame = 9;
           }
           const targetW = o.kind === 'bed' ? Math.max(60, w + 5) : o.kind === 'chair' ? Math.max(34, w) : w + 8;
-          const height = o.kind === 'bed' ? d * .64 + 44 : o.kind === 'shelf' ? Math.min(145, Math.max(92, d * .67 + 65)) : o.kind === 'table' ? d * .68 + 37 : o.kind === 'piano' ? d * .6 + 60 : o.kind === 'sofa' ? d * .68 + 40 : o.kind === 'stove' ? 72 : 64;
+          const height = o.kind === 'prepIsland' ? 96 : o.kind === 'crockery' ? 115 : o.kind === 'bed' ? d * .64 + 44 : o.kind === 'shelf' ? Math.min(145, Math.max(92, d * .67 + 65)) : o.kind === 'table' ? d * .68 + 37 : o.kind === 'piano' ? d * .6 + 60 : o.kind === 'sofa' ? d * .68 + 40 : o.kind === 'stove' ? 72 : 64;
           scene.push({ type: o.kind === 'sofa' && d > w * 1.3 ? 'sideSofa' : o.kind === 'bench' ? 'bench' : 'furniture', x: x + w / 2, y: y + d, w: targetW, h: height, d, frame, src: o });
         }
       }
@@ -625,7 +632,7 @@
         const x = (portal.x + portal.w / 2) * T, y = (portal.y + portal.h / 2) * T;
         this.billboard(c, x, y, () => super.portal(c, portal, map, time));
         // Static floor numbers make the two 2F staircases unambiguous.
-        const p = project(this.bView, x, y), label = portal.to === 'grandHall' ? '대현관' : map.id==='grandHall' ? '본관' : portal.to === 'garden' ? '뒤뜰' : portal.to === 'hall' ? '1F ↓' : portal.to === 'hall2' ? (map.id === 'hall' ? '2F ↑' : '2F ↓') : '3F ↑';
+        const p = project(this.bView, x, y), label = portal.sign || (portal.to === 'grandHall' ? '대현관' : map.id==='grandHall' ? '본관' : portal.to === 'garden' ? '뒤뜰' : portal.to === 'hall' ? '1F ↓' : portal.to === 'hall2' ? (map.id === 'hall' ? '2F ↑' : '2F ↓') : '3F ↑');
         if (this.visible(x, y, 35)) {
           c.save(); c.font = '14px "Garden Round", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
           c.beginPath(); c.roundRect(p.x - 26,p.y + 11,52,23,12); c.fillStyle='#397460'; c.fill();
