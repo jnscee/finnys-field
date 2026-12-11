@@ -466,6 +466,8 @@
       }
     }
     crop(c,id,x,y,ratio=1) {
+      const def=this.model.CROPS[id];
+      if(def?.look){this.lookCrop(c,def,x,y,ratio);return;}
       if(id==='white_strawberry'&&this.art.rare){
         const f=this.atlasFrame('rare',2,2,ratio>=1?3:2),h=36*(.65+ratio*.35),w=f.sw/f.sh*h;
         c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x-w/2,y-h+8,w,h);return;
@@ -492,6 +494,29 @@
       }else{
         if(ratio>.4){ellipse(c,0,-3,12,10,'#e5dfbf');ellipse(c,-2,-6,11,7,'#c5a5bf');ellipse(c,-5,-7,5,3,'#dbc2d2');poly(c,[[-4,3],[4,3],[0,11]],'#e5dfbf');}
         poly(c,[[0,-10],[-13,-23],[-8,-26],[1,-16]],'#6d9b43');poly(c,[[1,-9],[6,-29],[12,-27],[7,-13]],'#8ab04a');poly(c,[[-1,-10],[-3,-30],[3,-31],[5,-14]],'#83a943');
+      }
+      c.restore();
+    }
+    // Placeholder pixel crops for the seasonal set until their atlas art arrives.
+    lookCrop(c,def,x,y,ratio){
+      const s=.6+ratio*.4,ripe=ratio>.55,fruit=def.color,leaf=def.leaf||'#5f8f45',dark='#4a7338';
+      c.save();c.translate(Math.round(x),Math.round(y));c.scale(s,s);
+      if(def.look==='vine'){
+        rect(c,-1,-30,2,30,'#8b6a43');rect(c,-6,-30,12,2,'#8b6a43');
+        for(let i=0;i<4;i++){ellipse(c,(i%2?5:-5),-8-i*6,7,4,i%2?leaf:dark);}
+        if(ripe)for(const [fx,fy] of [[-6,-12],[6,-18],[-4,-24]])ellipse(c,fx,fy,4.5,5,fruit);
+      }else if(def.look==='bush'){
+        for(let i=0;i<6;i++)ellipse(c,Math.cos(i)*8,-10-Math.sin(i*1.7)*6,8,6,i%2?leaf:dark);
+        if(ripe)for(const [fx,fy] of [[-7,-9],[0,-15],[7,-10],[3,-5],[-3,-18]])ellipse(c,fx,fy,2.6,2.6,fruit);
+      }else if(def.look==='tall'){
+        for(let i=0;i<3;i++)rect(c,-5+i*4,-34+i*2,3,34-i*2,i===1?leaf:dark);
+        poly(c,[[-2,-20],[-14,-30],[-10,-18]],leaf);poly(c,[[2,-16],[14,-28],[10,-14]],dark);
+        if(ripe){if(def.id==='corn'){ellipse(c,6,-18,4,9,fruit);rect(c,5,-28,2,4,'#c9a24a');}else if(def.id==='leek'){rect(c,-6,-6,12,6,fruit);}else for(let i=0;i<4;i++)ellipse(c,(i%2?4:-4),-6-i*6,3.6,3.6,fruit);}
+      }else if(def.look==='ground'){
+        for(let i=0;i<5;i++){line(c,0,0,(i-2)*7,-14-(i%2)*6,dark,2);ellipse(c,(i-2)*7,-15-(i%2)*6,7,5,i%2?leaf:dark);}
+        if(ripe){if(def.id==='pumpkin'){ellipse(c,0,-2,13*ratio,9*ratio,fruit);ellipse(c,-5,-2,5,8,'#c86d24');rect(c,-1,-12,2,4,'#5f6b32');}else{ellipse(c,-6,1,7,4,fruit);ellipse(c,6,2,7,4,fruit);}}
+      }else{
+        for(let i=0;i<7;i++)ellipse(c,Math.cos(i*.9)*7,-6-Math.sin(i*.9)*5-(i%3)*2,7,5,i%2?leaf:dark);
       }
       c.restore();
     }

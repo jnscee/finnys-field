@@ -1,0 +1,658 @@
+// 컨텐츠 확장 1.7: 계절 작물·축제·생일, 주방 조리법·가공품, 도감, 친밀도 일화,
+// 연못 낚시·숲 채집물, 목장. 모든 진행은 s.content 아래에 저장해 이전 저장과 호환된다.
+(function () {
+  'use strict';
+  const F = window.FarmModel, I = F.ITEMS, C = F.CROPS, R = F.RECIPES;
+  const SEASONS = ['봄', '여름', '가을', '겨울'];
+  const num = v => Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0;
+  const rec = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const ok = (text, extra = {}) => ({ ok: true, text, ...extra });
+  const fail = text => ({ ok: false, text });
+  const josa = (word, a, b) => { const c = (word || '').charCodeAt(word.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
+
+  /* ---------------- 계절 작물 ---------------- */
+  const NEW_CROPS = [
+    ['pea', '완두콩', 0, 5, 3, 30, 48, '#8fc45a', '#5d8f45', 'vine', '🫛', '덩굴을 타고 오르는 봄 콩. 수확한 뒤 사흘마다 다시 열립니다.'],
+    ['tomato', '토마토', 1, 6, 3, 45, 60, '#d9483b', '#5f8f40', 'vine', '🍅', '여름 햇볕을 받아 붉게 익는 토마토. 사흘마다 다시 열립니다.'],
+    ['blueberry', '블루베리', 1, 7, 2, 70, 52, '#4d5fa8', '#4f7f45', 'bush', '🫐', '한 포기에서 오래 따는 여름 열매. 이틀마다 다시 열립니다.'],
+    ['corn', '옥수수', 1, 8, 4, 60, 70, '#e8c447', '#6b9a3e', 'tall', '🌽', '키가 훌쩍 자라는 여름 작물. 나흘마다 다시 수확합니다.'],
+    ['pumpkin', '호박', 2, 9, 0, 80, 260, '#e07f2c', '#5f8a3e', 'ground', '🎃', '가을 감사제 식탁의 주인공. 오래 걸리지만 값이 높습니다.'],
+    ['eggplant', '가지', 2, 5, 4, 40, 58, '#6b3f79', '#557f42', 'vine', '🍆', '윤기 나는 가을 가지. 나흘마다 다시 열립니다.'],
+    ['sweet_potato', '고구마', 2, 5, 0, 35, 96, '#b5546a', '#5b8a44', 'ground', '🍠', '흙 속에서 달게 여무는 가을 고구마입니다.'],
+    ['spinach', '시금치', 3, 3, 0, 18, 46, '#3f7f3c', '#3f7f3c', 'leafy', '🥬', '추위에 강한 겨울 잎채소. 사흘이면 자랍니다.'],
+    ['leek', '대파', 3, 5, 0, 30, 84, '#e6ecd2', '#5f9448', 'tall', '🧅', '눈 밑에서 단맛이 드는 겨울 대파입니다.'],
+    ['sprouts', '방울양배추', 3, 7, 3, 50, 44, '#7fa74b', '#4f7f3d', 'tall', '🥦', '줄기에 줄줄이 달리는 겨울 양배추. 사흘마다 다시 땁니다.']
+  ];
+  for (const [id, name, season, days, regrow, price, sell, color, leaf, look, icon, description] of NEW_CROPS) {
+    C[id] = { id, name, days, ...(regrow ? { regrow } : {}), price, sell, color, leaf, icon, seasons: [season], look, description };
+    I[id] = { id, name, icon, color, type: 'crop', sell, description };
+    I[id + '_seed'] = { id: id + '_seed', name: name + ' 씨앗', icon: '✦', color, type: 'seed', crop: id, price, sell: Math.floor(price / 3),
+      description: `${SEASONS[season]}에 바깥 밭에서 물을 주고 ${days}일 재배합니다.${regrow ? ` 수확 후 ${regrow}일마다 다시 자랍니다.` : ''} 복구한 온실 밭에서는 계절과 상관없이 자랍니다.` };
+  }
+
+  /* ---------------- 새 아이템 ---------------- */
+  const add = (type, list) => { for (const [id, name, icon, color, sell, extra, description] of list) I[id] = { id, name, icon, color, type, sell, ...(extra || {}), description }; };
+  add('forage', [
+    ['wild_greens', '산나물', '🌿', '#7fae5a', 30, null, '봄 숲에서 뜯는 연한 나물입니다.'],
+    ['violet', '제비꽃', '🪻', '#8a6cc0', 45, null, '봄 숲 그늘에 피는 작은 꽃입니다.'],
+    ['raspberry', '산딸기', '🍒', '#c83b4f', 40, null, '여름 숲 가장자리에서 따는 새콤한 열매입니다.'],
+    ['mint', '야생 박하', '🍃', '#6fbf8a', 35, null, '여름 숲 개울가에서 자라는 향긋한 박하입니다.'],
+    ['chestnut', '밤', '🌰', '#8b5a35', 50, null, '가을 숲에서 주운 밤입니다. 구우면 달아집니다.'],
+    ['mushroom', '표고버섯', '🍄', '#a0704a', 70, null, '가을 숲 쓰러진 나무에서 자라는 버섯입니다.'],
+    ['holly', '호랑가시 열매', '🔴', '#c23636', 40, null, '겨울 숲을 붉게 물들이는 열매입니다. 장식에 씁니다.'],
+    ['pinecone', '솔방울', '🌲', '#7a5a3a', 20, null, '겨울 숲에서 주운 솔방울입니다.']
+  ]);
+  add('fish', [
+    ['crucian', '붕어', '🐟', '#a98d5a', 40, null, '저택 연못에서 흔히 잡히는 붕어입니다.'],
+    ['carp', '잉어', '🐟', '#b0874a', 90, null, '저택 연못의 큰 잉어입니다.'],
+    ['koi', '비단잉어', '🎏', '#e0703a', 200, null, '선대부터 연못에 살던 비단잉어. 봄과 여름에 가끔 보입니다.'],
+    ['loach', '미꾸라지', '🐟', '#7d7356', 30, null, '뒷숲 연못 진흙 속의 미꾸라지입니다.'],
+    ['trout', '송어', '🐠', '#9fb0a0', 75, null, '뒷숲 연못의 송어. 여름을 빼면 언제든 잡힙니다.'],
+    ['perch', '퍼치', '🐠', '#c6b25a', 60, null, '여름에 뒷숲 연못으로 올라오는 퍼치입니다.'],
+    ['catfish', '메기', '🐡', '#6c6a5a', 130, null, '비 오는 날에만 모습을 보이는 메기입니다.'],
+    ['eel', '뱀장어', '🐍', '#5a5d48', 160, null, '해가 진 뒤 뒷숲 연못에서 잡히는 뱀장어입니다.']
+  ]);
+  add('animal', [
+    ['egg', '달걀', '🥚', '#f3e6c8', 40, null, '닭장에서 거둔 달걀입니다.'],
+    ['large_egg', '큰 달걀', '🥚', '#f6dca8', 70, null, '정성껏 돌본 닭이 낳은 큰 달걀입니다.'],
+    ['milk', '우유', '🥛', '#f4f1e6', 90, null, '외양간에서 짠 우유입니다.'],
+    ['large_milk', '진한 우유', '🥛', '#f7ecd0', 140, null, '정성껏 돌본 소에게서 짠 진한 우유입니다.']
+  ]);
+  add('goods', [
+    ['dried_herb', '말린 허브 다발', '🌿', '#8aa060', 120, null, '그늘에 거꾸로 매달아 말린 허브. 차에 넣거나 선물합니다.'],
+    ['rosewater', '장미수', '🌹', '#e7a0b4', 260, null, '장미 꽃잎을 우려 낸 향수. 린넨에 뿌리면 좋습니다.'],
+    ['pickles', '순무 피클', '🫙', '#d8d0a0', 170, null, '허브를 넣어 절인 순무. 오래 두고 먹습니다.']
+  ]);
+  const food = (id, name, icon, color, sell, hp, rp, description) => [id, name, icon, color, sell, { hp, rp }, `HP ${hp} · RP ${rp} 회복. ${description}`];
+  add('food', [
+    food('rose_tea', '장미 꽃잎차', '☕', '#d9879a', 70, 15, 60, '장미 향이 나는 차입니다.'),
+    food('apple_pie', '사과 파이', '🥧', '#c98a4a', 230, 45, 80, '바삭한 껍질 속에 사과를 졸여 넣었습니다.'),
+    food('pear_compote', '배 콩포트', '🍮', '#d8c378', 200, 25, 55, '배를 통째로 졸인 후식입니다.'),
+    food('white_tart', '백딸기 타르트', '🍰', '#f4e6d4', 360, 40, 90, '생백딸기를 올린 차가운 타르트입니다.'),
+    food('tomato_soup', '토마토 수프', '🍲', '#d4553f', 150, 45, 60, '여름 토마토를 끓인 수프입니다.'),
+    food('corn_chowder', '옥수수 차우더', '🍲', '#e8cf7a', 190, 60, 60, '옥수수와 감자를 넣은 걸쭉한 수프입니다.'),
+    food('pumpkin_soup', '호박 수프', '🎃', '#e59a48', 330, 55, 70, '감사제 날 저녁의 단골 수프입니다.'),
+    food('baked_sweet_potato', '군고구마', '🍠', '#b5546a', 120, 35, 45, '껍질째 구운 고구마입니다.'),
+    food('blueberry_jam', '블루베리 잼', '🫙', '#4d5fa8', 190, 20, 45, '여름 블루베리를 졸인 잼입니다.'),
+    food('winter_stew', '겨울 스튜', '🍲', '#a7764a', 230, 90, 80, '대파와 시금치, 감자를 넣고 오래 끓였습니다.'),
+    food('pea_salad', '완두콩 샐러드', '🥗', '#9ccb6a', 110, 30, 50, '봄 완두와 허브를 버무렸습니다.'),
+    food('greens_sandwich', '산나물 샌드위치', '🥪', '#a9b974', 100, 40, 50, '숲에서 뜯은 나물을 빵에 끼웠습니다.'),
+    food('mushroom_skewer', '버섯 꼬치', '🍢', '#a0704a', 170, 40, 45, '표고버섯을 꼬치에 꿰어 구웠습니다.'),
+    food('roasted_chestnut', '군밤', '🌰', '#8b5a35', 160, 25, 35, '껍질에 칼집을 넣어 구운 밤입니다.'),
+    food('grilled_fish', '생선구이', '🐟', '#c0905a', 110, 50, 40, '허브를 넣어 구운 붕어입니다.'),
+    food('fish_pie', '생선 파이', '🥧', '#d4a86a', 260, 85, 75, '송어와 감자로 속을 채운 파이입니다.'),
+    food('herb_omelet', '허브 오믈렛', '🍳', '#f0d070', 120, 45, 55, '달걀 두 개와 허브로 부친 오믈렛입니다.'),
+    food('carrot_cake', '당근 케이크', '🍰', '#e49a50', 260, 60, 85, '당근과 달걀, 우유로 구운 케이크입니다.'),
+    food('cheese', '치즈', '🧀', '#efcf6a', 230, 30, 30, '우유를 굳혀 숙성한 치즈입니다.')
+  ]);
+
+  /* ---------------- 조리법 ----------------
+     learn.need의 재료를 한 번이라도 얻고 when 조건을 채우면 담당 인물에게서 배운다. */
+  const RECIPES = [
+    ['rose_tea', { rose: 1, herb: 1 }, 2, 'sebastian', ['rose', 'herb'], s => s.quests.receptionFlowers, '응접실의 꽃 업무 완료',
+      '장미 꽃잎은 끓는 물이 아니라 한 김 식힌 물에 넣으세요, 피니. 향이 쓰게 변하지 않습니다.'],
+    ['dried_herb', { herb: 3 }, 1, 'tanaka', ['herb'], s => num(s.tasting?.served) >= 1, '시식회 1회 완료',
+      '호호호. 허브는 볕이 아니라 그늘에 거꾸로 매달아 말리십시오. 잎이 바스러지지 않습니다.'],
+    ['pickles', { turnip: 3, herb: 1 }, 2, 'tanaka', ['turnip', 'herb'], s => num(s.tasting?.served) >= 1, '시식회 1회 완료',
+      '순무는 얇게 썰어 소금에 한 번 재우고, 허브를 한 줄기 넣어 병에 담으면 겨울까지 갑니다.'],
+    ['rosewater', { rose: 2 }, 2, 'meyrin', ['rose'], s => num(s.relationships.meyrin) >= 15, '메이린 친밀도 15',
+      '피니 씨, 장미 꽃잎을 물에 담가 두면 장미수가 돼요! 린넨에 뿌리면 좋은 냄새가 나요. 병은…… 제가 안 깨뜨리게 피니 씨가 들어 주세요.'],
+    ['apple_pie', { apple: 2, bread: 1 }, 4, 'bard', ['apple'], null, '사과 수확',
+      '사과는 껍질째 졸여야 색이 산다. 빵은 잘게 부숴서 바닥에 깔고. 파이 껍질이 눅눅해지지 않게 말이야.'],
+    ['pear_compote', { pear: 2 }, 3, 'bard', ['pear'], null, '배 수확',
+      '배는 통째로 약불에 올려라. 숟가락이 쑥 들어가면 다 된 거다.'],
+    ['white_tart', { white_strawberry: 2, bread: 1 }, 4, 'bard', ['white_strawberry'], s => num(s.flags.boxStage) >= 5, '‘흰 열매의 쓰임새’ 완료',
+      '도련님이 생과가 낫다고 하셨지? 그럼 반죽만 굽고 백딸기는 식은 다음에 올리는 거다. 불 근처에도 가져가지 마.'],
+    ['tomato_soup', { tomato: 2, herb: 1 }, 3, 'bard', ['tomato'], null, '토마토 수확',
+      '토마토는 껍질에 칼집을 내서 뜨거운 물에 담갔다 빼라. 껍질이 저절로 벗겨진다.'],
+    ['corn_chowder', { corn: 1, potato: 1 }, 3, 'bard', ['corn'], null, '옥수수 수확',
+      '옥수수 알을 긁어낸 뒤에 속대도 같이 끓여. 단맛은 거기서 나온다고.'],
+    ['blueberry_jam', { blueberry: 3 }, 3, 'bard', ['blueberry'], null, '블루베리 수확',
+      '블루베리는 으깨지 말고 그대로 졸여. 알이 씹혀야 잼이지.'],
+    ['pumpkin_soup', { pumpkin: 1, carrot: 1 }, 4, 'bard', ['pumpkin'], null, '호박 수확',
+      '호박은 통째로 오븐에 먼저 굽고 나서 껍질을 벗겨. 썰기도 쉽고 맛도 진하다.'],
+    ['baked_sweet_potato', { sweet_potato: 1 }, 1, 'bard', ['sweet_potato'], null, '고구마 수확',
+      '고구마는 재 속에 묻어 두면 된다. 꺼낼 때 손 데지 말고.'],
+    ['winter_stew', { leek: 1, spinach: 1, potato: 1 }, 5, 'bard', ['leek', 'spinach'], null, '대파·시금치 수확',
+      '겨울 스튜는 서두르면 안 된다. 대파를 먼저 볶아서 단내가 날 때까지 기다려.'],
+    ['pea_salad', { pea: 2, herb: 1 }, 2, 'bard', ['pea'], null, '완두콩 수확',
+      '완두는 데친 다음 바로 찬물에 넣어라. 그래야 색이 안 죽는다.'],
+    ['greens_sandwich', { wild_greens: 2, bread: 1 }, 2, 'bard', ['wild_greens'], null, '산나물 채집',
+      '숲에서 뜯은 나물이냐? 흙만 잘 털어서 빵에 끼우자고. 순찰 도시락으로 딱이다.'],
+    ['mushroom_skewer', { mushroom: 2 }, 2, 'bard', ['mushroom'], null, '표고버섯 채집',
+      '버섯은 씻지 말고 솔로 털어. 물 먹으면 구울 때 질척해진다.'],
+    ['roasted_chestnut', { chestnut: 3 }, 2, 'bard', ['chestnut'], null, '밤 채집',
+      '밤에 칼집을 꼭 내라. 안 그러면 화로에서 터진다. ……경험담이다.'],
+    ['grilled_fish', { crucian: 1, herb: 1 }, 3, 'bard', ['crucian'], null, '붕어 낚시',
+      '붕어는 배 속에 허브를 넣고 구워. 비린내가 확 줄어든다.'],
+    ['fish_pie', { trout: 1, potato: 1, bread: 1 }, 5, 'bard', ['trout'], null, '송어 낚시',
+      '송어 살을 발라서 으깬 감자랑 섞어. 위는 빵가루로 덮고 노릇하게 굽자고.'],
+    ['herb_omelet', { egg: 2, herb: 1 }, 2, 'bard', ['egg'], null, '달걀 수확',
+      '달걀은 센 불에 올렸다가 바로 내려. 가운데가 촉촉해야 오믈렛이다.'],
+    ['cheese', { milk: 2 }, 3, 'bard', ['milk'], null, '우유 수확',
+      '우유에 식초를 조금 넣고 저어 봐. 덩어리가 생기면 천에 받쳐서 하룻밤 걸어 두는 거다.'],
+    ['carrot_cake', { carrot: 2, egg: 1, milk: 1 }, 4, 'bard', ['egg', 'milk'], null, '달걀·우유 수확',
+      '당근은 곱게 갈아라. 케이크에서 당근이 씹히면 도련님이 바로 알아채신다.']
+  ];
+  const TEACHERS = { sebastian: '세바스찬', tanaka: '다나카', meyrin: '메이린', bard: '바르도' };
+  for (const [id, ingredients, rp, teacher, need, when, hint, line] of RECIPES) {
+    const out = I[id];
+    R[id] = { id, name: out.name, ingredients, output: { [id]: 1 }, rp,
+      description: out.type === 'food' ? `HP ${out.hp} · RP ${out.rp} 회복` : out.type === 'goods' ? '선물하거나 출하하는 가공품입니다.' : out.description,
+      learn: { teacher, need, when, hint, line } };
+  }
+
+  /* ---------------- 상태 ---------------- */
+  const TRACK = new Set(['crop', 'food', 'goods', 'forage', 'fish', 'animal']);
+  const tracked = id => !!I[id] && TRACK.has(I[id].type) && !id.startsWith('box_');
+  function ensure(s) {
+    if (!rec(s)) return {};
+    if (!rec(s.content)) s.content = {};
+    const c = s.content;
+    for (const key of ['collection', 'recipes', 'bonds', 'festivals', 'book', 'fishLog']) if (!rec(c[key])) c[key] = {};
+    if (!rec(c.ranch)) c.ranch = {};
+    if (!Array.isArray(c.ranch.animals)) c.ranch.animals = [];
+    c.ranch.animals = c.ranch.animals.filter(a => rec(a) && ANIMALS[a.kind]);
+    if (!c.backfilled) {
+      c.backfilled = true;
+      const mark = id => { if (tracked(id) && !c.collection[id]) c.collection[id] = num(s.day) || 1; };
+      for (const box of [s.inventory, s.storage, s.shipping]) if (rec(box)) Object.keys(box).forEach(mark);
+      if (s.quests?.firstHarvest) mark('turnip');
+      if (s.quests?.pantryDelivery) { mark('carrot'); mark('potato'); }
+      if (s.quests?.receptionFlowers) mark('rose');
+      if (s.quests?.rareTrial) mark('white_strawberry');
+      if (num(s.tasting?.served)) mark('lunch');
+    }
+    return c;
+  }
+  F.hooks.obtain = (s, id) => { if (!tracked(id)) return; const c = ensure(s); if (!c.collection[id]) { c.collection[id] = num(s.day) || 1; c.lastNew = id; } };
+  const seen = (s, id) => !!ensure(s).collection[id];
+  const season = s => F.getSeason(s);
+  const has = (s, cost) => Object.entries(cost || {}).every(([id, n]) => num(s.inventory[id]) >= n);
+  const spend = (s, cost) => { for (const [id, n] of Object.entries(cost || {})) F.removeItem(s, id, n); };
+  const costText = cost => Object.entries(cost || {}).map(([id, n]) => `${I[id]?.name || id} ${n}개`).join(' · ');
+  function grant(s, reward) {
+    const parts = [];
+    if (reward?.gold) { s.gold += reward.gold; parts.push(`${reward.gold}G`); }
+    if (reward?.items) { const d = F.receiveItems(s, reward.items); parts.push(F.inventoryText(reward.items)); if (d.text) parts.push(d.text); }
+    return parts.join(' · ');
+  }
+  function remember(s, title, text) { s.journal.unshift({ day: s.day, title, text }); s.journal = s.journal.slice(0, 30); }
+
+  /* ---------------- 조리법 습득 ---------------- */
+  const known = (s, id) => { const r = R[id]; return !r?.learn || !!ensure(s).recipes[id]; };
+  F.recipeVisible = (s, r) => r.learn ? known(s, r.id) : (!r.tasting || !!s.tasting?.served);
+  const learnable = (s, teacher) => Object.values(R).filter(r => r.learn && r.learn.teacher === teacher && !known(s, r.id)
+    && r.learn.need.every(id => seen(s, id)) && (!r.learn.when || r.learn.when(s)));
+  const craft = F.craft;
+  F.craft = (s, id) => { const r = R[id]; if (r?.learn && !known(s, id)) return fail('아직 모르는 조리법입니다. 재료를 얻은 뒤 저택 사람들에게 배워 보세요.'); return craft(s, id); };
+
+  /* ---------------- 선물 취향 · 생일 ---------------- */
+  const TASTES = {
+    sebastian: { love: ['rose_tea', 'dried_herb'], like: ['herb', 'tea', 'rose', 'mint'], dislike: ['pinecone'] },
+    ciel: { love: ['white_tart', 'apple_pie', 'carrot_cake'], like: ['strawberry', 'jam', 'pear_compote', 'blueberry_jam', 'blueberry', 'white_strawberry'], dislike: ['leek', 'spinach'] },
+    bard: { love: ['winter_stew', 'fish_pie', 'corn'], like: ['potato', 'carrot', 'lunch', 'cheese', 'egg', 'mushroom'], dislike: ['violet'] },
+    meyrin: { love: ['rosewater', 'carrot_cake', 'violet'], like: ['rose', 'strawberry', 'raspberry', 'jam', 'blueberry_jam'], dislike: ['eel'] },
+    tanaka: { love: ['dried_herb', 'rose_tea', 'roasted_chestnut'], like: ['tea', 'herb', 'baked_sweet_potato', 'pickles', 'koi'], dislike: [] }
+  };
+  // 시엘의 생일(12월 14일)만 원작 설정이고, 나머지는 게임 안의 날짜로 정했다.
+  const BIRTHDAYS = { tanaka: [0, 20], bard: [1, 5], meyrin: [2, 8], sebastian: [2, 25], ciel: [3, 14] };
+  const REACT = {
+    sebastian: { love: '……이건 제 몫으로 받아도 되겠습니까, 피니. 오늘 밤 일을 마친 뒤에 천천히 즐기겠습니다.',
+      dislike: '고맙습니다, 피니. 정원 장식에 쓰도록 하지요.',
+      birthday: '피니, 제 생일을 기억하셨습니까? ……고맙습니다. 오늘 하루는 조금 느긋하게 일하겠습니다.' },
+    ciel: { love: '……흠. 나쁘지 않군. 다음에도 이 정도면 받아 주지.',
+      dislike: '……이걸 나보고 먹으라고? 바르도한테 갖다줘.',
+      birthday: '생일이라고 정원사까지 법석을 떨 필요는 없어. ……그래도 받아 두지.' },
+    bard: { love: '오오, 이건 진짜 내 몫이지? 오늘 저녁 메뉴가 방금 정해졌다!',
+      dislike: '어이, 꽃은 주방에 두는 거 아니다. 메이린한테 주라고.',
+      birthday: '내 생일을 기억했냐? 하하, 오늘은 내가 너한테 한 접시 더 얹어 주지!' },
+    meyrin: { love: '꺄아, 피니 씨! 이걸 저한테요? 앞치마 주머니에 소중하게 넣어 둘게요!',
+      dislike: '히익, 미, 미끌미끌해요! ……마음만 받을게요, 피니 씨.',
+      birthday: '피니 씨, 제 생일 기억하셨어요? 오늘은 하루 종일 아무것도 안 떨어뜨릴 수 있을 것 같아요!' },
+    tanaka: { love: '호호호. 이건 오늘 오후 차와 함께 하겠습니다. 고맙습니다, 피니안 씨.',
+      dislike: '호호호. 마음 써 주셔서 고맙습니다.',
+      birthday: '호호호. 이 나이에 생일을 챙겨 받으니 쑥스럽군요. 고맙습니다, 피니안 씨.' }
+  };
+  const birthdayToday = (s, npc) => { const b = BIRTHDAYS[npc], d = season(s); return !!b && b[0] === d.index && b[1] === d.day; };
+  const gift = F.gift;
+  F.gift = (s, npc, item) => {
+    const before = num(s.relationships[npc]);
+    const r = gift(s, npc, item);
+    if (!r.ok) return r;
+    const t = TASTES[npc] || { love: [], like: [], dislike: [] };
+    const tier = t.love.includes(item) ? 'love' : (t.like.includes(item) || r.liked) ? 'like' : t.dislike.includes(item) ? 'dislike' : 'neutral';
+    const birthday = birthdayToday(s, npc);
+    const amount = ({ love: 12, like: 8, dislike: 1, neutral: 4 })[tier] * (birthday ? 2 : 1);
+    s.relationships[npc] = before + amount; F.save(s);
+    const reaction = birthday ? REACT[npc]?.birthday : tier === 'love' || tier === 'dislike' ? REACT[npc]?.[tier] : '';
+    return { ...r, amount, liked: tier === 'love' || tier === 'like', loved: tier === 'love', disliked: tier === 'dislike', birthday, reaction,
+      text: `${F.NPC_NAMES[npc]}에게 ${I[item].name}${josa(I[item].name, '을', '를')} 건넸습니다.${birthday ? ' 생일 선물!' : ''} 친밀도 +${amount}` };
+  };
+
+  /* ---------------- 축제 ---------------- */
+  const FESTIVALS = [
+    { id: 'flowerShow', name: '응접실 꽃 품평회', season: 0, day: 9, host: 'meyrin', cost: { rose: 1 }, reward: { gold: 200, items: { rose_seed: 4, violet: 1 } },
+      lines: ['피니 씨, 오늘은 꽃 품평회 날이에요! 저택 사람들이 한 송이씩 꽃을 내서 응접실에 올려요.',
+        '피니안|그럼 제 장미도 내도 돼요? 오늘 아침에 딴 거예요!',
+        '물론이죠! 와, 꽃잎 끝까지 말짱하네요. 올해 응접실 첫 자리는 피니 씨 장미예요!'] },
+    { id: 'summerTasting', name: '여름 과일 시식회', season: 1, day: 11, host: 'bard', cost: { blueberry: 2 }, reward: { gold: 250, items: { blueberry_seed: 4 } },
+      lines: ['어이 피니, 오늘이 여름 과일 시식회다. 그런데 접시가 비어서 큰일이야.',
+        '피니안|블루베리 가져왔어요! 아침 이슬이 맺혔을 때 딴 거라 아직 차가워요.',
+        '좋아, 이건 그대로 낸다. 설탕 한 톨도 안 뿌릴 거야. 여름 과일은 이게 맞지.'] },
+    { id: 'harvestThanks', name: '수확 감사제', season: 2, day: 16, host: 'tanaka', cost: { pumpkin: 1 }, reward: { gold: 300, items: { sweet_potato_seed: 5 } },
+      lines: ['호호호. 오늘은 수확 감사제입니다. 올해 정원에서 거둔 것 가운데 가장 큰 것을 식탁 가운데에 올리지요.',
+        '피니안|그럼 이 호박이요! 들고 오다가 팔이 빠지는 줄 알았어요.',
+        '훌륭합니다. 감사제 식탁 가운데는 늘 호박 자리였지요. 올해는 피니안 씨의 호박입니다.'] },
+    { id: 'winterFeast', name: '겨울 성찬', season: 3, day: 24, host: 'sebastian', cost: { leek: 2 }, reward: { gold: 400, items: { winter_stew: 1 } },
+      lines: ['피니, 오늘 저녁은 겨울 성찬입니다. 사용인도 같은 식탁에 앉는 날이지요.',
+        '피니안|대파 가져왔어요! 눈 밑에서 캤더니 엄청 달아요.',
+        '좋습니다. 바르도에게 스튜에 넣으라고 전하겠습니다. 피니, 오늘은 피니의 자리도 있습니다. 늦지 마세요.'] }
+  ];
+  const festivalToday = s => { const d = season(s); return FESTIVALS.find(f => f.season === d.index && f.day === d.day) || null; };
+  const festivalKey = (s, f) => f.id + ':' + season(s).year;
+
+  /* ---------------- 친밀도 일화 ---------------- */
+  const BONDS = {
+    sebastian: [
+      { level: 40, title: '새벽의 물뿌리개', need: s => num(s.stats.watered) >= 80 && s.minutes < 600, hint: '물 주기 누적 80회 · 오전 10시 전', progress: s => `물 주기 ${Math.min(80, num(s.stats.watered))}/80${s.minutes < 600 ? '' : ' · 오전 10시 전에 다시 말을 걸어 주세요'}`,
+        reward: s => { if (num(s.upgrades.water) < F.UPGRADES.water.maxLevel) { s.upgrades.water++; return '물뿌리개 개량 +1'; } return grant(s, { gold: 200 }); },
+        lines: ['피니, 이른 시간이군요. 해가 뜨기 전에 물을 주는 습관은 누구에게 배웠습니까?',
+          '피니안|아무한테도요! 해가 높으면 물이 금방 말라 버리잖아요. 잎이 축 처지는 걸 몇 번 보고 나서 일찍 나오기로 했어요.',
+          '그렇군요. 지난주 장부를 보니 물을 거른 날이 하루도 없었습니다.',
+          '이 물뿌리개 주둥이를 조금 넓혀 두었습니다. 같은 힘으로 한 번에 더 많은 흙을 적실 수 있을 겁니다.'],
+        memory: '세바스찬 씨가 내 물뿌리개 주둥이를 넓혀 주셨다. 물을 거른 날이 없다는 걸 알고 계셨다.' },
+      { level: 60, title: '손님용 꽃꽂이', cost: { rose: 2 }, hint: '장미 2송이', reward: s => grant(s, { gold: 300, items: { rose_seed: 6 } }),
+        lines: ['피니, 오늘 오후에 도련님의 손님이 오십니다. 응접실 꽃을 피니가 직접 꽂아 보시겠습니까?',
+          '피니안|제가요? 저번엔 한 아름 가져왔다가 손님 얼굴이 안 보인다고 하셨잖아요.',
+          '예. 그래서 이번에는 두 송이만 받겠습니다. 줄기는 비스듬히 자르고, 잎은 물에 잠기지 않게 정리하세요.',
+          '피니안|……이렇게요? 와, 두 송이만 꽂았는데 꽃병이 꽉 찬 것 같아요.',
+          '잘하셨습니다, 피니. 손님께서 정원사가 누구냐고 물으시면 피니의 이름을 말씀드리겠습니다.'],
+        memory: '응접실 꽃병에 장미 두 송이를 직접 꽂았다. 세바스찬 씨가 손님께 내 이름을 말씀드리겠다고 하셨다.' },
+      { level: 85, title: '저녁 점검', need: s => !!s.flags.campCleared && num(s.stats.enemiesDefeated) >= 12, hint: '야영지 제압 · 침입자 12명 제압',
+        progress: s => `야영지 ${s.flags.campCleared ? '완료' : '미완료'} · 제압 ${Math.min(12, num(s.stats.enemiesDefeated))}/12`,
+        reward: s => grant(s, { gold: 500, items: { rose_seed: 4 } }),
+        lines: ['피니, 오늘 저녁 점검에 동행해 주시겠습니까? 동쪽 담장부터 돌겠습니다.',
+          '피니안|네! ……세바스찬 씨, 여기 울타리 말뚝이 새 거예요. 지난번에 침입자가 넘어온 자리인데.',
+          '피니가 야영지를 정리한 뒤에 제가 바꿔 두었습니다. 그날 이후 이쪽에는 발자국이 하나도 없었습니다.',
+          '피니안|그럼 이제 여기에 덩굴장미를 올려도 돼요? 가시가 있으니까 넘어오기도 힘들 거예요!',
+          '……좋은 생각입니다. 정원과 담장을 함께 맡는 사람이라서 할 수 있는 생각이군요. 봄이 되면 함께 심지요.'],
+        memory: '세바스찬 씨와 저녁 점검을 돌았다. 동쪽 담장에 덩굴장미를 함께 심기로 했다.' }
+    ],
+    ciel: [
+      { level: 40, title: '장부의 숫자', need: s => num(s.stats.earned) >= 3000, hint: '누적 수입 3000G', progress: s => `누적 수입 ${Math.min(3000, num(s.stats.earned))}/3000G`,
+        reward: s => grant(s, { gold: 400 }),
+        lines: ['피니안, 거기 서. 이번 달 정원 장부를 봤다.',
+          '피니안|혹시 씨앗을 너무 많이 샀나요? 그, 그건 다 심을 거예요!',
+          '아니. 출하 대금이 예산을 넘었다. 정원이 돈을 쓰기만 하는 곳은 아니라는 뜻이지.',
+          '다음 분기 예산을 조금 올려 두겠다. 무엇을 심을지는 네가 정해. 보고서는 세바스찬이 쓸 거고.'],
+        memory: '도련님이 정원 장부를 보시고 예산을 올려 주셨다. 무엇을 심을지는 내가 정하라고 하셨다.' },
+      { level: 60, title: '정원사의 타르트', cost: { white_tart: 1 }, hint: '백딸기 타르트 1개', reward: s => grant(s, { gold: 600, items: { white_strawberry_seed: 4 } }),
+        lines: ['……그건 뭐지?',
+          '피니안|바르도 씨한테 배운 백딸기 타르트예요! 생과로 올려야 향이 남는다고 하셔서, 반죽만 구웠어요.',
+          '……차가운 쪽이 낫군. 크림이 향을 덮지 않아.',
+          '이 조합은 상회 견본 목록에 올리겠다. 이름은…… 정원사의 타르트. 불만 있나?',
+          '피니안|아니요! 하나도요!'],
+        memory: '도련님이 내 백딸기 타르트를 상회 견본 목록에 올리셨다. 이름은 ‘정원사의 타르트’.' },
+      { level: 85, title: '도감의 마지막 장', need: s => count(s) >= 35, hint: '도감 35종', progress: s => `도감 ${Math.min(35, count(s))}/35`,
+        reward: s => grant(s, { gold: 1000 }),
+        lines: ['피니안. 서고에 네 정원 도감이 꽂혀 있더군. 누가 정리했지?',
+          '피니안|제가요! 처음 거둔 건 다 그려 뒀어요. 그림은…… 좀 삐뚤지만요.',
+          '삐뚤어도 날짜는 정확했다. 상회에서 산지 기록을 달라고 하면 그 장부로 충분하겠어.',
+          '……팬텀 사 식품 부문 정원 기록 담당. 직함이 하나 늘어도 일은 지금처럼 하면 된다.'],
+        memory: '도련님이 내 정원 도감을 상회 산지 기록으로 쓰신다고 하셨다. 직함이 하나 늘었다.' }
+    ],
+    bard: [
+      { level: 40, title: '불 조절', need: s => num(s.stats.cooked) >= 12, hint: '요리 12회', progress: s => `요리 ${Math.min(12, num(s.stats.cooked))}/12`,
+        reward: s => grant(s, { items: { soup: 2 } }),
+        lines: ['피니, 요즘 주방에 자주 오더라. 냄비 바닥 태운 건 몇 번이었냐?',
+          '피니안|세 번…… 아니, 네 번이요. 수프는 자꾸 눌어붙어요.',
+          '불이 세서 그래. 들어 봐, 보글보글이 아니라 톡, 톡. 이 소리가 날 때까지 줄이는 거다.',
+          '피니안|톡, 톡…… 진짜 소리가 달라요!',
+          '됐다. 이제 너한테 냄비 하나 맡겨도 되겠어. 시식회 날에는 네 수프도 한 그릇 올리자고.'],
+        memory: '바르도 씨에게 불 줄이는 소리를 배웠다. 보글보글이 아니라 톡, 톡.' },
+      { level: 60, title: '생선 굽는 냄새', cost: { grilled_fish: 1 }, hint: '생선구이 1개', reward: s => grant(s, { gold: 250, items: { herb_seed: 6 } }),
+        lines: ['어이, 주방 문 앞까지 냄새가 왔다. 그거 연못에서 잡은 거냐?',
+          '피니안|네! 허브를 배 속에 넣고 구웠어요. 비린내가 덜 난다고 해서요.',
+          '누가 그러던? ……아, 내가 그랬지. 어디 보자.',
+          '껍질은 바삭하고 살은 촉촉하네. 피니, 다음 시식상에는 생선도 한 접시 올리자고. 낚시는 네 담당이다.'],
+        memory: '내가 구운 생선을 바르도 씨가 맛보셨다. 이제 시식상의 생선은 내 담당이다.' },
+      { level: 85, title: '주방의 작은 밭', cost: { herb: 5, potato: 5 }, hint: '허브 5 · 감자 5', reward: s => grant(s, { gold: 500, items: { lunch: 3 } }),
+        lines: ['피니, 주방 창밖에 손바닥만 한 땅 있지? 거기에 허브를 좀 심고 싶은데.',
+          '피니안|제가 할게요! 감자도 몇 포기 심으면 바르도 씨가 바로 캐서 쓸 수 있잖아요.',
+          '네가 가져온 거면 충분하다. 허브 다섯 줌, 감자 다섯 알. 이걸로 시작하자고.',
+          '사실 말이야, 처음엔 정원사가 주방 재료를 다 대 줄 거라곤 생각 안 했다. 이젠 네 밭 없이는 메뉴를 못 짜.'],
+        memory: '주방 창밖에 바르도 씨와 작은 밭을 만들었다. 이제 내 밭 없이는 메뉴를 못 짠다고 하셨다.' }
+    ],
+    meyrin: [
+      { level: 40, title: '깨진 화분', cost: { stone: 3 }, hint: '돌 3개', reward: s => grant(s, { items: { rose_seed: 4, bread: 2 } }),
+        lines: ['피니 씨이…… 응접실 창가 화분을 또 떨어뜨렸어요. 이번엔 받침까지 두 동강이에요.',
+          '피니안|괜찮아요, 메이린 씨! 돌을 가져왔으니까 받침은 돌로 만들어요. 그럼 안 깨질 거예요.',
+          '와, 무거워서 넘어지지도 않겠네요! ……아, 제가 들다가 떨어뜨리면 이번엔 바닥이 깨지려나요?',
+          '피니안|그럼 그건 제가 들게요!'],
+        memory: '메이린 씨가 깨뜨린 화분 받침을 돌로 새로 만들었다. 옮기는 건 내가 했다.' },
+      { level: 60, title: '장미수 한 병', cost: { rosewater: 1 }, hint: '장미수 1병', reward: s => grant(s, { gold: 300 }),
+        lines: ['피니 씨, 이 병은…… 장미 향이 나요!',
+          '피니안|장미수예요. 린넨을 개고 나서 뿌리면 좋다고 들었어요. 메이린 씨 빨래 바구니에 넣어 두세요.',
+          '세상에, 도련님 셔츠에서 정원 냄새가 나겠네요. 세바스찬 씨가 눈치채시려나요?',
+          '피니안|눈치채셔도 괜찮아요. 제가 기른 장미니까요!'],
+        memory: '메이린 씨에게 장미수를 건넸다. 이제 저택의 린넨에서 정원 냄새가 난다.' },
+      { level: 85, title: '빨래 바구니 소풍', cost: { jam: 1, bread: 2 }, hint: '딸기잼 1 · 빵 2', reward: s => grant(s, { gold: 400, items: { strawberry_seed: 6 } }),
+        lines: ['피니 씨, 오늘은 빨래가 일찍 말랐어요! 바구니가 비었는데…… 그냥 들고 가기 아깝지 않아요?',
+          '피니안|그럼 거기에 빵이랑 잼을 담아서 연못가로 가요!',
+          '하늘이 이렇게 넓었나요. 저택 안에서는 창문 크기만큼만 보이니까요.',
+          '피니 씨, 다음에 빨래가 일찍 마르는 날에도 또 와요. 이번엔 제가 컵을 안 깨뜨릴게요. ……아마도요.'],
+        memory: '메이린 씨와 빨래 바구니에 빵과 잼을 담아 연못가로 소풍을 갔다.' }
+    ],
+    tanaka: [
+      { level: 40, title: '온실의 온도계', need: s => !!s.flags.greenhouseRestored, hint: '온실 복구', progress: s => s.flags.greenhouseRestored ? '온실 복구 완료' : '온실 복구 전',
+        reward: s => grant(s, { items: { strawberry_seed: 4 } }),
+        lines: ['호호호. 피니안 씨, 온실 기둥에 걸린 온도계를 보셨습니까?',
+          '피니안|네! 바늘이 빨간 선 근처에 있어서 무서웠어요.',
+          '빨간 선을 넘으면 창을 한 뼘 여시면 됩니다. 그것만 지키면 겨울에도 이 안은 봄과 같지요.',
+          '바깥 밭이 쉬는 계절에도 온실 밭에서는 무엇이든 기르실 수 있습니다. 철 지난 씨앗도 여기서는 잘 자랍니다.'],
+        memory: '다나카 씨에게 온실 온도계 보는 법을 배웠다. 온실 밭에서는 철 지난 씨앗도 자란다.' },
+      { level: 60, title: '그늘에서 말린 잎', cost: { dried_herb: 1 }, hint: '말린 허브 다발 1개', reward: s => grant(s, { gold: 250, items: { tea: 2 } }),
+        lines: ['오오, 허브를 거꾸로 매달아 말리셨군요. 잎이 바스러지지 않았습니다.',
+          '피니안|다나카 씨가 가르쳐 주신 대로 그늘에서 말렸어요. 차로 끓이면 좋을 것 같아서요.',
+          '호호호. 오늘 오후 차는 이것으로 하지요. 피니안 씨도 한 잔 하고 가십시오.',
+          '……이 향을 맡으니 예전에 이 정원을 맡았던 분이 생각나는군요. 그분도 차는 늘 직접 말린 잎으로 끓였답니다.'],
+        memory: '내가 말린 허브로 다나카 씨와 오후 차를 마셨다. 예전 정원사도 그렇게 차를 끓였다고 한다.' },
+      { level: 85, title: '정원 수첩 두 번째 장', need: s => count(s) >= 25 && !!s.household?.tanaka?.scene, hint: '도감 25종 · 다나카의 일화 ‘낡은 정원 수첩’',
+        progress: s => `도감 ${Math.min(25, count(s))}/25 · 낡은 정원 수첩 ${s.household?.tanaka?.scene ? '완료' : '미완료'}`,
+        reward: s => grant(s, { gold: 500, items: { pumpkin_seed: 3 } }),
+        lines: ['호호호. 피니안 씨, 그 낡은 정원 수첩을 다시 꺼내 보시겠습니까?',
+          '피니안|마지막 장에 제 이름을 적었던 수첩이요? 앗, 뒤에 빈 장이 더 생겼어요!',
+          '제가 한 묶음 덧대 두었습니다. 올해 처음 거둔 것들을 적어 두시면 좋겠지요.',
+          '피니안|그럼 붕어 그림도 넣어도 돼요? 연못에서 처음 잡은 거요!',
+          '물론입니다. 정원은 땅만이 아니니까요. 호호호.'],
+        memory: '다나카 씨가 정원 수첩에 새 장을 덧대 주셨다. 연못에서 잡은 붕어도 거기에 그려 넣기로 했다.' }
+    ]
+  };
+  const count = s => Object.keys(ensure(s).collection).filter(tracked).length;
+  function nextBond(s, npc) {
+    const list = BONDS[npc] || [], done = num(ensure(s).bonds[npc]);
+    const b = list[done];
+    return b && num(s.relationships[npc]) >= b.level ? b : null;
+  }
+
+  /* ---------------- 인물 대화 선택지 ---------------- */
+  const LEARN_INTRO = {
+    sebastian: '피니, 차를 한 가지 더 알려 드리지요.',
+    tanaka: '호호호. 피니안 씨, 오래 두고 먹는 법을 알려 드리지요.',
+    meyrin: '피니 씨, 저도 알려 드릴 게 있어요!',
+    bard: '피니, 네가 가져온 재료로 할 수 있는 게 있다. 잘 봐 둬.'
+  };
+  function npcScenes(s, npc) {
+    const c = ensure(s), out = [];
+    const f = festivalToday(s);
+    if (f && f.host === npc && !c.festivals[festivalKey(s, f)])
+      out.push({ title: `축제 · ${f.name} (${costText(f.cost)})`, start: () => {
+        if (!has(s, f.cost)) return fail(`${f.name}에는 ${costText(f.cost)}${josa(costText(f.cost), '이', '가')} 필요합니다.`);
+        spend(s, f.cost); c.festivals[festivalKey(s, f)] = s.day;
+        for (const id of Object.keys(F.NPC_NAMES)) s.relationships[id] = num(s.relationships[id]) + 3;
+        const got = grant(s, f.reward);
+        remember(s, f.name, `${SEASONS[f.season]} ${f.day}일, ${f.name}에 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 냈다.`);
+        F.save(s);
+        return ok(`${f.name} 참가 · 모두의 친밀도 +3 · ${got}`, { lines: f.lines, sceneTitle: f.name });
+      } });
+    const b = nextBond(s, npc);
+    if (b) out.push({ title: `일화 · ${b.title}${b.cost ? ` (${costText(b.cost)})` : ''}`, start: () => {
+      if (b.need && !b.need(s)) return fail(`${b.title} · ${b.progress ? b.progress(s) : b.hint}`);
+      if (b.cost && !has(s, b.cost)) return fail(`${b.title}에는 ${costText(b.cost)}${josa(costText(b.cost), '이', '가')} 필요합니다.`);
+      spend(s, b.cost); c.bonds[npc] = num(c.bonds[npc]) + 1;
+      const got = b.reward(s);
+      remember(s, `${F.NPC_NAMES[npc]} · ${b.title}`, b.memory);
+      F.save(s);
+      return ok(`일화 · ${b.title}${got ? ' · ' + got : ''}`, { lines: b.lines, sceneTitle: b.title });
+    } });
+    const teach = TEACHERS[npc] ? learnable(s, npc) : [];
+    if (teach.length) out.push({ title: `새 조리법 배우기 (${teach.length})`, start: () => {
+      const now = learnable(s, npc); if (!now.length) return fail('지금 배울 조리법이 없습니다.');
+      for (const r of now) c.recipes[r.id] = s.day;
+      remember(s, `${F.NPC_NAMES[npc]}에게 배운 조리법`, now.map(r => r.name).join(', '));
+      F.save(s);
+      return ok(`조리법 습득 · ${now.map(r => r.name).join(', ')}`, { lines: [LEARN_INTRO[npc], ...now.map(r => r.learn.line)], sceneTitle: '새 조리법' });
+    } });
+    if (npc === 'tanaka' && !c.rod && s.quests.firstHarvest) out.push({ title: '낚싯대 빌리기', start: () => {
+      c.rod = s.day; F.save(s);
+      return ok('낚싯대를 받았습니다. 뒤뜰 연못과 뒷숲 연못에서 X로 낚시할 수 있습니다.', { sceneTitle: '연못의 낚싯대', lines: [
+        '호호호. 피니안 씨, 연못을 자주 들여다보시더군요.',
+        '피니안|물고기가 엄청 커요! 비단 같은 무늬가 있는 것도 봤어요.',
+        '그건 비단잉어입니다. 창고에 낚싯대가 하나 있으니 가져가십시오. 잡은 것은 바르도 씨가 반길 겁니다.',
+        '뒷숲 연못도 가 보십시오. 비 오는 날이나 해가 진 뒤에는 다른 녀석들이 올라옵니다.'] });
+    } });
+    return out;
+  }
+
+  /* ---------------- 채집물 ---------------- */
+  const FORAGE = [['wild_greens', 'violet'], ['raspberry', 'mint'], ['chestnut', 'mushroom'], ['holly', 'pinecone']];
+  const hash = (...parts) => { let h = 2166136261; for (const ch of parts.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const gather = F.gather;
+  F.gather = (s, objectId, mapId = s.mapId) => {
+    const r = gather(s, objectId, mapId);
+    if (!r.ok || (mapId !== 'woods' && mapId !== 'camp')) return r;
+    const roll = hash(s.day, mapId, objectId);
+    if (roll % 100 >= 55) return r;
+    const pick = FORAGE[season(s).index][(roll >> 8) % 2];
+    if (!F.addItem(s, pick)) return r;
+    F.save(s);
+    return { ...r, text: `${r.text} 근처에서 ${I[pick].name}${josa(I[pick].name, '을', '를')} 발견했습니다.`, forage: pick };
+  };
+
+  /* ---------------- 낚시 ---------------- */
+  // [물고기, 장소, 계절 목록(null=사계절), 조건, 가중치, 난이도 1~3]
+  const FISH = [
+    ['crucian', 'garden', null, null, 50, 1], ['carp', 'garden', null, null, 25, 2], ['koi', 'garden', [0, 1], null, 6, 3],
+    ['loach', 'woods', null, null, 35, 1], ['trout', 'woods', [0, 2, 3], null, 30, 2], ['perch', 'woods', [1], null, 30, 1],
+    ['catfish', 'woods', null, s => s.weather === 'rain', 18, 3], ['eel', 'woods', null, s => s.minutes >= 1080, 14, 3]
+  ];
+  F.MAPS.garden.objects.push({ id: 'pondFishing', kind: 'inspect', fishing: 'garden', x: 27.15, y: 15.9, label: '연못 · 낚시' });
+  F.MAPS.woods.objects.push({ id: 'woodsFishing', kind: 'inspect', fishing: 'woods', x: 8.05, y: 8.6, label: '숲 연못 · 낚시' });
+  function cast(s, spot) {
+    const c = ensure(s);
+    if (!c.rod) return fail('낚싯대가 없습니다. 다나카 씨에게 이야기해 보세요.');
+    if (s.minutes > 1410) return fail('너무 늦었습니다. 침대로 돌아가 쉬세요.');
+    if (s.player.rp < 4) return fail('낚시할 RP가 부족합니다. 음식을 먹거나 쉬어 주세요.');
+    const pool = FISH.filter(([, at, seasons, cond]) => at === spot && (!seasons || seasons.includes(season(s).index)) && (!cond || cond(s)));
+    let roll = Math.random() * pool.reduce((n, f) => n + f[4], 0), pick = pool[0];
+    for (const f of pool) { roll -= f[4]; if (roll <= 0) { pick = f; break; } }
+    s.player.rp -= 4; F.advanceMinutes(s, 10);
+    return ok('', { fish: pick[0], difficulty: pick[5] });
+  }
+  function reel(s, fish, success) {
+    if (!success) { F.save(s); return fail('놓쳤습니다! 다시 던져 보세요.'); }
+    if (!F.addItem(s, fish)) { F.save(s); return fail('가방이 가득 차서 물고기를 놓아주었습니다.'); }
+    const c = ensure(s); c.fishLog[fish] = num(c.fishLog[fish]) + 1;
+    F.gainSkill(s, 'foraging', 5); F.save(s);
+    return ok(`${I[fish].name}${josa(I[fish].name, '을', '를')} 낚았습니다!`, { item: fish });
+  }
+  let fishing = null;
+  function fishingUI(box, s, spot, onDone) {
+    stopFishing();
+    const c = cast(s, spot);
+    if (!c.ok) { onDone(c); return false; }
+    const zone = [30, 22, 15][c.difficulty - 1], speed = [55, 78, 105][c.difficulty - 1];
+    const start = 10 + Math.random() * (80 - zone);
+    box.innerHTML = `<div class="fishing-game"><p class="notice">찌가 흔들립니다! 표시가 초록 구간에 들어왔을 때 <kbd>Space</kbd>·<kbd>X</kbd>를 누르거나 버튼을 누르세요.</p>
+      <div class="fishing-bar"><i class="fishing-zone" style="left:${start}%;width:${zone}%"></i><b class="fishing-mark"></b></div>
+      <div class="big-actions"><button class="primary" data-fish-hook="1">낚아채기</button></div><p class="progress-copy">RP −4 · 10분 경과 · 난이도 ${'★'.repeat(c.difficulty)}</p></div>`;
+    const mark = box.querySelector('.fishing-mark');
+    fishing = { pos: 0, dir: 1, last: performance.now(), done: false, zone: [start, start + zone], fish: c.fish, s, onDone, raf: 0 };
+    const step = t => {
+      if (!fishing || fishing.done) return;
+      const dt = Math.min(.05, (t - fishing.last) / 1000); fishing.last = t;
+      fishing.pos += fishing.dir * speed * dt;
+      if (fishing.pos > 100) { fishing.pos = 100; fishing.dir = -1; } if (fishing.pos < 0) { fishing.pos = 0; fishing.dir = 1; }
+      mark.style.left = fishing.pos + '%';
+      fishing.raf = requestAnimationFrame(step);
+    };
+    fishing.raf = requestAnimationFrame(step);
+    box.querySelector('[data-fish-hook]').onclick = hook;
+    return true;
+  }
+  function hook() {
+    if (!fishing || fishing.done) return;
+    const f = fishing; f.done = true; cancelAnimationFrame(f.raf);
+    const success = f.pos >= f.zone[0] - 1 && f.pos <= f.zone[1] + 1;
+    f.onDone(reel(f.s, f.fish, success)); fishing = null;
+  }
+  function stopFishing() { if (fishing) { cancelAnimationFrame(fishing.raf); fishing = null; } }
+
+  /* ---------------- 목장 ---------------- */
+  const ANIMALS = {
+    hen: { name: '닭', home: 'coop', price: 200, max: 4, product: 'egg', large: 'large_egg', names: ['단추', '버터', '콩알', '깃털'] },
+    cow: { name: '젖소', home: 'barn', price: 600, max: 2, product: 'milk', large: 'large_milk', names: ['구름', '크림'] }
+  };
+  const BUILDINGS = {
+    coop: { name: '닭장', price: 400, cost: { timber: 12, stone: 8 }, unlock: s => !!s.quests.orchardStart, goal: '과수원 시작 업무 완료',
+      desc: '닭을 최대 4마리 기릅니다. 먹이를 준 다음 날 아침에 달걀을 거둡니다.' },
+    barn: { name: '외양간', price: 800, cost: { timber: 20, stone: 12, iron: 4 }, unlock: s => !!ensure(s).ranch.coop && ensure(s).ranch.animals.filter(a => a.kind === 'hen').length >= 2,
+      goal: '닭장 완성 · 닭 2마리', desc: '젖소를 최대 2마리 기릅니다. 먹이를 준 다음 날 아침에 우유를 짭니다.' }
+  };
+  const atHome = s => s.mapId === 'garden' || !!F.MAPS[s.mapId]?.interior;
+  function ranchAct(s, key, arg) {
+    const c = ensure(s), r = c.ranch;
+    if (!atHome(s)) return fail('저택이나 뒤뜰로 돌아오세요.');
+    if (key === 'build') {
+      const b = BUILDINGS[arg]; if (!b) return fail('알 수 없는 시설입니다.');
+      if (r[arg]) return fail('이미 지었습니다.');
+      if (!b.unlock(s)) return fail(`${b.name} 조건 · ${b.goal}`);
+      if (s.gold < b.price || !has(s, b.cost)) return fail(`${b.price}G · ${costText(b.cost)}${josa(costText(b.cost), '이', '가')} 필요합니다.`);
+      s.gold -= b.price; spend(s, b.cost); r[arg] = s.day;
+      remember(s, `${b.name} 완성`, b.desc); F.save(s);
+      return ok(`${b.name}${josa(b.name, '을', '를')} 지었습니다.`);
+    }
+    if (key === 'buy') {
+      const a = ANIMALS[arg]; if (!a) return fail('알 수 없는 동물입니다.');
+      if (!r[a.home]) return fail(`${BUILDINGS[a.home].name}${josa(BUILDINGS[a.home].name, '을', '를')} 먼저 지어 주세요.`);
+      const mine = r.animals.filter(x => x.kind === arg);
+      if (mine.length >= a.max) return fail(`${BUILDINGS[a.home].name}이 가득 찼습니다.`);
+      if (s.gold < a.price) return fail(`예산이 부족합니다. ${a.price}G가 필요해요.`);
+      s.gold -= a.price;
+      const name = a.names.find(n => !r.animals.some(x => x.name === n)) || a.name + (mine.length + 1);
+      r.animals.push({ kind: arg, name, love: 10, fedDay: 0, pettedDay: 0, since: s.day }); F.save(s);
+      return ok(`${a.name} ‘${name}’${josa(name, '이', '가')} 들어왔습니다.`);
+    }
+    if (key === 'feed') {
+      const hungry = r.animals.filter(a => a.fedDay !== s.day);
+      if (!hungry.length) return fail('오늘은 모두 먹이를 먹었습니다.');
+      const need = hungry.length;
+      if (num(s.inventory.fiber) < need) return fail(`먹이로 쓸 식물 섬유가 ${need}개 필요합니다.`);
+      F.removeItem(s, 'fiber', need); hungry.forEach(a => { a.fedDay = s.day; }); F.advanceMinutes(s, 5); F.save(s);
+      return ok(`${need}마리에게 먹이를 주었습니다. 식물 섬유 −${need}`);
+    }
+    if (key === 'pet') {
+      const a = r.animals[num(arg)]; if (!a) return fail('동물을 찾을 수 없습니다.');
+      if (a.pettedDay === s.day) return fail(`오늘은 이미 ‘${a.name}’${josa(a.name, '을', '를')} 쓰다듬었습니다.`);
+      a.pettedDay = s.day; a.love = Math.min(100, num(a.love) + 5); F.advanceMinutes(s, 2); F.save(s);
+      return ok(`‘${a.name}’${josa(a.name, '이', '가')} 기분 좋아 보입니다. 애정 +5`);
+    }
+    return fail('알 수 없는 동작입니다.');
+  }
+  const sleep = F.sleep;
+  F.sleep = s => {
+    const c = ensure(s), yesterday = s.day;
+    const r = sleep(s);
+    const got = {}, hungry = [];
+    for (const a of c.ranch.animals) {
+      if (a.fedDay === yesterday) {
+        const id = num(a.love) >= 60 ? ANIMALS[a.kind].large : ANIMALS[a.kind].product;
+        got[id] = num(got[id]) + 1; a.love = Math.min(100, num(a.love) + 1);
+      } else { a.love = Math.max(0, num(a.love) - 3); hungry.push(a.name); }
+    }
+    const notes = [];
+    if (Object.keys(got).length) { const d = F.receiveItems(s, got); notes.push(`목장 산물을 거뒀습니다 · ${F.inventoryText(got)}.${d.text ? ' ' + d.text : ''}`); }
+    if (hungry.length) notes.push(`먹이를 받지 못한 ${hungry.join(', ')}의 애정이 줄었습니다.`);
+    const f = festivalToday(s); if (f) notes.push(`오늘은 「${f.name}」 날입니다. ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 가져가 보세요.`);
+    for (const id of Object.keys(BIRTHDAYS)) if (birthdayToday(s, id)) notes.push(`오늘은 ${F.NPC_NAMES[id]}의 생일입니다. 선물하면 친밀도가 두 배로 오릅니다.`);
+    const d = season(s);
+    if (d.day === 1) notes.push(`${d.name}이 시작되었습니다. 씨앗 창고에 ${d.name} 작물이 들어왔습니다.`);
+    if (notes.length) { F.save(s); return { ...r, text: r.text + ' ' + notes.join(' ') }; }
+    return r;
+  };
+
+  /* ---------------- 일지 화면 ---------------- */
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const BOOK_TIERS = [
+    { n: 10, reward: { gold: 200, items: { bread: 3 } } },
+    { n: 20, reward: { gold: 400, items: { lunch: 2, strawberry_seed: 5 } } },
+    { n: 35, reward: { gold: 800, items: { white_strawberry_seed: 4 } } },
+    { n: 50, reward: { gold: 1500, items: { pumpkin_seed: 5, rose_seed: 8 } } }
+  ];
+  const BOOK_GROUPS = [['crop', '작물'], ['forage', '채집물'], ['fish', '물고기'], ['animal', '목장'], ['food', '요리'], ['goods', '가공품']];
+  function bookTab(s, icon) {
+    const c = ensure(s), total = Object.keys(I).filter(tracked).length, n = count(s);
+    const tiers = BOOK_TIERS.map((t, i) => {
+      const claimed = !!c.book[t.n], ready = n >= t.n && !claimed;
+      return `<div class="list-card ${claimed ? 'completed' : ''}"><div class="row"><h3>${t.n}종 기록</h3><span class="tag ${claimed ? 'complete' : ''}">${claimed ? '받음' : ready ? '받을 수 있음' : `${Math.min(n, t.n)}/${t.n}`}</span></div>
+        <p>${t.reward.gold}G · ${F.inventoryText(t.reward.items)}</p>${ready ? `<button class="small-btn" data-content="book:${t.n}">보상 받기</button>` : ''}</div>`;
+    }).join('');
+    const groups = BOOK_GROUPS.map(([type, label]) => {
+      const ids = Object.keys(I).filter(id => tracked(id) && I[id].type === type);
+      const got = ids.filter(id => c.collection[id]).length;
+      return `<h3 class="book-heading">${label} <small>${got}/${ids.length}</small></h3><div class="book-grid">${ids.map(id => c.collection[id]
+        ? `<div class="book-entry" title="${esc(I[id].description || '')}">${icon(id)}<span>${esc(I[id].name)}</span><small>${c.collection[id]}일째</small></div>`
+        : `<div class="book-entry unknown"><b>?</b><span>미기록</span></div>`).join('')}</div>`;
+    }).join('');
+    return `<div class="notice">처음 얻은 작물·채집물·물고기·목장 산물·요리를 기록합니다. 현재 ${n} / ${total}종</div>${tiers}${groups}`;
+  }
+  function calendarTab(s) {
+    const d = season(s), cells = [];
+    for (let day = 1; day <= 28; day++) {
+      const abs = (d.year - 1) * 112 + d.index * 28 + day, marks = [];
+      const f = FESTIVALS.find(x => x.season === d.index && x.day === day);
+      if (f) marks.push(`<i class="cal-fest">${esc(f.name)}</i>`);
+      for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) marks.push(`<i class="cal-bday">${F.NPC_NAMES[id]} 생일</i>`);
+      if (s.quests.firstHarvest && abs % 7 === 0) marks.push('<i class="cal-taste">시식회</i>');
+      if (abs % 7 === 3 || abs % 7 === 6) marks.push('<i class="cal-rain">비</i>');
+      cells.push(`<div class="cal-day ${day === d.day ? 'today' : day < d.day ? 'past' : ''}"><b>${day}</b>${marks.join('')}</div>`);
+    }
+    const crops = Object.values(C).filter(c => c.seasons?.includes(d.index)).map(c => c.name).join(', ');
+    return `<div class="notice">${d.year}년째 ${d.name} ${d.day}일 · 이번 계절 작물: ${crops}<br>계절 작물은 제철이 아니면 바깥 밭에서 자라지 않습니다. 복구한 온실 밭에서는 언제든 자랍니다.</div>
+      <div class="cal-grid">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<span class="cal-week">${w}</span>`).join('')}${cells.join('')}</div>
+      <div class="list-card"><h3>계절 축제</h3><p>${FESTIVALS.map(f => `${SEASONS[f.season]} ${f.day}일 「${f.name}」 · ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}`).join('<br>')}</p></div>
+      <div class="list-card"><h3>생일</h3><p>${Object.entries(BIRTHDAYS).map(([id, b]) => `${F.NPC_NAMES[id]} · ${SEASONS[b[0]]} ${b[1]}일`).join('<br>')}<br><small>생일에 건넨 선물은 친밀도가 두 배로 오릅니다.</small></p></div>`;
+  }
+  function ranchTab(s, icon) {
+    const r = ensure(s).ranch;
+    const buildings = Object.entries(BUILDINGS).map(([id, b]) => r[id]
+      ? `<div class="list-card completed"><div class="row"><h3>${b.name}</h3><span class="tag complete">완성</span></div><p>${b.desc}</p></div>`
+      : `<div class="list-card"><div class="row"><h3>${b.name}</h3><span class="tag">${b.unlock(s) ? '지을 수 있음' : '잠김'}</span></div><p>${b.desc}</p>
+         <p class="progress-copy">${b.unlock(s) ? `${b.price}G · ${costText(b.cost)}` : '조건 · ' + b.goal}</p>${b.unlock(s) ? `<button class="small-btn" data-content="ranch:build:${id}">짓기</button>` : ''}</div>`).join('');
+    const shop = Object.entries(ANIMALS).filter(([, a]) => r[a.home]).map(([id, a]) => {
+      const n = r.animals.filter(x => x.kind === id).length;
+      return `<button class="small-btn" data-content="ranch:buy:${id}" ${n >= a.max || s.gold < a.price ? 'disabled' : ''}>${a.name} 들이기 · ${a.price}G (${n}/${a.max})</button>`;
+    }).join(' ');
+    const herd = r.animals.length ? `<div class="list-card"><div class="row"><h3>오늘의 돌보기</h3><span class="tag">먹이 · 식물 섬유 1개씩</span></div>
+      <p>먹이를 준 동물은 다음 날 아침에 산물을 냅니다. 애정이 60 이상이면 큰 산물을 냅니다.</p>
+      <button class="small-btn" data-content="ranch:feed" ${r.animals.every(a => a.fedDay === s.day) ? 'disabled' : ''}>모두 먹이 주기</button></div>` +
+      r.animals.map((a, i) => `<div class="list-card"><div class="row"><h3>${icon(ANIMALS[a.kind].product)} ${esc(a.name)} <small>${ANIMALS[a.kind].name}</small></h3><span class="tag">${a.fedDay === s.day ? '먹이 완료' : '배고픔'}</span></div>
+        <div class="relationship-bar"><i style="width:${num(a.love)}%"></i></div><small class="progress-copy">애정 ${num(a.love)}</small>
+        <button class="small-btn" data-content="ranch:pet:${i}" ${a.pettedDay === s.day ? 'disabled' : ''}>${a.pettedDay === s.day ? '오늘 쓰다듬음' : '쓰다듬기'}</button></div>`).join('') : '';
+    return `<div class="notice">저택 뒤뜰 한쪽에 닭장과 외양간을 지어 동물을 기릅니다. 현재 정원 예산 ${s.gold}G<br><small>동물 그림은 준비 중이라 지금은 일지에서 돌봅니다.</small></div>${buildings}${shop ? `<div class="big-actions">${shop}</div>` : ''}${herd}`;
+  }
+  function tab(s, id, icon) {
+    ensure(s);
+    if (id === 'book') return bookTab(s, icon);
+    if (id === 'calendar') return calendarTab(s);
+    if (id === 'ranch') return ranchTab(s, icon);
+    return '';
+  }
+  function action(s, key, a, b) {
+    ensure(s);
+    if (key === 'book') {
+      const t = BOOK_TIERS.find(x => x.n === num(a)), c = s.content;
+      if (!t || c.book[t.n]) return fail('이미 받은 보상입니다.');
+      if (count(s) < t.n) return fail(`도감 ${t.n}종이 필요합니다.`);
+      c.book[t.n] = s.day; const got = grant(s, t.reward);
+      remember(s, `정원 도감 ${t.n}종`, `처음 거둔 것들이 ${t.n}종이 되었다.`); F.save(s);
+      return ok(`도감 ${t.n}종 보상 · ${got}`, { tab: 'book' });
+    }
+    if (key === 'ranch') return { ...ranchAct(s, a, b), tab: 'ranch' };
+    return fail('알 수 없는 동작입니다.');
+  }
+
+  window.GardenContent = { ensure, tab, action, npcScenes, fishingUI, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
+    fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known };
+})();

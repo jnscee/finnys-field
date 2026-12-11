@@ -280,7 +280,7 @@
       const key=action.slice(5);
       if(!['food','crop'].includes(F.ITEMS[key]?.type))return fail('작물이나 음식을 골라 주세요.');
       const r=F.gift(s,id,key);
-      return r.ok?{...r,sound:'gift',dialogue:[r.liked?a.like:a.gift]}:r;
+      return r.ok?{...r,sound:'gift',dialogue:[r.reaction||(r.liked?a.like:a.gift)]}:r;
     }
     return fail('선택할 수 없습니다.');
   }
@@ -316,7 +316,7 @@
     const main=commissions(s,id).map(t=>{
       return `<article class="hh-main"><div class="hh-line"><h3>${t.title}</h3>${pill(t.ready?'보고 가능':'저택 의뢰',t.ready)}</div><p>${t.description}</p><strong>${t.progress}</strong>${t.ready?`<button data-commission="${t.id}">완료 보고하기</button>`:''}<small>${t.reward}</small></article>`;
     }).join('');
-    const gifts=Object.keys(F.ITEMS).filter(k=>s.inventory[k]>0&&['food','crop'].includes(F.ITEMS[k].type));
+    const gifts=Object.keys(F.ITEMS).filter(k=>s.inventory[k]>0&&['food','crop','forage','fish','goods','animal'].includes(F.ITEMS[k].type));
     const reply=greeting(s,id);
     return `<div class="hh-wrap">${head(s,id,true)}
       <div class="hh-line hh-greeting"><p>${a.intro(s)}</p>${id==='sebastian'?'<div class="hh-actions">'+button('work','맡은 일과 예산 확인')+'<button data-open="shop">씨앗과 물품</button></div>':id==='bard'?'<button data-open="cook">요리하기</button>':''}</div>

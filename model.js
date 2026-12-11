@@ -613,9 +613,15 @@
   function bagFull() {
     return result(false, '가방에 자리가 부족합니다. 물건을 보관함에 옮겨 주세요.', { status: 'bag-full' });
   }
+  // Content modules (collection book) observe every item the player obtains.
+  const hooks = {};
+  // Korean object/subject particles chosen by the final syllable (받침).
+  function josa(word, consonant, vowel) { const t = String(word || ''), c = t.charCodeAt(t.length - 1) - 0xac00; return t + (c >= 0 && c <= 11171 && c % 28 ? consonant : vowel); }
+  function obtained(s, id) { try { hooks.obtain?.(s, id); } catch (e) { /* never block an item grant */ } }
   function addItem(s, id, n = 1) {
     if (!Number.isSafeInteger(n) || n <= 0 || n > roomFor(s, id)) return false;
     s.inventory[id] = num(s.inventory[id]) + n;
+    obtained(s, id);
     return true;
   }
   function removeItem(s, id, n = 1) {
@@ -639,6 +645,7 @@
         stored[id] = n - take;
         s.storage[id] = num(s.storage[id]) + stored[id];
       }
+      if (n > 0) obtained(s, id);
     }
     return { packed, stored, text: Object.keys(stored).length ? '보관함으로 이동 · ' + inventoryText(stored) : '' };
   }
@@ -688,6 +695,14 @@
     const recovered = Math.min(15, s.player.maxRp - s.player.rp);
     s.player.rp += recovered; s.flags.benchRestDay = s.day; advanceMinutes(s, 30); save(s);
     return result(true, `30분 쉬었습니다. RP +${Math.round(recovered)}`, { recovered });
+  }
+  // Seasonal crops pause outdoors out of season; the restored greenhouse beds grow all year.
+  function greenhousePlot(p) { return p.x >= 22 && p.x < 27 && p.y >= 11 && p.y < 17; }
+  function cropInSeason(s, cropId, p) {
+    const c = CROPS[cropId];
+    if (!c || !Array.isArray(c.seasons)) return true;
+    if (p && greenhousePlot(p) && s.flags?.greenhouseRestored) return true;
+    return c.seasons.includes(getSeason(s).index);
   }
   function getSeason(s) { const index = Math.floor((s.day - 1) / 28) % 4; return { index, name: ['봄','여름','가을','겨울'][index], day: ((s.day - 1) % 28) + 1, year: Math.floor((s.day - 1) / 112) + 1 }; }
   function duskLight(s){
@@ -775,7 +790,7 @@
   function sleep(s) {
     let grew = 0, ready = 0, income = 0;
     for (const p of s.plots) {
-      if (p.crop && (p.watered || s.weather === 'rain')) { const c = CROPS[p.crop]; if (p.growth < c.days) { p.growth++; grew++; } if (p.growth >= c.days) ready++; }
+      if (p.crop && (p.watered || s.weather === 'rain') && cropInSeason(s, p.crop, p)) { const c = CROPS[p.crop]; if (p.growth < c.days) { p.growth++; grew++; } if (p.growth >= c.days) ready++; }
     }
     for (const [id, count] of Object.entries(s.shipping)) income += shippingPrice(s,id) * count;
     s.gold += income; s.stats.earned += income; s.shipping = {};
@@ -818,6 +833,7 @@
       if (seed.crop === 'rose' && plotZone(p) !== 'flowers') return result(false, '장미는 남쪽 화단에 심어 주세요.');
       if (seed.crop !== 'rose' && plotZone(p) === 'flowers') return result(false, '이곳은 꽃을 기르는 화단입니다. 채소와 허브, 딸기는 채소밭에 심어 주세요.');
       if (!num(s.inventory[seed.id])) return result(false, `${seed.name}이 없어요. 씨앗 상점에서 구입할 수 있습니다.`);
+      if (!cropInSeason(s, seed.crop, p)) return result(false, `${josa(CROPS[seed.crop].name, '은', '는')} ${CROPS[seed.crop].seasons.map(i => ['봄','여름','가을','겨울'][i]).join('·')}에 바깥 밭에서 자랍니다. 지금은 복구한 온실 밭에 심어 주세요.`);
       if (!payRP(s, 1)) return result(false, 'RP가 부족해요. 음식을 먹거나 쉬어 주세요.');
       removeItem(s, seed.id, 1); p.boxTrial=seed.id==='box_seed'; p.crop = seed.crop; p.growth = 0; p.quality = s.skills.farming >= 4 ? 2 : 1; s.stats.planted++; gainSkill(s, 'farming', 2); message = `${CROPS[p.crop].name} 씨앗을 심었습니다. 물을 주고 ${CROPS[p.crop].days}일 기다려 주세요.`;
     } else if (tool === 'harvest' || tool === 'hand' || tool === 'interact') {
@@ -830,7 +846,7 @@
       if(sample){s.flags.boxStage=2;p.boxTrial=false;}
       s.stats.harvested++; gainSkill(s, 'farming', 8);
       if (c.regrow) { p.growth = c.days - c.regrow; p.watered = s.weather === 'rain'; } else { p.crop = null; p.growth = 0; p.watered = s.weather === 'rain'; }
-      advanceMinutes(s, 2); save(s); return result(true, `${c.name}을 수확했습니다!`, { item, amount: 1, quality: p.quality, harvested: true });
+      advanceMinutes(s, 2); save(s); return result(true, `${josa(c.name, '을', '를')} 수확했습니다!`, { item, amount: 1, quality: p.quality, harvested: true });
     } else return result(false, '이 도구는 밭에서 사용할 수 없습니다.');
     advanceMinutes(s, 2); save(s); return result(true, message, { plotIndex, tool });
   }
@@ -876,12 +892,15 @@
   }
   function itemUnlocked(s, id) {
     const item = validItem(id) ? ITEMS[id] : null;
-    return !!item && (!item.unlockQuest || !!s.quests[item.unlockQuest]);
+    if (!item || (item.unlockQuest && !s.quests[item.unlockQuest])) return false;
+    if (item.unlock && !item.unlock(s)) return false;
+    if (item.type === 'seed' && item.price && Array.isArray(CROPS[item.crop]?.seasons)) return CROPS[item.crop].seasons.includes(getSeason(s).index);
+    return true;
   }
   function buy(s, id, qty = 1) {
     const item = ITEMS[id];
     if (!validItem(id) || !item.price || !Number.isSafeInteger(qty) || qty <= 0) return result(false, '구입할 수 없는 물품입니다.');
-    if (!itemUnlocked(s, id)) return result(false, `${QUESTS[item.unlockQuest].title} 업무를 마치면 구입할 수 있습니다.`);
+    if (!itemUnlocked(s, id)) return result(false, item.unlockQuest && !s.quests[item.unlockQuest] ? `${QUESTS[item.unlockQuest].title} 업무를 마치면 구입할 수 있습니다.` : '지금은 구입할 수 없는 물품입니다.');
     const cost = item.price * qty;
     if (s.gold < cost) return result(false, `예산이 부족합니다. ${cost}G가 필요해요.`);
     if (!addItem(s, id, qty)) return bagFull();
@@ -902,7 +921,7 @@
     for (const [item, n] of Object.entries(r.output)) addItem(s, item, n);
     s.stats.cooked++; gainSkill(s, 'cooking', 10);
     advanceMinutes(s, 10); save(s);
-    return result(true, `${r.name}을 만들었습니다!`, { item: id });
+    return result(true, `${josa(r.name, '을', '를')} 만들었습니다!`, { item: id });
   }
   function upgrade(s, id) {
     const u = UPGRADES[id];
@@ -982,7 +1001,7 @@
     if (!removeItem(s, itemId, 1)) return result(false, '이 물품을 가지고 있지 않습니다.');
     const favorites = { ciel: ['strawberry','jam'], sebastian: ['herb','tea'], bard: ['potato','carrot','lunch'], meyrin: ['rose','strawberry'], tanaka: ['tea','herb'] };
     const liked = favorites[npcId].includes(itemId); const amount = liked ? 8 : 4; s.relationships[npcId] += amount; s.giftsToday[npcId] = true; save(s);
-    return result(true, `${NPC_NAMES[npcId]}에게 ${ITEMS[itemId].name}을 건넸습니다. 친밀도 +${amount}`, { liked, amount });
+    return result(true, `${NPC_NAMES[npcId]}에게 ${josa(ITEMS[itemId].name, '을', '를')} 건넸습니다. 친밀도 +${amount}`, { liked, amount });
   }
   function gather(s, objectId, mapId = s.mapId) {
     const obj = MAPS[mapId]?.objects.find(o => o.id === objectId); if (!obj || obj.kind !== 'gather') return result(false, '채집할 수 없습니다.');
@@ -1013,7 +1032,7 @@
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
