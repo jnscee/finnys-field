@@ -360,3 +360,11 @@ button,.tool-slot{transition:scale .08s ease-out}
 .click-burst:after{content:'';position:absolute;inset:-18px;border:2px solid var(--c);border-radius:50%;animation:clickRing .52s .06s ease-out both;opacity:0}
 @keyframes clickDot{from{transform:scale(1.3);opacity:1}to{transform:scale(.2);opacity:0}}
 @media(prefers-reduced-motion:reduce){.tap-pop{animation:none}button,.tool-slot{transition:none}}
+
+/* Action colors stay distinct against soil and grass. */
+.click-burst.hoe{--a:#bc8752;--b:#856043;--c:#edc78a;--spread:24px}
+.click-burst.hoe i{border-radius:35%;clip-path:none;width:6px;height:5px}
+.click-burst.water{--a:#85d8ea;--b:#b4f1fa;--c:#edfaff;--spread:27px}
+.click-burst.water i{border-radius:80% 20% 65% 35%;clip-path:none;width:5px;height:9px}
+.click-burst.seed{--a:#80bb73;--b:#548852;--c:#e8edaa;--spread:19px}
+.click-burst.cook{--a:#e5ad70;--b:#fff5dd;--c:#fff0b7;--spread:29px}

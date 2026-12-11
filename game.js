@@ -143,7 +143,7 @@
   function clearInput(){field?.reset();keys={};moveOrder=[];joystick={x:0,y:0};mouseHeld=false;interactHeld=false;pendingTool=null;pendingInteraction=null;lastToolTarget='';lastInteractionTarget='';interactionCooldown=0;wheelAmount=0;}
   const DIR = {down:{x:0,y:1},up:{x:0,y:-1},left:{x:-1,y:0},right:{x:1,y:0}};
   const MOVE_KEYS = {KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
-  const paused = () => !started || !!modalType || !!dialogue || transition || document.hidden;
+  const paused = () => !started || !!modalType || !!dialogue || transition || !!$('endingCard') || document.hidden;
   const map = () => F.MAPS[S.mapId];
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
   const musicFiles = [
@@ -175,9 +175,16 @@
       return;
     }
     const season = F.getSeason(S);
-    const scene = started ? season.name : '타이틀';
-    const file = musicFiles[started ? season.index : 0];
+    
+    let file = musicFiles[started ? season.index : 0];
+    if (started) {
+      const area = map();
+      if ($('endingCard')) file = 'Wedding Celebration - ConcernedApe.mp3';
+      else if (area.interior) file = 'Saloon Medley - ConcernedApe_[cut_83sec].mp3';
+      else if (area.ground === 'forest') file = 'In the Deep Woods - ConcernedApe.mp3';
+    }
     const url = 'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/' + encodeURIComponent(file);
+    const scene = file;
     const changed = musicScene !== scene;
     musicScene = scene;
     if(backgroundMusic.src !== url) backgroundMusic.src = url;
@@ -190,6 +197,7 @@
       });
     }
   }
+  document.addEventListener('garden-ending-changed', syncMusic);
   document.addEventListener('click', syncMusic, true);
   document.addEventListener('keydown', syncMusic, true);
   function mixAudio(){
@@ -242,6 +250,30 @@
   function playCue(type){
     const chime=(notes,gap=.055,volume=.038)=>notes.forEach((hz,i)=>note(hz,.205,volume,i*gap));
     switch(type){
+      case 'hen':
+        [0,.095,.23].forEach((t,i)=>{note(570+i*35,.084,.075,t,245,'triangle');rustle(1700,.045,.05,t);});break;
+      case 'cow': case 'sheep': case 'cat': {
+        const [low,high,end,length,vowel] = type==='cow'?[89,119,72,.78,410]:
+          type==='sheep'?[185,242,165,.56,890]:[410,720,325,.49,1440];
+        const start=audioContext.currentTime, voice=audioContext.createOscillator(), mouth=audioContext.createBiquadFilter();
+        voice.type='sawtooth';voice.frequency.setValueAtTime(low,start);
+        voice.frequency.exponentialRampToValueAtTime(high,start+length*.31);
+        voice.frequency.exponentialRampToValueAtTime(end,start+length);
+        const tremolo=audioContext.createOscillator(), depth=audioContext.createGain();
+        tremolo.frequency.value=type==='sheep'?13:5;depth.gain.value=type==='sheep'?15:3;
+        tremolo.connect(depth);depth.connect(voice.frequency);
+        mouth.type='lowpass';mouth.Q.value=2;mouth.frequency.setValueAtTime(vowel*.64,start);
+        mouth.frequency.exponentialRampToValueAtTime(vowel*1.45,start+length*.4);
+        mouth.frequency.exponentialRampToValueAtTime(vowel*.64,start+length);
+        voice.connect(mouth);envelope(mouth,effectBus,start,length,.094,.055);
+        tremolo.start(start);voice.start(start);voice.stop(start+length);tremolo.stop(start+length);break;
+      }
+      case 'cook':
+        rustle(6300,.23,.085);rustle(4900,.18,.053,.14);
+        [0,.09,.16].forEach((t,i)=>note(275+i*44,.07,.041,t,440+i*54));
+        note(1320,.18,.034,.25,1280);note(1980,.19,.014,.25);break;
+      case 'click': note(760,.046,.044,0,580,'triangle');rustle(3150,.028,.032);break;
+      case 'piano': chime([329.63,392,493.88],.09,.06);break;
       case 'sleep':
         rustle(1500,.4,.023);
         [392,329.63,261.63].forEach((hz,i)=>note(hz,.55,.028,i*.15,hz*.98,'sine'));
@@ -265,12 +297,12 @@
       case 'gift': chime([659,988,1175]);break;
       case 'food': rustle(4500,.096,.065);note(318,.11,.049,0,224);note(601,.15,.026,.09,790);break;
       case 'water':
-        rustle(5800,.21,.034);
+        rustle(6100,.23,.06);rustle(3800,.16,.042,.13);note(740,.086,.024,.22,530);
         note(411,.10,.035,0,723);note(590,.115,.028,.042,982);note(382,.098,.026,.093,574);break;
-      case 'harvest': note(322,.094,.06,0,590);chime([659.25,880,1046.5],.044,.03);break;
+      case 'harvest': rustle(4300,.12,.07);note(322,.094,.06,0,590);chime([659.25,880,1046.5],.044,.03);break;
       case 'quest': chime([523.25,659.25,784,1046.5],.082);note(1568,.4,.012,.246);break;
-      case 'hoe': rustle(2400,.145,.095);note(185,.132,.094,0,69,'triangle');note(94,.112,.044,.034,63);break;
-      case 'seed': rustle(2300,.062,.044);note(480,.107,.042,0,681);note(864,.121,.029,.043,1032);break;
+      case 'hoe': rustle(3600,.07,.055,.105);rustle(1250,.08,.045,.15);rustle(2400,.145,.095);note(185,.132,.094,0,69,'triangle');note(94,.112,.044,.034,63);break;
+      case 'seed': note(215,.057,.035,.09,140,'triangle');rustle(2300,.062,.044);note(480,.107,.042,0,681);note(864,.121,.029,.043,1032);break;
       case 'hit': note(140,.08,.08,0,94,'triangle');note(65,.1,.08,.02);break;
       case 'hurt': note(153,.17,.049,0,73,'triangle');break;
       case 'dodge': rustle(2700,.18,.046);note(240,.08,.025,0,330,'triangle');break;
@@ -279,12 +311,13 @@
   }
   // A single action may close a panel, award an item and open another.
   // Play only its most relevant cue, never a generic click on top of it.
-  const cuePriority={sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
+  const cuePriority={cow:7,hen:7,sheep:7,cat:7,cook:7,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
   const cueDelay={tool:46,tab:54,error:240,talk:74,quest:500,confirm:240,harvest:126};
   const lastCue=Object.create(null);
-  let queuedCue=null, lastSound=-Infinity;
+  let queuedCue=null, lastSound=-Infinity, cueRequests=0;
   function sfx(type){
     if(!soundOn||!effectsOn||document.hidden||!initAudio())return;
+    cueRequests++;
     if(queuedCue){
       if((cuePriority[type]??4)>(cuePriority[queuedCue]??4))queuedCue=type;
       return;
@@ -384,7 +417,7 @@
   function showArea(){clearTimeout(mapBannerTimer);const banner=$('areaBanner');banner.querySelector('strong').textContent=map().shortName||map().name;banner.classList.remove('hidden');banner.style.animation='none';void banner.offsetWidth;banner.style.animation='';mapBannerTimer=setTimeout(()=>banner.classList.add('hidden'),3100);}
   async function switchMap(id,spawn){
     if(transition)return;sfx('door');const session=gameSession;transition=true;clearInput();$('fade').classList.add('show');await new Promise(r=>setTimeout(r,380));if(session!==gameSession)return;
-    S.mapId=id;S.player.x=spawn.x;S.player.y=spawn.y;S.player.face=spawn.face||(map().interior?'up':'right');S.visited=S.visited||{};S.visited[id]=true;resetRuntime();saved();$('fade').classList.remove('show');transition=false;showArea();
+    S.mapId=id;syncMusic();S.player.x=spawn.x;S.player.y=spawn.y;S.player.face=spawn.face||(map().interior?'up':'right');S.visited=S.visited||{};S.visited[id]=true;resetRuntime();saved();$('fade').classList.remove('show');transition=false;showArea();
     if(id==='woods'&&!S.flags.firstForestSeen){S.flags.firstForestSeen=true;toast('순찰 · 4 맨손 선택 후 좌클릭 / C 공격 · K 괴력 충격 · Space 회피','good');toast('E로 가방을 열어 음식을 사용할 수 있습니다.');}
     if(id==='camp'&&!S.flags.firstCampSeen){S.flags.firstCampSeen=true;showDialogue('finnian',['이 안쪽에 숨어 있었구나. 저택 쪽으로는 못 가게 해야겠어.']);}
   }
@@ -1156,6 +1189,35 @@
     if(farmFeedback(r,plot,tool)){actionCooldown=tool==='seed'?.14:.18;return true;}
     if(!repeat)toast(r.text,'error');return false;
   }
+  function touchAnimal(obj){
+    const cat=obj.id==='gardenCat';
+    const animal=S.content?.ranch?.animals[obj.animal];
+    if(!cat&&!animal)return;
+    const voice=cat?'cat':animal.kind;
+    sfx(voice);
+    if(animal?.pettedDay===S.day)return;
+    const r=cat?window.GardenContent.action(S,...obj.act):window.GardenContent.ranchAct(S,'pet',String(obj.animal));
+    if(r.text)toast(r.text,r.ok?'good':'');
+    updateHUD(true);
+    if(r.panel)openPanel(r.panel);
+  }
+  function animalAtPointer(e){
+    if(S.mapId!=='garden')return null;
+    const box=$('world').getBoundingClientRect();
+    const px=(e.clientX-box.left)*renderer.width/box.width-(renderer.bShiftX||0);
+    const py=(e.clientY-box.top)*renderer.height/box.height-(renderer.bShiftY||0);
+    let match=null,front=-Infinity;
+    for(const o of map().objects){
+      if(o.animal==null&&o.id!=='gardenCat')continue;
+      const x=o.x*T,y=o.y*T;
+      if(Math.hypot(x-S.player.x,y-S.player.y)>=80)continue;
+      const p=renderer.worldToScreen(x,y),scale=p.scale||renderer.scale||1;
+      const kind=S.content?.ranch?.animals[o.animal]?.kind;
+      const height=kind==='cow'?74:kind==='sheep'?52:34;
+      if(y>front&&Math.abs(px-p.x)<height*.48*scale&&py>=p.y-height*scale&&py<=p.y+4*scale){match=o;front=y;}
+    }
+    return match;
+  }
   function interact(repeat=false){
     if(dialogue){if(!repeat)nextDialogue();return;}if(paused())return;
     field?.updateFacing?.();
@@ -1177,8 +1239,9 @@
       if(obj.fishing)return openFishing(obj);
       if(obj.ranchHouse)return openRanch();
       if(obj.panel)return openPanel(obj.panel);
-      if(obj.act){const r=window.GardenContent.action(S,...obj.act);if(r.text)applyResult(r,{sound:r.ok?'gift':'error'});updateHUD(true);nearbyMap='';if(r.panel)openPanel(r.panel);return;}
-      if(obj.animal!=null){const r=window.GardenContent.ranchAct(S,'pet',String(obj.animal));applyResult(r,{sound:r.ok?'gift':'error'});updateHUD(true);return;}
+      if(obj.id==='gardenCat'){touchAnimal(obj);return;}
+      if(obj.act){const r=window.GardenContent.action(S,...obj.act);if(r.text)applyResult(r,{sound:obj.act[1]==='piano'?'piano':'gift'});updateHUD(true);nearbyMap='';if(r.panel)openPanel(r.panel);return;}
+      if(obj.animal!=null){touchAnimal(obj);return;}
       if(obj.kind==='inspect')return openInterior(obj);
       if(obj.kind==='greenhouse'){const st=F.getQuestStatus(S,'greenhouse');if(st.ready){const r=F.claimQuest(S,'greenhouse');applyResult(r,{sound:'quest'});miniDirty=true;showDialogue('tanaka',claimLines(r));}else showDialogue('finnian',[S.flags.greenhouseRestored?'온실도 고쳤고 밭도 넓어졌어. 다음에는 뭘 심을까?':st.active?`온실을 고치려면 목재 12개, 돌 10개, 철 3개가 필요해. ${st.progress}`:'이 온실도 다시 쓸 수 있으면 좋겠다. 우선 맡은 밭부터 가꿔 보자.']);return;}
       if(obj.kind==='gather'){const r=F.gather(S,obj.id);applyResult(r,{sound:'hoe'});if(r.ok)addEffect('text',obj.x,obj.y-25,{text:`+${r.amount} ${F.ITEMS[r.item].name}`,color:'#e9eab5'});if(r.clue)showDialogue('finnian',['어? 이건 나무껍질이 아니네. 끈을 꿴 자국이 있어.','글씨가 반쯤 지워졌는데…… 팬텀 사? 세바스찬 씨께 보여 드려야겠다!']);return;}
@@ -1327,7 +1390,10 @@
   const bursts=[];
   document.addEventListener('click',e=>{
     const el=e.target.closest?.('button:enabled,.tool-slot,.bgm-pick');
-    if(!el||motionPreference?.matches)return;
+    if(!el)return;
+    const previous=cueRequests;
+    setTimeout(()=>{if(previous===cueRequests)sfx('click');},0);
+    if(!clickEffects||motionPreference?.matches)return;
     el.classList.remove('tap-pop');void el.offsetWidth;el.classList.add('tap-pop');
     setTimeout(()=>el.classList.remove('tap-pop'),260);
   },true);
@@ -1339,7 +1405,8 @@
     const group=document.createElement('div');
     group.className='click-burst '+type+(small?' simple':'');
     group.setAttribute('aria-hidden','true');
-    group.style.left=x+'px';group.style.top=y+'px';
+    const bounds=$('game').getBoundingClientRect();
+    group.style.left=(x-bounds.left)+'px';group.style.top=(y-bounds.top)+'px';
     if(!small)group.innerHTML='<b></b><i></i><i></i><i></i><i></i><i></i><i></i>';
     if(bursts.length===3)bursts.shift().remove();
     bursts.push(group);$('game').append(group);
@@ -1347,12 +1414,12 @@
   }
   document.addEventListener('pointerdown',e=>{
     if(e.target===$('world')){
-      if((e.button===0||e.button===2)&&!modalType&&!transition)burst(e.clientX,e.clientY,e.button===2?'interact':'field');
+      if((e.button===0||e.button===2)&&!modalType&&!transition)burst(e.clientX,e.clientY,e.button===2?'interact':(['hoe','seed','water'].includes(tool)?tool:'field'));
       return;
     }
     const button=e.target.closest?.('button:enabled');
     if(e.button!==0||!button)return;
-    burst(e.clientX,e.clientY,button.matches('[data-slot-save],[data-slot-load],[data-slot-new],[data-buy],[data-ship],[data-claim],[data-command="confirm-slot"]')?'golden':button.matches('[data-tool]')?'pocket':'bloom');
+    burst(e.clientX,e.clientY,button.matches('[data-slot-save],[data-slot-load],[data-slot-new],[data-buy],[data-ship],[data-claim],[data-command="confirm-slot"]')?'golden':button.matches('[data-craft]')?'cook':button.matches('[data-tool]')?'pocket':'bloom');
   },true);
   document.addEventListener('click',e=>{
     if(e.detail!==0)return;
@@ -1398,7 +1465,7 @@
     const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
     if(d.content&&['journal','ranch','panel'].includes(modalType)){
       const [key,a,c,x]=d.content.split(':'),r=window.GardenContent.action(S,key,a,c,x);
-      if(r.text)applyResult(r,{sound:'quest'});updateHUD(true);miniDirty=true;
+      if(r.text)applyResult(r,{sound:key==='ranch'&&a==='pet'?S.content.ranch.animals[c]?.kind:key==='cat'?'cat':'quest'});updateHUD(true);miniDirty=true;
       if(r.close)closeModal();else if(r.panel)openPanel(r.panel);else if(modalType==='panel')openPanel(panelId);else if(modalType==='ranch')openRanch();else openJournal(r.tab||modalTab);return;
     }
     if(d.jtab&&modalType==='journal'){sfx('tab');openJournal(d.jtab);return;}
@@ -1499,7 +1566,7 @@
     if(d.eat){applyResult(F.consume(S,d.eat),{sound:'food'});openBag(modalTab);return;}
     if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}
     if(d.ship){const[id,n]=d.ship.split(':');if(+n<=0||+n>availableToShip(id))return;applyResult(F.ship(S,id,+n),{sound:'coin'});openShipping();return;}
-    if(d.craft){applyResult(F.craft(S,d.craft),{sound:'confirm'});openCook();return;}
+    if(d.craft){applyResult(F.craft(S,d.craft),{sound:'cook'});openCook();return;}
     if(d.upgrade){
       if(d.upgrade==='satchel'){
         if(modalType!=='npc'||modalTab!=='meyrin')return;
@@ -1540,6 +1607,8 @@
   $('world').addEventListener('pointerdown',e=>{
     if(e.button!==0&&e.button!==2)return;e.preventDefault();focusWorld();
     if(dialogue){nextDialogue();return;}if(paused())return;initAudio();
+    const animal=animalAtPointer(e);
+    if(animal){clearInput();faceToward(animal.x*T-S.player.x,animal.y*T-S.player.y);touchAnimal(animal);return;}
     if(field?.down(e))return;
     if(e.button===0){mouseHeld=true;lastToolTarget='';try{$('world').setPointerCapture(e.pointerId);}catch(_){}useTool();}
     else{interactHeld=true;lastInteractionTarget='';interact();}

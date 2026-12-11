@@ -111,7 +111,7 @@
       const ready = this.ready;
       const artReady = new Promise(resolve => {
         const image = new Image(); image.onload = () => { this.iArt = image; resolve(true); }; image.onerror = () => resolve(false);
-        image.src = 'assets/v8-interior-atlas.webp?v=8';
+        image.src = 'assets/v8-interior-atlas.webp?v=9';
       });
       this.ready = Promise.all([ready, artReady]).then(() => { if (this.iArt) for (let i = 0; i < 16; i++) this.iFrame(i); });
     }

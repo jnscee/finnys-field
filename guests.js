@@ -277,7 +277,9 @@
       <dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>
       <p class="ending-thanks">플레이해 주셔서 고맙습니다. 정원은 계속 가꿀 수 있습니다.</p><button class="primary" id="endingClose">계속 가꾸기</button></div>`;
     document.body.appendChild(el);
-    const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); document.getElementById('world')?.focus(); };
+    const notifyMusic = () => document.dispatchEvent(new Event('garden-ending-changed'));
+    notifyMusic();
+    const close = () => { el.remove(); notifyMusic(); document.removeEventListener('keydown', onKey, true); document.getElementById('world')?.focus(); };
     const onKey = e => { e.stopPropagation(); if (['Enter', 'Space', 'Escape', 'KeyX'].includes(e.code)) { e.preventDefault(); close(); } };
     document.addEventListener('keydown', onKey, true);
     el.querySelector('#endingClose').onclick = close; el.querySelector('#endingClose').focus();
