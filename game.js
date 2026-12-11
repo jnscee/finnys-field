@@ -146,8 +146,9 @@
   const paused = () => !started || !!modalType || !!dialogue || transition || !!$('endingCard') || document.hidden;
   const map = () => F.MAPS[S.mapId];
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
-  const musicFiles = [
-    'Stardew Valley Overture - ConcernedApe.mp3',
+  const titleMusicFile = 'Stardew Valley Overture - ConcernedApe.mp3';
+  const seasonalMusicFiles = [
+    'Season Suite (Spring) - ConcernedApe.mp3',
     'Season Suite (Spring) - ConcernedApe.mp3',
     'Season Suite (Summer) - ConcernedApe.mp3',
     'Season Suite (Winter) - ConcernedApe.mp3'
@@ -175,7 +176,7 @@
     }
     const season = F.getSeason(S);
     
-    let file = musicFiles[started ? season.index : 0];
+    let file = started ? seasonalMusicFiles[season.index] : titleMusicFile;
     if (started) {
       const area = map();
       if ($('endingCard')) file = 'Wedding Celebration - ConcernedApe.mp3';
