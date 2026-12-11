@@ -172,14 +172,14 @@
   function workDialogue(s){
     const orders=commissions(s,'sebastian'),pending=orders.filter(q=>!q.ready),budget=F.gardenBudget?.(s);
     const assignment=pending.length?`「${pending[0].title}」부터 확인하지요. ${pending[0].description}${pending[1]?` 「${pending[1].title}」도 함께 맡아 주세요.`:''}`:orders.length?'마친 업무는 의뢰 목록에서 하나씩 보고해 주세요. 제가 납품 수량과 작업 기록을 확인하겠습니다.':'현재 맡긴 의뢰는 모두 마쳤습니다. 다음 식사와 손님맞이에 쓸 채소와 꽃을 준비해 두세요.';
-    const allowance=budget?`도련님께서 승인하신 배정 누계는 ${num(budget.allocated)} G, 현재 정원 예산은 ${num(budget.remaining)} G입니다. 씨앗과 구입 순서는 피니가 정하세요.`:'정원 예산은 도련님께서 승인하셨습니다. 어떤 씨앗을 언제 살지는 피니가 정하시고, 납품할 채소와 꽃은 확보해 주세요.';
+    const allowance=budget?`도련님께서 승인하신 배정 누계는 ${coin(num(budget.allocated))}, 현재 정원 예산은 ${coin(num(budget.remaining))}입니다. 씨앗과 구입 순서는 피니가 정하세요.`:'정원 예산은 도련님께서 승인하셨습니다. 어떤 씨앗을 언제 살지는 피니가 정하시고, 납품할 채소와 꽃은 확보해 주세요.';
     return [workReminder(s),assignment,allowance];
   }
   function budgetCard(s){
     const budget=F.gardenBudget?.(s);
     if(!budget)return '';
     return `<article class="hh-main"><div class="hh-line"><h3>정원 예산 장부</h3><span class="tag">시엘 승인 · 세바스찬 전달</span></div>
-      <div class="hh-line"><span>승인된 배정 누계 <b>${num(budget.allocated)} G</b></span><span>현재 정원 예산 <b>${num(budget.remaining)} G</b></span></div>
+      <div class="hh-line"><span>승인된 배정 누계 <b>${coin(num(budget.allocated))}</b></span><span>현재 정원 예산 <b>${coin(num(budget.remaining))}</b></span></div>
       <small>현재 예산에는 판매 수입과 사용 내역이 반영됩니다. 씨앗 구입과 재배 순서는 피니가 결정합니다.</small></article>`;
   }
   function progress(s){
@@ -221,8 +221,8 @@
     if(id==='ciel'){
       const income=Object.entries(s.shipping).reduce((sum,[key,q])=>sum+num(q)*num(F.shippingPrice?.(s,key)??F.ITEMS[key]?.sell),0);
       const bonus=Math.min(60*k,Math.ceil(income*k/10));
-      return {label:`현재 출하액의 ${10*k}% 지급 · 최대 ${60*k} G`,block:!bonus?'출하 상자에 물건을 넣고 오세요.':'',preview:`장려금 ${bonus} G 받기`,use(){
-        s.gold+=bonus;return [`출하 장려금 +${bonus} G`,'장부에 적어 뒀다. 오늘 몫은 정원에 필요한 데 써.'];
+      return {label:`현재 출하액의 ${10*k}% 지급 · 최대 ${coin(60*k)}`,block:!bonus?'출하 상자에 물건을 넣고 오세요.':'',preview:`장려금 ${coin(bonus)} 받기`,use(){
+        s.gold+=bonus;return [`출하 장려금 +${coin(bonus)}`,'장부에 적어 뒀다. 오늘 몫은 정원에 필요한 데 써.'];
       }};
     }
     const meal=id==='bard',hp=Math.min(Math.max(0,p.maxHp-p.hp),meal?24*k:0),rp=Math.min(Math.max(0,p.maxRp-p.rp),(meal?10:22)*k);
@@ -261,7 +261,7 @@
       if(q.it&&!F.removeItem(s,q.key,q.n))return fail('건넬 물건이 부족합니다.');
       s.gold+=q.reward;s.relationships[id]=score+4;
       d.last=q.index;d.index=null;d.paid=s.day;d.count=num(d.count)+1;
-      return finish(`부탁 완료 · ${q.reward} G · 친밀도 +4`,q.end,'quest');
+      return finish(`부탁 완료 · ${coin(q.reward)} · 친밀도 +4`,q.end,'quest');
     }
     if(action==='help'){
       if(score<10||d.help===s.day)return fail('친밀도 10부터 하루에 한 번 부탁할 수 있습니다.');
@@ -310,7 +310,7 @@
     return `<article><div class="hh-line"><h3>${q.title}</h3>${pill(state,q.done||q.ready)}</div>
       <p>${q.done?q.end:q.desc}</p><strong>${label}</strong>
       <div class="journal-meter"><i style="width:${100*q.qty/q.n}%"></i></div>
-      <small>${q.reward} G · 친밀도 +4${!q.done&&!q.it&&!q.active?' · 수락 후 집계':''}</small>
+      <small>${coin(q.reward)} · 친밀도 +4${!q.done&&!q.it&&!q.active?' · 수락 후 집계':''}</small>
       <div class="hh-actions">${cmd}</div></article>`;
   }
   // 인물 정보: 맨 위에 사람, 그 아래 "지금 할 수 있는 일"을 한 줄씩. 버튼의 data 속성은 대화 메뉴가 그대로 쓴다.
@@ -325,7 +325,7 @@
       const state=q.done?'완료':q.ready?'보고 가능':q.active?'진행 중':'새 부탁';
       let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기',q.ready):button('accept','맡기');
       if(q.active&&q.today!==q.index&&!q.ready)cmd+=button('change','오늘 부탁으로 교체');
-      rows.push(row(`${q.title} ${pill(state,q.done||q.ready)}`,`${q.done?q.end:q.desc}`,cmd,q.ready?'hh-ready':'',`<small class="hh-count">${q.label} ${q.qty}/${q.n} · ${q.reward} G · 친밀도 +4</small>${meter(100*q.qty/q.n)}`));
+      rows.push(row(`${q.title} ${pill(state,q.done||q.ready)}`,`${q.done?q.end:q.desc}`,cmd,q.ready?'hh-ready':'',`<small class="hh-count">${q.label} ${q.qty}/${q.n} · ${coin(q.reward)} · 친밀도 +4</small>${meter(100*q.qty/q.n)}`));
     }
     rows.push(row(a.help,r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||help.label,button('help',today?'오늘 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)));
     if(!d.scene&&r>=25)rows.push(row(`새 일화 ${pill('열림',true)}`,a.boost,button('scene',a.story)));

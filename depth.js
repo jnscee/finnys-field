@@ -81,7 +81,7 @@
       body: '피니 씨! 지난번에 도와주신 덕분에 린넨을 한 장도 안 떨어뜨렸습니다요. 서랍에서 장미 씨앗을 찾아서 넣어 둡니다요!' },
     { id: 'tanaka_tea', from: '다나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 20, gift: { tea: 2 },
       body: '호호호. 좋은 찻잎이 들어와서 조금 나눕니다. 일하다가 쉴 때 드시지요.' },
-    { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 20, gold: 150,
+    { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 20, gold: 144,
       body: '지난주 장부는 봤어. 나쁘지 않았어. 예산을 조금 얹어 둔다. 낭비하지 마.' },
     { id: 'lizzy_violet', from: '엘리자베스', title: '꽃 답례', when: s => grel(s, 'lizzy') >= 12, gift: { violet: 2 },
       body: '피니! 지난번 꽃 정말 고마웠어! 시엘 방에도 하나 꽂아 뒀어. 답례로 제비꽃을 보낼게. 귀여운 화단으로 만들어 줘!' },
@@ -89,13 +89,13 @@
       body: '정원사여! 이 몸이 벵골의 향신료로 만든 카레빵이다! 감사히 먹어라! ……아그니가 만들었지만 말이다!' },
     { id: 'tanaka_book', from: '다나카', title: '두꺼워진 도감', when: s => count(s) >= 20, gift: { fertilizer: 3 },
       body: '도감이 꽤 두꺼워졌더군요. 호호호. 옛 정원사가 쓰던 퇴비를 조금 드리지요.' },
-    { id: 'ciel_ending', from: '시엘', title: '가든파티 건', when: s => !!ensure(s).saga?.ended, gold: 500,
+    { id: 'ciel_ending', from: '시엘', title: '가든파티 건', when: s => !!ensure(s).saga?.ended, gold: 480,
       body: '가든파티 건은 끝났어. 인증서는 서재에 걸어 뒀다. ……상여금이다. 밭에 써.' },
   ];
   // 계절이 바뀌는 날마다 세바스찬이 보내는 편지(해마다 계절마다 한 통).
-  const seasonLetter = s => { const d = season(s); return { id: `seb_season_${d.year}_${d.index}`, from: '세바스찬', title: `${d.name}의 밭`, gold: 80,
+  const seasonLetter = s => { const d = season(s); return { id: `seb_season_${d.year}_${d.index}`, from: '세바스찬', title: `${d.name}의 밭`, gold: 72,
     body: `피니, 계절이 ${d.name}${josa(d.name, '으로', '로')} 바뀌었습니다. 달력에서 이번 계절의 작물을 확인해 두세요. 새 씨앗 값에 보태십시오.` }; };
-  const letterById = (s, id) => LETTERS.find(l => l.id === id) || (id.startsWith('seb_season_') ? (() => { const [y, i] = id.slice(11).split('_').map(Number), n = ['봄', '여름', '가을', '겨울'][i] || '새 계절'; return { id, from: '세바스찬', title: `${n}의 밭`, gold: 80, body: `피니, 계절이 ${n}${josa(n, '으로', '로')} 바뀌었습니다. 달력에서 이번 계절의 작물을 확인해 두세요. 새 씨앗 값에 보태십시오.` }; })() : null);
+  const letterById = (s, id) => LETTERS.find(l => l.id === id) || (id.startsWith('seb_season_') ? (() => { const [y, i] = id.slice(11).split('_').map(Number), n = ['봄', '여름', '가을', '겨울'][i] || '새 계절'; return { id, from: '세바스찬', title: `${n}의 밭`, gold: 72, body: `피니, 계절이 ${n}${josa(n, '으로', '로')} 바뀌었습니다. 달력에서 이번 계절의 작물을 확인해 두세요. 새 씨앗 값에 보태십시오.` }; })() : null);
   function deliver(s) {
     const c = ensure(s), got = [];
     const push = l => { if (!c.mail.some(m => m.id === l.id)) { c.mail.unshift({ id: l.id, day: s.day, read: false, claimed: false }); got.push(l); } };
@@ -115,7 +115,7 @@
       if (l.gift) for (const [k, n] of Object.entries(l.gift)) F.addItem(s, k, n);
       if (l.gold) s.gold += l.gold;
       m.claimed = true; m.read = true; F.save(s);
-      const what = [l.gold ? `${l.gold} G` : '', ...Object.entries(l.gift || {}).map(([k, n]) => `${I[k].name} ${n}개`)].filter(Boolean).join(', ');
+      const what = [l.gold ? `${coin(l.gold)}` : '', ...Object.entries(l.gift || {}).map(([k, n]) => `${I[k].name} ${n}개`)].filter(Boolean).join(', ');
       return ok(`${l.from}의 편지에 든 것을 받았습니다 · ${what}`, { tab: 'mail' });
     }
     return fail('할 수 없습니다.');
@@ -123,35 +123,35 @@
   function mailTab(s) {
     const c = ensure(s);
     if (!c.mail.length) return '<div class="empty-state">아직 온 편지가 없습니다. 저택 사람들과 가까워지면 편지가 옵니다.</div>';
-    return `<div class="mail-list">${c.mail.map(m => { const l = m.data || letterById(s, m.id); if (!l) return ''; const gift = [l.gold ? `${l.gold} G` : '', ...Object.entries(l.gift || {}).map(([k, n]) => `${I[k]?.name || k} ${n}개`)].filter(Boolean).join(' · ');
+    return `<div class="mail-list">${c.mail.map(m => { const l = m.data || letterById(s, m.id); if (!l) return ''; const gift = [l.gold ? `${coin(l.gold)}` : '', ...Object.entries(l.gift || {}).map(([k, n]) => `${I[k]?.name || k} ${n}개`)].filter(Boolean).join(' · ');
       return `<article class="${m.read ? '' : 'new'}"><header><h3>${esc(l.title)}</h3><span>${esc(l.from)} · ${m.day}일째</span></header><p>${esc(l.body)}</p>${gift ? `<footer><em>동봉 · ${esc(gift)}</em><button class="small-btn" data-content="mail:claim:${m.id}" ${m.claimed ? 'disabled' : ''}>${m.claimed ? '받음' : '받기'}</button></footer>` : m.read ? '' : `<footer><button class="small-btn" data-content="mail:read:${m.id}">읽음</button></footer>`}</article>`; }).join('')}</div>`;
   }
 
   /* ================= 5. 업적 ================= */
   const fishTotal = s => Object.values(ensure(s).fishLog || {}).reduce((a, b) => a + num(b), 0);
   const FEATS = [
-    ['harvest50', '첫 수레', '작물 50개 수확', s => num(s.stats.harvested), 50, 150], ['harvest300', '밭의 주인', '작물 300개 수확', s => num(s.stats.harvested), 300, 600],
-    ['water200', '물뿌리개 장인', '물 주기 200번', s => num(s.stats.watered), 200, 200],
-    ['cook20', '주방 보조', '요리 20번', s => num(s.stats.cooked), 20, 200], ['gather60', '숲을 아는 손', '채집 60번', s => num(s.stats.gathered), 60, 200],
-    ['fish20', '연못의 단골', '물고기 20마리', fishTotal, 20, 200],
-    ['guard10', '저택의 방패', '침입자 10명 제압', s => num(s.stats.enemiesDefeated), 10, 200], ['guard40', '괴력의 정원사', '침입자 40명 제압', s => num(s.stats.enemiesDefeated), 40, 600],
-    ['earn5k', '장부에 남는 이름', '출하 수익 5,000 G', s => num(s.stats.earned), 5000, 300], ['earn30k', '팬텀 사의 효자 상품', '출하 수익 30,000 G', s => num(s.stats.earned), 30000, 1000],
-    ['book30', '두꺼운 도감', '도감 30종 기록', s => count(s), 30, 300],
-    ['friends', '저택의 식구', '저택 다섯 사람 모두 친밀도 30', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'].map(id => rel(s, id))), 30, 500],
-    ['rooms20', '저택을 누비는 발', '방에서 하는 일 20번', s => num(ensure(s).roomCount), 20, 200],
-    ['perks4', '다재다능', '숙련 특기 4개 익히기', s => Object.keys(ensure(s).perks).length, 4, 400],
+    ['harvest50', '첫 수레', '작물 50개 수확', s => num(s.stats.harvested), 50, 144], ['harvest300', '밭의 주인', '작물 300개 수확', s => num(s.stats.harvested), 300, 576],
+    ['water200', '물뿌리개 장인', '물 주기 200번', s => num(s.stats.watered), 200, 192],
+    ['cook20', '주방 보조', '요리 20번', s => num(s.stats.cooked), 20, 192], ['gather60', '숲을 아는 손', '채집 60번', s => num(s.stats.gathered), 60, 192],
+    ['fish20', '연못의 단골', '물고기 20마리', fishTotal, 20, 192],
+    ['guard10', '저택의 방패', '침입자 10명 제압', s => num(s.stats.enemiesDefeated), 10, 192], ['guard40', '괴력의 정원사', '침입자 40명 제압', s => num(s.stats.enemiesDefeated), 40, 576],
+    ['earn5k', '장부에 남는 이름', '출하 수익 £5', s => num(s.stats.earned), 4800, 288], ['earn30k', '팬텀 사의 효자 상품', '출하 수익 £30', s => num(s.stats.earned), 28800, 960],
+    ['book30', '두꺼운 도감', '도감 30종 기록', s => count(s), 30, 288],
+    ['friends', '저택의 식구', '저택 다섯 사람 모두 친밀도 30', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'].map(id => rel(s, id))), 30, 480],
+    ['rooms20', '저택을 누비는 발', '방에서 하는 일 20번', s => num(ensure(s).roomCount), 20, 192],
+    ['perks4', '다재다능', '숙련 특기 4개 익히기', s => Object.keys(ensure(s).perks).length, 4, 384],
   ];
   function featAct(s, id) {
     const c = ensure(s), f = FEATS.find(x => x[0] === id); if (!f) return fail('없는 업적입니다.');
     if (c.feats[id]) return fail('이미 받았습니다.'); if (f[3](s) < f[4]) return fail('아직 이루지 못했습니다.');
     c.feats[id] = s.day; s.gold += f[5]; F.save(s);
-    return ok(`업적 「${f[1]}」 달성! ${f[5]} G를 받았습니다.`, { tab: 'feats' });
+    return ok(`업적 「${f[1]}」 달성! ${coinJosa(f[5],'을','를')} 받았습니다.`, { tab: 'feats' });
   }
   function featsTab(s) {
     const c = ensure(s), done = FEATS.filter(f => c.feats[f[0]]).length;
     return `<div class="j-stats"><span><b>${done}</b>달성</span><span><b>${FEATS.length - done}</b>남음</span><span><b>${FEATS.filter(f => !c.feats[f[0]] && f[3](s) >= f[4]).length}</b>받을 수 있음</span></div>
       <div class="feat-list">${FEATS.map(f => { const now = Math.min(f[4], Math.max(0, f[3](s))), got = !!c.feats[f[0]], ready = !got && now >= f[4];
-        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3>${f[1]}</h3><em>${got ? '달성' : `${now.toLocaleString()} / ${f[4].toLocaleString()}`}</em></header><small>${f[2]} · 보상 ${f[5]} G</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">보상 받기</button>` : ''}</article>`; }).join('')}</div>`;
+        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3>${f[1]}</h3><em>${got ? '달성' : `${now.toLocaleString()} / ${f[4].toLocaleString()}`}</em></header><small>${f[2]} · 보상 ${coin(f[5])}</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">보상 받기</button>` : ''}</article>`; }).join('')}</div>`;
   }
 
   /* ================= 연결: 기존 동작에 특기·효과를 얹는다 ================= */

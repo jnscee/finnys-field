@@ -193,7 +193,7 @@
   const costText = cost => Object.entries(cost || {}).map(([id, n]) => `${I[id]?.name || id} ${n}개`).join(' · ');
   function grant(s, reward) {
     const parts = [];
-    if (reward?.gold) { s.gold += reward.gold; parts.push(`${reward.gold}G`); }
+    if (reward?.gold) { s.gold += reward.gold; parts.push(`${coin(reward.gold)}`); }
     if (reward?.items) { const d = F.receiveItems(s, reward.items); parts.push(F.inventoryText(reward.items)); if (d.text) parts.push(d.text); }
     return parts.join(' · ');
   }
@@ -301,7 +301,7 @@
         memory: '세바스찬 씨와 저녁 점검을 돌았다. 동쪽 담장에 덩굴장미를 함께 심기로 했다.' }
     ],
     ciel: [
-      { level: 40, title: '장부의 숫자', need: s => num(s.stats.earned) >= 3000, hint: '누적 수입 3000G', progress: s => `누적 수입 ${Math.min(3000, num(s.stats.earned))}/3000G`,
+      { level: 40, title: '장부의 숫자', need: s => num(s.stats.earned) >= 2880, hint: '누적 수입 £3', progress: s => `누적 수입 ${coin(Math.min(2880, num(s.stats.earned)))} / £3`,
         reward: s => grant(s, { gold: 400 }),
         lines: ['피니안, 잠깐. 이번 달 정원 장부를 봤어.',
           '피니안|혹시 씨앗을 너무 많이 샀나요? 그, 그건 다 심을 거예요!',
@@ -593,7 +593,7 @@
       const b = BUILDINGS[arg]; if (!b) return fail('알 수 없는 시설입니다.');
       if (r[arg]) return fail('이미 지었습니다.');
       if (!b.unlock(s)) return fail(`${b.name} 조건 · ${b.goal}`);
-      if (s.gold < b.price || !has(s, b.cost)) return fail(`${b.price}G · ${costText(b.cost)}${josa(costText(b.cost), '이', '가')} 필요합니다.`);
+      if (s.gold < b.price || !has(s, b.cost)) return fail(`${coin(b.price)} · ${costText(b.cost)}${josa(costText(b.cost), '이', '가')} 필요합니다.`);
       s.gold -= b.price; spend(s, b.cost); r[arg] = s.day; syncRanchMap(r);
       if (s.mapId === 'garden' && !F.canStand('garden', s.player.x, s.player.y)) { s.player.x = SITES[arg].door[0] * T; s.player.y = (SITES[arg].door[1] + .6) * T; }
       remember(s, `${b.name} 완성`, `${b.desc} ${arg === 'coop' ? '뒤뜰 남서쪽' : '화단 동쪽'}에 있다.`); F.save(s);
@@ -604,7 +604,7 @@
       if (!r[a.home]) return fail(`${BUILDINGS[a.home].name}${josa(BUILDINGS[a.home].name, '을', '를')} 먼저 지어 주세요.`);
       const mine = r.animals.filter(x => x.kind === arg);
       if (mine.length >= a.max) return fail(`${BUILDINGS[a.home].name}이 가득 찼습니다.`);
-      if (s.gold < a.price) return fail(`예산이 부족합니다. ${a.price}G가 필요해요.`);
+      if (s.gold < a.price) return fail(`예산이 부족합니다. ${coinJosa(a.price,'이','가')} 필요해요.`);
       s.gold -= a.price;
       const name = a.names.find(n => !r.animals.some(x => x.name === n)) || a.name + (mine.length + 1);
       r.animals.push({ kind: arg, name, love: 10, fedDay: 0, pettedDay: 0, since: s.day }); syncRanchMap(r); F.save(s);
@@ -726,7 +726,7 @@
     const tiers = BOOK_TIERS.map((t, i) => {
       const claimed = !!c.book[t.n], ready = n >= t.n && !claimed;
       return `<div class="list-card ${claimed ? 'completed' : ''}"><div class="row"><h3>${t.n}종 기록</h3><span class="tag ${claimed ? 'complete' : ''}">${claimed ? '받음' : ready ? '받을 수 있음' : `${Math.min(n, t.n)}/${t.n}`}</span></div>
-        <p>${t.reward.gold}G · ${F.inventoryText(t.reward.items)}</p>${ready ? `<button class="small-btn" data-content="book:${t.n}">보상 받기</button>` : ''}</div>`;
+        <p>${coin(t.reward.gold)} · ${F.inventoryText(t.reward.items)}</p>${ready ? `<button class="small-btn" data-content="book:${t.n}">보상 받기</button>` : ''}</div>`;
     }).join('');
     const groups = BOOK_GROUPS.map(([type, label]) => {
       const ids = Object.keys(I).filter(id => tracked(id) && I[id].type === type);
@@ -774,10 +774,10 @@
     const buildings = Object.entries(BUILDINGS).map(([id, b]) => r[id]
       ? `<div class="list-card completed"><div class="row"><h3>${b.name}</h3><span class="tag complete">완성</span></div><p>${b.desc}</p></div>`
       : `<div class="list-card"><div class="row"><h3>${b.name}</h3><span class="tag">${b.unlock(s) ? '지을 수 있음' : '잠김'}</span></div><p>${b.desc}</p>
-         <p class="progress-copy">${b.unlock(s) ? `${b.price}G · ${costText(b.cost)}` : '조건 · ' + b.goal}</p>${b.unlock(s) ? `<button class="small-btn" data-content="ranch:build:${id}">짓기</button>` : ''}</div>`).join('');
+         <p class="progress-copy">${b.unlock(s) ? `${coin(b.price)} · ${costText(b.cost)}` : '조건 · ' + b.goal}</p>${b.unlock(s) ? `<button class="small-btn" data-content="ranch:build:${id}">짓기</button>` : ''}</div>`).join('');
     const shop = Object.entries(ANIMALS).filter(([, a]) => r[a.home]).map(([id, a]) => {
       const n = r.animals.filter(x => x.kind === id).length;
-      return `<button class="small-btn" data-content="ranch:buy:${id}" ${n >= a.max || s.gold < a.price ? 'disabled' : ''}>${a.name} 들이기 · ${a.price}G (${n}/${a.max})</button>`;
+      return `<button class="small-btn" data-content="ranch:buy:${id}" ${n >= a.max || s.gold < a.price ? 'disabled' : ''}>${a.name} 들이기 · ${coin(a.price)} (${n}/${a.max})</button>`;
     }).join(' ');
     const herd = r.animals.length ? `<div class="list-card"><div class="row"><h3>오늘의 돌보기</h3><span class="tag">먹이 · 식물 섬유 1개씩</span></div>
       <p>먹이를 준 동물은 다음 날 아침에 산물을 냅니다. 애정이 60 이상이면 큰 산물을 냅니다.</p>
@@ -785,7 +785,7 @@
       r.animals.map((a, i) => `<div class="list-card"><div class="row"><h3>${icon(ANIMALS[a.kind].product)} ${esc(a.name)} <small>${ANIMALS[a.kind].name}</small></h3><span class="tag">${a.fedDay === s.day ? '먹이 완료' : '배고픔'}</span></div>
         <div class="relationship-bar"><i style="width:${num(a.love)}%"></i></div><small class="progress-copy">애정 ${num(a.love)}</small>
         <button class="small-btn" data-content="ranch:pet:${i}" ${a.pettedDay === s.day ? 'disabled' : ''}>${a.pettedDay === s.day ? '오늘 쓰다듬음' : '쓰다듬기'}</button></div>`).join('') : '';
-    return `<div class="notice">저택 뒤뜰 한쪽에 닭장과 외양간을 지어 동물을 기릅니다. 현재 정원 예산 ${s.gold}G<br><small>닭장은 뒤뜰 남서쪽, 외양간은 화단 동쪽에 있습니다. 문 앞에서 X로 먹이를 주고, 동물 곁에서 X로 쓰다듬을 수 있습니다.</small></div>${buildings}${shop ? `<div class="big-actions">${shop}</div>` : ''}${herd}`;
+    return `<div class="notice">저택 뒤뜰 한쪽에 닭장과 외양간을 지어 동물을 기릅니다. 현재 정원 예산 ${coin(s.gold)}<br><small>닭장은 뒤뜰 남서쪽, 외양간은 화단 동쪽에 있습니다. 문 앞에서 X로 먹이를 주고, 동물 곁에서 X로 쓰다듬을 수 있습니다.</small></div>${buildings}${shop ? `<div class="big-actions">${shop}</div>` : ''}${herd}`;
   }
   function tab(s, id, icon) {
     ensure(s);
@@ -810,7 +810,7 @@
     return fail('알 수 없는 동작입니다.');
   }
 
-  window.GardenContent = { ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
+  window.GardenContent = { BUILDINGS, ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
     fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon),
     extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, FISH, festivalKey, nextBond, animalPose, seen, known } };
 })();

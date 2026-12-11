@@ -2,13 +2,14 @@
 // fields.js 뒤(특상품이 만들어진 뒤)에 불러야 한다.
 (() => {
   const F = window.FarmModel; if (!F) return;
-  const I = F.ITEMS, C = F.CROPS, R = F.RECIPES, five = n => Math.ceil(n / 5) * 5;
+  const I = F.ITEMS, C = F.CROPS, R = F.RECIPES, penny = n => Math.ceil(n / 4) * 4;   // 값은 1페니(4파딩) 단위로 올린다
 
   /* 1. 작물 출하가
      한 칸에서 한 계절(28일) 동안 버는 돈을 하루로 나눠 견주었다.
      고치기 전: 사철 작물인 딸기(29.6)·백딸기(37.9)가 계절 작물(9~19)을 크게 앞서서, 계절 작물을 심을 이유가 없었다.
      고친 뒤: 사철 기본 작물 10~16, 계절 작물 14~21, 딸기 약 21, 백딸기 약 33. */
-  const SELL = { strawberry: 50, white_strawberry: 110, pea: 66, blueberry: 58, tomato: 74, corn: 100, pumpkin: 280, eggplant: 90, sweet_potato: 130, sprouts: 62, leek: 116, spinach: 62 };
+  // 값의 단위는 파딩(¼d)이다. 48 = 1s, 960 = £1. 장바구니 하나(한 묶음)를 기준으로 1889년 무렵 런던 시세에 맞춘다.
+  const SELL = { turnip: 40, rose: 120, strawberry: 48, white_strawberry: 112, pea: 64, blueberry: 56, tomato: 72, corn: 100, pumpkin: 280, eggplant: 88, sweet_potato: 128, sprouts: 60, leek: 116, spinach: 60 };
   for (const [id, sell] of Object.entries(SELL)) if (C[id] && I[id]) { C[id].sell = sell; I[id].sell = sell; }
   for (const id of Object.keys(C)) if (I[id + '_prime']) I[id + '_prime'].sell = Math.round(I[id].sell * 1.6);   // 특상품은 1.6배
 
@@ -20,10 +21,25 @@
     const out = Object.keys(r.output || {}); if (out.length !== 1 || !I[out[0]] || !r.ingredients) continue;
     const item = I[out[0]], n = r.output[out[0]] || 1;
     const cost = Object.entries(r.ingredients).reduce((a, [k, q]) => a + (I[k]?.sell || 0) * q, 0);
-    const floor = five((cost * (item.type === 'goods' ? 1.25 : 1.12) + (r.rp || 0) * 2) / n);
+    const floor = penny((cost * (item.type === 'goods' ? 1.25 : 1.12) + (r.rp || 0) * 2) / n);
     if ((item.sell || 0) < floor) item.sell = floor;
-    if (item.price && item.price < item.sell * 1.5) item.price = five(item.sell * 1.5);
+    if (item.price && item.price < item.sell * 1.5) item.price = penny(item.sell * 1.5);
   }
+
+  /* 2-1. 당대 물가에 맞춘 값 (단위: 파딩)
+     1888년 런던의 주급 1기니 가계부(The Nineteenth Century, 1888)를 기준으로 삼았다:
+     빵 열 덩이 2s 3½d(한 덩이 약 2¾d), 버터 1파운드 1s, 우유 하루 1½d, 차 반 파운드 1s.
+     게임의 물건 하나는 "한 묶음"이다: 빵 한 덩이 3d, 달걀 여섯 알 6d, 우유 한 들통(1갤런) 1s.
+     가축은 실제 값(젖소 £12 이상)대로 하면 본전을 찾을 수 없어, 놀이가 되는 선에서 낮췄다. */
+  const G = window.GardenContent;
+  const set = (id, sell, price) => { if (!I[id]) return; I[id].sell = sell; if (price) I[id].price = price; };
+  set('bread', 4, 12); set('egg', 24); set('large_egg', 36); set('milk', 48); set('large_milk', 72);
+  for (const [id, price] of Object.entries({ hen: 168, cow: 1440, sheep: 1200 })) if (G?.ANIMALS?.[id]) G.ANIMALS[id].price = price;   // 3s 6d, £1 10s, £1 5s
+  for (const [id, price] of Object.entries({ coop: 480, barn: 960 })) if (G?.BUILDINGS?.[id]) G.BUILDINGS[id].price = price;           // 10s, £1
+  // 달걀·우유 값이 내렸으니, 그것으로 만드는 것도 재료 값에서 다시 셈한다(그대로 두면 가공만 해도 값이 몇 배가 된다).
+  const worth = list => Object.entries(list || {}).reduce((a, [k, q]) => a + (I[k]?.sell || 0) * q, 0);
+  for (const id of ['herb_omelet', 'cheese', 'carrot_cake', 'chai']) { const r = R[id], out = r && Object.keys(r.output)[0]; if (out && I[out]) I[out].sell = penny(worth(r.ingredients) * 1.12 + (r.rp || 0) * 2); }
+  for (const row of G?.PROCESS || []) { const [id, , days, input, output] = row, out = Object.keys(output || {})[0]; if (['butter', 'aged'].includes(id) && I[out]) I[out].sell = penny(worth(input) * (id === 'aged' ? 2.1 : 1.25) / (output[out] || 1)); }   // 닷새 묵힌 치즈는 값이 두 배쯤
 
   /* 3. 깊은 숲과 폐허의 정예
      체력 배수를 그대로 곱하면 14번 넘게 때려야 해서, 늘어나는 체력에 상한(+110)을 둔다. after.js가 이 값을 읽는다. */

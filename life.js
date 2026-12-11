@@ -151,7 +151,7 @@
       <p>${costLabel(p[3])} → ${F.inventoryText(p[4])}</p><button class="small-btn" data-content="cellar:start:${p[0]}" ${free > 0 && canPay(s, p[3]) ? '' : 'disabled'}>맡기기</button></div>`).join('');
     return `<div class="notice">주방 옆 저장실에 재료를 맡기면 며칠 뒤에 완성됩니다. 기력을 쓰지 않고, 주방에서 만들 때보다 많이 나옵니다.<br>선반 ${c.jobs.length} / ${c.slots}칸 사용 중</div>
       ${ready ? '<div class="big-actions"><button class="primary" data-content="cellar:collect">완성품 모두 꺼내기</button></div>' : ''}${jobs}
-      ${c.slots < 5 ? `<div class="list-card"><div class="row"><h3>선반 늘리기</h3><span class="tag">${c.slots} → ${c.slots + 1}칸</span></div><p>500G · 목재 10개</p><button class="small-btn" data-content="cellar:expand" ${s.gold >= 500 && num(s.inventory.timber) >= 10 ? '' : 'disabled'}>늘리기</button></div>` : ''}
+      ${c.slots < 5 ? `<div class="list-card"><div class="row"><h3>선반 늘리기</h3><span class="tag">${c.slots} → ${c.slots + 1}칸</span></div><p>10s · 목재 10개</p><button class="small-btn" data-content="cellar:expand" ${s.gold >= 500 && num(s.inventory.timber) >= 10 ? '' : 'disabled'}>늘리기</button></div>` : ''}
       <h3 class="book-heading">맡길 수 있는 일</h3>${list}`;
   }
   function cellarAct(s, a, b) {
@@ -171,8 +171,8 @@
     }
     if (a === 'expand') {
       if (c.slots >= 5) return fail('더 늘릴 수 없습니다.');
-      if (s.gold < 500 || num(s.inventory.timber) < 10) return fail('500G와 목재 10개가 필요합니다.');
-      s.gold -= 500; F.removeItem(s, 'timber', 10); c.slots++; F.save(s);
+      if (s.gold < 480 || num(s.inventory.timber) < 10) return fail('10s과 목재 10개가 필요합니다.');
+      s.gold -= 480; F.removeItem(s, 'timber', 10); c.slots++; F.save(s);
       return ok(`저장실 선반이 ${c.slots}칸이 되었습니다.`, { panel: 'cellar' });
     }
     return fail('알 수 없는 동작입니다.');
@@ -196,7 +196,7 @@
         const done = !!c.done[id], got = c.given[id] || {};
         const rows = Object.entries(need).map(([item, n]) => got[item] ? `<span class="bundle-item given">${icon(item)} ${I[item].name} ${n}개 ✓</span>`
           : `<button class="small-btn bundle-item" data-content="bundle:${id}:${item}" ${num(s.inventory[item]) >= n ? '' : 'disabled'}>${icon(item)} ${I[item].name} ${num(s.inventory[item])}/${n}</button>`).join('');
-        const prize = [reward.gold + 'G', reward.items ? F.inventoryText(reward.items) : '', reward.rod ? '낚싯대 손질(초록 구간 넓어짐)' : '', reward.slot ? '저장실 선반 +1칸' : '', reward.decor ? '기념품 ‘' + DECO[reward.decor][0] + '’' : ''].filter(Boolean).join(' · ');
+        const prize = [coin(reward.gold), reward.items ? F.inventoryText(reward.items) : '', reward.rod ? '낚싯대 손질(초록 구간 넓어짐)' : '', reward.slot ? '저장실 선반 +1칸' : '', reward.decor ? '기념품 ‘' + DECO[reward.decor][0] + '’' : ''].filter(Boolean).join(' · ');
         return `<div class="list-card ${done ? 'completed' : ''}"><div class="row"><h3>${name} <small>${place}</small></h3><span class="tag ${done ? 'complete' : ''}">${done ? '완료' : Object.keys(got).length + '/' + Object.keys(need).length}</span></div>
           <div class="bundle-row">${rows}</div><p class="progress-copy">보상 · ${prize}</p></div>`;
       }).join('');
@@ -217,9 +217,9 @@
       say(s, `${b[1]} 납품 완료`, `${b[2]}${josa(b[2], '이', '가')} 내 밭에서 난 것들로 채워졌다.`);
       text = `${b[1]} 완료! ${b[2]}${josa(b[2], '이', '가')} 채워졌습니다 · ${got.filter(Boolean).join(' · ')}`;
       if (bundleDone(s) === BUNDLES.length && !c.bundles.all) {
-        c.bundles.all = s.day; s.gold += 2000; c.owned.garden_plaque = s.day;
+        c.bundles.all = s.day; s.gold += 1920; c.owned.garden_plaque = s.day;
         say(s, '팬텀하이브 정원 인증패', '납품 목록 일곱 개를 모두 채웠다. 도련님의 인장이 찍힌 인증패를 받았다.');
-        text += ' · 모든 목록 완료! 2000G와 기념품 ‘정원 인증패’를 받았습니다.';
+        text += ' · 모든 목록 완료! £2와 기념품 ‘정원 인증패’를 받았습니다.';
       }
     }
     F.save(s); return ok(text, { tab: 'bundles' });
@@ -298,14 +298,14 @@
       return `<div class="list-card"><div class="row"><h3>${name}</h3><span class="tag ${cur ? 'complete' : ''}">${cur ? DECO[cur][1] + ' ' + DECO[cur][0] : '비어 있음'}</span></div>
         <div class="bundle-row">${cur ? `<button class="small-btn" data-content="decor:clear:${id}">치우기</button>` : ''}${options.map(d => `<button class="small-btn" data-content="decor:put:${id}:${d}">${DECO[d][1]} ${DECO[d][0]}</button>`).join('')}${!cur && !options.length ? '<small>놓을 수 있는 장식이 없습니다.</small>' : ''}</div></div>`;
     }).join('');
-    const shop = Object.entries(DECO).filter(([id, d]) => d[2] && !c.owned[id]).map(([id, d]) => `<button class="small-btn" data-content="decor:buy:${id}" ${s.gold >= d[2] ? '' : 'disabled'}>${d[1]} ${d[0]} · ${d[2]}G</button>`).join('');
+    const shop = Object.entries(DECO).filter(([id, d]) => d[2] && !c.owned[id]).map(([id, d]) => `<button class="small-btn" data-content="decor:buy:${id}" ${s.gold >= d[2] ? '' : 'disabled'}>${d[1]} ${d[0]} · ${coin(d[2])}</button>`).join('');
     const locked = Object.entries(DECO).filter(([id, d]) => !d[2] && !c.owned[id]).map(([, d]) => `${d[0]}(${d[4]})`).join(', ');
-    return `<div class="notice">피니안의 방 다섯 곳과 정원 세 곳에 장식을 놓습니다. 놓은 장식은 그 자리에 보이고, 연간 감사 점수에도 들어갑니다. 현재 예산 ${s.gold}G</div>${slots}
+    return `<div class="notice">피니안의 방 다섯 곳과 정원 세 곳에 장식을 놓습니다. 놓은 장식은 그 자리에 보이고, 연간 감사 점수에도 들어갑니다. 현재 예산 ${coin(s.gold)}</div>${slots}
       ${shop ? `<h3 class="book-heading">세바스찬에게 주문하기</h3><div class="bundle-row">${shop}</div>` : ''}${locked ? `<p class="progress-copy">아직 없는 장식 · ${locked}</p>` : ''}`;
   }
   function decorAct(s, a, b, d) {
     const c = ensure(s);
-    if (a === 'buy') { const x = DECO[b]; if (!x?.[2] || c.owned[b]) return fail('주문할 수 없는 장식입니다.'); if (s.gold < x[2]) return fail(`${x[2]}G가 필요합니다.`); s.gold -= x[2]; c.owned[b] = s.day; F.save(s); return ok(`${x[0]}${josa(x[0], '을', '를')} 주문했습니다.`, { panel: 'decor' }); }
+    if (a === 'buy') { const x = DECO[b]; if (!x?.[2] || c.owned[b]) return fail('주문할 수 없는 장식입니다.'); if (s.gold < x[2]) return fail(`${coinJosa(x[2],'이','가')} 필요합니다.`); s.gold -= x[2]; c.owned[b] = s.day; F.save(s); return ok(`${x[0]}${josa(x[0], '을', '를')} 주문했습니다.`, { panel: 'decor' }); }
     if (a === 'clear') { delete c.decor[b]; F.save(s); return ok('장식을 치웠습니다.', { panel: 'decor' }); }
     if (a === 'put') {
       if (!SLOTS[b] || !c.owned[d] || Object.values(c.decor).includes(d) || (SLOTS[b][1] === 'garden' && !DECO[d][3])) return fail('여기에는 놓을 수 없습니다.');
@@ -331,7 +331,7 @@
   function finishGame(s, hits, total) {
     const c = ensure(s), g = GAMES[game.fest], score = hits >= total ? 3 : hits >= total / 2 ? 2 : hits > 0 ? 1 : 0;
     c.festGames[game.key] = score; const gold = [30, 80, 150, 250][score]; s.gold += gold;
-    let text = `${gold}G를 받았습니다.`;
+    let text = `${coinJosa(gold,'을','를')} 받았습니다.`;
     if (score === 3 && !c.owned[g[5]]) { c.owned[g[5]] = s.day; text += ` 기념품 ‘${DECO[g[5]][0]}’${josa(DECO[g[5]][0], '을', '를')} 받았습니다.`; }
     game.score = score; game.result = text; F.save(s); stopMini(); refreshPanel();
   }
@@ -429,8 +429,8 @@
       } else if (roll < .45 && run.floor >= 3) text = `쓰러진 고목 밑에서 반짝이는 것을 발견했습니다. ${addLoot(pick(run.floor >= 6 ? ['amber', 'truffle'] : ['old_coin', 'mushroom']))}${josa('개', '을', '를')} 얻었습니다.`;
       else text = `${pick(['이끼 낀 바위 사이로 좁은 길이 이어집니다.', '머리 위로 나뭇가지가 지붕처럼 얽혀 있습니다.', '어디선가 물 흐르는 소리가 들립니다.', '오래된 사냥꾼의 표식이 나무에 새겨져 있습니다.'])} 가는 길에 ${addLoot(deepLoot(s, run.floor))}${josa('개', '을', '를')} 주웠습니다.`;
       if (run.floor > dp.best) {
-        dp.best = run.floor; s.gold += run.floor * 40; text += ` 새 기록 ${run.floor}층! ${run.floor * 40}G를 받았습니다.`;
-        if (run.floor === DEEP_MAX) { c.owned.forest_lantern = s.day; s.gold += 1000; say(s, '숲의 가장 깊은 곳', '깊은 숲 10층, 아무도 오지 않는 빈터에서 오래된 등불을 찾았다.'); text += ' 숲의 가장 깊은 빈터에서 오래된 등불을 찾았습니다. 1000G와 장식 ‘숲의 등불’을 얻었습니다.'; }
+        dp.best = run.floor; s.gold += run.floor * 40; text += ` 새 기록 ${run.floor}층! ${coinJosa(run.floor * 40,'을','를')} 받았습니다.`;
+        if (run.floor === DEEP_MAX) { c.owned.forest_lantern = s.day; s.gold += 1000; say(s, '숲의 가장 깊은 곳', '깊은 숲 10층, 아무도 오지 않는 빈터에서 오래된 등불을 찾았다.'); text += ' 숲의 가장 깊은 빈터에서 오래된 등불을 찾았습니다. £1 10d와 장식 ‘숲의 등불’을 얻었습니다.'; }
       }
       run.log = text; F.save(s); return ok(`깊은 숲 ${run.floor}층`, { panel: 'deep' });
     }
@@ -521,7 +521,7 @@
         const year = c.audit.year, r = auditScore(s, year), a = AUDIT[r.grade];
         c.audit.year = season(s).year; c.audit.base = { earned: num(s.stats.earned) }; c.audit['grade' + year] = r.grade; s.gold += a[0];
         say(s, `${year}년째 정원 감사 · ${r.grade}등급`, `${r.parts.map(p => `${p[0]} ${p[1]}`).join(', ')} · 합계 ${r.total}점`); F.save(s);
-        return ok(`${year}년째 정원 감사 ${r.grade}등급(${r.total}점) · 상여금 ${a[0]}G`, { sceneTitle: '연간 정원 감사', lines: ['피니안. 한 해가 지났어. 정원 장부를 감사한 결과를 말해 줄게.', a[1], a[2], '피니안|네, 도련님! 내년에는 더 많이 기를게요!'] });
+        return ok(`${year}년째 정원 감사 ${r.grade}등급(${r.total}점) · 상여금 ${coin(a[0])}`, { sceneTitle: '연간 정원 감사', lines: ['피니안. 한 해가 지났어. 정원 장부를 감사한 결과를 말해 줄게.', a[1], a[2], '피니안|네, 도련님! 내년에는 더 많이 기를게요!'] });
       } });
       const b4 = BOND4[npc];
       if (b4 && num(c.bonds[npc]) >= 3 && num(s.relationships[npc]) >= 100 && !c.keepsake[npc]) out.push({ title: `일화 · ${b4[0]}`, start: () => {

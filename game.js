@@ -632,15 +632,15 @@
     const it=F.ITEMS[id],qty=S.inventory[id],slots=assigned(id),c=F.CROPS[it.crop||it.prime||id];
     let facts='', actions='',note=it.description;
     if(it.type==='seed'&&c){
-      facts=`<li>재배 <b>${c.days}일</b></li><li>기본가 <b>${c.sell} G</b></li>`;
+      facts=`<li>재배 <b>${c.days}일</b></li><li>기본가 <b>${coin(c.sell)}</b></li>`;
       note=`오늘 심고 매일 물을 주면 <em>${shortDate(c.days)}</em>에 수확합니다.${c.regrow?` 이후 ${c.regrow}일마다 다시 열립니다.`:''}`;
       actions=`<button class="primary" data-seed="${id}">3번에 들기</button>`;
     }else if(it.field){
-      facts=`<li>구입가 <b>${it.price} G</b></li>`;actions=`<button class="primary" data-seed="${id}">3번에 들기</button>`;
+      facts=`<li>구입가 <b>${coin(it.price)}</b></li>`;actions=`<button class="primary" data-seed="${id}">3번에 들기</button>`;
     }else if(it.type==='sapling'){
       facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note='남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
     }else{
-      facts=`<li>개당 <b>${F.shippingPrice(S,id)} G</b></li><li>출하 가능액 <b>${(availableToShip(id)*F.shippingPrice(S,id)).toLocaleString()} G</b></li>`;
+      facts=`<li>개당 <b>${coin(F.shippingPrice(S,id))}</b></li><li>출하 가능액 <b>${coin((availableToShip(id)*F.shippingPrice(S,id)))}</b></li>`;
       if(it.type==='food'){
         const p=S.player;
         note=`체력 +${it.hp} · 기력 +${it.rp} 회복<br>현재 체력 ${Math.ceil(p.hp)}/${p.maxHp} · 기력 ${Math.floor(p.rp)}/${p.maxRp}`;
@@ -696,7 +696,7 @@
   let bagPos=-1;
   function bagTip(){
     const n=F.bagCapacity(S),lv=S.upgrades.satchel||0,u=F.UPGRADES.satchel;
-    return `<div class="expansion-tip">${artIcon('bag')}<div>${n===40?'가방 최대 확장 완료':`<b>메이린에게 부탁해 ${n+10}칸으로 확장</b><br>${u.cost*(lv+1)} G · 목재 ${u.materials.timber*(lv+1)} · 식물 섬유 ${u.materials.fiber*(lv+1)}`}</div></div>`;
+    return `<div class="expansion-tip">${artIcon('bag')}<div>${n===40?'가방 최대 확장 완료':`<b>메이린에게 부탁해 ${n+10}칸으로 확장</b><br>${coin(u.cost*(lv+1))} · 목재 ${u.materials.timber*(lv+1)} · 식물 섬유 ${u.materials.fiber*(lv+1)}`}</div></div>`;
   }
   function storageButtons(id){
     const here=modalTab==='storage',qty=(here?S.storage:S.inventory)?.[id]||0;
@@ -725,7 +725,7 @@
       return `<button class="pocket" draggable="${!stored&&holdable(id)}" data-index="${i}" data-pocket="${id}" aria-pressed="${bagPos===i}" aria-label="${it.name} ${qty}개${slot!=null?' · '+slot+'번':''}" title="${it.name} ×${qty}"><span class="pocket-piece">${itemIcon(id)}${slot!=null?`<i>${slot}</i>`:''}<b>${qty}</b></span><span>${it.name.replace(' 씨앗','').replace('정원사의 ','')}</span></button>`;
     }).join('');
     const extras=tab==='all'?'<span class="free-pocket" aria-hidden="true"></span>'.repeat(Math.max(0,cap-used)):'';
-    const html=`<div class="satchel"><section><div class="pocket-top"><span class="${used===cap?'packed':''}">${stored?`보관 중 ${total}개`:`가방 ${used} / ${cap}칸`} · ${S.gold.toLocaleString()} G</span><button data-reorder="next" title="종류순, 많은 순, 출하 단가순으로 전환">${sortNames[bagOrder]} <span aria-hidden="true">↕</span></button></div>
+    const html=`<div class="satchel"><section><div class="pocket-top"><span class="${used===cap?'packed':''}">${stored?`보관 중 ${total}개`:`가방 ${used} / ${cap}칸`} · ${coin(S.gold)}</span><button data-reorder="next" title="종류순, 많은 순, 출하 단가순으로 전환">${sortNames[bagOrder]} <span aria-hidden="true">↕</span></button></div>
     <div class="pockets">${pockets}${extras}${!extras&&!pockets?'<span class="pack-none">'+(stored?'보관 중인 물건이 없습니다.':itemGroups[tab]+' 없음')+'</span>':''}</div>
     ${stored?'<p class="modal-footer-note">보관한 물건은 가방으로 꺼낸 뒤 사용할 수 있습니다.</p>':pocketRack()}</section>
     <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}<div class="bag-note">${stored?`가방 ${used} / ${cap}칸`:`한 칸에 같은 물건 ${F.STACK_SIZE}개까지`}</div></section></div>`;
@@ -756,7 +756,7 @@
     modalTab='';
     openModal('seeds','씨앗 고르기',`<div class="seed-catalog">${S.inventory.box_seed?'<button data-seed="box_seed"><strong>상자의 백딸기 씨앗</strong><small>시식용 · 4일</small></button>':''}${Object.values(F.CROPS).filter(c=>F.itemUnlocked(S,c.id+'_seed')).map(c=>{
       const id=c.id+'_seed',qty=S.inventory[id]||0;
-      return `<button data-seed="${id}" ${qty?'':'disabled'} aria-pressed="${S.selectedSeed===id}">${itemIcon(c.id)}<strong>${c.name} <b>×${qty}</b></strong><small>${c.days}일${c.regrow?` · 재수확 ${c.regrow}일`:''}</small><small>${qty?shortDate(c.days)+' 수확':'창고에서 '+c.price+' G'}</small></button>`;
+      return `<button data-seed="${id}" ${qty?'':'disabled'} aria-pressed="${S.selectedSeed===id}">${itemIcon(c.id)}<strong>${c.name} <b>×${qty}</b></strong><small>${c.days}일${c.regrow?` · 재수확 ${c.regrow}일`:''}</small><small>${qty?shortDate(c.days)+' 수확':'창고에서 '+coin(c.price)}</small></button>`;
     }).join('')}</div><p class="modal-footer-note">오늘 심고 매일 물을 줬을 때의 수확일입니다. 씨앗을 고르면 3번에 듭니다.</p>`);
   }
   function plotStatus(p){
@@ -809,7 +809,7 @@
   function openShop(tab='seed'){
     if(teach('shop',()=>openShop(tab)))return;
     modalTab=tab;const ids=Object.keys(F.ITEMS).filter(id=>F.ITEMS[id].price&&F.itemUnlocked(S,id)&&(tab==='food'?F.ITEMS[id].type==='food':['seed','sapling'].includes(F.ITEMS[id].type)));
-    openModal('shop','물품 창고',`${tab==='seed'?window.EstateLife?.notice(S,itemIcon)||'':''}<div class="notice">정원 예산 <b class="balance">${S.gold} G</b> · 세바스찬이 준비해 둔 씨앗과 식량입니다.</div><div class="inventory-grid">${ids.map(id=>{const it=F.ITEMS[id];return itemCard(id,S.inventory[id]||0,`<button class="small-btn" data-buy="${id}:1" ${S.gold<it.price?'disabled':''}>1개 · ${it.price}G</button>${it.type==='seed'?`<button class="small-btn" data-buy="${id}:5" ${S.gold<it.price*5?'disabled':''}>5개 · ${it.price*5}G</button>`:''}`);}).join('')}</div>`,[{id:'seed',name:'씨앗'},{id:'food',name:'탐험용 음식'}]);
+    openModal('shop','물품 창고',`${tab==='seed'?window.EstateLife?.notice(S,itemIcon)||'':''}<div class="notice">정원 예산 <b class="balance">${coin(S.gold)}</b> · 세바스찬이 준비해 둔 씨앗과 식량입니다.</div><div class="inventory-grid">${ids.map(id=>{const it=F.ITEMS[id];return itemCard(id,S.inventory[id]||0,`<button class="small-btn" data-buy="${id}:1" ${S.gold<it.price?'disabled':''}>1개 · ${coin(it.price)}</button>${it.type==='seed'?`<button class="small-btn" data-buy="${id}:5" ${S.gold<it.price*5?'disabled':''}>5개 · ${coin(it.price*5)}</button>`:''}`);}).join('')}</div>`,[{id:'seed',name:'씨앗'},{id:'food',name:'탐험용 음식'}]);
   }
   function availableToShip(id){
     return Math.max(0,(S.inventory[id]||0)-(id==='turnip'&&!S.quests.firstHarvest?3:0));
@@ -822,9 +822,9 @@
     const rows=ids.map(id=>{
       const n=availableToShip(id),price=F.shippingPrice(S,id);
       const label=n===S.inventory[id]?'모두 출하':n?`${n}개만 출하`:'납품용 보류';
-      return itemCard(id,S.inventory[id],`<button class="small-btn" data-ship="${id}:1" ${!n?'disabled':''}>1개 · ${price}G</button><button class="small-btn" data-ship="${id}:${n}" ${!n?'disabled':''}>${label}</button>`);
+      return itemCard(id,S.inventory[id],`<button class="small-btn" data-ship="${id}:1" ${!n?'disabled':''}>1개 · ${coin(price)}</button><button class="small-btn" data-ship="${id}:${n}" ${!n?'disabled':''}>${label}</button>`);
     });
-    openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}<div class="notice">내일 받을 출하 대금 <b class="balance">${income} G</b><br>${S.quests.firstHarvest?'':'납품할 순무 3개는 자동으로 남깁니다. '}출하한 물건은 되돌릴 수 없습니다.</div><div class="inventory-grid">${rows.join('')}</div>${ids.length?'':'<p class="empty-state">수확한 작물이나 모은 재료를 가져와 보세요.</p>'}`);
+    openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}<div class="notice">내일 받을 출하 대금 <b class="balance">${coin(income)}</b><br>${S.quests.firstHarvest?'':'납품할 순무 3개는 자동으로 남깁니다. '}출하한 물건은 되돌릴 수 없습니다.</div><div class="inventory-grid">${rows.join('')}</div>${ids.length?'':'<p class="empty-state">수확한 작물이나 모은 재료를 가져와 보세요.</p>'}`);
   }
   function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
   function openCook(){modalTab='';openModal('cook','요리',`<div class="notice">요리에 필요한 재료와 기력을 확인하세요. 현재 기력 ${Math.floor(S.player.rp)} / ${S.player.maxRp}</div>${Object.values(F.RECIPES).filter(r=>F.recipeVisible(S,r)).map(r=>{const can=Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;return `<div class="list-card"><div class="row"><h3>${r.name}</h3><span class="tag">기력 ${r.rp}</span></div><p>${r.description}</p><div class="recipe-cost">${costText(r.ingredients)}</div><button class="small-btn" data-craft="${r.id}" ${can?'':'disabled'}>요리하기</button></div>`;}).join('')}`);}
@@ -850,9 +850,9 @@
     const lv=S.upgrades[u.id]||0;
     const cost=u.cost*(lv+1),materials=Object.fromEntries(Object.entries(u.materials).map(([k,n])=>[k,n*(lv+1)]));
     const can=lv<u.maxLevel&&S.gold>=cost&&Object.entries(materials).every(([k,n])=>(S.inventory[k]||0)>=n);
-    return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${u.description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${cost}G · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
+    return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${u.description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${coin(cost)} · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
   }
-  function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${S.gold} G</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
+  function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${coin(S.gold)}</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
   function questRatio(id){if(S.quests[id])return 1;switch(id){case'prepare':return(Math.min(3,S.stats.tilled)+Math.min(3,S.stats.planted)+Math.min(3,S.stats.watered))/9;case'firstHarvest':return Math.min(3,S.inventory.turnip||0)/3;case'patrol':return Math.min(3,S.stats.enemiesDefeated)/3;case'camp':return S.flags.campCleared?1:0;case'greenhouse':return(Math.min(12,S.inventory.timber||0)+Math.min(10,S.inventory.stone||0)+Math.min(3,S.inventory.iron||0))/25;default:{const costs=F.QUESTS[id]?.costs||{};return Object.entries(costs).reduce((sum,[k,n])=>sum+Math.min(n,S.inventory[k]||0),0)/(Object.values(costs).reduce((a,b)=>a+b,0)||1);}}}
   function journalHint(){
     if(!S.quests.prepare)return F.getQuestStatus(S,'prepare').ready?'밭 오른쪽에 있는 세바스찬에게 보고하세요.':'괭이(1)로 세 칸을 갈고 순무 씨앗(3)과 물뿌리개(2)로 같은 칸을 드래그하세요.';
@@ -965,7 +965,7 @@
       else actions=`<button class="primary" data-slot-load="${record.id}" ${ready?'':'disabled'}>${ready?'불러오기':empty?'빈 슬롯':'읽을 수 없음'}</button>`;
       if(ready)actions+=`<button class="small-btn" data-slot-export="${record.id}">파일 내보내기</button>`;
     }
-    const body=ready?`<div class="save-slot-meta"><strong>${esc(saveSummary(s))}</strong><span>피니안 Lv. ${s.level} · ${s.gold.toLocaleString()} G · ${esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원')}</span><span>완료 의뢰 ${s.questsDone} / ${Object.keys(F.QUESTS).length} · 재배 중 ${s.cropCount}칸${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</span></div><div class="save-slot-time">저장 ${esc(savedDate(record.savedAt))}</div>`:empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
+    const body=ready?`<div class="save-slot-meta"><strong>${esc(saveSummary(s))}</strong><span>피니안 Lv. ${s.level} · ${coin(s.gold)} · ${esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원')}</span><span>완료 의뢰 ${s.questsDone} / ${Object.keys(F.QUESTS).length} · 재배 중 ${s.cropCount}칸${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</span></div><div class="save-slot-time">저장 ${esc(savedDate(record.savedAt))}</div>`:empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
     return `<article class="save-slot-card ${empty?'empty':''} ${current?'current':''} ${auto?'autosave':''} ${record.status==='corrupt'?'corrupt':''}"><div class="save-slot-portrait ${ready?'portrait finnian':''}" aria-hidden="true">${ready?'':icon(auto?'save':'seed')}</div><div class="save-slot-body"><div class="save-slot-topline"><span class="save-slot-number">${auto?'AUTO':String(record.id).padStart(2,'0')}</span><h3 class="save-slot-name">${esc(record.label)}</h3>${current?'<span class="save-current-badge">현재 슬롯</span>':''}</div>${body}</div>${actions?`<div class="save-slot-actions">${actions}</div>`:''}</article>`;
   }
   function openSaveMenu(mode=started?'save':'load'){
@@ -977,7 +977,7 @@
     const title={save:'저장할 슬롯 선택',load:'저장된 게임 불러오기',new:'새 게임 · 슬롯 선택',import:'가져올 슬롯 선택'}[mode];
     const intro=mode==='save'?'현재 진행을 남길 슬롯을 선택하세요. 수동 저장은 자동 저장과 별도로 유지됩니다.':mode==='new'?'새 게임을 시작할 슬롯을 선택하세요. 내용이 있는 슬롯은 덮어쓰기 전에 다시 확인합니다.':mode==='import'?`가져온 파일: ${pendingImport.name}. 저장할 슬롯을 선택하세요.`:'수동 저장 시점이나 가장 최근 자동 저장을 골라 이어 할 수 있습니다.';
     const tabs=`<div class="save-menu-tabs">${started?`<button data-save-mode="save" class="${mode==='save'?'active':''}">저장</button>`:''}<button data-save-mode="load" class="${mode==='load'?'active':''}">불러오기</button>${!started?`<button data-save-mode="new" class="${mode==='new'?'active':''}">새 게임</button>`:''}</div>`;
-    const summary=started?`<div class="save-summary"><span class="save-current-badge">현재 진행</span><strong>${esc(saveSummary(S))}</strong><span>Lv. ${S.player.level} · ${S.gold.toLocaleString()} G · ${esc(F.getRoom(S)?.name||map().shortName)}</span></div>`:'';
+    const summary=started?`<div class="save-summary"><span class="save-current-badge">현재 진행</span><strong>${esc(saveSummary(S))}</strong><span>Lv. ${S.player.level} · ${coin(S.gold)} · ${esc(F.getRoom(S)?.name||map().shortName)}</span></div>`:'';
     openModal('saves',title,`${tabs}<div class="save-screen-head"><p>${esc(intro)}</p></div>${mode==='new'?'<label class="skip-tutorial"><input id="skipTutorial" type="checkbox">튜토리얼 건너뛰고 바로 밭으로</label>':''}${summary}<div class="save-slot-list">${manual.map(r=>slotCard(r,mode)).join('')}${auto&&mode!=='new'&&mode!=='import'?slotCard(auto,mode):''}</div><div class="save-import-row"><p>이 브라우저에 저장됩니다. 다른 기기로 옮길 때는 저장 파일을 내보내고 가져오세요.</p><button class="small-btn" data-command="import">저장 파일 가져오기</button>${started?'<button class="small-btn" data-command="export">현재 진행 내보내기</button>':''}</div><input id="saveImport" class="hidden" type="file" accept="application/json,.json">`);
   }
   function requestSlotAction(kind,id){
@@ -1028,7 +1028,7 @@
     if(!r.ok&&!force){openModal('leaveconfirm','자동 저장 실패',`<p class="notice">${esc(r.text)} 현재 진행을 파일로 내보낸 뒤 시작 화면으로 돌아갈 수 있습니다.</p><div class="big-actions"><button data-command="export">현재 진행 내보내기</button><button data-command="title-force">저장 없이 돌아가기</button><button data-command="close">게임으로 돌아가기</button></div>`);return;}
     gameSession++;started=false;mixAudio();dialogue=null;pendingImport=null;pendingSaveAction=null;clearInput();$('dialogue').classList.add('hidden');closeModal();$('hud').classList.add('hidden');$('startScreen').classList.remove('hidden');refreshStartScreen();$('continueBtn').focus();
   }
-  function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=S.plots.filter(p=>p.crop&&p.growth<F.CROPS[p.crop].days&&!p.watered).length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${shipping}G</div><button class="primary" data-command="sleep">수면</button></div>`);}
+  function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=S.plots.filter(p=>p.crop&&p.growth<F.CROPS[p.crop].days&&!p.watered).length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${coin(shipping)}</div><button class="primary" data-command="sleep">수면</button></div>`);}
   let panelId='';
   function openPanel(id){
     const p=window.GardenContent.panel(S,id,itemIcon);if(!p)return;
@@ -1056,7 +1056,7 @@
       const ingredients=[...new Set(Object.values(F.RECIPES).filter(r=>F.recipeVisible(S,r)).flatMap(r=>Object.keys(r.ingredients)))];
       content=`<p class="notice">현재 가지고 있는 요리 재료입니다. 재료와 기력을 사용해 주방 레인지에서 요리할 수 있습니다.</p><div class="inventory-grid">${ingredients.map(id=>itemCard(id,String(S.inventory[id]||0))).join('')}</div><div class="big-actions"><button data-open="cook">요리 목록</button></div>`;
     }else if(obj.id==='bookshelf'){
-      content=`<p class="notice">물을 준 날에 작물이 자랍니다. 비가 오는 날에는 자동으로 물이 공급됩니다.</p>${Object.values(F.CROPS).map(c=>`<div class="list-card"><div class="row"><h3>${c.name}</h3><span class="tag">성장 ${c.days}일</span></div><p>씨앗 ${c.price}G · 기본 출하가 ${c.sell}G${c.regrow?` · 수확 후 ${c.regrow}일마다 다시 수확`:''}</p></div>`).join('')}`;
+      content=`<p class="notice">물을 준 날에 작물이 자랍니다. 비가 오는 날에는 자동으로 물이 공급됩니다.</p>${Object.values(F.CROPS).map(c=>`<div class="list-card"><div class="row"><h3>${c.name}</h3><span class="tag">성장 ${c.days}일</span></div><p>씨앗 ${coin(c.price)} · 기본 출하가 ${coin(c.sell)}${c.regrow?` · 수확 후 ${c.regrow}일마다 다시 수확`:''}</p></div>`).join('')}`;
     }else if(obj.id==='studyLedger'){
       const active=Object.keys(F.QUESTS).map(id=>F.getQuestStatus(S,id)).filter(q=>q.active&&!q.claimed);
       content=`<p class="notice">진행 중인 저택 업무입니다. 의뢰를 마치면 담당 인물에게 직접 보고하세요.</p>${active.length?active.map(q=>`<div class="list-card"><div class="row"><h3>${esc(q.title)}</h3><span class="tag">${q.ready?'보고 가능':'진행 중'}</span></div><p>${esc(q.description)}</p><p class="progress-copy">${esc(q.progress)}</p></div>`).join(''):'<div class="empty-state">진행 중인 의뢰가 없습니다.</div>'}<div class="big-actions"><button data-open="journal">전체 일지</button></div>`;
@@ -1104,7 +1104,7 @@
       openModal('morning','아침 알림',`<div class="dawn">
         <header class="dawn-head"><div><small>${date.year}년째</small><h3>${date.name} ${date.day}일</h3></div><ul><li>${S.weather==='rain'?'비':'맑음'}</li>${luck?`<li class="${luck>0?'good':'low'}">${luck>0?'운 좋음':'운 낮음'}</li>`:''}<li>체력 · 기력 회복</li></ul></header>
         ${forced?'<p class="dawn-note">저택으로 돌아와 쉬었습니다.</p>':''}
-        <div class="dawn-tiles">${tile((r.income?'+':'')+(r.income||0).toLocaleString()+' G','출하 대금',r.income?'gold':'')}${tile(readyNow,'수확할 칸',readyNow?'ready':'')}${tile(dryNow,'물 줄 칸')}${stolen?tile(stolen,'도둑맞은 작물','lost'):''}</div>
+        <div class="dawn-tiles">${tile((r.income?'+':'')+coin(r.income||0),'출하 대금',r.income?'gold':'')}${tile(readyNow,'수확할 칸',readyNow?'ready':'')}${tile(dryNow,'물 줄 칸')}${stolen?tile(stolen,'도둑맞은 작물','lost'):''}</div>
         ${[...kinds,['etc','그 밖에']].filter(k=>groups[k[0]]).map(k=>`<section class="dawn-group ${k[0]}"><h4>${k[1]}</h4><ul>${groups[k[0]].map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section>`).join('')}
         ${Object.keys(groups).length?'':'<p class="dawn-note">조용한 아침입니다. 밭으로 나가 볼까요.</p>'}
         <button class="primary" data-command="close">일과 시작</button></div>`);
@@ -1280,7 +1280,7 @@
     if(loot.text)toast(loot.text);
     {const more=window.GardenContent?.defeated?.(S,e);if(more)toast(more,'good');}
     while(S.player.xp>=S.player.level*70){S.player.xp-=S.player.level*70;S.player.level++;S.player.maxHp+=8;S.player.hp=Math.min(S.player.maxHp,S.player.hp+35);S.player.attack+=2;toast(`피니안 Lv. ${S.player.level} · 최대 체력과 공격력이 올랐습니다.`,'good');sfx('quest');}
-    addEffect('sparkle',e.x,e.y,{maxAge:.8});toast(`${e.name} 제압 · ${money}G`,'good');
+    addEffect('sparkle',e.x,e.y,{maxAge:.8});toast(`${e.name} 제압 · ${coin(money)}`,'good');
     if(e.boss){S.flags.campCleared=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started&&!dialogue&&!modalType)showDialogue('finnian',['이제 저택으로 가는 길은 조용해졌네. 저 상자도 살펴보고 돌아가자.','세바스찬 씨에게 보고하고… 오늘 밭에 물을 줬던가?']);},600);sfx('quest');}
     saved();checkQuestNotice();
   }
@@ -1353,7 +1353,7 @@
     hudWidth('hpFill',`${100*p.hp/p.maxHp}%`);hudWidth('rpFill',`${100*p.rp/p.maxRp}%`);
     hudText('hpText',`${Math.ceil(p.hp)} / ${p.maxHp}`);hudText('rpText',`${Math.floor(p.rp)} / ${p.maxRp}`);hudText('level',`Lv. ${p.level}`);
     hudText('date',`${season.name} ${season.day}일`);hudHTML('weather',S.weather==='rain'?'<svg viewBox="0 0 28 28"><path d="M6 17C-2 13 4 6 8 8C11-1 24 3 22 10Q31 14 24 17Z" fill="#88bcce"/><path d="M10 20l-2 4m9-4-2 4m9-4-2 4" fill="none" stroke="#57a8c4" stroke-width="2.5" stroke-linecap="round"/></svg>비':'<svg viewBox="0 0 28 28"><circle fill="#ffc147" cx="14" cy="14" r="7"/><path d="M14 1v3m0 20v3M1 14h3m20 0h3M5 5l2 2m14 14 2 2M5 23l2-2M21 7l2-2" stroke="#f3a537" stroke-linecap="round" stroke-width="2.8"/></svg>맑음');hudText('time',`${String(Math.floor(S.minutes/60)%24).padStart(2,'0')}:${String(Math.floor(S.minutes%60)).padStart(2,'0')}`);
-    hudText('gold',S.gold.toLocaleString());hudText('placeName',F.getRoom(S)?.name||map().shortName);hudText('placeSub',map().interior?`${map().floor||1}층`:'');hudText('slotBadge',S.saveSlotId?`저장 슬롯 ${S.saveSlotId}`:'자동 저장에서 플레이');
+    hudText('gold',coin(S.gold));hudText('placeName',F.getRoom(S)?.name||map().shortName);hudText('placeSub',map().interior?`${map().floor||1}층`:'');hudText('slotBadge',S.saveSlotId?`저장 슬롯 ${S.saveSlotId}`:'자동 저장에서 플레이');
     const activeQuests=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).active&&!S.quests[q]);
     const qid=activeQuests.includes(S.trackedQuest)?S.trackedQuest:activeQuests.find(q=>F.getQuestStatus(S,q).ready)||activeQuests[0];
     if(qid){const st=F.getQuestStatus(S,qid);hudText('questTitle',st.title);hudText('questDesc',st.ready?`${st.giver}에게 완료 보고`:st.description);hudText('questCount',st.progress);hudWidth('questFill',`${questRatio(qid)*100}%`);}

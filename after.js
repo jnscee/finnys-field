@@ -118,20 +118,20 @@
   const BOUNTY = 3;
   function defeated(s, e) {
     const c = ensure(s), out = [];
-    if (e.elite) { const gold = (e.elite === 'tough' ? 55 : 40) + hash(s.day, e.id) % 30; if (e.elite === 'swift') add(s, 'fiber', 2); if (e.elite === 'fierce') add(s, 'iron', 1); s.gold += gold; add(s, 'iron', 1); if (hash(s.day, e.id, 'amber') % 3 === 0 && add(s, 'amber', 1)) out.push('호박 조각을 떨어뜨렸습니다.'); out.push(`정예 제압 · ${gold} G`); }
+    if (e.elite) { const gold = (e.elite === 'tough' ? 48 : 36) + (hash(s.day, e.id) % 7) * 4; if (e.elite === 'swift') add(s, 'fiber', 2); if (e.elite === 'fierce') add(s, 'iron', 1); s.gold += gold; add(s, 'iron', 1); if (hash(s.day, e.id, 'amber') % 3 === 0 && add(s, 'amber', 1)) out.push('호박 조각을 떨어뜨렸습니다.'); out.push(`정예 제압 · ${coin(gold)}`); }
     else if (hash(s.day, e.id, s.stats.enemiesDefeated) % 100 < 30) { const pick = ['timber', 'stone', 'herb'].filter(k => I[k])[hash(s.day, e.id, 'drop') % 3]; if (pick && add(s, pick)) out.push(`${I[pick].name}${josa(I[pick].name, '을', '를')} 떨어뜨렸습니다.`); }
     if (c.thief?.day === s.day && !c.thief.caught && s.mapId === 'woods') {     // 작물 도둑 추적
       c.thief.caught = true; add(s, c.thief.crop, 2); out.push(`도둑맞은 ${I[c.thief.crop].name}${josa(I[c.thief.crop].name, '을', '를')} 되찾았습니다. 덤으로 하나가 더 나왔습니다.`);
     }
     if (c.patrol.day !== s.day) c.patrol = { day: s.day, n: 0, paid: false };
     c.patrol.n++;
-    if (!c.patrol.paid && c.patrol.n >= BOUNTY) { c.patrol.paid = true; const pay = 90 + 10 * Math.min(6, num(s.skills?.combat)); s.gold += pay; out.push(`오늘의 순찰 완료 (${BOUNTY}명) · 세바스찬의 수당 ${pay} G`); }
+    if (!c.patrol.paid && c.patrol.n >= BOUNTY) { c.patrol.paid = true; const pay = 96 + 12 * Math.min(6, num(s.skills?.combat)); s.gold += pay; out.push(`오늘의 순찰 완료 (${BOUNTY}명) · 세바스찬의 수당 ${coin(pay)}`); }
     if (c.patrol.paid && !c.patrol.counted) {                     // 순찰 등급: 수당을 받은 날 수가 쌓인다
       c.patrol.counted = true; c.patrolDays = num(c.patrolDays) + 1;
       const rank = RANKS.find(r => r[0] === c.patrolDays);
       if (rank) { s.player.maxHp += 10; s.player.hp += 10; out.push(`순찰 등급 「${rank[1]}」 · 최대 체력 +10`); }
     }
-    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 200; add(s, 'amber', 1); out.push('습격 격퇴 · 포상 200 G와 호박 조각'); }
+    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 192; add(s, 'amber', 1); out.push('습격 격퇴 · 포상 4s과 호박 조각'); }
     F.save(s);
     return out.join(' ');
   }
@@ -149,7 +149,7 @@
     const qty = 2 + Math.min(2, tierOf(c.royal.seals));
     // 대금은 그냥 출하하는 값의 1.5배에 문장·연차 수당을 더한다(주문에 내는 편이 늘 이득이어야 한다).
     const worth = (I[a + '_prime'].sell + I[b + '_prime'].sell) * qty;
-    return { week: w, cost: { [a + '_prime']: qty, [b + '_prime']: qty }, pay: Math.round(worth * (F.BALANCE?.royalMarkup || 1.5) / 10) * 10 + 100 * tierOf(c.royal.seals) + 60 * Math.min(4, d.year - 1) };
+    return { week: w, cost: { [a + '_prime']: qty, [b + '_prime']: qty }, pay: Math.round(worth * (F.BALANCE?.royalMarkup || 1.5) / 12) * 12 + 96 * tierOf(c.royal.seals) + 48 * Math.min(4, d.year - 1) };
   }
   const orderOpen = s => ended(s) && ensure(s).royal.done !== week(s);
   function royalCard(s) {
@@ -158,25 +158,25 @@
     const rows = Object.entries(o.cost).map(([k, n]) => { const have = num(s.inventory[k]); return `<li class="${have >= n ? 'ok' : ''}"><i>${have >= n ? '✓' : ''}</i>${I[k].name} ${Math.min(have, n)}/${n}</li>`; }).join('');
     return `<article class="q-card royal ${open && has(s, o.cost) ? 'ready' : ''}"><header><h3>왕실 주문</h3><span class="q-state">${open ? `이번 주 · ${7 - (s.day - 1) % 7}일 남음` : '이번 주 납품 완료'}</span></header>
       <p>${open ? '특상품을 모아 세바스찬에게 건네세요. 주마다 한 건씩 새 주문이 옵니다.' : '다음 주에 새 주문이 옵니다.'}</p>${open ? `<ul class="q-steps">${rows}</ul>` : ''}
-      <footer><span class="q-giver">세바스찬</span><div class="q-reward">${open ? `<span>${o.pay} G</span>` : ''}<span>문장 ${c.royal.seals}개${next ? ` · 다음 ${next[1]}까지 ${next[0] - c.royal.seals}개` : ' · 금 문장'}</span></div></footer></article>`;
+      <footer><span class="q-giver">세바스찬</span><div class="q-reward">${open ? `<span>${coin(o.pay)}</span>` : ''}<span>문장 ${c.royal.seals}개${next ? ` · 다음 ${next[1]}까지 ${next[0] - c.royal.seals}개` : ' · 금 문장'}</span></div></footer></article>`;
   }
   function royalScene(s) {
     const c = ensure(s), o = order(s);
     if (!has(s, o.cost)) return fail(`${costText(o.cost)}${josa(costText(o.cost), '이', '가')} 필요합니다.`);
     spend(s, o.cost); s.gold += o.pay; c.royal.done = o.week; c.royal.seals++; F.save(s);
     const n = c.royal.seals, tier = TIERS.find(t => t[0] === n);
-    return ok(`왕실 주문 납품 · ${o.pay} G · 문장 ${n}개${tier ? ` · ${tier[1]} 달성` : ''}`, { sceneTitle: '왕실 주문', lines: [
+    return ok(`왕실 주문 납품 · ${coin(o.pay)} · 문장 ${n}개${tier ? ` · ${tier[1]} 달성` : ''}`, { sceneTitle: '왕실 주문', lines: [
       n === 1 ? '피니, 왕실의 첫 정기 주문분입니다. ……흠잡을 데가 없군요. 마차에 싣겠습니다.' : ['피니, 이번 주 주문분을 확인했습니다. 지난주보다 알이 고르군요.', '피니, 수고하셨습니다. 왕실 주방에서 당신의 이름을 묻더군요.', '피니, 확인했습니다. 포장은 제가 하지요. 당신이 하면 상자가 부서지니까요.'][n % 3],
       ['피니안|다음 주에도 맡겨 주세요! 더 큰 걸로 기를게요!', '피니안|제 이름을요? ……팬텀하이브의 정원사라고 전해 주세요!', '피니안|상자는 살살 들면 안 부서져요! ……아마도요.'][n === 1 ? 0 : n % 3]] });
   }
   // 문장이 쌓이면 오는 편지(동봉품은 depth.js의 편지함에서 받는다).
   const seals = s => num(ensure(s).royal?.seals);
   (G.LETTERS || []).push(
-    { id: 'royal_bronze', from: '찰스 핍스', title: '청동 문장', when: s => seals(s) >= 3, gold: 300,
+    { id: 'royal_bronze', from: '찰스 핍스', title: '청동 문장', when: s => seals(s) >= 3, gold: 288,
       body: '……여왕 폐하께서 지난번 딸기를 다시 찾으셨다. 팬텀하이브의 정원사에게 청동 문장을 내린다.' },
-    { id: 'royal_silver', from: '찰스 그레이', title: '은 문장', when: s => seals(s) >= 6, gold: 600,
+    { id: 'royal_silver', from: '찰스 그레이', title: '은 문장', when: s => seals(s) >= 6, gold: 576,
       body: '정원사 군, 폐하의 간식 시간이 길어졌어. 네 탓이야. 은 문장을 보낸다. 다음 상자에는 내 몫의 파이도 넣어 줘.' },
-    { id: 'royal_gold', from: '찰스 핍스', title: '금 문장', when: s => seals(s) >= 10, gold: 1500,
+    { id: 'royal_gold', from: '찰스 핍스', title: '금 문장', when: s => seals(s) >= 10, gold: 1440,
       body: '폐하께서 전하라 하셨다. “네 밭의 맛은 해마다 깊어지는구나. 팬텀하이브의 정원이 오래 푸르기를.” 금 문장을 내린다.' });
 
   G.extend({

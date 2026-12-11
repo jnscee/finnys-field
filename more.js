@@ -12,7 +12,7 @@
     smoke: ['hall', 'kitchen', 'bard', '삐진 오븐', ['콜록, 콜록! 피니, 창문 좀 열어라! 오븐이 또 삐졌다!', '피니안|창틀이 통째로 빠졌어요! ……다시 끼워 둘게요.', '……환기는 확실하네. 탄 건 내가 먹는다. 멀쩡한 건 네가 가져가.'], { rel: ['bard', 2], item: ['bread', 1] }],
     saucer: ['hall', 'reception', 'tanaka', '굴러간 찻잔 받침', ['호호호. 찻잔 받침이 장식장 뒤로 굴러 들어갔습니다.', '피니안|장식장째 들어 올릴게요. 지금 꺼내세요!', '호호호. 덕분에 찾았습니다. 차 한 잔 하고 가시지요.'], { rel: ['tanaka', 2], item: ['tea', 1] }],
     shelf: ['hall2', 'library', 'ciel', '맨 위 선반', ['거기 서. 맨 위 선반의 책이 필요한데 사다리가 없어.', '피니안|그럼 책장을 살짝 기울일게요!', '……기울이지 말고 꺼내 와. 됐어, 그거야. 수고했어.'], { rel: ['ciel', 2] }],
-    crate: ['hall', 'foyer', 'sebastian', '현관을 막은 상자', ['피니, 마침 잘 오셨습니다. 팬텀 사에서 온 나무 상자가 현관을 막고 있군요.', '피니안|이거요? 한 손으로 들 수 있어요! 어디에 둘까요?', '창고에 부탁드립니다. ……문틀은 피해서요.'], { rel: ['sebastian', 2], gold: 60 }],
+    crate: ['hall', 'foyer', 'sebastian', '현관을 막은 상자', ['피니, 마침 잘 오셨습니다. 팬텀 사에서 온 나무 상자가 현관을 막고 있군요.', '피니안|이거요? 한 손으로 들 수 있어요! 어디에 둘까요?', '창고에 부탁드립니다. ……문틀은 피해서요.'], { rel: ['sebastian', 2], gold: 48 }],
     oscar: ['hall3', 'linenRoom', 'snake', '이불 속의 오스카', ['……오스카가 이불 더미 속으로 들어가 버렸어, 라고 에밀리가 걱정하고 있어.', '피니안|이불을 한꺼번에 들어 볼게요. ……찾았다!', '고마워. 오스카도 고맙대, 라고 본인이 말했어.'], { guest: ['snake', 3] }],
   };
   const KEYS = Object.keys(INCIDENTS);
@@ -44,7 +44,7 @@
     if (gain.rel) { s.relationships[gain.rel[0]] = num(s.relationships[gain.rel[0]]) + gain.rel[1]; got.push(`${F.NPC_NAMES[gain.rel[0]]}의 친밀도 +${gain.rel[1]}`); }
     if (gain.guest && G.GUESTS?.[gain.guest[0]]) { if (!rec(c.guests[gain.guest[0]])) c.guests[gain.guest[0]] = { rel: 0 }; c.guests[gain.guest[0]].rel = num(c.guests[gain.guest[0]].rel) + gain.guest[1]; got.push(`${G.GUESTS[gain.guest[0]].name}의 친밀도 +${gain.guest[1]}`); }
     if (gain.item && I[gain.item[0]] && F.addItem(s, gain.item[0], gain.item[1])) got.push(`${I[gain.item[0]].name} ${gain.item[1]}개`);
-    if (gain.gold) { s.gold += gain.gold; got.push(`${gain.gold} G`); }
+    if (gain.gold) { s.gold += gain.gold; got.push(`${coin(gain.gold)}`); }
     if (gain.rp) { const n = Math.min(gain.rp, s.player.maxRp - s.player.rp); s.player.rp += n; got.push(`기력 +${Math.round(n)}`); }
     c.incident = { day: s.day, id }; c.incidents = num(c.incidents) + 1; F.advanceMinutes(s, 10); sync(s); F.save(s);
     return ok(`${title} · ${got.join(' · ')}`, { speaker, lines, sceneTitle: title });
@@ -70,13 +70,13 @@
   }
 
   /* ================= 3. 연말 결산 편지 ================= */
-  // 해가 바뀌는 날, 지난해의 숫자를 적은 시엘의 편지가 온다. 상여금은 지난해 출하 수익의 5%(100~2,000 G).
+  // 해가 바뀌는 날, 지난해의 숫자를 적은 시엘의 편지가 온다. 상여금은 지난해 출하 수익의 5%(100~£2 1s 8d).
   function yearEnd(s, notes) {
     const c = ensure(s), d = season(s);
     if (!rec(c.yearMark)) c.yearMark = { year: 1, earned: 0, harvested: 0, guard: 0 };
     if (d.year <= c.yearMark.year) return;
     const last = c.yearMark, earned = num(s.stats.earned) - num(last.earned), harvested = num(s.stats.harvested) - num(last.harvested), guard = num(s.stats.enemiesDefeated) - num(last.guard);
-    const bonus = Math.max(100, Math.min(2000, Math.round(earned * .05 / 10) * 10));
+    const bonus = Math.max(96, Math.min(1920, Math.round(earned * .05 / 12) * 12));   // 2s~£2, 3d 단위
     const sent = G.sendLetter?.(s, { id: `ciel_year_${last.year}`, from: '시엘', title: `${last.year}년째 결산`, gold: bonus,
       body: `${last.year}년째 장부를 닫았어. 출하 수익 ${earned.toLocaleString()} G, 수확 ${harvested.toLocaleString()}개, 제압한 침입자 ${guard}명. ……숫자로는 합격이야. 상여금을 넣어 둔다. 올해의 주력 작물을 정하러 서재로 와.` });
     c.yearMark = { year: d.year, earned: num(s.stats.earned), harvested: num(s.stats.harvested), guard: num(s.stats.enemiesDefeated) };

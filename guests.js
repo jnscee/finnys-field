@@ -270,7 +270,7 @@
   function playEnding(s) {
     document.getElementById('endingCard')?.remove();
     const c = ensure(s), d = season(s), el = document.createElement('div'); el.id = 'endingCard';
-    const rows = [['함께한 날', `${s.day}일 (${d.year}년째 ${d.name})`], ['출하 수입', `${num(s.stats.earned)}G`], ['도감 기록', `${count(s)}종`], ['납품 목록', `${Object.keys(c.bundles.done).length} / ${G.BUNDLES.length}`],
+    const rows = [['함께한 날', `${s.day}일 (${d.year}년째 ${d.name})`], ['출하 수입', `${coin(num(s.stats.earned))}`], ['도감 기록', `${count(s)}종`], ['납품 목록', `${Object.keys(c.bundles.done).length} / ${G.BUNDLES.length}`],
       ['만난 사람', `${5 + Object.keys(GUESTS).filter(id => c.guests[id]?.met).length}명`], ['깊은 숲', s.flags.ruinsCleared ? '폐허 정리 완료' : '—']];
     el.innerHTML = `<div class="ending-inner"><img class="ending-art" src="assets/ending.webp?v=1" alt="가든파티에 모인 팬텀하이브 저택 사람들"><p class="ending-kicker">놀러와요 피니의 밭</p><h2>로열 워런트 정원사</h2>
       <p class="ending-copy">팬텀하이브의 밭이 왕실 납품 인증을 받았습니다.<br>내일도 팬텀하이브의 정원사 피니안은 해가 뜨기 전에 물뿌리개를 듭니다.</p>
@@ -313,15 +313,15 @@
     } });
     if (id === 'lau') {
       const goods = Object.keys(s.inventory).filter(k => (I[k]?.type === 'goods' || ['jam', 'blueberry_jam', 'apple_cordial', 'cheese', 'white_strawberry'].includes(k)) && num(s.inventory[k]) > 0);
-      if (st.trade !== s.day && goods.length) choices.push({ text: '물건 팔기 (값 1.5배, 하루 한 종류)', prompt: '어느 물건을 보여 주겠나?', menu: goods.slice(0, 6).map(k => ({ text: `${I[k].name} ${s.inventory[k]}개 · ${Math.floor(I[k].sell * 1.5) * s.inventory[k]}G`, start: () => {
+      if (st.trade !== s.day && goods.length) choices.push({ text: '물건 팔기 (값 1.5배, 하루 한 종류)', prompt: '어느 물건을 보여 주겠나?', menu: goods.slice(0, 6).map(k => ({ text: `${I[k].name} ${s.inventory[k]}개 · ${coin(Math.floor(I[k].sell * 1.5) * s.inventory[k])}`, start: () => {
         const n = num(s.inventory[k]), gold = Math.floor(I[k].sell * 1.5) * n; F.removeItem(s, k, n); s.gold += gold; s.stats.earned = num(s.stats.earned) + gold; st.trade = s.day; F.save(s);
-        return ok(`${I[k].name} ${n}개를 ${gold}G에 팔았습니다.`, { lines: ['좋은 거래였어. 이건 동쪽에서 잘 팔릴 거야.'] });
+        return ok(`${I[k].name} ${n}개를 ${coin(gold)}에 팔았습니다.`, { lines: ['좋은 거래였어. 이건 동쪽에서 잘 팔릴 거야.'] });
       } })) });
     }
     if (id === 'nina') {
       const stock = Object.entries(OUTFITS).filter(([k]) => !c.outfits[k]);
-      if (stock.length) choices.push({ text: '도련님 옷 맞추기', prompt: '백작님께 드릴 옷이라고? 어머, 정원사 소년이 기특하기도 하지! 어느 걸로 할래?', menu: stock.map(([k, o]) => ({ text: `${o[0]} · ${o[1]}G`, start: () => {
-        if (s.gold < o[1]) return fail(`${o[1]}G가 필요합니다.`);
+      if (stock.length) choices.push({ text: '도련님 옷 맞추기', prompt: '백작님께 드릴 옷이라고? 어머, 정원사 소년이 기특하기도 하지! 어느 걸로 할래?', menu: stock.map(([k, o]) => ({ text: `${o[0]} · ${coin(o[1])}`, start: () => {
+        if (s.gold < o[1]) return fail(`${coinJosa(o[1],'이','가')} 필요합니다.`);
         s.gold -= o[1]; c.outfits[k] = 'made'; F.save(s);
         return ok(`${o[0]}${josa(o[0], '을', '를')} 맞췄습니다. 시엘에게 가져가 보세요.`, { lines: ['치수는 내 머릿속에 다 있어! 자, 완성이야. 백작님께 잘 전해 줘!'] });
       } })) });
