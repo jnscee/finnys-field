@@ -527,6 +527,13 @@
     ['백딸기 시식하기','bard',['자, 이쪽은 생으로 썬 거고 저쪽은 한 숟갈 졸인 거다. 피니, 네가 먼저 골라 봐.','피니안|생으로 먹은 쪽이요! 졸인 건 더 단데, 아까 밭에서 맡은 냄새가 없어졌어요.','그 말을 그대로 도련님께 드리자고. 빈 접시만 가져가진 말고. 어이, 그 한 조각은 남겨 둬라!']],
     ['시식 결과 보고하기','ciel',['피니안|도련님, 상자에서 찾은 씨앗으로 기른 백딸기예요. 두 가지로 맛봤는데, 이쪽을 드셨으면 좋겠어요.','왜지? 졸인 쪽이 오래 두기에는 편할 텐데.','피니안|네. 그런데 졸이면 빨간 딸기로 만든 거랑 구별이 안 갔어요. 생으로 드셔야 이걸 기른 보람이 있어요.','……향이 먼저 나네. 첫 견본은 생과로 보낼까. 다음 수확 때는 상회까지 가는 동안에도 이 향이 남는지 확인해줘.','피니안|네! 그럼 다음엔 밭에서 딴 시간이랑 상자 연 시간도 같이 적어 둘게요.']]
   ];
+  // 장면 결과를 대사로 보여 준다. 결과에 choices가 있으면 마지막 줄 뒤에 고를 수 있다.
+  function playScene(npc,r){
+    const done=()=>{if(r.text)toast(r.text,'good');if(r.ending)window.GardenContent.playEnding(S);else if(r.panel)openPanel(r.panel);else openNPC(npc);};
+    if(!r.lines?.length){done();return;}
+    const picks=(r.choices||[]).map(c=>({text:c.title,run:()=>{const x=c.start();if(!x.ok){toast(x.text,'error');openNPC(npc);return;}updateHUD(true);miniDirty=true;playScene(npc,x);}}));
+    showDialogue(npc,r.lines,picks.length?null:done,picks,{sceneTitle:r.sceneTitle});
+  }
   function npcConversation(npc,skipLine=false){
     const greeting=window.Household.greeting(S,npc), choices=[];
     const stage=S.flags.boxStage||0;
@@ -538,11 +545,10 @@
         if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
         updateHUD(true);showDialogue(npc,row[2],()=>openNPC(npc),[],{sceneTitle:'흰 열매의 쓰임새'});
       }});
-    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,run:()=>{
+    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,social:!!ev.social,run:()=>{
       const r=ev.start();
       if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
-      updateHUD(true);miniDirty=true;sfx('quest');
-      showDialogue(npc,r.lines,()=>{if(r.text)toast(r.text,'good');if(r.ending)window.GardenContent.playEnding(S);else if(r.panel)openPanel(r.panel);else openNPC(npc);},[],{sceneTitle:r.sceneTitle});
+      updateHUD(true);miniDirty=true;sfx('quest');playScene(npc,r);
     }});
     const returnToMenu=()=>openNPC(npc);
     if(greeting.choices.length)choices.push({text:'이야기 나누기',run:()=>showDialogue(npc,greeting.text,returnToMenu,greeting.choices)});
@@ -564,8 +570,9 @@
     };
     choices.push(...actions.filter(b=>!gifts.includes(b)).map(asChoice));
     // 첫 메뉴는 세 가지로 줄인다: 이야기 나누기 / 의뢰(나머지 전부) / 대화 마치기.
-    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기'].includes(c.text)),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)),top=[];
+    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기'].includes(c.text)),social=choices.filter(c=>c.social),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)&&!c.social),top=[];
     if(talk)top.push(talk);
+    if(social.length)top.push({text:'함께하기',run:()=>{showDialogue(npc,hello,null,[...social,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
     if(tasks.length)top.push({text:'의뢰',run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push({text:'대화 마치기',run:focusWorld});
