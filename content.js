@@ -737,24 +737,37 @@
     }).join('');
     return `<img class="book-cover" src="assets/field-guide-cover.webp?v=1" alt="정원 도감"><div class="notice">처음 얻은 작물·채집물·물고기·목장 산물·요리를 기록합니다. 현재 ${n} / ${total}종</div>${tiers}${groups}`;
   }
+  // 달력: 오늘 카드 → 한 달 격자(점으로 표시) → 다가오는 일정 목록.
   function calendarTab(s) {
-    const d = season(s), cells = [];
-    for (let day = 1; day <= 28; day++) {
-      const abs = (d.year - 1) * 112 + d.index * 28 + day, marks = [];
+    const d = season(s), skyName = { rain: '비', storm: '폭풍', snow: '눈', clear: '맑음' }, strip = h => String(h || '').replace(/<[^>]+>/g, '').trim();
+    const eventsOn = day => {                      // day: 이번 계절의 1~28일
+      const abs = s.day + day - d.day, list = [];
       const f = FESTIVALS.find(x => x.season === d.index && x.day === day);
-      if (f) marks.push(`<i class="cal-fest">${esc(f.name)}</i>`);
-      for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) marks.push(`<i class="cal-bday">${F.NPC_NAMES[id]} 생일</i>`);
-      if (s.quests.firstHarvest && abs % 7 === 0) marks.push('<i class="cal-taste">시식회</i>');
-      const sky = (day === d.day || day === d.day + 1) && F.hooks.sky ? F.hooks.sky(s.day + day - d.day, s) : '';
-      for (const x of EXT) marks.push(x.dayMarks?.(s, s.day + day - d.day) || '');
-      if (sky && sky !== 'clear') marks.push(`<i class="cal-rain">${day === d.day ? '' : '예보 · '}${({ rain: '비', storm: '폭풍', snow: '눈' })[sky]}</i>`);
-      cells.push(`<div class="cal-day ${day === d.day ? 'today' : day < d.day ? 'past' : ''}"><b>${day}</b>${marks.join('')}</div>`);
-    }
-    const crops = Object.values(C).filter(c => c.seasons?.includes(d.index)).map(c => c.name).join(', ');
-    return `<div class="notice">${d.year}년째 ${d.name} ${d.day}일 · 이번 계절 작물: ${crops}<br>계절 작물은 제철이 아니면 바깥 밭에서 자라지 않습니다. 복구한 온실 밭에서는 언제든 자랍니다.${EXT.map(x => x.calendarNote?.(s) || '').join('')}</div>
-      <div class="cal-grid">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<span class="cal-week">${w}</span>`).join('')}${cells.join('')}</div>
-      <div class="list-card"><h3>계절 축제</h3>${FESTIVALS.map(f => `<p class="fest-row"><img src="assets/${DECOR[f.id]}?v=1" alt="">${SEASONS[f.season]} ${f.day}일 「${f.name}」 · ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}</p>`).join('')}</div>
-      <div class="list-card"><h3>생일</h3><p>${Object.entries(BIRTHDAYS).map(([id, b]) => `${F.NPC_NAMES[id]} · ${SEASONS[b[0]]} ${b[1]}일`).join('<br>')}<br><small>생일에 건넨 선물은 친밀도가 두 배로 오릅니다.</small></p></div>`;
+      if (f) list.push({ kind: 'fest', title: f.name, note: `${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}` });
+      for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) list.push({ kind: 'bday', title: `${F.NPC_NAMES[id]} 생일`, note: '선물 친밀도 두 배' });
+      if (s.quests.firstHarvest && ((d.year - 1) * 112 + d.index * 28 + day) % 7 === 0) list.push({ kind: 'taste', title: '시식회', note: '주방의 바르도' });
+      for (const x of EXT) { const t = strip(x.dayMarks?.(s, abs)); if (t) list.push({ kind: 'guest', title: `${t} 방문`, note: '저택에 손님이 옵니다' }); }
+      const sky = (day === d.day || day === d.day + 1) && F.hooks.sky ? F.hooks.sky(abs, s) : '';
+      if (sky && sky !== 'clear') list.push({ kind: 'rain', title: day === d.day ? skyName[sky] : `예보 · ${skyName[sky]}`, note: '밭에 물을 주지 않아도 됩니다' });
+      return list;
+    };
+    const days = Array.from({ length: 28 }, (_, k) => ({ day: k + 1, events: eventsOn(k + 1) }));
+    const label = { fest: '축제', bday: '생일', taste: '시식회', guest: '손님', rain: '날씨' };
+    const cells = days.map(({ day, events }) => `<div class="cal2-day ${day === d.day ? 'today' : day < d.day ? 'past' : ''}" title="${esc(events.map(e => e.title).join(', '))}"><b>${day}</b><span>${[...new Set(events.map(e => e.kind))].map(k => `<i class="${k}"></i>`).join('')}</span></div>`).join('');
+    const upcoming = days.filter(x => x.day >= d.day).flatMap(x => x.events.map(e => ({ ...e, day: x.day }))).slice(0, 8);
+    const today = F.hooks.sky ? F.hooks.sky(s.day, s) : (s.weather === 'rain' ? 'rain' : 'clear'), tomorrow = F.hooks.sky ? F.hooks.sky(s.day + 1, s) : '';
+    const crops = Object.values(C).filter(x => x.seasons?.includes(d.index)).map(x => x.name);
+    const note = EXT.map(x => x.calendarNote?.(s) || '').join('').replace(/^(<br>)+/, '');
+    return `<div class="cal2">
+      <header class="cal2-head"><div><small>${d.year}년째</small><h3>${d.name} ${d.day}일</h3></div>
+        <ul><li><small>오늘</small><b>${skyName[today] || '맑음'}</b></li>${tomorrow ? `<li><small>내일</small><b>${skyName[tomorrow] || '맑음'}</b></li>` : ''}<li><small>계절 끝까지</small><b>${28 - d.day}일</b></li></ul></header>
+      <section class="cal2-month"><div class="cal2-week">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<span>${w}</span>`).join('')}</div><div class="cal2-grid">${cells}</div>
+        <p class="cal2-legend">${Object.entries(label).map(([k, n]) => `<span><i class="${k}"></i>${n}</span>`).join('')}</p></section>
+      <section class="cal2-list"><h4>다가오는 일정</h4>${upcoming.length ? `<ul>${upcoming.map(e => `<li><em class="${e.day === d.day ? 'now' : ''}">${e.day === d.day ? '오늘' : `${e.day - d.day}일 뒤`}</em><i class="${e.kind}"></i><div><b>${esc(e.title)}</b><small>${d.name} ${e.day}일 · ${esc(e.note)}</small></div></li>`).join('')}</ul>` : '<p class="cal2-none">이번 계절에 남은 일정이 없습니다.</p>'}</section>
+      <section class="cal2-crops"><h4>${d.name}에 심는 작물</h4><p>${crops.map(n => `<span>${n}</span>`).join('') || '<span>없음</span>'}</p><small>제철이 아니면 바깥 밭에서 자라지 않습니다. 복구한 온실에서는 언제든 자랍니다.</small></section>
+      <details class="cal2-more"><summary>한 해 축제와 생일</summary>
+        <ul>${FESTIVALS.map(f => `<li><i class="fest"></i>${SEASONS[f.season]} ${f.day}일 · ${f.name} <small>${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}</small></li>`).join('')}${Object.entries(BIRTHDAYS).map(([id, b]) => `<li><i class="bday"></i>${SEASONS[b[0]]} ${b[1]}일 · ${F.NPC_NAMES[id]} 생일</li>`).join('')}</ul></details>
+      ${note ? `<details class="cal2-more"><summary>올해 정원 감사</summary><p>${note}</p></details>` : ''}</div>`;
   }
   function ranchTab(s, icon) {
     const r = ensure(s).ranch;
