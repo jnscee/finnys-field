@@ -713,7 +713,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function hasItems(s, costs) { return Object.entries(costs || {}).every(([id, n]) => num(s.inventory[id]) >= n); }
   function spendItems(s, costs) { for (const [id, n] of Object.entries(costs || {})) removeItem(s, id, n); }
   function inventoryText(items) { return Object.entries(items || {}).map(([id, n]) => `${ITEMS[id]?.name || id} ${n}`).join(' · '); }
-  function gainSkill(s, key, amount) { s.skillXP[key] = num(s.skillXP[key]) + amount; s.skills[key] = 1 + Math.floor(Math.sqrt(s.skillXP[key] / 25)); }
+  function gainSkill(s, key, amount) { s.skillXP[key] = num(s.skillXP[key]) + amount; s.skills[key] = 1 + Math.floor(Math.sqrt(s.skillXP[key] / 90)); }
   function advanceMinutes(s, minutes) { s.minutes = Math.min(1440, s.minutes + Math.max(0, num(minutes))); return result(true, '', { exhausted: s.minutes >= 1440, dayEnded: s.minutes >= 1440 }); }
   function restAtBench(s) {
     const near = MAPS[s.mapId]?.objects.some(o=>o.rest && Math.hypot(s.player.x-o.x*TILE,s.player.y-o.y*TILE)<=100);

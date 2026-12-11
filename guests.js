@@ -196,25 +196,25 @@
   const primeCount = s => Object.keys(s.inventory).filter(id => id.endsWith('_prime')).reduce((n, id) => n + num(s.inventory[id]), 0);
   function takePrimes(s, n) { for (const id of Object.keys(s.inventory).filter(k => k.endsWith('_prime')).sort((a, b) => I[a].sell - I[b].sell)) { const t = Math.min(n, num(s.inventory[id])); F.removeItem(s, id, t); n -= t; if (!n) break; } }
   const SAGA = [
-    { title: '상회의 견본', who: 'lau', cost: { white_strawberry: 3, jam: 1 }, need: s => num(s.flags.boxStage) >= 5, hint: '‘흰 열매의 쓰임새’ 완료', reward: { gold: 400 },
-      goal: '라우에게 백딸기 3개와 딸기잼 1개를 가져가세요.', memory: '라우 씨가 백딸기 견본을 맡아 갔다. 이끼를 깐 상자에 담으면 런던까지 향이 남는다고 한다.', lines: [
+    { title: '상회의 견본', who: 'lau', cost: { white_strawberry: 8, jam: 3 }, need: s => num(s.flags.boxStage) >= 5, hint: '‘흰 열매의 쓰임새’ 완료', reward: { gold: 400 },
+      goal: '라우에게 백딸기 8개와 딸기잼 3개를 가져가세요.', memory: '라우 씨가 백딸기 견본을 맡아 갔다. 이끼를 깐 상자에 담으면 런던까지 향이 남는다고 한다.', lines: [
         'lau|오, 이게 백작이 말하던 흰 열매로군. 향이 먼저 온다더니, 정말이네.', '피니안|도련님이 상회까지 가는 동안에도 향이 남는지 확인하라고 하셨어요!',
         'lau|그래서 내가 불려 온 것이지. 템스 강 창고까지 반나절, 거기서 가게까지 또 반나절.', 'lau|잼은 문제없겠고…… 생과는 이끼를 깐 상자에 담으면 이틀은 버티겠군.',
         '피니안|이끼요! 숲에서 구해 올게요. 그럼 런던 사람들도 이 향을 맡을 수 있는 거죠?', 'lau|후후. 팬텀 사의 새 상품이 될지도 모르지. 백작에게 전해 줘, 견본은 맡았다고.'] },
-    { title: '약혼녀의 다과회', who: 'lizzy', cost: { white_tart: 1, rose: 3, rose_tea: 1 }, need: s => count(s) >= 20, hint: '도감 20종', reward: { gold: 500, items: { strawberry_seed: 6 } },
-      goal: '엘리자베스에게 백딸기 타르트 1개, 장미 3송이, 장미 꽃잎차 1잔을 가져가세요.', memory: '정원 티테이블에서 다과회를 열었다. 후작부인께서 백딸기는 팔리겠다고 하셨다. 엘리자베스 님은 분홍색 딸기도 길러 달라고 하셨다.', lines: [
+    { title: '약혼녀의 다과회', who: 'lizzy', cost: { white_tart: 2, rose: 10, rose_tea: 3 }, need: s => count(s) >= 30, hint: '도감 30종', reward: { gold: 500, items: { strawberry_seed: 6 } },
+      goal: '엘리자베스에게 백딸기 타르트 2개, 장미 10송이, 장미 꽃잎차 3잔을 가져가세요.', memory: '정원 티테이블에서 다과회를 열었다. 후작부인께서 백딸기는 팔리겠다고 하셨다. 엘리자베스 님은 분홍색 딸기도 길러 달라고 하셨다.', lines: [
         'lizzy|피니, 오늘은 어머님도 함께 오셨어. 시엘이랑 넷이서 정원 다과회를 하고 싶어!', '피니안|타르트랑 장미, 꽃잎차를 가져왔어요. 티테이블은 아침에 닦아 뒀고요!',
         'frances|……식탁보에 주름이 없군. 꽃은 세 송이, 과하지 않아.', 'ciel|숙모님, 이 타르트에 올라간 게 이번에 상회로 보낸 백딸기예요.',
         'frances|흰 딸기라. ……단맛이 뒤에 오는군. 시엘, 이건 팔리겠어.', 'lizzy|그렇지? 그리고 봐, 하얘서 너무 귀여워! 피니, 다음에는 분홍색도 길러 줘!',
         '피니안|분홍색 딸기요? 해 볼게요!', 'ciel|……되는 것만 약속해, 피니안.'] },
-    { title: '왕자의 카레빵', who: 'agni', cost: { potato: 3, carrot: 3, tomato: 2 }, reward: { gold: 300, recipes: ['curry', 'curry_bun'] },
-      goal: '아그니에게 감자 3개, 당근 3개, 토마토 2개를 가져가세요.', memory: '아그니 씨에게 카레와 카레빵 만드는 법을 배웠다. 소마 님이 다음에는 내가 만든 카레빵을 드시겠다고 한다.', lines: [
+    { title: '왕자의 카레빵', who: 'agni', cost: { potato: 10, carrot: 10, tomato: 8 }, reward: { gold: 300, recipes: ['curry', 'curry_bun'] },
+      goal: '아그니에게 감자 10개, 당근 10개, 토마토 8개를 가져가세요.', memory: '아그니 씨에게 카레와 카레빵 만드는 법을 배웠다. 소마 님이 다음에는 내가 만든 카레빵을 드시겠다고 한다.', lines: [
         'agni|피니안 님, 소마 님께서 이 밭의 채소로 만든 카레를 드시고 싶다고 하십니다.', '피니안|감자랑 당근, 토마토예요! 오늘 아침에 캤어요.',
         'agni|훌륭합니다. 흙이 좋으면 채소가 달고, 채소가 달면 향신료를 줄여도 됩니다.', 'soma|아그니! 냄새만으로 배가 고프다! 피니, 너도 앉아라!',
         'agni|피니안 님, 팬텀 사의 카레빵을 아십니까? 이 카레를 빵 반죽에 싸서 튀긴 것입니다.', 'agni|만드는 법을 적어 드리겠습니다. 바르도 님의 주방에서도 만드실 수 있을 겁니다.',
         'soma|다음에 올 때는 피니가 만든 카레빵을 먹겠다! 약속이다!'] },
-    { title: '여왕의 집사들', who: 'grey', cost: { curry_bun: 2, white_tart: 1 }, reward: { gold: 500, items: { fertilizer: 10 } },
-      goal: '찰스 그레이에게 카레빵 2개와 백딸기 타르트 1개를 가져가세요.', memory: '여왕 폐하께서 가든파티 식탁을 내 밭에 맡기고 싶어 하신다. 조건은 특상품만 올리는 것이다.', lines: [
+    { title: '여왕의 집사들', who: 'grey', cost: { curry_bun: 4, white_tart: 3 }, reward: { gold: 500, items: { fertilizer: 10 } },
+      goal: '찰스 그레이에게 카레빵 4개와 백딸기 타르트 3개를 가져가세요.', memory: '여왕 폐하께서 가든파티 식탁을 내 밭에 맡기고 싶어 하신다. 조건은 특상품만 올리는 것이다.', lines: [
         'grey|아, 이 집이지? 카레빵 냄새가 대문까지 났단 말이지. ……음, 음! 이거 맛있네!', 'phipps|그레이. 용건이 먼저다.',
         'phipps|정원사. 여왕 폐하께서 다음 가든파티의 식탁을 팬텀하이브의 밭에 맡기고자 하신다.', '피니안|여, 여왕 폐하께서요? 제 밭에요?',
         'grey|폐하께서 백작의 흰 딸기를 드셔 보셨거든. “이 아이의 정원을 식탁에서 보고 싶구나” 하셨지.', 'phipps|조건은 하나다. 특상품만 올리도록. 벌레 먹은 잎 하나도 허락되지 않는다.',
@@ -224,9 +224,9 @@
         'sebastian|피니, 깊은 숲의 폐허를 정리했다고 들었습니다.', '피니안|네! 거기 있던 사람들이 납품 마차가 지나는 길에 덫을 놓고 있었어요.',
         'sebastian|경쟁 상회에 고용된 밀렵단입니다. 백딸기 모종을 훔쳐 오라는 지시서도 나왔지요.', '피니안|모종을요? ……그 사람들, 물은 제대로 줄까요?',
         'sebastian|후후. 그 걱정은 필요 없게 되었습니다. 뒤처리는 제가 맡지요. 팬텀하이브 가의 집사 된 자, 이 정도도 하지 못해서야 되겠습니까.', 'sebastian|이제 가든파티 납품만 남았습니다. 피니의 밭에서 가장 좋은 것들을 골라 주세요.'] },
-    { title: '가든파티의 식탁', who: 'sebastian', ending: true, cost: { white_strawberry: 5, curry_bun: 2, white_tart: 2 }, primes: 8,
+    { title: '가든파티의 식탁', who: 'sebastian', ending: true, cost: { white_strawberry: 12, curry_bun: 5, white_tart: 5 }, primes: 20,
       need: s => Object.keys(ensure(s).bundles.done).length >= 3, hint: '납품 목록 3개 완료', reward: { gold: 3000 },
-      goal: '세바스찬에게 특상품 작물 8개(종류 무관), 백딸기 5개, 카레빵 2개, 백딸기 타르트 2개를 가져가세요.', memory: '내 밭에서 난 것들이 여왕 폐하의 가든파티 식탁에 올랐다. 도련님이 이 정원은 내 것이라고 하셨다.', lines: [
+      goal: '세바스찬에게 특상품 작물 20개(종류 무관), 백딸기 12개, 카레빵 5개, 백딸기 타르트 5개를 가져가세요.', memory: '내 밭에서 난 것들이 여왕 폐하의 가든파티 식탁에 올랐다. 도련님이 이 정원은 내 것이라고 하셨다.', lines: [
         'sebastian|특상품 여덟 가지, 백딸기, 카레빵, 타르트. ……모두 확인했습니다. 흠잡을 곳이 없군요.', 'bard|하, 여왕님 식탁에 내 주방 이름이 올라간다 이거지! 양키도 하면 된다고!',
         'meyrin|식탁보도 한 장도 안 찢었습니다요! 피니 씨의 꽃을 가운데에 놓았습니다요!', 'tanaka|호호호. 선대께서도 이 정원의 수확물이 왕실 식탁에 오르는 날은 보지 못하셨지요.',
         'snake|……잘됐다, 라고 모두가 말했어. 나도 그렇게 생각해.', 'grey|폐하, 이쪽이 그 흰 딸기입니다. 아, 제 몫은 따로 빼 뒀어요.',
@@ -234,7 +234,10 @@
         'soma|당연하다! 이 몸의 친구의 정원사니까!', 'ciel|……시끄러워. 조용히 좀 해.', 'ciel|피니.', '피니안|네, 도련님!',
         'ciel|여왕 폐하의 식탁에 올랐다고 달라지는 건 없어. 내일도 물 주고, 잡초 뽑고, 장부 적어.', 'ciel|……잘했어. 이 정원은 네 거야. 앞으로도 계속.', '피니안|네! 내일도, 그다음 날도요! 여기는 제 밭이니까요!'] }
   ];
-  function sagaReady(s, ch) { return (!ch.need || ch.need(s)) && (!ch.cost || has(s, ch.cost)) && (!ch.primes || primeCount(s) >= ch.primes); }
+  // 본편은 철을 따라 열린다: 2장 여름, 3장 여름 15일, 4장 가을, 5장 가을 15일, 6장 겨울, 마지막 장은 이듬해 봄부터.
+  const SAGA_FROM = [29, 43, 57, 71, 85, 113], sagaDate = d => { const x = F.getSeason({ day: d }); return `${x.year > 1 ? x.year + '년째 ' : ''}${x.name} ${x.day}일`; };
+  SAGA.forEach((ch, i) => { ch.from = SAGA_FROM[i] || 0; });
+  function sagaReady(s, ch) { return (!ch.from || s.day >= ch.from) && (!ch.need || ch.need(s)) && (!ch.cost || has(s, ch.cost)) && (!ch.primes || primeCount(s) >= ch.primes); }
   function sagaScene(s, who) {
     const sg = saga(s), ch = SAGA[sg.stage]; if (!ch || ch.who !== who) return null;
     return { text: `본편 · ${ch.title}`, start: () => {
@@ -256,7 +259,7 @@
       const done = i < sg.stage, cur = i === sg.stage, who = ALL_NAMES[ch.who], g = GUESTS[ch.who];
       if (!done && !cur) return `<div class="list-card"><div class="row"><h3>${i + 2}장 · ？？？</h3><span class="tag">잠김</span></div></div>`;
       return `<div class="list-card ${done ? 'completed' : ''}"><div class="row"><h3>${i + 2}장 · ${ch.title}</h3><span class="tag ${done ? 'complete' : ''}">${done ? '완료' : sagaReady(s, ch) ? '보고 가능' : '진행 중'}</span></div>
-        <p>${done ? esc(ch.memory) : esc(ch.goal)}</p>${cur ? `<p class="progress-copy">${ch.hint ? `조건 · ${ch.hint} ${ch.need(s) ? '✓' : ''}<br>` : ''}${who}${g && !g.resident ? ` · 방문일 ${visitDays(g)} ${Math.floor(g.hours[0] / 60)}시~${Math.floor(g.hours[1] / 60)}시` : ''}${ch.primes ? `<br>특상품 ${Math.min(ch.primes, primeCount(s))}/${ch.primes}` : ''}</p>` : ''}</div>`;
+        <p>${done ? esc(ch.memory) : esc(ch.goal)}</p>${cur ? `<p class="progress-copy">${ch.from && s.day < ch.from ? `${sagaDate(ch.from)}부터 이어집니다<br>` : ''}${ch.hint ? `조건 · ${ch.hint} ${ch.need(s) ? '✓' : ''}<br>` : ''}${who}${g && !g.resident ? ` · 방문일 ${visitDays(g)} ${Math.floor(g.hours[0] / 60)}시~${Math.floor(g.hours[1] / 60)}시` : ''}${ch.primes ? `<br>특상품 ${Math.min(ch.primes, primeCount(s))}/${ch.primes}` : ''}</p>` : ''}</div>`;
     }).join('');
     const people = Object.entries(GUESTS).map(([id, g]) => { const st = gstate(s, id), known = st.met;
       return `<div class="list-card"><div class="row"><h3>${known ? g.name : '？？？'} <small>${known ? g.role : ''}</small></h3><span class="tag">${g.resident ? '저택에 삶' : visitDays(g)}</span></div>

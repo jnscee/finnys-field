@@ -43,5 +43,8 @@
 
   /* 3. 깊은 숲과 폐허의 정예
      체력 배수를 그대로 곱하면 14번 넘게 때려야 해서, 늘어나는 체력에 상한(+110)을 둔다. after.js가 이 값을 읽는다. */
+  /* 오래 가지고 노는 속도: 시설과 도구에 드는 재료와 돈을 두 배로. */
+  for (const b of Object.values(G?.BUILDINGS || {})) for (const k of Object.keys(b.cost || {})) b.cost[k] *= 2;
+  for (const u of Object.values(F.UPGRADES || {})) { u.cost *= 2; for (const k of Object.keys(u.materials || {})) u.materials[k] *= 2; }
   F.BALANCE = { eliteHpCap: 110, royalMarkup: 1.5 };
 })();

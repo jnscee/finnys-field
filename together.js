@@ -113,7 +113,7 @@
     const so = social(s), list = TOGETHER[npc], pick = list[hash(s.day, npc, 'together') % list.length];
     return { social: true, title: `같이 하기 · ${pick[0]}`, start: () => {
       if (so.together[npc] === s.day) return fail('오늘은 이미 함께했습니다.');
-      so.together[npc] = s.day; rel(s, npc, 3);
+      so.together[npc] = s.day; so.count = num(so.count) + 1; rel(s, npc, 3);
       let extra = '';
       if (pick[2] === 'bread' && I.bread && F.addItem(s, 'bread', 1)) extra = ' · 빵 1개';
       if (pick[2] === 'rest') { const before = s.player.rp; s.player.rp = Math.min(s.player.maxRp, s.player.rp + 15); if (s.player.rp > before) extra = ` · 기력 +${s.player.rp - before}`; }

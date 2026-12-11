@@ -301,3 +301,8 @@
 .tale-arc{margin-top:18px}
 .tale-arc>.notice h3 small{font-weight:500;opacity:.7;margin-left:6px}
 .tale-arc .story-chapter{margin-top:8px}
+
+/* 오늘의 할 일 */
+.daily-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.daily-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:12px;background:#f6efd9}
+.daily-list li.done{background:#e2efdc;color:#2f6a4f}
