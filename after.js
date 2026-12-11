@@ -192,7 +192,7 @@
     },
     sleep(s, notes) {
       night(s, notes);
-      if (raidDay(s)) notes.push('오늘은 뒷숲이 소란스럽습니다. 침입자가 평소보다 많습니다. 다섯을 제압하면 포상이 나옵니다.');
+      if (raidDay(s)) notes.push('오늘은 뒷숲이 소란스럽습니다. 침입자가 평소보다 많습니다. 어림잡아 5명은 되는 것 같습니다.');
       if (ended(s) && (s.day - 1) % 7 === 0) notes.push(`이번 주 왕실 주문 · ${costText(order(s).cost)}. 일지의 의뢰에서 볼 수 있습니다.`);
       F.save(s);
     },
