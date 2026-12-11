@@ -95,7 +95,7 @@
     const trees=[];
     for(const b of m.solids) {
       const {x,y,w,h,kind}=b;
-      if(['mansion','tent','shed','greenhouse'].includes(kind)) out+=building(b.outdoorBase||b);
+      if(['mansion','tent','shed','greenhouse','ranch'].includes(kind)) out+=building(b.outdoorBase||b);
       if(kind==='pond') out+=rect(x,y,w,h,'#7ac3bd',1.8)+rect(x+.19,y+.18,w-.38,h-.33,'#90d9d1',1.5)+
         line(`M${x+w*.5} ${y+h*.6}h1.03m-2 .66h.75`,'#d5fcdf',.18)+circle(x+w*.22,y+h*.44,.4,'#68bc89')+circle(x+w*.22,y+h*.4,.19,'#f7f7d3');
       if(kind==='tree'||kind==='orchardTree'){

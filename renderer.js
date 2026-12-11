@@ -38,6 +38,8 @@
       // Standalone callers retain the original loading behavior by default.
       const legacyMaps = options.loadLegacyMaps === false ? {} : {garden:'garden-map.webp',hall:'hall-map.webp',hall2:'hall2-map.webp',hall3:'hall3-map.webp',woods:'woods-map.webp',camp:'camp-map.webp'};
       const files = {...legacyMaps,finnian:'finnian-actions.webp',intruders:'intruders.webp',tools:'tools-items.webp',goods:'estate-goods.webp',rare:'white-strawberry.webp',props:'props-v6.webp',nobles:'npc-nobles-walk.webp',staff:'npc-staff-walk.webp'};
+      // 계절 작물 시트(2×2): 수확물·씨앗 봉투·성장 중·수확 가능
+      for(const crop of Object.values(this.model.CROPS||{}))if(crop.look)files['crop_'+crop.id]='crop-'+crop.id+'.webp';
       for(const [key,file] of Object.entries(files)) {
         this.artLoads[key] = new Promise(resolve => {
           const img = new Image();
@@ -48,6 +50,7 @@
       }
       this.ready = Promise.all(Object.values(this.artLoads)).then(() => {
         // Crop and rasterize once at startup, not when a direction is first used.
+        for(const key of Object.keys(this.art))if(key.startsWith('crop_'))for(let i=2;i<4;i++)this.atlasFrame(key,2,2,i);
         for(const [key,cols,rows] of [['actors',3,2],['finnian',4,2],['intruders',3,1],['tools',4,3],['goods',3,3],['rare',2,2],['props',2,2],['nobles',4,4],['staff',4,6]]){
           if(this.art[key])for(let i=0;i<cols*rows;i++)this.atlasFrame(key,cols,rows,i);
         }
@@ -272,6 +275,13 @@
       const bases={down:0,up:2,left:4,right:6};
       const cadence=isPlayer?145:id==='tanaka'?300:id==='sebastian'?220:245;
       const step=p.moving?Math.floor((p.walkTime||0)/cadence)%2:0;
+      const fishing=isPlayer&&window.GardenContent?.fishFrame?.();
+      if(fishing?.image){
+        // finnian-fishing.webp는 보행 시트와 칸 크기·발밑이 같지만 인물이 작게 그려져 있다(머리~발 236px). 보행과 같은 74px 키로 맞춘다.
+        const im=fishing.image,cw=im.naturalWidth/3,ch=im.naturalHeight/2,sc=74/236*(cw/444);
+        shadow(c,p.x,p.y,20,7);c.save();c.imageSmoothingEnabled=true;
+        c.drawImage(im,(fishing.index%3)*cw,Math.floor(fishing.index/3)*ch,cw,ch,p.x-cw*sc/2,p.y-ch*sc*(423/444),cw*sc,ch*sc);c.restore();return true;
+      }
       if(isPlayer&&this.art.finnian)frame=this.atlasFrame('finnian',4,2,(bases[p.face]||0)+step);
       else if(['sebastian','ciel'].includes(id)&&this.art.nobles)frame=this.atlasFrame('nobles',4,4,(id==='ciel'?8:0)+(bases[p.face]||0)+step);
       else if(['meyrin','bard','tanaka'].includes(id)&&this.art.staff)frame=this.atlasFrame('staff',4,6,({meyrin:0,bard:8,tanaka:16}[id])+(bases[p.face]||0)+step);
@@ -467,7 +477,11 @@
     }
     crop(c,id,x,y,ratio=1) {
       const def=this.model.CROPS[id];
-      if(def?.look){this.lookCrop(c,def,x,y,ratio);return;}
+      if(def?.look&&this.art['crop_'+id]&&ratio>.3){
+        const f=this.atlasFrame('crop_'+id,2,2,ratio>=1?3:2),h=({tall:46,vine:42,bush:36,ground:34,leafy:30}[def.look]||36)*(.62+ratio*.38),w=f.sw/f.sh*h;
+        c.save();c.imageSmoothingEnabled=true;c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x-w/2,y-h+8,w,h);c.restore();return;
+      }
+      if(def?.look&&!this.art['crop_'+id]){this.lookCrop(c,def,x,y,ratio);return;}
       if(id==='white_strawberry'&&this.art.rare){
         const f=this.atlasFrame('rare',2,2,ratio>=1?3:2),h=36*(.65+ratio*.35),w=f.sw/f.sh*h;
         c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x-w/2,y-h+8,w,h);return;

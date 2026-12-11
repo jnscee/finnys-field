@@ -37,8 +37,8 @@
   const artIndex={hoe:0,water:1,seed:2,hand:3,food:4,bread:4,turnip:5,carrot:6,strawberry:7,potato:8,herb:9,rose:10,bag:11};
   const orchardIcons={apple:0,pear:1,apple_sapling:2,pear_sapling:3};
   const goodsIndex={fiber:0,timber:1,stone:2,iron:3,soup:4,tea:5,lunch:6,jam:7,gift:8};
-  const artIcon = id => {if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
-  const itemIcon = id => ['white_strawberry','white_strawberry_seed','box_seed','box_sample'].includes(id) ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
+  const artIcon = id => {const extra=window.GardenContent?.ART?.[id];if(extra)return `<span class="item-art content-art" aria-hidden="true" style="background-image:url('assets/${extra.file}?v=1');background-size:${extra.sheet?'200% 200%':'100% 100%'};background-position:${extra.pos||'0 0'}"></span>`;if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
+  const itemIcon = id => ['white_strawberry','white_strawberry_seed','box_seed','box_sample'].includes(id) ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') && window.GardenContent?.ART?.[id] ? artIcon(id) : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
   const tools = [
     {id:'hoe',name:'괭이',key:'1',icon:'hoe',desc:'좌클릭 / C · 빈 밭 경작'},
     {id:'water',name:'물뿌리개',key:'2',icon:'water',desc:'좌클릭 / C · 물 주기'},
@@ -522,7 +522,7 @@
     openModal('npc',names[id]+' · 대화와 의뢰',content);
   }
   function itemCard(id,qty,actions=''){const it=F.ITEMS[id];if(!it)return'';return `<div class="item-card"><div class="item-icon" style="color:${it.color||'#d9dba7'}">${itemIcon(id)}</div><span class="qty">${qty?`×${qty}`:''}</span><strong>${esc(it.name)}</strong><small>${esc(it.description||'')}</small>${actions?`<div class="item-actions">${actions}</div>`:''}</div>`;}
-  const itemGroups={seed:'씨앗',sapling:'묘목',crop:'수확물',food:'음식',material:'재료'};
+  const itemGroups={seed:'씨앗',sapling:'묘목',crop:'수확물',forage:'채집물',fish:'물고기',animal:'목장',goods:'가공품',food:'음식',material:'재료'};
   const sortNames=['종류순','많은 순','출하 단가순'];
   let bagOrder=Math.max(0,sortNames.indexOf(readSetting('garden-bag-sort'))), bagItem='';
   function shortDate(offset){
@@ -875,14 +875,16 @@
     gameSession++;started=false;mixAudio();dialogue=null;pendingImport=null;pendingSaveAction=null;clearInput();$('dialogue').classList.add('hidden');closeModal();$('hud').classList.add('hidden');$('startScreen').classList.remove('hidden');refreshStartScreen();$('continueBtn').focus();
   }
   function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=S.plots.filter(p=>p.crop&&p.growth<F.CROPS[p.crop].days&&!p.watered).length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>HP와 RP가 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${shipping}G</div><button class="primary" data-command="sleep">수면</button></div>`);}
+  function openRanch(){modalTab='';openModal('ranch','닭장과 외양간',window.GardenContent.ranchTab(S,itemIcon));}
   function openFishing(obj){
     if(!window.GardenContent.ensure(S).rod){showDialogue('finnian',['피니안|연못에 물고기가 잔뜩 있어! 낚싯대만 있으면 좋을 텐데……. 다나카 씨라면 창고에 있는 걸 아실지도 몰라.']);return;}
+    S.player.face=obj.fishing==='woods'?'left':'right';
     modalTab='';openModal('fishing',obj.label,'<div class="fishing-game"></div>');
     const box=$('modalContent').firstElementChild;
     const done=r=>{
       updateHUD(true);applyResult(r,{sound:r.ok?'harvest':'error'});
       if(modalType!=='fishing')return;
-      box.innerHTML=`<div class="day-summary"><div class="day-leaf">${r.ok?itemIcon(r.item):'〰'}</div><h3>${esc(r.ok?F.ITEMS[r.item].name:'놓쳤습니다')}</h3><p>${esc(r.text)}</p><div class="big-actions"><button class="primary" data-fish-again="1">다시 던지기</button><button data-command="close">그만하기</button></div></div>`;
+      box.innerHTML=`<div class="fishing-result"><div class="fishing-catch">${r.ok?itemIcon(r.item):'〰'}</div><div><h3>${esc(r.ok?F.ITEMS[r.item].name:'놓쳤습니다')}</h3><p>${esc(r.text)}</p></div><div class="fishing-row"><button class="primary" data-fish-again="1">다시 던지기</button><button data-command="close">그만하기</button></div></div>`;
       box.querySelector('[data-fish-again]').focus();
     };
     box.addEventListener('click',e=>{if(e.target.closest('[data-fish-again]'))window.GardenContent.fishingUI(box,S,obj.fishing,done);});
@@ -965,11 +967,13 @@
     return i>=0?{index:i,plot:S.plots[i],x:(S.plots[i].x+.5)*T,y:(S.plots[i].y+.5)*T,kind:'plot'}:null;
   }
   function nearby(){
-    if(nearbyMap!==S.mapId){nearbyMap=S.mapId;nearbyObjects=map().objects.filter(o=>o.kind!=='npc').map(o=>({...o,x:o.x*T,y:o.y*T}));nearbyPortals=map().portals.map(p=>({...p,left:p.x*T,top:p.y*T,right:(p.x+p.w)*T,bottom:(p.y+p.h)*T,x:(p.x+p.w/2)*T,y:(p.y+p.h/2)*T,kind:'portal'}));}
+    if(nearbyMap!==S.mapId){nearbyMap=S.mapId;nearbyObjects=map().objects.filter(o=>o.kind!=='npc'&&!o.live).map(o=>({...o,x:o.x*T,y:o.y*T}));nearbyPortals=map().portals.map(p=>({...p,left:p.x*T,top:p.y*T,right:(p.x+p.w)*T,bottom:(p.y+p.h)*T,x:(p.x+p.w/2)*T,y:(p.y+p.h/2)*T,kind:'portal'}));}
     const d=DIR[S.player.face]||DIR.down;let best=null,bestDistance=0,bestScore=Infinity;
     const consider=(o,dist)=>{const score=dist-((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)*.35;if(score<bestScore){best=o;bestDistance=dist;bestScore=score;}};
     const inReach=(o,dist)=>dist<=34||((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)/(dist||1)>=-.1;
     for(const n of npcs){const dist=distance(S.player,n);if(dist<87&&inReach(n,dist)&&interiorInteractionPath(n))consider(n,dist);}
+    // Objects added at runtime (ranch doors, wandering animals) are read fresh because they move or appear after the cache.
+    for(const o of map().objects.filter(o=>o.live).map(o=>({...o,x:o.x*T,y:o.y*T}))){const dist=distance(S.player,o);if(dist<80&&inReach(o,dist))consider(o,dist);}
     for(const o of nearbyObjects){if(o.kind==='gather'&&S.gathered[`${S.mapId}:${o.id}`])continue;const dist=distance(S.player,o);if(dist<80&&inReach(o,dist)&&interiorInteractionPath(o))consider(o,dist);}
     for(const p of nearbyPortals){const dx=Math.max(p.left-S.player.x,0,S.player.x-p.right),dy=Math.max(p.top-S.player.y,0,S.player.y-p.bottom),dist=Math.hypot(dx,dy);if(dist<30)consider(p,dist+20);}
     return best?{...best,kind:best.kind||(best.type==='npc'?'npc':npcs.includes(best)?'npc':best.kind),distance:bestDistance}:null;
@@ -1032,6 +1036,8 @@
       if(obj.kind==='shop')return openShop();if(obj.kind==='ship')return openShipping();if(obj.kind==='workbench')return openWorkbench();if(obj.kind==='stove')return openCook();if(obj.kind==='bed')return openBed();
       if(obj.kind==='orchard'){const st=F.treeStatus(S,obj.id);if(st.ready){const r=F.harvestTree(S,obj.id);applyResult(r,{sound:'harvest'});if(r.ok){miniDirty=true;addEffect('sparkle',obj.x,obj.y-35);}return;}return openOrchard(obj.id);}
       if(obj.fishing)return openFishing(obj);
+      if(obj.ranchHouse)return openRanch();
+      if(obj.animal!=null){const r=window.GardenContent.ranchAct(S,'pet',String(obj.animal));applyResult(r,{sound:r.ok?'gift':'error'});updateHUD(true);return;}
       if(obj.kind==='inspect')return openInterior(obj);
       if(obj.kind==='greenhouse'){const st=F.getQuestStatus(S,'greenhouse');if(st.ready){const r=F.claimQuest(S,'greenhouse');applyResult(r,{sound:'quest'});miniDirty=true;showDialogue('tanaka',claimLines(r));}else showDialogue('finnian',[S.flags.greenhouseRestored?'온실도 고쳤고 밭도 넓어졌어. 다음에는 뭘 심을까?':st.active?`온실을 고치려면 목재 12개, 돌 10개, 철 3개가 필요해. ${st.progress}`:'이 온실도 다시 쓸 수 있으면 좋겠다. 우선 맡은 밭부터 가꿔 보자.']);return;}
       if(obj.kind==='gather'){const r=F.gather(S,obj.id);applyResult(r,{sound:'hoe'});if(r.ok)addEffect('text',obj.x,obj.y-25,{text:`+${r.amount} ${F.ITEMS[r.item].name}`,color:'#e9eab5'});if(r.clue)showDialogue('finnian',['어? 이건 나무껍질이 아니네. 끈을 꿴 자국이 있어.','글씨가 반쯤 지워졌는데…… 팬텀 사? 세바스찬 씨께 보여 드려야겠다!']);return;}
@@ -1151,7 +1157,7 @@
       const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
-      if(!isPaused||paintKey!==lastPaintKey){renderer.draw(S,{time,dt,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
+      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,session:gameSession,entities:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}
@@ -1233,9 +1239,9 @@
   $('modalTabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;sfx('tab');const tab=t.dataset.tab;if(modalType==='bag')openBag(tab);else if(modalType==='journal')openJournal(tab);else if(modalType==='shop')openShop(tab);};
   $('modalContent').onclick=e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-    if(d.content&&modalType==='journal'){
+    if(d.content&&(modalType==='journal'||modalType==='ranch')){
       const [key,a,c]=d.content.split(':'),r=window.GardenContent.action(S,key,a,c);
-      applyResult(r,{sound:'quest'});updateHUD(true);miniDirty=true;openJournal(r.tab||modalTab);return;
+      applyResult(r,{sound:'quest'});updateHUD(true);miniDirty=true;if(modalType==='ranch')openRanch();else openJournal(r.tab||modalTab);return;
     }
     if(d.storyIntro&&modalType==='journal'){
       const lines=window.GardenTutorial?.opening();if(!lines)return;closeModal();showDialogue('sebastian',lines,()=>openJournal('story'),[],{sceneTitle:'도입 · 시험 재배를 맡기다',cancel:()=>openJournal('story')});return;

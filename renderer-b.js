@@ -703,7 +703,7 @@
         else if (o.kind === 'birdbath') add('ornament', o.x + o.w / 2, o.y + o.h, 66, 97, 1);
         else if (o.kind === 'teaTable') add('ornament', o.x + o.w / 2, o.y + o.h, 154, 100, 3);
         else if (o.kind === 'orchardTree') add('tree', o.x + o.w / 2, o.y + o.h, 119, 152, 0);
-        else if (o.kind === 'archPost') continue; // One open arch spans two physical posts below.
+        else if (o.kind === 'archPost' || o.kind === 'ranch') continue; // Arch posts share one arch; ranch buildings are drawn by content.js.
         else if (o.kind === 'tree') {
           if (o.w < 2 && o.h < 2) add('tree', o.x + o.w / 2, o.y + o.h * .8, 146, 184, 0);
           else {
@@ -982,7 +982,7 @@
       if (item.kind === 'fence') { this.fenceShade(c, item, dx, dy); return; }
       if (item.kind === 'solid') return;
       const key = this.spriteAtlasKey(item);
-      const frame = this.bFrame(key, item.frame); if (!frame) return;
+      const frame = item.shadowFrame || this.bFrame(key, item.frame); if (!frame) return;
       const h = item.kind === 'manor' ? item.w * frame.h / frame.w : item.h;
       const building = item.kind === 'manor' || item.kind === 'building';
       if (building) { dx *= .48; dy *= .48; }
@@ -1239,6 +1239,7 @@
         c.closePath(); c.clip();
         if (state.weather === 'rain' || state.minutes >= 1080) c.globalAlpha = .48 + .52*dusk;
         for (const item of this.sceneShadows(map,scene)) this.shadow(c, item, dx, dy);
+        for (const item of window.GardenContent?.worldShadows?.(state, map) || []) item.actor ? this.actorShade(c, item, dx, dy) : this.shadow(c, item, dx, dy);
         this.actorShade(c, state.player, dx, dy);
         for (const actor of visual.entities || []) this.actorShade(c, actor, dx, dy);
         for (const enemy of visual.enemies || []) if (!enemy.dead && enemy.hp > 0) this.actorShade(c, enemy, dx, dy);
@@ -1273,6 +1274,7 @@
       for (const e of visual.enemies || []) if (!e.dead && e.hp > 0&&this.visible(e.x,e.y)) layers.push({ y: e.y, draw: () => this.billboard(c, e.x, e.y, () => super.enemy(c, e, time)) });
       const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
+      for (const l of window.GardenContent?.worldLayers?.(state, map) || []) if (this.visible(l.x, l.y, 260)) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.y, () => l.draw(c)) });
       this.drawDepthLayers(c,scene,layers,state,map);
       const focusStart=measuring?performance.now():0;
       this.edgeFocus(c,visual,player,npcs);
@@ -1303,7 +1305,7 @@
       c.clearRect(0, 0, target.width, target.height);c.save();
       c.translate((target.width-map.w*T*sc)/2,(target.height-map.h*T*sc)/2);
       c.drawImage(this.ground(map), 0, 0, map.w * T * sc, map.h * T * sc);
-      for (const o of map.solids) if (['mansion', 'shed', 'greenhouse', 'tent', 'tree', 'orchardTree', 'gardenBench', 'teaTable', 'birdbath'].includes(o.kind)) fill(c, o.x * T * sc, o.y * T * sc, Math.max(1, o.w * T * sc), Math.max(1, o.h * T * sc), ['tree', 'orchardTree'].includes(o.kind) ? '#598d7c' : '#9c9d89');
+      for (const o of map.solids) if (['mansion', 'shed', 'greenhouse', 'tent', 'tree', 'orchardTree', 'gardenBench', 'teaTable', 'birdbath', 'ranch'].includes(o.kind)) fill(c, o.x * T * sc, o.y * T * sc, Math.max(1, o.w * T * sc), Math.max(1, o.h * T * sc), ['tree', 'orchardTree'].includes(o.kind) ? '#598d7c' : '#9c9d89');
       if (map.id === 'garden'){
         for (const p of state.plots) fill(c, p.x * T * sc, p.y * T * sc, T * sc, T * sc, p.crop ? p.zone==='flowers'?'#da9bb1':'#7fa55a' : p.tilled ? '#95664c' : p.zone==='flowers'?'#cdb49d':'#c59c76');
         for(const tree of state.orchard||[]){

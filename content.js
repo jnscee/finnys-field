@@ -142,6 +142,21 @@
       learn: { teacher, need, when, hint, line } };
   }
 
+  /* ---------------- 그림 ---------------- */
+  // 아이콘: 작물 시트(2×2: 수확물·씨앗 봉투·성장 중·수확 가능)와 132px 단일 아이콘.
+  const ART = {};
+  for (const [id] of NEW_CROPS) { ART[id] = { file: `crop-${id}.webp`, sheet: true, pos: '0% 0%' }; ART[id + '_seed'] = { file: `crop-${id}.webp`, sheet: true, pos: '100% 0%' }; }
+  for (const [id, file] of Object.entries({ wild_greens: 'mountain-greens', violet: 'violet', raspberry: 'raspberry', mint: 'wild-mint', chestnut: 'chestnut', mushroom: 'shiitake',
+    holly: 'holly-berries', pinecone: 'pinecone', crucian: 'crucian-carp', carp: 'common-carp', koi: 'koi', loach: 'loach', trout: 'trout', perch: 'perch', catfish: 'catfish', eel: 'eel',
+    egg: 'egg', large_egg: 'large-egg', milk: 'milk', large_milk: 'rich-milk', dried_herb: 'dried-herbs', rosewater: 'rosewater', pickles: 'turnip-pickles', rose_tea: 'rose-tea',
+    apple_pie: 'apple-pie', pear_compote: 'pear-compote', white_tart: 'white-strawberry-tart', tomato_soup: 'tomato-soup', corn_chowder: 'corn-chowder', pumpkin_soup: 'pumpkin-soup',
+    baked_sweet_potato: 'roasted-sweet-potato', blueberry_jam: 'blueberry-jam', winter_stew: 'winter-stew', pea_salad: 'pea-salad', greens_sandwich: 'greens-sandwich',
+    mushroom_skewer: 'mushroom-skewer', roasted_chestnut: 'roasted-chestnuts', grilled_fish: 'grilled-fish', fish_pie: 'fish-pie', herb_omelet: 'herb-omelette', carrot_cake: 'carrot-cake', cheese: 'cheese' }))
+    ART[id] = { file: `item-${file}.webp` };
+  const IMG = {};
+  const img = name => { if (!IMG[name]) { const im = new Image(); im.src = `assets/${name}?v=1`; IMG[name] = im; } return IMG[name].complete && IMG[name].naturalWidth ? IMG[name] : null; };
+  ['chicken-coop.webp', 'cow-barn.webp', 'hen.webp', 'cow.webp', 'bobber.webp', 'ripple.webp', 'finnian-fishing.webp', 'festival-vase.webp', 'festival-fruit.webp', 'festival-table.webp', 'festival-candelabrum.webp'].forEach(img);
+
   /* ---------------- 상태 ---------------- */
   const TRACK = new Set(['crop', 'food', 'goods', 'forage', 'fish', 'animal']);
   const tracked = id => !!I[id] && TRACK.has(I[id].type) && !id.startsWith('box_');
@@ -153,6 +168,7 @@
     if (!rec(c.ranch)) c.ranch = {};
     if (!Array.isArray(c.ranch.animals)) c.ranch.animals = [];
     c.ranch.animals = c.ranch.animals.filter(a => rec(a) && ANIMALS[a.kind]);
+    syncRanchMap(c.ranch);
     if (!c.backfilled) {
       c.backfilled = true;
       const mark = id => { if (tracked(id) && !c.collection[id]) c.collection[id] = num(s.day) || 1; };
@@ -249,6 +265,7 @@
         '피니안|대파 가져왔어요! 눈 밑에서 캤더니 엄청 달아요.',
         '좋습니다. 바르도에게 스튜에 넣으라고 전하겠습니다. 피니, 오늘은 피니의 자리도 있습니다. 늦지 마세요.'] }
   ];
+  const DECOR = { flowerShow: 'festival-vase.webp', summerTasting: 'festival-fruit.webp', harvestThanks: 'festival-table.webp', winterFeast: 'festival-candelabrum.webp' };
   const festivalToday = s => { const d = season(s); return FESTIVALS.find(f => f.season === d.index && f.day === d.day) || null; };
   const festivalKey = (s, f) => f.id + ':' + season(s).year;
 
@@ -474,11 +491,12 @@
     if (!c.ok) { onDone(c); return false; }
     const zone = [30, 22, 15][c.difficulty - 1], speed = [55, 78, 105][c.difficulty - 1];
     const start = 10 + Math.random() * (80 - zone);
-    box.innerHTML = `<div class="fishing-game"><p class="notice">찌가 흔들립니다! 표시가 초록 구간에 들어왔을 때 <kbd>Space</kbd>·<kbd>X</kbd>를 누르거나 버튼을 누르세요.</p>
+    box.innerHTML = `<div class="fishing-game"><p class="fishing-hint">찌가 흔들립니다! 표시가 초록 구간에 들어오면 <kbd>Space</kbd>·<kbd>X</kbd></p>
       <div class="fishing-bar"><i class="fishing-zone" style="left:${start}%;width:${zone}%"></i><b class="fishing-mark"></b></div>
-      <div class="big-actions"><button class="primary" data-fish-hook="1">낚아채기</button></div><p class="progress-copy">RP −4 · 10분 경과 · 난이도 ${'★'.repeat(c.difficulty)}</p></div>`;
+      <div class="fishing-row"><button class="primary" data-fish-hook="1">낚아채기</button><span class="progress-copy">RP −4 · 10분 · 난이도 ${'★'.repeat(c.difficulty)}</span></div></div>`;
     const mark = box.querySelector('.fishing-mark');
     fishing = { pos: 0, dir: 1, last: performance.now(), done: false, zone: [start, start + zone], fish: c.fish, s, onDone, raf: 0 };
+    pose = { face: s.player.face === 'left' ? 'left' : 'right', stage: 0, t0: performance.now(), mapId: s.mapId };
     const step = t => {
       if (!fishing || fishing.done) return;
       const dt = Math.min(.05, (t - fishing.last) / 1000); fishing.last = t;
@@ -495,9 +513,17 @@
     if (!fishing || fishing.done) return;
     const f = fishing; f.done = true; cancelAnimationFrame(f.raf);
     const success = f.pos >= f.zone[0] - 1 && f.pos <= f.zone[1] + 1;
+    if (pose) { pose.stage = 2; pose.t0 = performance.now(); pose.caught = success; const p = pose; setTimeout(() => { if (pose === p) pose = null; }, 1100); }
     f.onDone(reel(f.s, f.fish, success)); fishing = null;
   }
-  function stopFishing() { if (fishing) { cancelAnimationFrame(fishing.raf); fishing = null; } }
+  function stopFishing() { if (fishing) { cancelAnimationFrame(fishing.raf); fishing = null; } pose = null; }
+  let pose = null;
+  // 렌더러가 피니안을 그릴 때 묻는다: 낚시 중이면 finnian-fishing.webp의 칸 번호(0~5)를 돌려준다.
+  function fishFrame(now = performance.now()) {
+    if (!pose) return null;
+    const stage = pose.stage === 2 ? 2 : now - pose.t0 < 450 ? 0 : 1;
+    return { index: (pose.face === 'left' ? 3 : 0) + stage, stage, face: pose.face, image: img('finnian-fishing.webp') };
+  }
 
   /* ---------------- 목장 ---------------- */
   const ANIMALS = {
@@ -510,6 +536,49 @@
     barn: { name: '외양간', price: 800, cost: { timber: 20, stone: 12, iron: 4 }, unlock: s => !!ensure(s).ranch.coop && ensure(s).ranch.animals.filter(a => a.kind === 'hen').length >= 2,
       goal: '닭장 완성 · 닭 2마리', desc: '젖소를 최대 2마리 기릅니다. 먹이를 준 다음 날 아침에 우유를 짭니다.' }
   };
+  // 닭장은 뒤뜰 남서쪽, 외양간은 화단 동쪽 잔디밭. 건물은 320×304 그림을 240px 폭으로 그리고 발밑을 맞춘다.
+  const T = 48;
+  const SITES = {
+    coop: { cx: 4.0, base: 30.4, solid: [2.6, 29.1, 2.8, 1.3], door: [4.0, 30.85], pen: [1.9, 31.2, 6.4, 34.6], file: 'chicken-coop.webp' },
+    barn: { cx: 34.2, base: 31.4, solid: [32.0, 29.8, 4.4, 1.6], door: [34.2, 31.85], pen: [31.6, 32.2, 37.0, 33.4], file: 'cow-barn.webp' }
+  };
+  const garden = F.MAPS.garden;
+  const ranchSolids = {}, ranchDoors = {};
+  for (const [id, site] of Object.entries(SITES)) {
+    const [x, y, w, h] = site.solid;
+    ranchSolids[id] = { x, y, w, h, kind: 'ranch', ranch: id };
+    ranchDoors[id] = { id: id + 'Door', kind: 'inspect', live: true, ranchHouse: id, x: site.door[0], y: site.door[1], label: id === 'coop' ? '닭장 · 돌보기' : '외양간 · 돌보기' };
+  }
+  let animalObjects = [];
+  function syncRanchMap(r) {
+    for (const id of Object.keys(SITES)) {
+      const want = !!r[id], solidAt = garden.solids.indexOf(ranchSolids[id]), doorAt = garden.objects.indexOf(ranchDoors[id]);
+      if (want && solidAt < 0) garden.solids.push(ranchSolids[id]);
+      if (!want && solidAt >= 0) garden.solids.splice(solidAt, 1);
+      if (want && doorAt < 0) garden.objects.push(ranchDoors[id]);
+      if (!want && doorAt >= 0) garden.objects.splice(doorAt, 1);
+    }
+    for (const o of animalObjects) { const i = garden.objects.indexOf(o); if (i >= 0) garden.objects.splice(i, 1); }
+    animalObjects = r.animals.map((a, i) => animalObject(a, i));
+    garden.objects.push(...animalObjects);
+  }
+  // 동물은 시간에 따라 우리 안을 오가다가 멈춰 앉거나 풀을 뜯는다. 위치는 시간만으로 정해져 저장되지 않는다.
+  const rnd = (...k) => (hash(...k) % 10000) / 10000;
+  function animalPose(a, i, now = performance.now()) {
+    const site = SITES[ANIMALS[a.kind].home], [x0, y0, x1, y1] = site.pen, t = now / 1000 + i * 3.7, seg = Math.floor(t / 8), local = t - seg * 8;
+    const at = k => ({ x: x0 + rnd(a.name, k, 'x') * (x1 - x0), y: y0 + rnd(a.name, k, 'y') * (y1 - y0) });
+    const A = at(seg), B = at(seg + 1), dx = B.x - A.x, dy = B.y - A.y;
+    const face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    const dir = { down: 0, up: 1, left: 2, right: 3 }[face];
+    if (local < 5) { const k = local / 5; return { x: A.x + dx * k, y: A.y + dy * k, frame: dir * 2 + (Math.floor(now / 260) % 2), face }; }
+    return { x: B.x, y: B.y, frame: 8 + dir, face };
+  }
+  function animalObject(a, i) {
+    const o = { id: 'animal' + i, kind: 'inspect', live: true, animal: i, label: `${ANIMALS[a.kind].name} ‘${a.name}’ · 쓰다듬기` };
+    Object.defineProperty(o, 'x', { enumerable: true, get: () => animalPose(a, i).x });
+    Object.defineProperty(o, 'y', { enumerable: true, get: () => animalPose(a, i).y });
+    return o;
+  }
   const atHome = s => s.mapId === 'garden' || !!F.MAPS[s.mapId]?.interior;
   function ranchAct(s, key, arg) {
     const c = ensure(s), r = c.ranch;
@@ -519,8 +588,9 @@
       if (r[arg]) return fail('이미 지었습니다.');
       if (!b.unlock(s)) return fail(`${b.name} 조건 · ${b.goal}`);
       if (s.gold < b.price || !has(s, b.cost)) return fail(`${b.price}G · ${costText(b.cost)}${josa(costText(b.cost), '이', '가')} 필요합니다.`);
-      s.gold -= b.price; spend(s, b.cost); r[arg] = s.day;
-      remember(s, `${b.name} 완성`, b.desc); F.save(s);
+      s.gold -= b.price; spend(s, b.cost); r[arg] = s.day; syncRanchMap(r);
+      if (s.mapId === 'garden' && !F.canStand('garden', s.player.x, s.player.y)) { s.player.x = SITES[arg].door[0] * T; s.player.y = (SITES[arg].door[1] + .6) * T; }
+      remember(s, `${b.name} 완성`, `${b.desc} ${arg === 'coop' ? '뒤뜰 남서쪽' : '화단 동쪽'}에 있다.`); F.save(s);
       return ok(`${b.name}${josa(b.name, '을', '를')} 지었습니다.`);
     }
     if (key === 'buy') {
@@ -531,7 +601,7 @@
       if (s.gold < a.price) return fail(`예산이 부족합니다. ${a.price}G가 필요해요.`);
       s.gold -= a.price;
       const name = a.names.find(n => !r.animals.some(x => x.name === n)) || a.name + (mine.length + 1);
-      r.animals.push({ kind: arg, name, love: 10, fedDay: 0, pettedDay: 0, since: s.day }); F.save(s);
+      r.animals.push({ kind: arg, name, love: 10, fedDay: 0, pettedDay: 0, since: s.day }); syncRanchMap(r); F.save(s);
       return ok(`${a.name} ‘${name}’${josa(name, '이', '가')} 들어왔습니다.`);
     }
     if (key === 'feed') {
@@ -545,11 +615,12 @@
     if (key === 'pet') {
       const a = r.animals[num(arg)]; if (!a) return fail('동물을 찾을 수 없습니다.');
       if (a.pettedDay === s.day) return fail(`오늘은 이미 ‘${a.name}’${josa(a.name, '을', '를')} 쓰다듬었습니다.`);
-      a.pettedDay = s.day; a.love = Math.min(100, num(a.love) + 5); F.advanceMinutes(s, 2); F.save(s);
+      a.pettedDay = s.day; a.love = Math.min(100, num(a.love) + 5); F.advanceMinutes(s, 2); F.save(s); hearts.push({ i: num(arg), t: performance.now() });
       return ok(`‘${a.name}’${josa(a.name, '이', '가')} 기분 좋아 보입니다. 애정 +5`);
     }
     return fail('알 수 없는 동작입니다.');
   }
+  const hearts = [];
   const sleep = F.sleep;
   F.sleep = s => {
     const c = ensure(s), yesterday = s.day;
@@ -571,6 +642,65 @@
     if (notes.length) { F.save(s); return { ...r, text: r.text + ' ' + notes.join(' ') }; }
     return r;
   };
+
+  /* ---------------- 월드 그리기 ---------------- */
+  // renderer-b가 깊이 정렬에 섞어 그린다. 좌표는 월드 픽셀, draw(c)는 billboard 안에서 호출된다.
+  function cell(c, im, cols, rows, index, x, y, height, footY = 1) {
+    const cw = im.naturalWidth / cols, ch = im.naturalHeight / rows, sc = height / ch;
+    c.drawImage(im, (index % cols) * cw, Math.floor(index / cols) * ch, cw, ch, x - cw * sc / 2, y - ch * sc * footY, cw * sc, ch * sc);
+  }
+  // 해질녘 긴 그림자: 건물은 잘라 낸 실루엣을 renderer-b의 shadow()에 넘기고, 젖소는 인물 그림자를 쓴다.
+  const BOUNDS = { 'chicken-coop.webp': [63, 83, 257, 293], 'cow-barn.webp': [12, 36, 308, 293] }, silhouettes = {};
+  function silhouette(file) {
+    if (silhouettes[file]) return silhouettes[file];
+    const im = img(file); if (!im) return null;
+    const [x0, y0, x1, y1] = BOUNDS[file], cv = document.createElement('canvas'); cv.width = x1 - x0; cv.height = y1 - y0;
+    const g = cv.getContext('2d'); g.drawImage(im, x0, y0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#142525'; g.fillRect(0, 0, cv.width, cv.height);
+    return (silhouettes[file] = { shadow: cv, w: cv.width, h: cv.height });
+  }
+  function worldShadows(s, map, now = performance.now()) {
+    if (map.id !== 'garden') return [];
+    const out = [], r = ensure(s).ranch;
+    for (const [id, site] of Object.entries(SITES)) if (r[id]) {
+      const frame = silhouette(site.file); if (!frame) continue;
+      out.push({ kind: 'building', x: site.cx * T, y: site.base * T, w: frame.w * .75, h: frame.h * .75, shadowFrame: frame });
+    }
+    r.animals.forEach((a, i) => { if (a.kind === 'cow') { const p = animalPose(a, i, now); out.push({ actor: true, id: 'cow', x: p.x * T, y: p.y * T }); } });
+    return out;
+  }
+  function worldLayers(s, map, now = performance.now()) {
+    const out = [], c0 = ensure(s);
+    if (map.id === 'garden') {
+      for (const [id, site] of Object.entries(SITES)) if (c0.ranch[id]) {
+        const im = img(site.file); if (!im) continue;
+        out.push({ x: site.cx * T, y: site.base * T, draw: c => { c.imageSmoothingEnabled = false; c.drawImage(im, site.cx * T - 120, site.base * T - 228 * 293 / 304, 240, 228); } });
+      }
+      c0.ranch.animals.forEach((a, i) => {
+        const p = animalPose(a, i, now), im = img(a.kind === 'cow' ? 'cow.webp' : 'hen.webp'); if (!im) return;
+        const h = a.kind === 'cow' ? 74 : 34, heart = hearts.find(e => e.i === i && now - e.t < 1400);
+        out.push({ x: p.x * T, y: p.y * T, draw: c => {
+          c.save(); c.globalAlpha = .22; c.fillStyle = '#2d3b22'; c.beginPath(); c.ellipse(p.x * T, p.y * T, h * .38, h * .12, 0, 0, Math.PI * 2); c.fill(); c.restore();
+          c.imageSmoothingEnabled = false; cell(c, im, 4, 3, p.frame, p.x * T, p.y * T, h * 256 / (a.kind === 'cow' ? 190 : 213), 241 / 256);
+          if (heart) { const k = (now - heart.t) / 1400; c.save(); c.globalAlpha = 1 - k; c.fillStyle = '#e2596e'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('♥', p.x * T, p.y * T - h - 6 - k * 16); c.restore(); }
+        } });
+      });
+      const f = festivalToday(s), decor = f && !c0.festivals[festivalKey(s, f)] ? img(DECOR[f.id]) : null;
+      if (decor) out.push({ x: 14.7 * T, y: 20.86 * T, draw: c => { c.imageSmoothingEnabled = false; c.drawImage(decor, 14.7 * T - 30, 20.86 * T - 52 - 14, 60, 60); } });
+    }
+    const ff = fishFrame(now);
+    if (ff && pose.mapId === map.id && ff.stage !== 0) {
+      const dir = pose.face === 'left' ? -1 : 1, bx = s.player.x + dir * 1.36 * T, by = s.player.y - .42 * T, bob = img('bobber.webp'), rip = img('ripple.webp');
+      const k = Math.floor(now / 220) % 3, pulling = pose.stage === 2;
+      out.push({ x: bx, y: by, draw: c => {
+        c.imageSmoothingEnabled = false;
+        if (rip) cell(c, rip, 3, 1, pulling ? 2 : k, bx, by + 3, 22, .6);
+        if (bob && !pulling) cell(c, bob, 3, 1, k === 2 ? 1 : k, bx, by, 17, .8);
+        if (bob && pulling) cell(c, bob, 3, 1, 2, bx, by, 17, .8);
+      } });
+    }
+    return out;
+  }
 
   /* ---------------- 일지 화면 ---------------- */
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -595,7 +725,7 @@
         ? `<div class="book-entry" title="${esc(I[id].description || '')}">${icon(id)}<span>${esc(I[id].name)}</span><small>${c.collection[id]}일째</small></div>`
         : `<div class="book-entry unknown"><b>?</b><span>미기록</span></div>`).join('')}</div>`;
     }).join('');
-    return `<div class="notice">처음 얻은 작물·채집물·물고기·목장 산물·요리를 기록합니다. 현재 ${n} / ${total}종</div>${tiers}${groups}`;
+    return `<img class="book-cover" src="assets/field-guide-cover.webp?v=1" alt="정원 도감"><div class="notice">처음 얻은 작물·채집물·물고기·목장 산물·요리를 기록합니다. 현재 ${n} / ${total}종</div>${tiers}${groups}`;
   }
   function calendarTab(s) {
     const d = season(s), cells = [];
@@ -611,7 +741,7 @@
     const crops = Object.values(C).filter(c => c.seasons?.includes(d.index)).map(c => c.name).join(', ');
     return `<div class="notice">${d.year}년째 ${d.name} ${d.day}일 · 이번 계절 작물: ${crops}<br>계절 작물은 제철이 아니면 바깥 밭에서 자라지 않습니다. 복구한 온실 밭에서는 언제든 자랍니다.</div>
       <div class="cal-grid">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<span class="cal-week">${w}</span>`).join('')}${cells.join('')}</div>
-      <div class="list-card"><h3>계절 축제</h3><p>${FESTIVALS.map(f => `${SEASONS[f.season]} ${f.day}일 「${f.name}」 · ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}`).join('<br>')}</p></div>
+      <div class="list-card"><h3>계절 축제</h3>${FESTIVALS.map(f => `<p class="fest-row"><img src="assets/${DECOR[f.id]}?v=1" alt="">${SEASONS[f.season]} ${f.day}일 「${f.name}」 · ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}</p>`).join('')}</div>
       <div class="list-card"><h3>생일</h3><p>${Object.entries(BIRTHDAYS).map(([id, b]) => `${F.NPC_NAMES[id]} · ${SEASONS[b[0]]} ${b[1]}일`).join('<br>')}<br><small>생일에 건넨 선물은 친밀도가 두 배로 오릅니다.</small></p></div>`;
   }
   function ranchTab(s, icon) {
@@ -630,7 +760,7 @@
       r.animals.map((a, i) => `<div class="list-card"><div class="row"><h3>${icon(ANIMALS[a.kind].product)} ${esc(a.name)} <small>${ANIMALS[a.kind].name}</small></h3><span class="tag">${a.fedDay === s.day ? '먹이 완료' : '배고픔'}</span></div>
         <div class="relationship-bar"><i style="width:${num(a.love)}%"></i></div><small class="progress-copy">애정 ${num(a.love)}</small>
         <button class="small-btn" data-content="ranch:pet:${i}" ${a.pettedDay === s.day ? 'disabled' : ''}>${a.pettedDay === s.day ? '오늘 쓰다듬음' : '쓰다듬기'}</button></div>`).join('') : '';
-    return `<div class="notice">저택 뒤뜰 한쪽에 닭장과 외양간을 지어 동물을 기릅니다. 현재 정원 예산 ${s.gold}G<br><small>동물 그림은 준비 중이라 지금은 일지에서 돌봅니다.</small></div>${buildings}${shop ? `<div class="big-actions">${shop}</div>` : ''}${herd}`;
+    return `<div class="notice">저택 뒤뜰 한쪽에 닭장과 외양간을 지어 동물을 기릅니다. 현재 정원 예산 ${s.gold}G<br><small>닭장은 뒤뜰 남서쪽, 외양간은 화단 동쪽에 있습니다. 문 앞에서 X로 먹이를 주고, 동물 곁에서 X로 쓰다듬을 수 있습니다.</small></div>${buildings}${shop ? `<div class="big-actions">${shop}</div>` : ''}${herd}`;
   }
   function tab(s, id, icon) {
     ensure(s);
@@ -654,5 +784,5 @@
   }
 
   window.GardenContent = { ensure, tab, action, npcScenes, fishingUI, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
-    fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known };
+    fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon) };
 })();
