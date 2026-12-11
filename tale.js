@@ -49,35 +49,7 @@
         ba('그러니까 네가 서는 거지. 제일 센 놈이 제일 뚫리기 쉬운 데를 막는 거야. 전쟁터에서는 그걸 상식이라고 불렀다.'),
         me('피니 씨가 놓치는 사람은 제가 지붕에서 보고 있겠습니다요. 걱정 마십시오요!'),
         f('네! 그럼 저는 한 사람도 밭에 못 들어가게 할게요.')] },
-    { id: 'open_path', arc: 'night', title: '일부러 열어 둔 길', map: 'garden', who: ['sebastian', 'bard'], need: ['posts'],
-      when: s => !!s.quests?.camp || beaten(s) >= 15, hint: '침입자를 15명 제압하거나 야영지를 정리한 뒤 뒤뜰로',
-      memory: '울타리를 열어 둔 사람은 세바스찬 씨였다. 처음으로 일을 하다 말고 방에 들어갔다.',
-      lines: [
-        f('세바스찬 씨! 남쪽 울타리가 또 벌어져 있어요. 어제 제가 말뚝을 박아 뒀는데 누가 뽑아 놨어요.'),
-        se('제가 뽑았습니다, 피니.'),
-        f('네?'),
-        se('숲에서 저택으로 들어오는 길은 여럿입니다. 전부 막으면 그들은 우리가 모르는 길을 찾겠지요. 하나를 열어 두면 그 길로 옵니다.'),
-        f('그 길이 제 밭 옆이잖아요. 지난번에는 순무 고랑이 밟혔어요. 싹이 막 올라온 자리였는데…….'),
-        se('알고 있습니다. 순무는 다시 심을 수 있습니다. 서재의 문은 그렇지 않지요.'),
-        ba('어이, 세바스찬. 말은 맞는데 순서가 틀렸다. 미끼로 쓸 거면 미끼가 되는 놈한테 먼저 말을 해야지.'),
-        se('말했다면 피니는 밤새 밭 앞을 떠나지 않았을 겁니다. 그러면 길을 열어 둔 의미가 없지요.'),
-        f('……저, 오늘은 일을 그만할래요. 죄송합니다.'),
-        ba('피니! ……쯧. 저 녀석이 일하다 자리를 뜨는 건 처음 보는군.')] },
-    { id: 'furrow', arc: 'night', title: '밟힌 고랑', map: 'garden', who: ['bard', 'meyrin', 'sebastian'], need: ['open_path'],
-      when: () => true, hint: '다음 날 뒤뜰로', toast: '이제부터 숲이 소란스러운 날에 침입자를 3명 이상 제압하지 못하면 밭의 작물이 밟힙니다.',
-      memory: '길은 열어 두되 울타리에서 끝내기로 했다. 세바스찬 씨는 다음부터 먼저 말해 주겠다고 했다.',
-      lines: [
-        ba('피니. 어제 저녁을 안 먹었더라. 스튜는 남겨 뒀다.'),
-        f('바르도 씨, 저 생각해 봤어요. 길을 열어 두는 건 괜찮아요. 근데 그 길이 밭까지 올 필요는 없잖아요.'),
-        ba('무슨 소리냐?'),
-        f('울타리에서 끝내면 되잖아요. 밭에 닿기 전에 제가 전부 막으면 길은 열려 있고 고랑은 안 밟혀요.'),
-        me('그, 그럼 저도 돕겠습니다요! 숲에서 몇 명이 오는지 지붕에서 세어 알려 드리겠습니다요!'),
-        se('좋은 제안이군요, 피니.'),
-        f('세, 세바스찬 씨! 언제부터 계셨어요?'),
-        se('스튜 이야기부터입니다. 그렇게 하지요. 숲이 소란스러운 날에는 뒷숲에서 끝내 주세요. 고랑이 밟히는 날에는 제 방식으로 돌아가겠습니다.'),
-        f('안 밟히게 할게요. ……그리고 세바스찬 씨, 다음부터는 먼저 말해 주세요. 저는 듣고도 할 수 있어요.'),
-        se('……기억해 두겠습니다. 어제는 제가 피니를 낮추어 보았군요.')] },
-    { id: 'glasses', arc: 'night', title: '안경을 벗은 사람', map: 'hall', who: ['meyrin'], need: ['furrow'],
+    { id: 'glasses', arc: 'night', title: '안경을 벗은 사람', map: 'hall', who: ['meyrin'], need: ['posts'],
       when: s => rel(s, 'meyrin') >= 30, hint: '메이린과의 친밀도 30 · 저택 1층',
       memory: '메이린 씨의 안경은 도련님이 주신 것이다. 밤의 일은 밤에만 하기로 했다고 한다.',
       lines: [
@@ -360,17 +332,6 @@
   }
   function defer(s) { state(s).deferredDay = s.day; F.save(s); }
 
-  // 「밟힌 고랑」 이후: 숲이 소란스러웠던 날에 셋도 막지 못했다면 자라던 작물이 밟힌다.
-  function trample(s, notes) {
-    const c = ensure(s), y = s.day - 1; if (!seen(s, 'furrow') || seen(s, 'furrow') >= y) return;
-    if (!(s.quests?.firstHarvest && y > 7 && y % 7 === 3)) return;
-    if (c.patrol?.day === y && num(c.patrol.n) >= 3) { if (num(c.patrol.n) >= 5) notes.push('어젯밤에는 울타리 안으로 아무도 들어오지 못했습니다. 고랑이 그대로입니다.'); return; }
-    const grown = s.plots.filter(p => p.crop && F.CROPS[p.crop] && p.growth < F.CROPS[p.crop].days).sort((a, b) => hash(y, a.x, a.y) - hash(y, b.x, b.y)).slice(0, 2);
-    if (!grown.length) return;
-    for (const p of grown) { p.crop = null; p.growth = 0; p.quality = 1; }
-    notes.push(`어젯밤 숲의 침입자를 막지 못해 자라던 작물 ${grown.length}칸이 밟혔습니다. 세바스찬이 뒤처리를 했습니다.`);
-  }
-
   function tab(s) {
     const total = SCENES.filter(x => seen(s, x.id)).length;
     const arcs = ARCS.map(([arc, name, blurb]) => {
@@ -388,8 +349,7 @@
 
   G.extend({
     ensure(c) { if (!rec(c.tale)) c.tale = {}; if (!rec(c.tale.seen)) c.tale.seen = {}; },
-    tabs: { tale: tab },
-    sleep(s, notes) { trample(s, notes); F.save(s); }
+    tabs: { tale: tab }
   });
   window.GardenTale = { poll, start, finish, defer, SCENES, ARCS, seen };
 })();
