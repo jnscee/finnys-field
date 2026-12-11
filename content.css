@@ -141,3 +141,50 @@
 .help-page kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:8px;background:#fff;border:1.5px solid #cdb98c;border-bottom-width:3px;color:#4a3d2c;font-size:13px;box-shadow:none}
 .help-tips{margin:0;padding:12px 14px 12px 30px;border-radius:16px;background:#f3ead4;display:grid;gap:5px;font-size:14px;color:#5b4a37;line-height:1.5}
 @media(max-width:640px){.help-groups{columns:1}.help-steps{grid-template-columns:repeat(2,1fr)}.help-steps li+li::before{display:none}}
+
+/* ---------- 일지 읽기 편하게: 본문은 고딕, 글자는 크고 진하게, 여백은 넉넉하게 ---------- */
+#modal[data-view="journal"] .modal-card{width:min(940px,100%);background:#fffaf0}
+#modal[data-view="journal"] #modalContent{--read:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Segoe UI',sans-serif;font-family:var(--read);font-size:17px;line-height:1.65;color:#2b2319;font-weight:500;letter-spacing:-.005em;padding-right:6px}
+#modal[data-view="journal"] #modalContent :is(h3,h4,b,strong,button,.tag,.q-state,.q-count b,.j-stats b,summary,time,kbd){font-family:var(--round)}
+#modal[data-view="journal"] #modalContent p{font-size:17px;line-height:1.65;color:#2b2319;margin:0}
+#modal[data-view="journal"] #modalContent :is(small,.progress-copy){font-size:15.5px;line-height:1.55;color:#4f4332;font-family:var(--read);font-weight:500}
+#modal[data-view="journal"] #modalContent h3{font-size:21px;line-height:1.35;color:#1f3a2d;font-weight:400}
+#modal[data-view="journal"] #modalContent h4{font-size:17px;color:#2f6650;font-weight:400}
+#modal[data-view="journal"] #modalContent .tag{font-size:14.5px;padding:3px 11px}
+#modal[data-view="journal"] #modalContent button{font-size:16px}
+#modal[data-view="journal"] #modalContent .journal-meter{height:10px;background:#e9dfc6;border-radius:999px}
+#modal[data-view="journal"] #modalContent .journal-meter i{border-radius:999px;background:#2f8f68}
+#modal[data-view="journal"] .j-page{gap:16px}
+#modal[data-view="journal"] .j-page .notice{font-size:16.5px;line-height:1.6;color:#27402f;background:#e6f0df;padding:14px 18px;font-family:var(--read)}
+#modal[data-view="journal"] .j-page :is(.list-card,.q-card,.j-skillgrid article,.hh-wrap article){background:#fff;border:1.5px solid #dccdaa;box-shadow:0 2px 0 #eadfc4;padding:18px 20px;border-radius:16px;gap:10px}
+#modal[data-view="journal"] .q-next p{font-size:21px;font-family:var(--round)}#modal[data-view="journal"] .q-next span{font-size:14.5px}
+#modal[data-view="journal"] .q-count span{font-size:15px;font-family:var(--round)}#modal[data-view="journal"] .q-count b{font-size:30px}
+#modal[data-view="journal"] .q-group{font-size:17px;margin:8px 2px -6px}
+#modal[data-view="journal"] .q-steps li{font-size:15.5px;padding:5px 13px 5px 7px;font-family:var(--round)}
+#modal[data-view="journal"] .q-reward span{font-size:14.5px;padding:3px 10px;font-family:var(--round)}
+#modal[data-view="journal"] .q-giver{font-size:15.5px;font-family:var(--round)}
+#modal[data-view="journal"] .q-state{font-size:15px}
+#modal[data-view="journal"] .q-done li{font-size:16.5px}#modal[data-view="journal"] .q-done li small{font-size:14px}
+#modal[data-view="journal"] .j-stats span{font-size:15px;font-family:var(--round)}#modal[data-view="journal"] .j-stats b{font-size:32px}
+#modal[data-view="journal"] .j-timeline time{font-size:15px}#modal[data-view="journal"] .j-timeline h3{font-size:19px}
+#modal[data-view="journal"] .j-sub button{font-size:16.5px;padding:8px 18px}
+#modal[data-view="journal"] #modalTabs button{font-size:18px;padding:12px 4px}
+#modal[data-view="journal"] .hh-wrap{gap:16px;line-height:1.6}
+#modal[data-view="journal"] .hh-wrap :is(small,summary){font-size:15.5px;color:#4f4332}
+#modal[data-view="journal"] .hh-wrap .hh-pair{gap:14px}
+#modal[data-view="journal"] .hh-meter span{font-size:19px}
+#modal[data-view="journal"] .hh-meter .relationship-bar{height:11px}
+#modal[data-view="journal"] .hh-head .portrait{width:84px;height:84px}
+#modal[data-view="journal"] .hh-line b{font-size:17px;color:#1f3a2d}
+#modal[data-view="journal"] #modalContent::-webkit-scrollbar{width:10px}
+#modal[data-view="journal"] #modalContent::-webkit-scrollbar-thumb{background:#cdbb92;border-radius:999px}
+@media(max-width:640px){
+  #modal[data-view="journal"] #modalContent{font-size:16px}#modal[data-view="journal"] #modalContent p{font-size:16px}
+  #modal[data-view="journal"] #modalContent h3{font-size:19px}
+  #modal[data-view="journal"] #modalTabs button{font-size:15px;padding:10px 2px}
+  #modal[data-view="journal"] .j-sub button{font-size:15px;padding:7px 13px}
+  #modal[data-view="journal"] .j-page :is(.list-card,.q-card,.j-skillgrid article,.hh-wrap article){padding:15px}
+  #modal[data-view="journal"] .hh-wrap .hh-pair{grid-template-columns:1fr}
+  #modal[data-view="journal"] .hh-head .portrait{width:64px;height:64px}
+}
+#modal[data-view="journal"] .q-next span{color:#f0d98f}#modal[data-view="journal"] .q-next p{color:#fffdf2}
