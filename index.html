@@ -10,7 +10,7 @@
   <link rel="preload" href="assets/jua-korean-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/title-meadow.webp" as="image">
   <link rel="stylesheet" href="style.css?v=16">
-  <link rel="stylesheet" href="garden.css?v=18">
+  <link rel="stylesheet" href="garden.css?v=19">
   <link rel="stylesheet" href="menus.css?v=15">
   <link rel="stylesheet" href="estate-map.css?v=15">
   <link rel="stylesheet" href="life.css?v=15">
@@ -51,12 +51,13 @@
       <div class="title-finnian" aria-hidden="true"></div>
       <div class="start-content">
         <h1 aria-label="놀러와요 피니의 밭">
-          <svg viewBox="-25 -14 630 385" role="presentation" aria-hidden="true" class="garden-logo">
+          <svg viewBox="-25 -30 630 428" role="presentation" aria-hidden="true" class="garden-logo">
             <defs>
               <g id="petals"><path d="M0-8C-16-23-25-3-12 3C-24 15-5 23 0 11C7 24 23 11 12 3C25-4 13-22 0-8Z" fill="currentColor" stroke="#fff9df" stroke-width="3.5" stroke-linejoin="round"/><circle r="5.5" fill="#ffca53"/></g>
               <g id="spray"><path d="M1 0Q-12-34-58-36Q-59 2 1 0M1 0Q-2-40 25-51Q45-20 1 0" fill="#66b85d" stroke="#fff5cf" stroke-width="7" stroke-linejoin="round"/><path d="M1 0Q-20-18-39-23M1 0Q12-11 18-34" fill="none" stroke="#318862" stroke-linecap="round" stroke-width="5"/></g>
+              <path id="heart" d="M0 9C-16-2-13-15-5-15C-2-15 0-12 0-10C0-12 2-15 5-15C13-15 16-2 0 9Z" fill="#ff8fa6" stroke="#fffaf0" stroke-width="3.5" stroke-linejoin="round"/>
               <path id="sparkle" d="M0-14Q2-2 12 0Q2 3 0 14Q-2 3-12 0Q-2-2 0-14" fill="#ffdc58" stroke="#fffce2" stroke-width="3" stroke-linejoin="round"/>
-              <pattern id="linenCheck" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M5 0V20M0 5H20" fill="none" stroke="#c06e49" stroke-width="7" opacity=".13"/></pattern>
+              <pattern id="linenCheck" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M5 0V20M0 5H20" fill="none" stroke="#f0859a" stroke-width="7" opacity=".16"/></pattern>
               <g id="berryVine" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M86 306Q7 261 30 184T47 88Q57 49 112 45" fill="none" stroke="#fff3d3" stroke-width="10"/>
                 <path d="M86 306Q7 261 30 184T47 88Q57 49 112 45" fill="none" stroke="#65865c" stroke-width="4"/>
@@ -68,45 +69,54 @@
                 <use href="#petals" color="#fff9dc" transform="translate(87 48) scale(.48)"/>
                 <path d="M37 243Q20 233 13 246Q8 260 23 277Q44 272 49 255Q52 242 37 243Z" fill="#fff4d6" stroke="#bd8561" stroke-width="2.5"/>
                 <path d="M16 246L23 238L24 233L31 239L41 235L37 242L46 245L33 247L28 251L26 245Z" fill="#59875c"/>
-                <path d="M19 253l1 3m11-4l-1 3m8 3l-2 3m-12 3l1 3" stroke="#d39552" stroke-width="2.5"/>
+                <path d="M19 253l1 3m11-4l-1 3m8 3l-2 3m-12 3l1 3" stroke="#d39552" stroke-width="2.5" opacity=".0"/>
+                <g stroke="none"><circle cx="24" cy="257" r="2.1" fill="#5d3a2c"/><circle cx="34" cy="255" r="2.1" fill="#5d3a2c"/><circle cx="20.5" cy="262" r="2.6" fill="#ff9fb0" opacity=".75"/><circle cx="38" cy="260" r="2.6" fill="#ff9fb0" opacity=".75"/></g><path d="M27 261q3 3 6-1" fill="none" stroke="#5d3a2c" stroke-width="1.7"/>
               </g>
               <path id="ribbonType" d="M129 76 Q290 16 451 76"/>
               <g id="gardenLetters" text-anchor="middle">
-                <text font-size="79"><tspan x="155" y="177" rotate="-8">놀</tspan><tspan x="244" y="161" rotate="-3">러</tspan><tspan x="334" y="161" rotate="3">와</tspan><tspan x="422" y="177" rotate="8">요</tspan></text>
-                <text font-size="102" fill="var(--lower,inherit)"><tspan x="121" y="289" rotate="-7">피</tspan><tspan x="223" y="282" rotate="-2">니</tspan><tspan x="321" y="284" rotate="3">의</tspan><tspan x="449" y="299" rotate="7">밭</tspan></text>
+                <text font-size="79"><tspan x="153" y="181" rotate="-11">놀</tspan><tspan x="243" y="157" rotate="-4">러</tspan><tspan x="335" y="159" rotate="5">와</tspan><tspan x="424" y="181" rotate="11">요</tspan></text>
+                <text font-size="102" fill="var(--lower,inherit)"><tspan x="119" y="292" rotate="-9">피</tspan><tspan x="222" y="278" rotate="-3">니</tspan><tspan x="322" y="282" rotate="4">의</tspan><tspan x="451" y="301" rotate="9">밭</tspan></text>
               </g>
-              <linearGradient id="sugar" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fffef1"/><stop offset="1" stop-color="#ffeebd"/></linearGradient>
-              <linearGradient id="honey" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffe677"/><stop offset="1" stop-color="#ffba43"/></linearGradient>
+              <linearGradient id="sugar" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fffdf6"/><stop offset="1" stop-color="#ffd3dc"/></linearGradient>
+              <linearGradient id="honey" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff0a0"/><stop offset=".55" stop-color="#ffd15c"/><stop offset="1" stop-color="#ffab6b"/></linearGradient>
             </defs>
             <g transform="rotate(-2 290 170)">
-              <path d="M28 102Q32 67 72 65Q157 57 194 40Q290 0 387 40Q434 58 508 64Q552 66 553 107L546 283Q546 309 519 317L333 348Q287 359 248 348L61 320Q29 313 29 284Z" fill="#fff1ca" stroke="#704a39" stroke-width="5"/>
-              <path d="M42 110Q42 83 76 79Q150 73 200 55Q290 17 382 54Q444 76 506 78Q537 81 538 111L531 280Q530 297 509 303L330 334Q290 344 252 334L67 305Q44 299 43 280Z" fill="#f9d5b3" stroke="#c58468" stroke-width="3" stroke-dasharray="5 7"/>
+              <path d="M28 102Q32 67 72 65Q157 57 194 40Q290 0 387 40Q434 58 508 64Q552 66 553 107L546 283Q546 309 519 317L333 348Q287 359 248 348L61 320Q29 313 29 284Z" fill="#fff6dd" stroke="#8a5646" stroke-width="5"/>
+              <path d="M42 110Q42 83 76 79Q150 73 200 55Q290 17 382 54Q444 76 506 78Q537 81 538 111L531 280Q530 297 509 303L330 334Q290 344 252 334L67 305Q44 299 43 280Z" fill="#ffdfd0" stroke="#e08f86" stroke-width="3" stroke-dasharray="5 7"/>
               <path d="M43 111Q40 86 78 79Q158 75 197 56Q290 17 384 55Q441 75 505 78Q537 78 538 111L531 280Q530 298 509 303L330 334Q290 344 252 334L67 305Q44 299 43 280Z" fill="url(#linenCheck)"/>
               <use href="#berryVine"/><use href="#berryVine" transform="translate(580 0) scale(-1 1)"/>
               <path d="M217 315Q290 337 362 316" fill="none" stroke="#73895c" stroke-width="4" stroke-linecap="round"/>
-              <use href="#spray" transform="translate(254 325) scale(.37)"/>
-              <use href="#spray" transform="translate(329 325) scale(-.37 .37)"/>
-              <g transform="translate(291 322) rotate(10)">
-                <path d="M0 -7Q-20 -18 -19 1Q-15 16 0 22Q17 16 19 0Q20 -17 0 -7" fill="#fff8dc" stroke="#9c7354" stroke-width="3"/>
-                <path d="M-15 -6L-7 -11L-8 -18L0 -12L8 -18L7 -10L16 -6L4 -4L0 1L-4 -4Z" fill="#579d69"/>
-                <path d="M-9 1L-8 4M4 1L4 4M0 10L0 12M10 6L9 9" stroke="#d9a262" stroke-width="2.5" stroke-linecap="round"/>
-              </g>
-              <path d="M125 60L66 76L84 92L80 119L148 91L125 60M455 60L514 76L496 92L500 119L432 91L455 60" fill="#17866e" stroke="#fff3d0" stroke-width="5" stroke-linejoin="round"/>
-              <path d="M111 53Q290-11 469 53L456 96Q290 35 124 96Z" fill="#29ad91" stroke="#fff8df" stroke-width="5" stroke-linejoin="round"/>
+              <use href="#spray" transform="translate(236 332) scale(.42)"/>
+              <use href="#spray" transform="translate(346 332) scale(-.42 .42)"/>
+              <g transform="translate(291 338)"><g class="logo-mascot">
+                <ellipse cx="0" cy="33" rx="26" ry="5" fill="#8a5646" opacity=".16"/>
+                <path d="M0 -14C-30 -30 -41 -2 -36 12C-30 30 -12 40 0 42C12 40 30 30 36 12C41 -2 30 -30 0 -14Z" fill="#fffaf0" stroke="#8a5646" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M-30 -12L-13 -22L-15 -36L0 -25L15 -36L13 -22L30 -12L9 -9L0 1L-9 -9Z" fill="#6cbf73" stroke="#3f8757" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M-22 8l1 4M22 6l-1 4M-9 30l1 3M11 29l-1 3M-27 20l1 3M27 19l-1 3" stroke="#f0b27a" stroke-width="2.6" stroke-linecap="round"/>
+                <ellipse cx="-12" cy="12" rx="3.6" ry="4.6" fill="#5d3a2c"/><ellipse cx="12" cy="12" rx="3.6" ry="4.6" fill="#5d3a2c"/><circle cx="-10.8" cy="10.2" r="1.4" fill="#fff"/><circle cx="13.2" cy="10.2" r="1.4" fill="#fff"/>
+                <ellipse cx="-21" cy="20" rx="5.5" ry="3.6" fill="#ff9fb0" opacity=".8"/><ellipse cx="21" cy="20" rx="5.5" ry="3.6" fill="#ff9fb0" opacity=".8"/>
+                <path d="M-5 18Q0 25 5 18" fill="#ff8fa6" stroke="#5d3a2c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </g></g>
+              <path d="M125 60L66 76L84 92L80 119L148 91L125 60M455 60L514 76L496 92L500 119L432 91L455 60" fill="#e0647f" stroke="#fff3d0" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M111 53Q290-11 469 53L456 96Q290 35 124 96Z" fill="#f58ea6" stroke="#fff8df" stroke-width="5" stroke-linejoin="round"/>
               <path d="M120 57Q290 0 460 57M130 88Q290 33 450 88" fill="none" stroke="#fff5c4" stroke-width="2" stroke-dasharray="4 5" opacity=".8"/>
               <text fill="#fffbe4" font-size="22" letter-spacing="2.85" text-anchor="middle"><textPath href="#ribbonType" startOffset="50%">FINNY’S GARDEN</textPath></text>
+              <g transform="translate(290 12)"><g class="logo-bow"><path d="M0 0C-12-16-34-18-36-3C-37 10-14 12 0 0C14 12 37 10 36-3C34-18 12-16 0 0Z" fill="#ffb3c4" stroke="#fff8df" stroke-width="4.5" stroke-linejoin="round"/><path d="M-4 4L-12 22L-2 17L0 8L2 17L12 22L4 4Z" fill="#f58ea6" stroke="#fff8df" stroke-width="3.5" stroke-linejoin="round"/><circle r="6.5" fill="#f0708e" stroke="#fff8df" stroke-width="3"/></g></g>
               <use href="#spray" transform="translate(145 255) rotate(-24) scale(1.15)"/>
               <use href="#spray" transform="translate(430 262) scale(-1.12 1.12) rotate(-15)"/>
               <g stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill" fill="#704124">
-                <use href="#gardenLetters" stroke="#fff9dc" stroke-width="32" y="5"/>
-                <use href="#gardenLetters" stroke="#753f26" stroke-width="21" y="8"/>
-                <use href="#gardenLetters" stroke="#7f4c2b" stroke-width="18"/>
-                <use href="#gardenLetters" stroke="#d1914c" stroke-width="4" y="4"/>
+                <use href="#gardenLetters" stroke="#fffdf4" stroke-width="37" y="5"/>
+                <use href="#gardenLetters" stroke="#8c4c3c" stroke-width="22" y="8"/>
+                <use href="#gardenLetters" stroke="#a45f4a" stroke-width="18"/>
+                <use href="#gardenLetters" stroke="#f39aa0" stroke-width="4" y="4"/>
                 <use href="#gardenLetters" style="--lower:url(#honey)" stroke="#fff2d2" stroke-width="1.5" fill="url(#sugar)"/>
               </g>
-              <use href="#sparkle" transform="translate(43 97) scale(.84)"/>
-              <use href="#sparkle" transform="translate(530 75)"/>
-              <use href="#sparkle" transform="translate(477 296) scale(.7)"/>
+              <use href="#sparkle" class="logo-twinkle" transform="translate(43 97) scale(.84)"/>
+              <use href="#sparkle" class="logo-twinkle t2" transform="translate(530 75)"/>
+              <use href="#sparkle" class="logo-twinkle t3" transform="translate(477 296) scale(.7)"/>
+              <use href="#heart" class="logo-twinkle t2" transform="translate(498 132) rotate(14) scale(.95)"/>
+              <use href="#heart" class="logo-twinkle" transform="translate(84 142) rotate(-16) scale(.8)"/>
+              <use href="#heart" class="logo-twinkle t3" transform="translate(396 108) rotate(8) scale(.55)"/>
               <use href="#petals" color="#ff876e" transform="translate(57 273) rotate(12) scale(1.55)"/>
               <use href="#petals" color="#fffef5" transform="translate(526 269) rotate(-20) scale(1.42)"/>
               <use href="#petals" color="#ff9276" transform="translate(508 241) rotate(-8) scale(.88)"/>

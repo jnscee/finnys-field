@@ -308,3 +308,14 @@ body:has(#dialogue:not(.hidden)) #hud .bottom-hud,body:has(#dialogue:not(.hidden
   .start-screen .start-actions{width:min(68vw,310px);margin-top:0}
   .start-screen .start-actions::before{top:20px}
 }
+
+/* 타이틀 로고: 통통 튀는 글자, 얼굴이 있는 백딸기, 반짝이는 하트 */
+.garden-logo{animation:logoBob 4.2s ease-in-out infinite}
+.logo-mascot,.logo-bow{transform-box:fill-box;transform-origin:50% 85%}
+.logo-mascot{animation:logoWiggle 2.6s ease-in-out infinite}
+.logo-bow{transform-origin:50% 50%;animation:logoWiggle 3.4s ease-in-out infinite reverse}
+.logo-twinkle{animation:logoTwinkle 2.4s ease-in-out infinite}.logo-twinkle.t2{animation-delay:.8s}.logo-twinkle.t3{animation-delay:1.5s}
+@keyframes logoBob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@keyframes logoWiggle{0%,100%{rotate:-5deg}50%{rotate:6deg}}
+@keyframes logoTwinkle{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.garden-logo,.logo-mascot,.logo-bow,.logo-twinkle{animation:none}}
