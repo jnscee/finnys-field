@@ -296,3 +296,8 @@
 .dawn-group li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:#b8a67f}
 .dawn-note{margin:0;font-size:16px;color:#5b4a37;text-align:center}
 .dawn .primary{justify-self:center;margin-top:4px}
+
+/* 피니의 수첩 */
+.tale-arc{margin-top:18px}
+.tale-arc>.notice h3 small{font-weight:500;opacity:.7;margin-left:6px}
+.tale-arc .story-chapter{margin-top:8px}

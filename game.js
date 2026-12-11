@@ -413,7 +413,15 @@
   function storyStep(dt){
     if(paused()||S.player.moving||field?.dragging||keys.KeyC||keys.KeyX||mouseHeld||interactHeld){storyIdle=0;return;}
     if((storyIdle+=dt)<.9)return;storyIdle=0;
-    const scene=window.GardenStory?.poll(S);if(scene)showStory(scene);
+    const scene=window.GardenStory?.poll(S);if(scene){showStory(scene);return;}
+    const tale=window.GardenTale?.poll(S);if(tale)showTale(tale);
+  }
+  function showTale(scene,back=false){
+    if(!scene?.lines?.length)return false;
+    const session=gameSession,state=S;
+    const finish=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay){const text=window.GardenTale.finish(S,scene.id);saved();updateHUD(true);if(text)toast(text,'good');}if(back)openJournal('tale');};
+    const cancel=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay)window.GardenTale.defer(S);if(back)openJournal('tale');};
+    closeModal();showDialogue(scene.npc,scene.lines,finish,[],{sceneTitle:scene.title,cancel});return true;
   }
   function showArea(){clearTimeout(mapBannerTimer);const banner=$('areaBanner');banner.querySelector('strong').textContent=map().shortName||map().name;banner.classList.remove('hidden');banner.style.animation='none';void banner.offsetWidth;banner.style.animation='';mapBannerTimer=setTimeout(()=>banner.classList.add('hidden'),3100);}
   async function switchMap(id,spawn){
@@ -890,12 +898,12 @@
     if(tab==='story')html='<div class="story-intro"><p>팬텀 사의 식품 사업에 쓸 시험 작물을 피니가 기릅니다.</p><button class="small-btn" data-story-intro="1">도입 다시 보기</button></div>'+(window.GardenStory?.journal(S)||'');
     if(tab==='field')html=fieldBook();
     if(tab==='skills')html=`<div class="j-stats"><span><b>${S.player.level}</b>피니안 레벨</span><span><b>${S.player.attack}</b>공격력</span><span><b>${S.stats.enemiesDefeated}</b>제압한 침입자</span></div><div class="j-skillgrid">${Object.entries({farming:['농사','밭을 갈고 심고 거두면 오릅니다.'],combat:['전투','침입자를 제압하면 오릅니다.'],foraging:['채집','숲과 물가에서 모으면 오릅니다.'],cooking:['요리','주방에서 요리하면 오릅니다.']}).map(([k,[n,how]])=>{const xp=S.skillXP[k]||0,lv=S.skills[k]||1,from=25*(lv-1)**2,to=25*lv**2;return `<article><header><h3>${n}</h3><b>Lv. ${lv}</b></header><div class="journal-meter"><i style="width:${Math.max(0,Math.min(100,(xp-from)/(to-from)*100))}%"></i></div><small>다음 레벨까지 ${Math.max(0,to-xp)} · ${how}</small></article>`;}).join('')}</div>${window.GardenContent.perkPanel?.(S)||''}`;
-    if(['calendar','book','ranch','bundles','saga','mail','feats'].includes(tab))html=window.GardenContent.tab(S,tab,itemIcon);
+    if(['calendar','book','ranch','bundles','saga','mail','feats','tale'].includes(tab))html=window.GardenContent.tab(S,tab,itemIcon);
     if(tab==='people'&&window.Household)html=window.Household.journal(S);
     else if(tab==='people')html=Object.keys(names).map(id=>`<div class="list-card"><div class="npc-row"><div class="portrait ${id}"></div><div style="flex:1"><h3>${names[id]}</h3><p>${id==='sebastian'?'뒤뜰에서 밭과 순찰을 살핍니다.':id==='bard'?'저택 1층 주방에서 재료를 기다리고 있습니다.':id==='ciel'?'저택 2층 서재에서 업무를 봅니다.':id==='meyrin'?'저택 1층 홀을 정리하며 일하고 있습니다.':'저택 1층 식당에서 차를 마십니다.'}</p><div class="relationship-bar"><i style="width:${Math.min(100,S.relationships[id]||0)}%"></i></div><small class="progress-copy">친밀도 ${S.relationships[id]||0}</small></div></div></div>`).join('');
     if(tab==='memories')html=S.journal.length?`<ol class="j-timeline">${S.journal.map(j=>`<li><time>${j.day}일째</time><div><h3>${esc(j.title)}</h3><p>${esc(j.text)}</p></div></li>`).join('')}</ol>`:'<div class="empty-state">아직 기록이 없습니다. 의뢰를 마치면 여기에 남습니다.</div>';
     // 큰 탭 다섯 개 아래에 작은 탭을 둔다. 큰 탭의 id는 그 묶음의 첫 화면이다.
-    const groups=[['할 일',[['quests','의뢰'],['saga','본편'],['story','이야기'],['bundles','납품 목록']]],['농장',[['field','작물'],['ranch','목장'],['calendar','달력']]],['사람들',[['people','저택 사람들']]],['저택',[['estate','저택 정비']]],['기록',[['book','도감'],['skills','숙련'],['feats','업적'],['mail','편지'],['memories','기록']]]];
+    const groups=[['할 일',[['quests','의뢰'],['saga','본편'],['story','이야기'],['tale','수첩'],['bundles','납품 목록']]],['농장',[['field','작물'],['ranch','목장'],['calendar','달력']]],['사람들',[['people','저택 사람들']]],['저택',[['estate','저택 정비']]],['기록',[['book','도감'],['skills','숙련'],['feats','업적'],['mail','편지'],['memories','기록']]]];
     const gi=Math.max(0,groups.findIndex(([,list])=>list.some(([id])=>id===tab))),sub=groups[gi][1];
     const subnav=sub.length>1?`<nav class="j-sub" aria-label="${groups[gi][0]}">${sub.map(([id,name])=>`<button data-jtab="${id}" class="${id===tab?'active':''}" aria-pressed="${id===tab}">${name}</button>`).join('')}</nav>`:'';
     openModal('journal','일지',`${subnav}<div class="j-page j-${tab}">${html}</div>`,groups.map(([name,list])=>({id:list[0][0],name})));
@@ -1488,6 +1496,7 @@
     if(d.storyIntro&&modalType==='journal'){
       const lines=window.GardenTutorial?.opening();if(!lines)return;closeModal();showDialogue('sebastian',lines,()=>openJournal('story'),[],{sceneTitle:'도입 · 시험 재배를 맡기다',cancel:()=>openJournal('story')});return;
     }
+    if(d.taleReplay&&modalType==='journal'){const scene=window.GardenTale?.start(S,d.taleReplay,true);if(scene)showTale(scene,true);return;}
     if((d.storyOpen||d.storyReplay)&&modalType==='journal'){
       const id=d.storyOpen||d.storyReplay,scene=window.GardenStory?.start(S,id,{replay:!!d.storyReplay});
       if(scene)showStory(scene,true);else toast('일지에 표시된 조건과 장소를 확인해 주세요.');return;
