@@ -449,7 +449,7 @@
     $('dialogue').dataset.beat=$('dialogue').dataset.beat==='a'?'b':'a'; // 대사가 바뀔 때마다 말하는 사람이 한 번 폴짝
     $('dialogueName').textContent=voice;
     $('dialogueText').textContent=text.replace(/^피니안\|/,'');
-    $('dialogueMeta').textContent=dialogue.sceneTitle||'';
+    $('dialogueMeta').textContent='';
     $('dialogueChoices').innerHTML='';
     $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'계속':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
     $('dialogueText').scrollTop=0;sfx('talk');
@@ -551,7 +551,7 @@
       updateHUD(true);miniDirty=true;sfx('quest');playScene(npc,r);
     }});
     const returnToMenu=()=>openNPC(npc);
-    if(greeting.choices.length)choices.push({text:'이야기 나누기',run:()=>showDialogue(npc,greeting.text,returnToMenu,greeting.choices)});
+    if(greeting.choices.length)choices.push({text:'이야기 나누기',run:()=>showDialogue(npc,greeting.text.split('\n').pop(),returnToMenu,greeting.choices)});
     const panel=document.createElement('div');panel.innerHTML=npcContents(npc);
     const actions=Array.from(panel.querySelectorAll('button:enabled')).filter(b=>!b.dataset.house?.startsWith('reply'));
     const gifts=actions.filter(b=>b.dataset.house?.startsWith('gift:'));
