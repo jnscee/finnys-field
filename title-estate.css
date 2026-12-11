@@ -1,0 +1,66 @@
+#startScreen {
+  --menu-x: 20%;
+  --menu-width: clamp(170px, 20vw, 306px);
+  --row-height: clamp(34px, 5.7vh, 54px);
+  --menu-gap: clamp(4px, .85vh, 10px);
+  background: #faf5ea url("assets/title-estate-cast.webp") center / cover no-repeat;
+}
+#startScreen:not(.hidden) {
+  display: grid;
+  grid-template-columns: var(--menu-x) 0 1fr;
+  grid-template-rows: 1fr auto auto auto 1fr;
+  align-items: center;
+  justify-items: center;
+}
+#startScreen .start-content {display:contents}
+#startScreen::before, #startScreen .title-finnian, #startScreen .garden-logo,
+#startScreen .start-actions::before {display:none}
+#startScreen h1 {
+  grid-area: 2 / 2; width: min(35vw,67vh,570px); aspect-ratio: 2.08;
+  margin: 0 0 clamp(14px,3.5vh,40px); padding: 0;
+  background: url("assets/title-estate-logo.webp") center / contain no-repeat;
+  filter:drop-shadow(0 2px 2px #fff8e8);
+}
+#startScreen .start-actions, #startScreen .start-utility {
+  position: static; transform:none; translate:none; display: flex; flex-direction: column; align-items: stretch;
+  width: var(--menu-width); gap:var(--menu-gap); margin:0; padding:0;
+}
+#startScreen .start-actions {grid-area:3 / 2}
+#startScreen .start-utility {grid-area:4 / 2; margin-top:var(--menu-gap)}
+#startScreen :is(.start-actions,.start-utility) button {
+  display:flex;align-items:center;justify-content:center;position:relative;
+  width:100%;height:var(--row-height);min-height:0;margin:0;padding:0 12px;
+  border:1px solid #8b804c;outline:0;border-radius:50px;
+  color:#fffde8;background:linear-gradient(#50876c,#35644f);
+  box-shadow:inset 0 0 0 2px #efdfa9,0 2px 4px #3e3a222d;
+  font:400 clamp(17px,2.65vh,25px) var(--round);letter-spacing:.065em;
+  text-shadow:0 1px 2px #293e31;
+}
+#startScreen :is(.start-actions,.start-utility) button svg,
+#startScreen .start-choice::after, #startScreen .start-choice::before {display:none}
+#startScreen :is(.start-actions,.start-utility) button:is(.preferred,:hover,:focus-visible) {
+  color:white;background:linear-gradient(#3f8064,#18513e);
+}
+#startScreen :is(.start-actions,.start-utility) button:focus-visible {outline:3px solid #c89335;outline-offset:2px}
+#startScreen .start-choice.preferred::before {
+  content:"";display:block;position:absolute;left:9%;top:calc(50% - 4px);width:8px;height:8px;
+  background:#f8db7e;border:1px solid #fff4c5;border-radius:1px;transform:rotate(45deg)
+}
+#startScreen .past-game {left:1.4vw;right:auto;bottom:max(9px,env(safe-area-inset-bottom));font-size:clamp(11px,1.1vw,15px);background:#fff9edee;color:#354e3c;padding:4px 12px}
+#startScreen.title-duo {--menu-x:50%;background-image:url("assets/title-estate-duo.webp")}
+@media(max-aspect-ratio:1/1) {
+  #startScreen,#startScreen.title-duo {--menu-x:50%;--menu-width:min(70vw,320px);--row-height:clamp(36px,5.2vh,48px);
+    background-color:#faf5ea;background-size:auto 51%;background-position:82% top}
+  #startScreen:not(.hidden){grid-template-rows:minmax(0,1fr) auto auto auto minmax(40px,.07fr);align-content:end}
+  #startScreen h1 {width:min(68vw,36vh,350px);margin-bottom:1vh}
+  #startScreen .past-game {left:50%;transform:translateX(-50%);white-space:nowrap}
+}
+@media(max-height:450px) and (min-aspect-ratio:1/1) {
+  #startScreen {--row-height:32px;--menu-gap:3px}
+  #startScreen h1 {width:min(30vw,50vh);margin-bottom:6px}
+}
+
+/* 새 타이틀 그림 위에는 이전 꾸밈(꽃잎·나비)을 올리지 않는다 */
+#startScreen .title-ambient{display:none}
+/* 낮은 가로 화면에서 아래 링크 띠가 세로로 늘어나 메뉴를 가리지 않게 한다 */
+#startScreen .past-game{top:auto;height:auto}
