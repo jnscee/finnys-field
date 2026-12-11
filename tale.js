@@ -15,6 +15,7 @@
   const MAPS = { garden: '뒤뜰 정원', hall: '저택 1층', hall2: '저택 2층', woods: '뒷숲' };
 
   const ARCS = [
+    ['week', '첫 일주일', '저택에서 보내는 첫 일곱 날. 하루에 하나씩 할 수 있는 일이 늘어난다.'],
     ['night', '밤의 저택', '도련님은 여왕의 번견이고, 하인에게는 밤의 일이 있다.'],
     ['finny', '바깥의 흙', '힘을 어디에 쓸지, 내년에 무엇이 남을지를 피니안이 정해 간다.'],
     ['house', '저택 사람들', '둘 이상이 모이면 생기는 일들.'],
@@ -22,6 +23,70 @@
   ];
 
   const SCENES = [
+    /* ───────── 첫 일주일 (날마다 하나씩, 뒤뜰에서) ───────── */
+    { id: 'week2', arc: 'week', title: '저택 한 바퀴', map: 'garden', who: ['sebastian'],
+      when: s => s.day >= 2 && s.day <= 9, hint: '2일째에 뒤뜰에서',
+      memory: '저택 사람들에게 인사를 다녔다. 말을 걸면 같이 일하거나 이것저것 물어볼 수 있다. 의자에 앉으면 기력이 돌아온다.',
+      lines: [
+        se('피니, 좋은 아침입니다. 어제 심은 씨앗에 물은 주셨습니까?'),
+        f('지금 주려고요! 다 주고 나면 뭘 하면 돼요?'),
+        se('오늘은 저택을 한 바퀴 돌아보세요. 1층에는 메이린과 바르도가 있고, 2층 서재에는 도련님이 계십니다.'),
+        se('말을 걸면 일을 같이 하거나 이것저것 물어볼 수 있습니다. 앞으로 피니와 함께 지낼 사람들이니까요.'),
+        f('네! 인사하고 올게요!'),
+        se('쉬고 싶을 때는 의자에 앉으세요. 기력이 조금 돌아옵니다.')] },
+    { id: 'week3', arc: 'week', title: '쓸 만한 것들', map: 'garden', who: ['sebastian'], need: ['week2'],
+      when: s => s.day >= 3 && s.day <= 10, hint: '3일째에 뒤뜰에서',
+      memory: '뒤뜰의 나무와 돌과 풀은 버리지 않고 모아 둔다. 밭을 넓히거나 도구를 고칠 때 쓴다.',
+      lines: [
+        se('피니, 뒤뜰 가장자리에 쓰러진 나무와 돌이 보이죠?'),
+        f('네! 치울까요?'),
+        se('치우되 버리지는 마세요. 목재와 돌은 밭을 넓히거나 도구를 고칠 때 씁니다. 풀에서는 섬유가 나오고요.'),
+        f('그럼 보이는 대로 다 모아 둘게요!'),
+        se('의뢰 목록에 필요한 수량을 적어 두었습니다. 오늘은 그것부터 채워 보세요.')] },
+    { id: 'week4', arc: 'week', title: '연못의 낚싯대', map: 'garden', who: ['sebastian', 'tanaka'], need: ['week3'],
+      when: s => s.day >= 4 && s.day <= 11, hint: '4일째에 뒤뜰에서',
+      memory: '다나카 씨가 낚싯대를 빌려준다고 한다. 낚싯대는 삽자루보다 가늘다. 손가락 끝만큼만.',
+      lines: [
+        se('피니, 다나카 씨가 창고의 낚싯대를 빌려주겠다고 합니다. 순무 납품을 마쳤다면 다나카 씨에게 말을 걸어 보세요.'),
+        f('낚시요? 해 본 적이 없는데……!'),
+        se('물가에 서서 찌가 움직일 때 당기면 됩니다. 힘은 손가락 끝만큼만 쓰세요. 낚싯대는 삽자루보다 가늡니다.'),
+        f('……조심할게요.'),
+        se('잡은 것은 출하하거나 주방으로 가져오세요. 비 오는 날에는 다른 물고기가 올라옵니다.')] },
+    { id: 'week5', arc: 'week', title: '주방의 규칙', map: 'garden', who: ['sebastian', 'bard'], need: ['week4'],
+      when: s => s.day >= 5 && s.day <= 12, hint: '5일째에 뒤뜰에서', items: { bread: 2 },
+      memory: '주방 화덕을 써도 된다. 약한 불로만. 바르도 씨가 만든 것은 요리라고 부르기 어렵다고 한다.',
+      lines: [
+        se('피니, 오늘부터 주방 화덕을 써도 좋습니다. 수확한 것으로 직접 요리해 보세요.'),
+        f('제가요? 요리는 바르도 씨가 하는 거 아니에요?'),
+        se('……바르도가 만든 것은 요리라고 부르기 어렵습니다. 어제는 오븐이, 그저께는 냄비가 희생됐죠.'),
+        ba('어이, 다 들린다! 요리는 화력이야. 센 불로 단번에!'),
+        se('그 결과가 숯입니다. 피니, 저택의 식사는 제가 준비하니 걱정하지 않아도 됩니다. 화덕은 약한 불로만 쓰세요.'),
+        f('네! 약한 불로요!'),
+        ba('쳇. 피니, 뭐 만들면 나도 한 입 줘.')] },
+    { id: 'week6', arc: 'week', title: '담장 너머', map: 'garden', who: ['sebastian'], need: ['week5'],
+      when: s => s.day >= 6 && s.day <= 13, hint: '6일째에 뒤뜰에서',
+      memory: '뒷숲에는 장작과 버섯, 그리고 초대받지 않은 손님이 있다. 나가기 전에는 든든히 먹어 둔다.',
+      lines: [
+        se('피니, 뒷숲 쪽 담장은 살펴보셨습니까?'),
+        f('아직요. 숲에는 뭐가 있어요?'),
+        se('장작과 버섯, 그리고 가끔 초대받지 않은 손님이 있습니다.'),
+        f('손님이요?'),
+        se('정원사가 직접 돌려보내면 되는 손님입니다. 피니의 힘이라면 맨손으로 충분하겠죠. 다만 나가기 전에 든든히 먹어 두세요.'),
+        f('네! 조심히 다녀올게요.'),
+        se('순찰은 의뢰로 따로 맡기겠습니다. 준비가 되면 의뢰 목록을 확인하세요.')] },
+    { id: 'week7', arc: 'week', title: '첫 일주일', map: 'garden', who: ['sebastian', 'ciel'], need: ['week6'],
+      when: s => s.day >= 7 && s.day <= 14, hint: '7일째에 뒤뜰에서', gold: 120, items: { strawberry_seed: 4 },
+      memory: '저택에 온 지 일주일. 도련님이 매일 아침 서재 창으로 밭을 보셨다고 한다. 씨앗을 받았다.',
+      lines: [
+        se('피니, 저택에 온 뒤 첫 일주일이군요. 수고했습니다.'),
+        f('벌써요? 매일 물을 주다 보니까 금방 갔어요!'),
+        se('도련님께서 매일 아침 서재 창으로 밭을 보셨습니다.'),
+        ci('……보고서에 적을 게 있나 본 것뿐이야.'),
+        f('도련님!'),
+        ci('싹이 줄을 맞춰 났더라. 다음 주에도 그렇게 해 줘. 이건 다음에 심을 씨앗이야.'),
+        f('감사합니다! 잘 키울게요!'),
+        se('그럼 다음 주도 잘 부탁합니다, 팬텀하이브의 정원사 씨.')] },
+
     /* ───────── 밤의 저택 ───────── */
     { id: 'uninvited', arc: 'night', title: '정문으로 오지 않는 손님', map: 'hall', who: ['sebastian'],
       when: s => !!s.quests?.patrol || beaten(s) >= 1, hint: '뒷숲에서 침입자를 한 번 제압한 뒤 저택 1층으로',
@@ -327,8 +392,9 @@
     t.seen[id] = s.day; t.lastDay = s.day;
     for (const who of x.who) if (who in (s.relationships || {})) s.relationships[who] = num(s.relationships[who]) + 4;
     if (x.gold) s.gold += x.gold;
+    const got = Object.entries(x.items || {}).filter(([id, n]) => F.ITEMS[id] && F.addItem(s, id, n)).map(([id, n]) => `${F.ITEMS[id].name} ${n}개`);
     remember(s, x.title, x.memory); F.save(s);
-    return [`수첩에 적었습니다 · ${x.title}`, x.gold ? `수당 ${window.coin(x.gold)}` : '', x.toast || ''].filter(Boolean).join(' · ');
+    return [`수첩에 적었습니다 · ${x.title}`, x.gold ? `수당 ${window.coin(x.gold)}` : '', got.join(', '), x.toast || ''].filter(Boolean).join(' · ');
   }
   function defer(s) { state(s).deferredDay = s.day; F.save(s); }
 
