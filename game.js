@@ -190,7 +190,7 @@
     else if(backgroundMusic.error && event?.isTrusted) backgroundMusic.load();
     if(changed){
       if(!backgroundMusic.paused && backgroundMusic.readyState >= 3) playingMusic();
-      else musicStatus(scene + ' 음악 준비 중…');
+      else musicStatus('');
     }
     if(backgroundMusic.paused){
       backgroundMusic.play().catch(error=>{
@@ -845,8 +845,31 @@
   }
   function openMap(){modalTab='';const desc={deepwoods:'뒷숲 북동쪽 오솔길 너머. 밀렵단이 돌아다니고, 개울과 풀숲에서 귀한 것이 납니다.',ruins:'깊은 숲 동쪽 끝의 폐허. 밀렵단 두목이 숨어 있습니다.',garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',hall:'1층 홀과 식당·주방·응접실입니다. 중앙 계단으로 위층에 갈 수 있습니다.',hall2:'시엘의 서재와 침실, 서고가 있는 2층입니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
   function openHelp(){modalTab='';openModal('help','조작 안내',`<div class="notice"><b>첫 의뢰</b><br>밭 3칸 경작 → 순무 3개 파종 → 물 3번 주기 → 세바스찬에게 보고.<br>매일 물을 주고 침대에서 이틀을 보내면 순무를 수확할 수 있습니다.</div><div class="help-grid">${[['WASD / 방향키','이동'],['좌클릭','발밑 포함 9칸의 밭에 도구 사용'],['C','바라보는 앞 칸에 사용'],['우클릭 / X','대화 · 문 · 수확 · 상자 이용'],['1 / 2 / 3 / 4','괭이 · 물 · 씨앗 · 맨손'],['6 / 7 / 8 / 9','등록한 씨앗 · 음식'],['마우스 휠','도구 전환'],['5','장착한 음식'],['Esc / E','인벤토리 · 창 닫기'],['I','인벤토리 보조키'],['F / L','일지 · 작물 현황'],['H','간편 화면 전환'],['M','지도'],['왼쪽 Shift','달리기'],['Space','회피'],['J / K','공격 · 괴력 충격(RP 10)'],['Tab','씨앗 변경'],['F8','원근 표현 켜기 / 끄기']].map(([k,v])=>`<div class="help-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div><p>피니가 선 칸을 포함한 3×3의 9칸을 클릭하거나 드래그하세요. 이동 중에는 WASD·방향키를 향해 몸을 돌리고, 멈춘 뒤 새로 마우스를 움직이거나 클릭하면 커서를 바라봅니다. 좌클릭은 경작·파종·물 주기, 우클릭은 수확입니다. C와 X는 피니안 바로 앞 칸에 적용됩니다. 키를 누른 채 이동하면 연속 작업합니다. 음식은 한 번 누를 때 하나씩 먹습니다. 가방에서 씨앗·음식을 6~9번 퀵슬롯에 등록할 수 있습니다.</p><p>모바일에서는 조이스틱 이동, 사용 버튼으로 도구 사용·근처 인물과 대화·수확, 공격·회피 버튼.</p><p>대화와 메뉴 중에는 시간이 정지합니다. 비가 오면 물이 자동 공급됩니다. 물을 주지 않은 작물은 해당 날짜의 성장이 멈춥니다.</p>`);}
+  const fullscreenMode = window.matchMedia('(display-mode: fullscreen)');
+  function updateWebFrame(){
+    const full = location.protocol !== 'finny:' && (!!document.fullscreenElement || fullscreenMode.matches);
+    if(document.documentElement.classList.contains('web-fullscreen') !== full){
+      document.documentElement.classList.toggle('web-fullscreen',full);
+      renderer?.resize();lastPaintKey='';miniDirty=true;
+    }
+    const button = document.querySelector('[data-web-fullscreen]');
+    if(button) button.textContent = document.fullscreenElement ? '전체화면 종료' : '전체화면으로';
+  }
+  fullscreenMode.addEventListener('change',updateWebFrame);
+  document.addEventListener('fullscreenchange', updateWebFrame);
+  function webFullscreenControl(){
+    if(location.protocol === 'finny:' || !document.fullscreenEnabled) return '';
+    return '<div class="setting-line"><span>전체화면</span><button data-web-fullscreen>'+ (document.fullscreenElement?'전체화면 종료':'전체화면으로') +'</button></div>';
+  }
+  document.addEventListener('click', async event=>{
+    if(!event.target.closest?.('[data-web-fullscreen]')) return;
+    try{
+      if(document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    }catch{toast('이 브라우저에서 전체화면으로 전환할 수 없습니다.');}
+  });
   function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>원근 표현</b><small>실내·야외의 바닥 깊이와 물체 크기 변화 · F8</small></span><button data-presentation="perspective" aria-pressed="${presentation.perspective}">${presentation.perspective?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>나무와 가구·물체 아래의 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${presentation.quality==='low'?'disabled':''}>${presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
-  function openViewSettings(){modalTab='';openModal('view','화면 설정',`<p class="notice">정원·외곽과 저택 1~3층의 원근·그림자를 조절합니다. 새 게임은 봄 1일의 초록 정원에서 시작합니다.</p>${presentationControls()}<div class="view-footer"><kbd>F8</kbd><span>플레이 중 원근 바로 전환</span><button class="small-btn" data-command="close">게임 화면으로</button></div>`);}
+  function openViewSettings(){modalTab='';openModal('view','화면 설정',`<p class="notice">정원·외곽과 저택 1~3층의 원근·그림자를 조절합니다. 새 게임은 봄 1일의 초록 정원에서 시작합니다.</p>${webFullscreenControl()}${presentationControls()}<div class="view-footer"><kbd>F8</kbd><span>플레이 중 원근 바로 전환</span><button class="small-btn" data-command="close">게임 화면으로</button></div>`);}
   function openSettings(){modalTab='';openModal('settings','설정',`<div class="setting-line"><span>화면 · 원근과 그림자</span><button data-open="view">화면 설정</button></div><div class="setting-line"><span>전체 소리</span><button data-setting="sound" aria-pressed="${soundOn}">${soundOn?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>효과음</span><button data-setting="effects" aria-pressed="${effectsOn}">${effectsOn?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>배경 음악</span><button data-setting="music" aria-pressed="${musicOn}">${musicOn?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>클릭 효과</span><button data-setting="clickEffects" aria-pressed="${clickEffects}">${clickEffects?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>조작 대상 표시</span><button data-setting="markers" aria-pressed="${targetMarkers}">${targetMarkers?'켜짐':'꺼짐'}</button></div><div class="big-actions"><button data-open="saves">저장 슬롯</button><button data-open="loads">불러오기</button><button data-command="export">현재 진행 내보내기</button><button data-open="help">조작 안내</button><button data-command="title">시작 화면으로</button></div>${performanceInfo()}<p class="credits">놀러와요 피니의 밭<br>수동 저장 3칸 · 자동 저장 1칸. 저장은 이 브라우저에 보관됩니다.<br>《흑집사》 캐릭터를 바탕으로 구성한 비공식 팬게임입니다.</p>`);}
 
   function saveSummary(s){
@@ -1515,6 +1538,7 @@
   async function init(){
     if(!window.WorldRenderer){$('loading').textContent='화면을 준비하지 못했습니다. 새로고침해 주세요.';return;}
     syncMusic();
+    updateWebFrame();
     const migration=F.migrateLegacySave();
     renderer=new window.WorldRenderer($('world'),F);await renderer.ready;renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
