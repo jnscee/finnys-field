@@ -1913,13 +1913,16 @@
   function npcTravel(from,to){
     if(S.mapId==='garden'||S.mapId==='forecourt')
       return {path:F.outdoorPath(S.mapId,from,to),i:0,stuck:0,outdoors:true,end:{x:to.x,y:to.y}};
-    const m=map(),W=m.w,H=m.h,key=(x,y)=>y*W+x,cx=v=>Math.max(0,Math.min(W-1,Math.floor(v/T))),cy=v=>Math.max(0,Math.min(H-1,Math.floor(v/T)));
-    const sx=cx(from.x),sy=cy(from.y),tx=cx(to.x),ty=cy(to.y),open=(x,y)=>(x===tx&&y===ty)||(x===sx&&y===sy)||F.canStand(S.mapId,(x+.5)*T,(y+.5)*T,9);
+    // 반 칸(24px) 단위로 찾는다: 저택의 좁은 문(한 칸보다 좁거나 칸 경계에 걸친 문)도 지나갈 수 있게.
+    const m=map(),S2=T/2,W=m.w*2,H=m.h*2,key=(x,y)=>y*W+x,cx=v=>Math.max(0,Math.min(W-1,Math.floor(v/S2))),cy=v=>Math.max(0,Math.min(H-1,Math.floor(v/S2)));
+    const sx=cx(from.x),sy=cy(from.y),tx=cx(to.x),ty=cy(to.y),open=(x,y)=>(x===tx&&y===ty)||(x===sx&&y===sy)||F.canStand(S.mapId,(x+.5)*S2,(y+.5)*S2,9);
     const prev=new Map([[key(sx,sy),-1]]),queue=[[sx,sy]];let found=false;
-    for(let i=0;i<queue.length&&i<6000;i++){const [x,y]=queue[i];if(x===tx&&y===ty){found=true;break;}
+    for(let i=0;i<queue.length&&i<30000;i++){const [x,y]=queue[i];if(x===tx&&y===ty){found=true;break;}
       for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ax,ny=y+ay;if(nx<0||ny<0||nx>=W||ny>=H||prev.has(key(nx,ny))||!open(nx,ny))continue;prev.set(key(nx,ny),key(x,y));queue.push([nx,ny]);}}
     const path=[];
-    if(found){let k=key(tx,ty);while(k!==-1&&k!==key(sx,sy)){path.unshift({x:(k%W+.5)*T,y:(Math.floor(k/W)+.5)*T});k=prev.get(k);}path.pop();}
+    if(found){let k=key(tx,ty);const cells=[];while(k!==-1&&k!==key(sx,sy)){cells.unshift({x:(k%W+.5)*S2,y:(Math.floor(k/W)+.5)*S2});k=prev.get(k);}cells.pop();
+      // 같은 방향으로 이어지는 칸은 꺾이는 곳만 남겨 걸음이 부드럽게.
+      for(let i=0;i<cells.length;i++){const a=cells[i-1],b=cells[i],c=cells[i+1];if(!a||!c||Math.sign(b.x-a.x)!==Math.sign(c.x-b.x)||Math.sign(b.y-a.y)!==Math.sign(c.y-b.y))path.push(b);}}
     else{const d=Math.hypot(to.x-from.x,to.y-from.y),n=Math.max(1,Math.ceil(d/T));for(let k=1;k<n;k++)path.push({x:from.x+(to.x-from.x)*k/n,y:from.y+(to.y-from.y)*k/n});}
     path.push({x:to.x,y:to.y});
     return {path,i:0,stuck:0};
