@@ -944,7 +944,7 @@
     openModal('journal','일지',`${subnav}<div class="j-page j-${tab}">${html}</div>`,groups.map(([name,list])=>({id:list[0][0],name})));
     $('modalTabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===gi));
   }
-  function openMap(){modalTab='';const desc={deepwoods:'뒷숲 북동쪽 오솔길 너머. 밀렵단이 돌아다니고, 개울과 풀숲에서 귀한 것이 납니다.',ruins:'깊은 숲 동쪽 끝의 폐허. 밀렵단 두목이 숨어 있습니다.',garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',upperGallery:'본관 북쪽 문에서 지도실로 들어갑니다. 그림 회랑 양쪽에 손님들의 객실이 있습니다.',staffGallery:'3층 계단 홀 북쪽의 사용인 휴게 홀입니다.',forecourt:'손님들이 마차에서 내려 남쪽 정문으로 들어오는 곳입니다.',grandHall:'북쪽 정문은 앞마당, 남쪽 문은 본관으로 이어집니다. 서쪽은 흉상 회랑, 동쪽은 겨울 살롱입니다.',hall:'남쪽 후문은 중앙 홀로 이어집니다. 왼쪽은 연회 식당, 오른쪽은 연주실입니다. 북서쪽에 주방, 북동쪽에 대응접실이 있습니다.',hall2:'시엘의 서재와 침실, 서고가 있는 2층입니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
+  function openMap(){modalTab='';const desc={deepwoods:'뒷숲 북동쪽 오솔길 너머. 밀렵단이 돌아다니고, 개울과 풀숲에서 귀한 것이 납니다.',ruins:'깊은 숲 동쪽 끝의 폐허. 밀렵단 두목이 숨어 있습니다.',garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',upperGallery:'본관 북쪽 문에서 지도실로 들어갑니다. 그림 회랑 양쪽에 손님들의 객실이 있습니다.',staffGallery:'3층 계단 홀 북쪽의 사용인 휴게 홀입니다.',forecourt:'북쪽 승하차장에서 남쪽 돌길을 따라 정문으로 들어갑니다. 손님들은 귀가할 때도 이곳에서 마차를 탑니다.',grandHall:'북쪽 정문은 앞마당, 남쪽 문은 본관으로 이어집니다. 서쪽은 흉상 회랑, 동쪽은 겨울 살롱입니다.',hall:'남쪽 후문은 중앙 홀로 이어집니다. 왼쪽은 연회 식당, 오른쪽은 연주실입니다. 북서쪽에 주방, 북동쪽에 대응접실이 있습니다.',hall2:'시엘의 서재와 침실, 서고가 있는 2층입니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='forecourt'?'저택 북쪽 · 마차 승하차장':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
   // 조작 안내: 쓰임새별 다섯 묶음. 왼쪽에 키, 오른쪽에 하는 일.
   function openHelp(){
     modalTab='';
@@ -1214,7 +1214,7 @@
     const d=DIR[S.player.face]||DIR.down;let best=null,bestDistance=0,bestScore=Infinity;
     const consider=(o,dist)=>{const score=dist-((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)*.35;if(score<bestScore){best=o;bestDistance=dist;bestScore=score;}};
     const inReach=(o,dist)=>dist<=34||((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)/(dist||1)>=-.1;
-    for(const n of npcs){const dist=distance(S.player,n);if(dist<87&&inReach(n,dist)&&interiorInteractionPath(n))consider(n,dist);}
+    for(const n of npcs){if(n.arrival?.departing)continue;const dist=distance(S.player,n);if(dist<87&&inReach(n,dist)&&interiorInteractionPath(n))consider(n,dist);}
     // Objects added at runtime (ranch doors, wandering animals) are read fresh because they move or appear after the cache.
     for(const o of map().objects.filter(o=>o.live).map(o=>({...o,x:o.x*T,y:o.y*T}))){const dist=distance(S.player,o);if(dist<80&&inReach(o,dist))consider(o,dist);}
     for(const o of nearbyObjects){if(o.kind==='gather'&&S.gathered[`${S.mapId}:${o.id}`])continue;const dist=distance(S.player,o);if(dist<80&&inReach(o,dist)&&interiorInteractionPath(o))consider(o,dist);}
@@ -1365,7 +1365,7 @@
   // 동행(룬팩토리 4 방식): 두 명까지 함께 다닌다. 각자 체력이 있고, 침입자의 공격에 맞으며, 체력이 다하면 저택으로 돌아간다.
   let buddies=[];
   const buddyStat=id=>window.GardenContent.buddyStat(S,id);
-  window.GardenParty={people:()=>npcs.map(n=>({id:n.id,x:Math.round(n.x),y:Math.round(n.y),walking:!!n.travel})),list:()=>started&&S?buddies.map(m=>{const p=party().find(x=>x.id===m.id),st=buddyStat(m.id);return {id:m.id,x:m.x,y:m.y,hp:p?.hp??st.hp,max:st.hp,level:st.level};}):[]};
+  window.GardenParty={people:()=>npcs.map(n=>({id:n.id,x:Math.round(n.x),y:Math.round(n.y),walking:!!n.travel||!!n.arrival?.moving})),list:()=>started&&S?buddies.map(m=>{const p=party().find(x=>x.id===m.id),st=buddyStat(m.id);return {id:m.id,x:m.x,y:m.y,hp:p?.hp??st.hp,max:st.hp,level:st.level};}):[]};
   // 침입자는 피니안과 동행 가운데 가장 가까운 사람을 노린다.
   const enemyTarget=e=>{let best=S.player,d=Math.hypot(S.player.x-e.x,S.player.y-e.y);for(const m of buddies){const q=Math.hypot(m.x-e.x,m.y-e.y);if(q<d){d=q;best=m;}}return best;};
   function party(){const so=S?.content?.social;if(!so)return [];if(so.buddy){so.party=[...(so.party||[]),{...so.buddy}];so.buddy=null;}return (so.party||[]).filter(p=>p.day===S.day);}
@@ -1515,13 +1515,15 @@
   function updateNPCs(dt,time){
     const reschedule = schedulePhase !== Math.floor(S.minutes/30);
     schedulePhase = Math.floor(S.minutes/30);
-    const changed = reschedule ? window.GardenContent?.schedule?.(S) : window.GardenContent?.advanceArrivals?.(S);
-    if (changed) {
+    const changed = reschedule && window.GardenContent?.schedule?.(S);
+    const crossed = window.GardenContent?.advanceArrivals?.(S,tick*2.5);
+    if (changed || crossed) {
       // 일과가 바뀌면 사람들이 걸어서 옮긴다: 같은 층에서는 길을 찾아 걷고, 다른 층·바깥으로 갈 때는 문이나 계단까지 걸어가서 나가며, 들어올 때는 문이나 계단에서 걸어 들어온다.
       const here=map().objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)),where={};
       for(const [mid,mp] of Object.entries(F.MAPS))for(const o of mp.objects||[])if(o.kind==='npc')where[o.id]=mid;
       const before=npcs,next=here.map(o=>{
         const old=before.find(n=>n.id===o.id),spot={x:o.x*T,y:o.y*T},base={...o,type:'npc',name:o.label,homeX:spot.x,homeY:spot.y,moving:false};
+        if(old?.arrival && o.arrival)return old;
         if(old && !old.leaving && !!old.arrival===!!o.arrival && Math.abs(old.homeX-spot.x)<1 && Math.abs(old.homeY-spot.y)<1) return old;
         if(old&&!old.arrival&&!o.arrival)return {...base,x:old.x,y:old.y,face:old.face,walkTime:old.walkTime||0,travel:npcTravel(old,spot)};
         const from=!old&&!o.arrival&&npcWhere[o.id]&&npcWhere[o.id]!==S.mapId?portalToward(npcWhere[o.id]):null;
@@ -1529,7 +1531,7 @@
         return {...base,x:spot.x,y:spot.y,face:'down',walkTime:0};
       });
       for(const old of before){
-        if(next.some(n=>n.id===old.id)||old.arrival||partyIds().includes(old.id))continue;
+        if(next.some(n=>n?.id===old.id)||old.arrival||partyIds().includes(old.id))continue;
         if(old.leaving){if(old.travel)next.push(old);continue;}
         const door=where[old.id]&&where[old.id]!==S.mapId?portalToward(where[old.id]):null;
         if(door)next.push({...old,leaving:true,destination:null,travel:npcTravel(old,door)});
@@ -1540,12 +1542,8 @@
     const speeds={ciel:22,sebastian:27,meyrin:26,bard:23,tanaka:17};
     for(const n of npcs){
       if (n.arrival) {
-        const pose=window.GardenContent.arrivalPose(S,n.id,tick*2.5);
-        if (pose && pose[0]===S.mapId) {
-          n.x=pose[1]*T; n.y=pose[2]*T;
-          n.face=pose[3].face; n.moving=pose[3].moving;
-          n.walkTime=n.moving?n.walkTime+dt*1000:0;
-        }
+        const {x,y,face,moving}=n.arrival;
+        Object.assign(n,{x,y,face,moving,walkTime:moving?n.walkTime+dt*1000:0});
         continue;
       }
       if(n.travel){
@@ -1646,7 +1644,7 @@
       const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
-      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,running:!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddies.length?[...npcs,...buddies]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
+      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,minute:S.minutes+tick*2.5,running:!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddies.length?[...npcs,...buddies]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}

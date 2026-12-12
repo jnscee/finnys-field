@@ -14,6 +14,61 @@
   const polygon = (c, pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.fill(); };
   const canvas = (w, h) => { const e = document.createElement('canvas'); e.width = w; e.height = h; return e; };
 
+  // Painted in world pixels so the coach shares the actors' depth and
+  // perspective. The wheel and trot phases follow distance, even on pause.
+  function drawCoach(c,pose) {
+    const x=pose.x*T, y=pose.y*T, ink='#272738', gold='#d8ac61';
+    c.save(); c.translate(x,y);
+    const path=(d,fillColor,stroke=ink,w=2)=>{
+      const p=new Path2D(d);
+      if(fillColor){ c.fillStyle=fillColor; c.fill(p); }
+      if(stroke){ c.strokeStyle=stroke; c.lineWidth=w; c.stroke(p); }
+    };
+    c.lineJoin='round'; c.lineCap='round';
+    oval(c,4,-2,83,10,'#34273555'); oval(c,125,-2,57,8,'#34273544');
+    const stride=pose.open ? 0 : Math.sin(x/10);
+    path('M110 -56 Q79 -81 86 -29 Q83 -15 72 -11 Q98 -10 96 -38 L108 -44Z','#372936');
+    for (const side of [-1,1]) for (const hip of [105,145]) {
+      const back=hip===105, phase=side*(back?1:-1), toe=hip+side*5+stride*phase*12;
+      const knee=hip+(back?-6:3)+phase*stride*6, bottom=-4-Math.max(0,stride*phase)*7;
+      path(`M${hip} -43 L${knee} -20 L${toe} ${bottom}`,null,side<0?'#53393c':'#915a42',6);
+      fill(c,toe-3,bottom-2,9,5,ink);
+    }
+    path('M96 -43 Q90 -68 116 -62 Q139 -58 148 -74 L157 -85 L158 -96 L164 -88 L170 -94 L169 -84 L184 -66 Q185 -57 176 -58 L160 -67 Q159 -31 134 -32 L112 -35 Q104 -30 96 -43Z','#99573d');
+    path('M132 -61 Q151 -91 160 -88 L156 -77 L144 -54Z','#382838');
+    path('M102 -53 Q120 -58 139 -51 L139 -41 Q115 -40 102 -48Z','#b9734d',null);
+    path('M149 -71 L157 -49 L145 -42 M163 -85 L157 -69 L177 -62 M176 -73 L171 -62 M42 -35 L149 -41',null,ink,4);
+    path('M46 -62 Q98 -38 158 -69 M51 -35 L146 -41',null,gold,1.6);
+    oval(c,166,-78,2.4,2.4,ink); oval(c,166,-79,1,1,'#fff6ce');
+    path('M-68 -33 L76 -33 L76 -51 L50 -51 L50 -40 L-68 -40Z',ink);
+    path('M-57 -82 Q-67 -102 -43 -105 L43 -105 Q66 -101 55 -82 L50 -47 Q42 -32 30 -31 L-30 -31 Q-54 -36 -57 -82Z','#294745',ink,4);
+    path('M-61 -89 Q-71 -101 -44 -106 L41 -106 Q69 -103 60 -89Z','#25343d');
+    path('M-58 -89 H58 M-54 -55 H54 M-42 -40 H42',null,gold,3);
+    for (const side of [-1,1]) {
+      const left=side<0?-49:22;
+      fill(c,left,-84,27,26,'#e7bc78'); fill(c,left+2,-82,23,22,'#a5cad0');
+      path(`M${left+2} -82 h22 l-14 11 h-8Z`,'#eff3d8',null);
+      path(`M${left+2} -82 h12 l-6 10 3 12 h-9Z`,'#99404e',null);
+      fill(c,side*60-4,-78,10,19,ink);fill(c,side*60-2,-74,6,10,'#ffe098');
+    }
+    fill(c,-18,-85,36,54,gold);fill(c,-16,-83,32,50,pose.open?'#332438':'#233438');
+    if (pose.open) {
+      path('M-16 -83 L-28 -80 L-28 -29 L-16 -33Z','#73484b',gold);
+      fill(c,-13,-31,28,5,'#d3a565');fill(c,-17,-24,35,5,'#84513a');
+    } else {
+      fill(c,-13,-80,26,23,'#9ebdc5');
+      path('M0 -54 L7 -47 L0 -39 L-7 -47Z','#ffdf98',gold);
+    }
+    for (const [cx,r] of [[-48,25],[49,20]]) {
+      c.save();c.translate(cx,-r);c.rotate(x/r);
+      for(let i=0;i<6;i++){c.rotate(Math.PI/6);fill(c,-1,-r,3,r*2,'#583e38');}
+      for (const [radius,color] of [[r,ink],[r-4,gold]]) {
+        c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.strokeStyle=color;c.lineWidth=color===ink?6:2;c.stroke();
+      }
+      oval(c,0,0,6,6,ink);oval(c,0,0,4,4,gold);c.restore();
+    }
+    c.restore();
+  }
   // Shared by drawing and mouse inversion. Perspective changes depth along y;
   // collision and tool targeting continue to use the unchanged world plane.
   function project(view, x, y) {
@@ -188,7 +243,9 @@
           }
         }
       } else if (map.id === 'forecourt') {
-        path([[14,0],[14,18]],3);
+        const {x,roadY}=map.coachStop;
+        path([[0,roadY],[map.w,roadY]],1.65);
+        path([[x,roadY],[x,18]],3);
         path([[5,8.8],[23,8.8]],1.65);
         pave();
         this.gardenCourt(c,11.8*T,13.2*T,4.4*T,4.8*T);
@@ -752,9 +809,9 @@
         southForest(map.h);
       }
       if (map.id === 'forecourt') {
-        add('ornament',14,2.6,175,155,2);
+        add('ornament',14,16.8,175,155,2);
         for (const x of [12,16]) {
-          for (const y of [3,9.5,16.5]) add('lamp',x,y,28,114,3);
+          for (const y of [6,9.5,16.5]) add('lamp',x,y,28,114,3);
           add('pot',x,14.6,45,61,3);
         }
         for (const x of [7.4,8.9,10.4,17.6,19.1,20.6]) {
@@ -1309,6 +1366,13 @@
         if (o.kind === 'gather' && (state.gathered?.[map.id + ':' + o.id] || state.gathered?.[o.id] || state.flags?.['gather_' + o.id] === state.day)) continue;
         if(!this.visible(o.x*T,o.y*T))continue;
         layers.push({ y: o.y * T, draw: () => this.billboard(c, o.x * T, o.y * T, () => super.object(c, o, map, state, time)) });
+      }
+      if (map.id==='forecourt') {
+        const coach=window.GardenContent?.coachAt?.(state,visual.minute);
+        if (coach) {
+          const x=coach.x*T, y=coach.y*T;
+          layers.push({y,draw:()=>this.billboard(c,x,y,()=>drawCoach(c,coach))});
+        }
       }
       const npcs = visual.entities?.length ? visual.entities : (map.objects || []).filter(o => o.kind === 'npc').map(o => ({ ...o, x: o.x * T, y: o.y * T, type: 'npc' }));
       for (const p of npcs) if(this.visible(p.x,p.y))layers.push({ y: p.y, draw: () => this.billboard(c, p.x, p.y, () => super.person(c, p, time, state)) });

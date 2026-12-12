@@ -90,10 +90,19 @@
 
   function outdoors(F,S,m) {
     const meadow=m.id==='garden',woods=m.id==='woods';
-    const d=m.id==='forecourt'?'M14 0V18 M5 8.8H23':meadow?'M20.7 7.8V39.25 M0 9.15H39.8 M7.1 9.15V18H33.1V23.7 M7.1 18V22.6H20.7 M13 9V18 M12 29.2V28H27V29.2 M20.7 37H12V35.8 M20.7 36.4H35 M23 33.9V39.25H35V33.9':
+    const d=m.id==='forecourt'?`M0 ${m.coachStop.roadY}H28 M14 ${m.coachStop.roadY}V18 M5 8.8H23`:meadow?'M20.7 7.8V39.25 M0 9.15H39.8 M7.1 9.15V18H33.1V23.7 M7.1 18V22.6H20.7 M13 9V18 M12 29.2V28H27V29.2 M20.7 37H12V35.8 M20.7 36.4H35 M23 33.9V39.25H35V33.9':
       woods?'M-1 14Q8 14 12 15T24 14T41 11.6M19 15Q23 20 29 22':'M-1 12.4Q8 12 13 13T24 12M16 13V8M19 13L24 18';
     let out=rect(-2,-2,m.w+4,m.h+4,meadow?'#b6d990':'#97c88b')+rect(-2,-2,m.w+4,m.h+4,'url(#estate-meadow)')+
       line(d,'#b4b979',2.14)+line(d,'#f3daa0',1.88)+`<path d="${d}" stroke="#fff4c1" stroke-width=".14" stroke-dasharray=".32 .76" fill="none"/>`;
+    if (m.coachStop) {
+      for (const x of [7,16.6]) for (const y of [4.6,11.5]) {
+        out+=rect(x,y,4.4,1,'#709662',.35)+repeat(5,i=>use('flower',x+.42+i*.88,y+.63,.52));
+      }
+      for (const b of m.solids) {
+        if (b.kind==='gardenBench') out+=rect(b.x,b.y,b.w,b.h,'#885f42',.1);
+        if (b.kind==='birdbath') out+=circle(b.x+.5,b.y+.3,.56,'#fff4cc')+circle(b.x+.5,b.y+.3,.42,'#74afc4');
+      }
+    }
     const trees=[];
     for(const b of m.solids) {
       const {x,y,w,h,kind}=b;
@@ -151,7 +160,7 @@
     for (const b of m.solids){
       const {x,y,w,h,kind}=b, cx=x+w/2;
       if(kind==='wall'){
-        out+=rect(x,y,w,h,'#96644f',.09)+rect(x+.03,y,w-.06,h-.23,'#ba8868',.09);
+        out+=rect(x,y,w,h,'#96644f',.09)+rect(x+.03,y,w-.06,Math.max(.02,h-.23),'#ba8868',.09);
         if(w>7&&h>3)out+=repeat(2,i=>use('window',x+w*(i?.9:.1),y+h-.69,1.51));
       } else if(kind==='stairs'){
         out+=rect(x,y,w,h,'#875e4c')+repeat(5,i=>rect(x+.19,y+i*h/5,w-.38,h/5-.22,'#e6ae6b'));
@@ -204,7 +213,7 @@
       const x=p.x+p.w/2,y=p.y+p.h/2,locked=p.requiredFlag&&!S.flags[p.requiredFlag];
       const deg=exits[p.id][1],offsets=deg===90?[[-3.23,0],[0,2.15]]:deg===270?[[3.23,0],[0,2.15]]:
         m.id==='hall2'?[[deg===180?-1.15:1.15,-2.25]]:[[0,-2.12],[0,2.12]];
-      const label=p.id==='frontEntry'?'대현관':p.to==='garden'?'뒤뜰':F.MAPS[p.to].floor?F.MAPS[p.to].floor+'층':names[p.to];
+      const label=p.id==='frontEntry'?'정문 · 대현관':p.id==='frontDoor'?'정문 · 앞마당':p.to==='garden'?'뒤뜰':F.MAPS[p.to].floor?F.MAPS[p.to].floor+'층':names[p.to];
       pins.push({x,y,label,c:locked?'#705545':palette.exit,offsets,r:.96,
         symbol:locked?use('lock',0,0):arrow(deg),title:p.label});
     }
@@ -230,6 +239,12 @@
         circle(0,-.24,.31,'#fff')+rect(-.51,.15,1.02,.43,'#fff',.27):
         gather?use('bud',0,0,.86):chest?use('crate',0,0,.66):shape('M0-.46L.46 0 0 .46-.46 0Z','#fff');
       pins.push({x,y,label,c,offsets,symbol,r:faceSymbol?fr:npc?.93:gather?.62:.7,title:o.label});
+    }
+    if(m.coachStop) {
+      const {x,y}=m.coachStop;
+      pins.push({x,y,label:'마차 승하차장',c:'#77405a',offsets:[[-5.6,0],[5.6,0],[0,2.1]],r:1,
+        symbol:rect(-.61,-.54,1.22,.81,'#fff7db',.18)+circle(-.4,.44,.21,'#fff7db')+circle(.4,.44,.21,'#fff7db'),
+        title:'마차 승하차장'});
     }
     for(const p of pins){
       const {x,y,r,c,symbol,title}=p;
@@ -324,7 +339,7 @@
       const detail=id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방 · 침입자 3명을 제압하고 세바스찬에게 보고하세요.':
         id==='camp'&&S.flags.campCleared?'대장 제압 완료'+(S.openedChests['camp:campChest']?' · 보급 상자 회수 완료':' · 천막 앞의 보급 상자를 확인하세요.'):desc[id];
       sheet.innerHTML=`<div class="em-chart">
-        ${m.interior ? `<details open><summary>층별 전체 평면도</summary><img style="width:100%;height:auto" src="assets/manor-plan-${m.floor}.${location.protocol==='finny:' ? 'webp' : 'svg'}?v=2" alt="${m.floor}층 본관·북관 평면도와 문, 계단"></details>` : ''}
+        ${m.interior || m.coachStop ? `<details open><summary>${m.coachStop?'앞마당 배치도':'층별 전체 평면도'}</summary><img style="width:100%;height:auto" src="assets/manor-plan-${m.floor || 'forecourt'}.${location.protocol==='finny:' ? 'webp' : 'svg'}?v=3" alt="${m.coachStop?'마차 승하차장과 남쪽 정문':m.floor+'층 본관·북관과 문, 계단'}"></details>` : ''}
         ${atlas(F,S,npcs,m,quest)}
         <div class="em-key">${tag('player','현재 위치')}${tag('person','사람')}${tag('task','의뢰인')}${tag('facility','시설·재료')}${tag('exit','출입구')}</div>
       </div>
@@ -332,7 +347,7 @@
         <div class="em-heading" aria-live="polite">${here?'현재 위치':'미리보기'}<strong>${here?currentName:m.shortName}</strong></div>
         ${next}
         <div class="em-info">${detail}</div>
-        ${here?'':m.objects.some(o=>o.kind==='npc')?'<div class="em-note">다른 구역의 인물은 평소 위치로 표시됩니다.</div>':''}
+        ${here?'':m.objects.some(o=>o.kind==='npc')?'<div class="em-note">방문객은 현재 동선에, 상주 인물은 일과표의 위치에 표시됩니다.</div>':''}
         ${id==='garden'?`<div class="em-count">채소밭 ${S.plots.length-flowerCount}칸 · 화단 ${flowerCount}칸<br>과수 ${treeCount} / ${S.orchard?.length||6}그루<br>물 필요 ${water}칸 · 작물 수확 ${ready}칸<br>과수 수확 ${fruitReady}그루</div>`:''}
         ${questInfo}
         <div class="em-links">${connections}</div>
