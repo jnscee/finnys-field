@@ -5,8 +5,9 @@
   if (!F || !G?.extend) return;
   const { num, rec, ok, fail, josa } = G._, T = F.TILE, I = F.ITEMS;
   const PER = 36, MAX = 6, COST = { timber: 40, stone: 10 };
-  // 작업대(33.1, 23.7) 아래쪽으로 한 줄
-  const SPOTS = [[31.3, 25.2], [32.4, 25.2], [33.5, 25.2], [34.6, 25.2], [30.2, 25.2], [35.7, 25.2]];
+  // 작업대 문 앞 한 줄에 늘어놓는다. 작업대를 옮기면(맵 편집기) 상자도 따라간다.
+  const SPOT_DX = [1.75, 2.8, -1.45, -2.3, 3.85, -4.95];
+  const spot = i => { const wb = F.MAPS.garden.objects.find(o => o.id === 'workbench') || { x: 33.1, y: 23.7 }; return [+(wb.x + SPOT_DX[i]).toFixed(2), +(wb.y + .95).toFixed(2)]; };
   const st = s => { const c = s.content || (s.content = {}); if (!rec(c.chests)) c.chests = { n: 1 }; c.chests.n = Math.max(1, Math.min(MAX, Math.floor(num(c.chests.n)) || 1)); return c.chests; };
   const cap = s => st(s).n * PER;
   const used = s => Object.entries(s.storage || {}).reduce((n, [id, v]) => n + (I[id] && v > 0 ? Math.ceil(v / F.STACK_SIZE) : 0), 0);
@@ -18,7 +19,7 @@
     const n = st(s).n, list = F.MAPS.garden.objects;
     for (let i = 0; i < MAX; i++) {
       const id = 'storeChest' + i, at = list.findIndex(o => o.id === id);
-      if (i < n && at < 0) list.push({ id, kind: 'inspect', live: true, panel: 'chest', x: SPOTS[i][0], y: SPOTS[i][1], label: '보관 상자' });
+      if (i < n && at < 0) { const [x, y] = spot(i); list.push({ id, kind: 'inspect', live: true, panel: 'chest', x, y, label: '보관 상자' }); }
       if (i >= n && at >= 0) list.splice(at, 1);
     }
   }
@@ -38,7 +39,7 @@
     layers(s, map) {
       if (map.id !== 'garden') return [];
       sync(s);
-      return SPOTS.slice(0, st(s).n).map(([x, y]) => ({ x: x * T, y: y * T + 6, draw: g => drawChest(g, x * T, y * T + 6) }));
+      return F.MAPS.garden.objects.filter(o => /^storeChest\d$/.test(o.id)).map(({ x, y }) => ({ x: x * T, y: y * T + 6, draw: g => drawChest(g, x * T, y * T + 6) }));
     },
     actions: {
       chest(s, a, id, q) {

@@ -763,7 +763,7 @@
     const lines=[...r.dialogue];
     if(r.quest==='firstHarvest')lines[1]='피니안|그럼 바르도 씨한테도 전해 줘야지. 다음엔 당근도 해 보겠다고요!';
     if(r.quest==='firstHarvest')lines.push('마침 주방에서도 일주일에 한 번 시식상을 차리기로 했습니다. 피니가 기른 채소를 조금 남겨 바르도에게 가져다주시겠어요?');
-    if(r.quest==='greenhouse')lines[1]='피니안|온실 옆에 밭을 서른 칸이나 더 만들었어요. 다과회에 쓸 꽃은 제가 맡을게요!';
+    if(r.quest==='greenhouse')lines[1]='피니안|온실이 반짝반짝해졌어요! 안쪽도 얼른 치워서 다과회에 쓸 꽃을 길러 볼게요!';
     if(r.quest==='prepare')lines.push(...(window.GardenTutorial?.explain(S,'report')||[]));
     const credit=F.estateCredit(S);
     if(F.QUESTS[r.quest]?.giver==='세바스찬' && credit===2)lines.push('피니, 순찰하러 나가는 날은 바르도에게 식량을 받아 가세요. 주방에는 제가 일러 두겠습니다.');

@@ -74,7 +74,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 £144 · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 144, items: { apple_sapling: 2, pear_sapling: 2 } } },
     patrol: { id: 'patrol', name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 £240 · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
     camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: '정원 예산 £420 · 철 5 · 딸기 씨앗 6', rewards: { gold: 420, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
-    greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '타나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 밭 30칸 · 정원 예산 £180 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
+    greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '타나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 복구 · 정원 예산 £180 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
   };
   const point = (x, y) => ({ x: x * TILE, y: y * TILE });
   const rect = (x, y, w, h, kind) => ({ x, y, w, h, kind });
@@ -156,8 +156,6 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const MAPS = {
     garden: {
       id: 'garden', name: '팬텀하이브 저택 · 뒤뜰', shortName: '뒤뜰 정원', w: 40, h: 42, ground: 'grass',
-      // 온실은 연못 옆, 온실 밭(서른 칸)은 예전 온실 자리인 서쪽 잔디에 둔다.
-      greenhouseBed: {x:1,y:16,w:5,h:6},
       solids: [
         lamp(5.8,10.1), lamp(18.5,17.5), lamp(22.2,19), lamp(7.4,24.3), lamp(30,19.4),
         // Close the house and both planted wings all the way up to the map edge.
@@ -784,16 +782,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function syncGardenPlots(s) {
     // The historic greenhouse is independent of the new southern annex.
     if (s.quests.greenhouse) { s.flags.gardenExpanded = true; s.flags.greenhouseRestored = true; }
-    if (s.flags.gardenExpanded || s.quests.greenhouse) {
-      const bed=MAPS.garden.greenhouseBed;
+    // 바깥의 온실 밭(5×6)은 없앴다. 온실 밭은 온실 안에 따로 생긴다.
+    // 예전 저장에 남은 그 자리의 밭은 지우고, 심어 둔 작물은 씨앗으로 돌려준다(한 번만).
+    if ((s.flags.gardenExpanded || s.quests.greenhouse) && !s.greenhouseBedCleared) {
       const [oldX,oldY]=s.greenhousePlotOrigin||[22,11];
-      if(oldX!==bed.x||oldY!==bed.y){
-        for(const p of s.plots)if(p.x>=oldX&&p.x<oldX+bed.w&&p.y>=oldY&&p.y<oldY+bed.h){
-          p.x+=bed.x-oldX;p.y+=bed.y-oldY;
-        }
-      }
-      s.greenhousePlotOrigin=[bed.x,bed.y];
-      ensurePlotRegion(s,bed.x,bed.y,bed.w,bed.h);
+      s.plots=s.plots.filter(p=>{
+        const inBed=!p.greenhouse&&p.x>=oldX&&p.x<oldX+5&&p.y>=oldY&&p.y<oldY+6;
+        if(inBed&&p.crop&&ITEMS[p.crop+'_seed'])s.inventory[p.crop+'_seed']=(+s.inventory[p.crop+'_seed']||0)+1;
+        return !inBed;
+      });
+      s.greenhouseBedCleared=true; delete s.greenhousePlotOrigin;
     }
     ensurePlotRegion(s, 24, 29, 6, 4, 'flowers');
     if (s.quests.gardenExtension) ensurePlotRegion(s, 8, 29, 8, 7);
@@ -1191,8 +1189,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   // Seasonal crops pause outdoors out of season; the restored greenhouse beds grow all year.
   function greenhousePlot(p) {
-    const b=MAPS.garden.greenhouseBed;
-    return p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h;
+    return !!p?.greenhouse;   // 온실 안의 밭에는 greenhouse 표시가 붙는다
   }
   function cropInSeason(s, cropId, p) {
     const c = CROPS[cropId];
@@ -1484,7 +1481,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       orchardStart: ['세바스찬', '피니, 과수원 여섯 자리를 준비했습니다. 묘목을 한 그루씩 심으세요.', '일주일이면 첫 열매가 열립니다. 그 뒤에는 사흘마다 확인하세요. 나무에는 물을 주지 않아도 됩니다.'],
       patrol: ['세바스찬', '피니, 숲을 이용해 접근한 모양이군요. 수고했습니다.', '동쪽 오솔길에 남은 발자국이 있습니다. 충분히 준비하고 살펴보세요.'],
       camp: ['세바스찬', '피니, 이제 저택 주변도 조용해지겠군요.', '돌아오셨으니 오늘 수확물도 확인해 볼까요?'],
-      greenhouse: ['타나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '온실 밭 서른 칸을 열었습니다. 채소와 과일을 더 기를 수 있겠지요.']
+      greenhouse: ['타나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '유리를 모두 갈아 끼웠습니다. 안쪽을 정리하면 철 지난 씨앗도 기를 수 있겠지요.']
     };
     s.journal.unshift({ day: s.day, title: q.name, text: events[id].slice(1).join(' ') }); s.journal = s.journal.slice(0, 30);
     save(s);
