@@ -431,6 +431,8 @@
       const amp=isPlayer?(p.running?4.6:2.6):['sebastian','ciel','tanaka'].includes(id)?1.3:2.2;
       let hop=p.moving?Math.pow(Math.sin(phase*Math.PI),1.4)*amp*m.blend:0;
       if(isPlayer&&p.attackT>0&&['hoe','water','seed','harvest'].includes(p.actionKind))hop=Math.max(hop,Math.sin(Math.min(1,p.attackT/.26)*Math.PI)*5);
+      // 도구를 쓰거나 낚싯대를 던질 때: 스타듀밸리처럼 깡총 뛴다.
+      let jump=0;if(isPlayer){const h=(performance.now()-(window.FinnyHop||-1e9))/300;if(h>=0&&h<1){jump=Math.sin(h*Math.PI);hop=Math.max(hop,jump*14);}}
       const side=p.face==='left'?-1:p.face==='right'?1:0;
       // 옆모습은 가는 쪽으로 조금 기울고(달리면 더), 앞뒤 모습은 걸음마다 좌우로 체중이 옮겨 간다.
       let rot=side?side*(p.running?.075:.04)*m.blend+side*Math.sin(phase*Math.PI*2)*.012*m.blend:(beat<2?-1:1)*Math.sin(phase*Math.PI)*.05*m.blend;
@@ -441,6 +443,7 @@
       const turnK=Math.max(0,1-(time-m.turn)/150);
       let sx=(1-hop*.005+land*.03+settleS*.5-breath*.5)*(1-Math.sin(turnK*Math.PI)*.12),sy=1+hop*.009-land*.035-settleS+breath;
       if(p.flinch>0){const f=p.flinch/.3;rot+=Math.sin(time*.09)*.09*f;sx*=1+.06*f;sy*=1-.07*f;}   // 맞았을 때 움찔
+      if(jump>0){sx*=1-jump*.06;sy*=1+jump*.08;}
       if(calm){hop=p.moving&&step?1:0;rot=0;sx=1;sy=1;}
       // In the orthographic view the planted foot stays at the world anchor.
       const topDown=this.presentation?.perspective===false;
@@ -1010,7 +1013,7 @@
       if(W<32||H<32)return;
       const R=this.rainBuf||(this.rainBuf={});
       if(R.w!==W||R.h!==H){
-        R.w=W;R.h=H;R.layer=canvas(W,H);R.soft=canvas(Math.ceil(W/3),Math.ceil(H/3));
+        R.w=W;R.h=H;R.layer=canvas(W,H);
         const mk=(stops)=>{const m=canvas(W,H),x=m.getContext('2d'),g=x.createRadialGradient(W/2,H*.52,0,W/2,H*.52,Math.hypot(W,H)*.55);for(const [o,a] of stops)g.addColorStop(o,`rgba(0,0,0,${a})`);x.fillStyle=g;x.fillRect(0,0,W,H);return m;};
         R.sharpMask=mk([[0,.32],[.34,.5],[.58,1],[.8,.85],[1,.55]]);   // 가운데는 옅게, 중간 고리에서 또렷하게
         R.softMask=mk([[0,0],[.5,0],[.72,.8],[1,1]]);                    // 가장자리에서만 흐린 빗줄기
@@ -1028,12 +1031,12 @@
         for(const [x,y,l] of pts){L.moveTo(x+l*.1,y-l*.38);L.lineTo(x,y);}L.stroke();
       };
       if(!calm){
-        layer(Math.min(320,Math.floor(area/3400)),2,.55,20,1.2,.7,-.08);    // 먼 빗줄기
-        layer(Math.min(160,Math.floor(area/7000)),7,1.1,36,2,1,-.16);  // 가까운 빗줄기
-        layer(Math.min(28,Math.floor(area/38000)),13,1.9,70,3.2,.8,-.28);   // 눈앞을 스치는 굵은 빗방울
+        // 멀미가 나지 않도록 느리고 곧게, 화면을 가로지르는 굵은 빗방울은 쓰지 않는다.
+        layer(Math.min(260,Math.floor(area/4200)),2,.34,18,1.1,.6,-.025);   // 먼 빗줄기
+        layer(Math.min(110,Math.floor(area/9000)),7,.55,28,1.7,.85,-.04);  // 가까운 빗줄기
         // 땅에 튀는 물방울과 번지는 물결
         for(let i=0;i<Math.min(80,Math.floor(area/13000));i++){
-          const t=time*.0022+noise(i,31)*7,cyc=t%1,k=Math.floor(t),x=noise(i,33+k)*W,y=H*.2+noise(i,37+k)*H*.78;
+          const t=time*.0016+noise(i,31)*7,cyc=t%1,k=Math.floor(t),x=noise(i,33+k)*W,y=H*.2+noise(i,37+k)*H*.78;
           L.strokeStyle=`rgba(225,240,250,${.7*(1-cyc)})`;L.lineWidth=1.4;L.beginPath();L.ellipse(x,y,3+cyc*16,1.2+cyc*5,0,0,Math.PI*2);L.stroke();
           if(cyc>.25){L.strokeStyle=`rgba(225,240,250,${.35*(1-cyc)})`;L.beginPath();L.ellipse(x,y,(cyc-.25)*14,(cyc-.25)*4.4,0,0,Math.PI*2);L.stroke();}
           if(cyc<.3){L.fillStyle=`rgba(240,250,255,${.85*(1-cyc/.3)})`;for(const sd of [-1,1]){L.beginPath();L.arc(x+sd*(2+cyc*16),y-3-cyc*13,1.5,0,Math.PI*2);L.fill();}}
@@ -1050,12 +1053,10 @@
       const T2=R.tmp.getContext('2d');T2.setTransform(1,0,0,1,0,0);T2.globalCompositeOperation='copy';T2.drawImage(R.layer,0,0);
       T2.globalCompositeOperation='destination-in';T2.drawImage(R.sharpMask,0,0);T2.globalCompositeOperation='source-over';
       c.drawImage(R.tmp,0,0);
-      // 흐린 빗줄기(가장자리): 작게 줄였다 늘려 번지게 한다
-      const S=R.soft.getContext('2d');S.setTransform(1,0,0,1,0,0);S.imageSmoothingEnabled=true;S.globalCompositeOperation='copy';S.drawImage(R.layer,0,0,R.soft.width,R.soft.height);
-      S.globalCompositeOperation='source-over';
-      T2.globalCompositeOperation='copy';T2.imageSmoothingEnabled=true;T2.drawImage(R.soft,0,0,W,H);
+      // 흐린 빗줄기(가장자리): 블러 필터로 번지게 한다(줄였다 늘리는 방식은 일부 환경에서 네모나게 깨진다).
+      T2.globalCompositeOperation='copy';T2.filter='blur(3px)';T2.drawImage(R.layer,0,0);T2.filter='none';
       T2.globalCompositeOperation='destination-in';T2.drawImage(R.softMask,0,0);T2.globalCompositeOperation='source-over';
-      for(let i=0;i<3;i++)c.drawImage(R.tmp,0,0);
+      c.drawImage(R.tmp,0,0);c.drawImage(R.tmp,0,0);
       c.restore();
     }
     atmosphere(c,state,map,time) {

@@ -16,7 +16,8 @@
   const downDeco = new Set();
   const state = s => { const c = ensure(s); if (!rec(c.chop)) c.chop = {}; if (!rec(c.chop.cut)) c.chop.cut = {}; if (!rec(c.chop.hits)) c.chop.hits = {}; return c.chop; };
   const isDown = (s, id) => { const d = state(s).cut[id]; return num(d) > 0 && (id.startsWith('garden:deco') || s.day < num(d) + REGROW); };
-  const pulled = (s, id) => !!state(s).pulled?.[id];
+  // 숲의 나무는 다시 자라므로, 이번에 벤 그루터기를 뽑은 경우에만 '뽑힘'으로 본다.
+  const pulled = (s, id) => { const p = state(s).pulled?.[id]; return !!p && (id.startsWith('garden:deco') || num(p) >= num(state(s).cut[id])); };
   // 쓰러진 나무는 지나다닐 수 있게 지도에서 빼고, 다시 자라면 되돌린다.
   function sync(s) {
     for (const [mapId, list] of Object.entries(ORIGINAL)) {
@@ -33,13 +34,13 @@
   }
   function facing(s, px, py) {
     sync(s);
-    return (ORIGINAL[s.mapId] || []).find(r => (!isDown(s, r.chopId) || (r.garden && !pulled(s, r.chopId))) && px > (r.x - .4) * T && px < (r.x + r.w + .4) * T && py > (r.y - .4) * T && py < (r.y + r.h + .6) * T) || null;
+    return (ORIGINAL[s.mapId] || []).find(r => (!isDown(s, r.chopId) || !pulled(s, r.chopId)) && px > (r.x - .4) * T && px < (r.x + r.w + .4) * T && py > (r.y - .4) * T && py < (r.y + r.h + .6) * T) || null;
   }
   function hit(s, tree) {
     const st = state(s), id = tree.chopId;
-    if (tree.garden && isDown(s, id)) {   // 그루터기 뽑기
+    if (isDown(s, id)) {   // 그루터기 뽑기: 피니안은 힘이 세서 뿌리째 뽑는다
       if (!rec(st.pulled)) st.pulled = {}; st.pulled[id] = s.day; F.addItem(s, 'timber', 2); F.save(s);
-      return { ok: true, fell: true, text: '그루터기를 뽑았습니다! 목재 2개 · 이 자리는 깨끗해졌습니다.' };
+      return { ok: true, fell: true, text: tree.garden ? '그루터기를 뿌리째 뽑았습니다! 목재 2개 · 이 자리는 깨끗해졌습니다.' : `그루터기를 뿌리째 뽑았습니다! 목재 2개 · ${REGROW}일쯤 뒤에 새 나무가 자랍니다.` };
     }
     if (num(s.player.rp) < 2) return { ok: false, text: '나무를 밀 기력이 부족합니다.' };
     s.player.rp -= 2;
@@ -50,7 +51,7 @@
     if (r < 25) got.mushroom = 2; else if (r < 40) got.apple_sapling = 1;
     const names = []; for (const [item, k] of Object.entries(got)) if (F.ITEMS[item] && F.addItem(s, item, k)) names.push(`${F.ITEMS[item].name} ${k}개`);
     s.stats.gathered = num(s.stats.gathered) + 8; F.gainSkill?.(s, 'foraging', 12); F.save(s);
-    return { ok: true, fell: true, text: tree.garden ? `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑힙니다.` : `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 ${REGROW}일 뒤에 다시 자랍니다.` };
+    return { ok: true, fell: true, text: tree.garden ? `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑힙니다.` : `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑히고, ${REGROW}일 뒤에 다시 자랍니다.` };
   }
   G.extend({
     ensure(c) { if (!rec(c.chop)) c.chop = { cut: {}, hits: {} }; },

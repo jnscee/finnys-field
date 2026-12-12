@@ -322,7 +322,7 @@
       case 'carpet':rustle(700*v,.06,.025);note(90*v,.04,.02);break;
       case 'tile':note(240*v,.03,.032,0,200,'triangle');note(820*v,.015,.01,.005);break;
     }
-    if(wet&&kind!=='wood'&&kind!=='carpet'&&kind!=='tile')rustle(4200*v,.07,.026,.01);
+    if(wet&&kind!=='wood'&&kind!=='carpet'&&kind!=='tile')rustle(4200*v,.07,.016,.01);
   }
   function rainLoop(on,inside){
     if(!amb.rain&&on){
@@ -334,7 +334,7 @@
     }
     if(!amb.rain)return;
     const t=audioContext.currentTime;
-    amb.rain.g.gain.setTargetAtTime(on?(inside?.05:.13):.0001,t,.6);
+    amb.rain.g.gain.setTargetAtTime(on?(inside?.014:.035):.0001,t,.6);
     amb.rain.lp.frequency.setTargetAtTime(inside?750:5200,t,.4);
   }
   function chirp(){const base=2300+Math.random()*1300,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)note(base*(1+i*.04),.07,.012,i*.11,base*(1.25+Math.random()*.2),'sine');}
@@ -548,7 +548,19 @@
     const cancel=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay)window.GardenTale.defer(S);if(back)openJournal('tale');};
     closeModal();showDialogue(scene.npc,scene.lines,finish,[],{sceneTitle:scene.title,cancel});return true;
   }
-  function showArea(){clearTimeout(mapBannerTimer);const banner=$('areaBanner');banner.querySelector('strong').textContent=map().shortName||map().name;banner.classList.remove('hidden');banner.style.animation='none';void banner.offsetWidth;banner.style.animation='';mapBannerTimer=setTimeout(()=>banner.classList.add('hidden'),3100);}
+  // 장소 안내: 이름만이 아니라 층·시각·날씨·방(시설)·지금 있는 사람까지 한눈에.
+  const AREA_ICON={garden:'🌿',hall:'🏛️',hall2:'🏛️',hall3:'🏛️',woods:'🌲',camp:'⛺'};
+  function showArea(){
+    clearTimeout(mapBannerTimer);const banner=$('areaBanner'),m=map(),season=F.getSeason(S);
+    const hh=String(Math.floor(S.minutes/60)%24).padStart(2,'0'),mm=String(Math.floor(S.minutes%60)).padStart(2,'0');
+    const people=(m.objects||[]).filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)).map(o=>F.NPC_NAMES?.[o.id]||o.label||'').filter(Boolean);
+    const spots=m.interior?(m.rooms||[]).map(r=>r.name).filter(n=>n&&!/복도|계단/.test(n)):[...new Set((m.objects||[]).filter(o=>['ship','shop','workbench','stove','bed'].includes(o.kind)||o.fishing).map(o=>(o.label||'').split(' · ')[0]).filter(Boolean))];
+    banner.innerHTML=`<div class="ab-top"><i class="ab-ico">${AREA_ICON[m.id]||(m.interior?'🏛️':m.wild?'🌲':'📍')}</i><div><span>PHANTOMHIVE ESTATE${m.floor?` · ${m.floor}F`:''}</span><strong>${esc(m.shortName||m.name)}</strong></div></div>
+      <div class="ab-chips"><em>📅 ${season.name} ${season.day}일</em><em>🕰️ ${hh}:${mm}</em><em>${S.weather==='rain'?'☔ 비':'☀️ 맑음'}</em></div>
+      ${spots.length?`<div class="ab-row"><b>${m.interior?'방':'시설'}</b><p>${spots.slice(0,7).map(esc).join(' · ')}${spots.length>7?' …':''}</p></div>`:''}
+      ${people.length?`<div class="ab-row"><b>사람</b><p>${people.slice(0,6).map(esc).join(' · ')}${people.length>6?` 외 ${people.length-6}명`:''}</p></div>`:''}`;
+    banner.classList.remove('hidden');banner.style.animation='none';void banner.offsetWidth;banner.style.animation='';mapBannerTimer=setTimeout(()=>banner.classList.add('hidden'),4200);
+  }
   async function switchMap(id,spawn){
     if(transition)return;sfx('door');const session=gameSession;transition=true;clearInput();$('fade').classList.add('show');await new Promise(r=>setTimeout(r,380));if(session!==gameSession)return;
     S.mapId=id;syncMusic();S.player.x=spawn.x;S.player.y=spawn.y;S.player.face=spawn.face||(map().interior?'up':'right');S.visited=S.visited||{};S.visited[id]=true;resetRuntime();saved();$('fade').classList.remove('show');transition=false;showArea();
@@ -1347,7 +1359,7 @@
   function openRanch(){modalTab='';openModal('ranch','닭장과 외양간',window.GardenContent.ranchTab(S,itemIcon));}
   function openFishing(obj){
     if(!window.GardenContent.ensure(S).rod){showDialogue('finnian',['피니안|연못에 물고기가 잔뜩 있어! 낚싯대만 있으면 좋을 텐데…….',F.opened(S)?'피니안|타나카 씨라면 창고에 있는 걸 아실지도 몰라. 말을 걸어 봐야지!':'피니안|타나카 씨라면 아실 텐데, 순무 납품부터 끝내고 여쭤봐야겠다.']);return;}
-    S.player.face=obj.fishing==='woods'?'left':'right';
+    S.player.face=obj.fishing==='woods'?'left':'right';window.FinnyHop=performance.now();
     modalTab='';openModal('fishing',obj.label,'<div class="fishing-game"></div>');
     const box=$('modalContent').firstElementChild;
     const done=r=>{
@@ -1509,7 +1521,7 @@
   function interactionHintTarget(){const target=interactionTarget();return field?.pointing&&target?.kind==='plot'?null:target;}
   function interactionKey(target){return target?`${S.mapId}:${target.kind}:${target.id??target.index}:${target.action||''}`:'';}
   function toolTargetKey(){const p=activePlot();return `${S.mapId}:${selectedSlot}:${tool}:${tool==='seed'?seed:slotInfo(selectedSlot).item||''}:${p?p.index:S.player.face}`;}
-  function startWork(kind){
+  function startWork(kind){window.FinnyHop=performance.now();
     const p=S.player;
     p.actionKind=kind;p.actionFace=p.face;p.attackT=.34;
   }
@@ -1682,7 +1694,7 @@
       }else{e.moving=false;if(distance(e,{x:e.homeX,y:e.homeY})>8){const hx=e.homeX-e.x,hy=e.homeY-e.y,hd=Math.hypot(hx,hy);moveEntity(e,hx/hd*e.speed*.4*dt,hy/hd*e.speed*.4*dt);}}
     }
   }
-  let schedulePhase=-1;
+  let schedulePhase=-1,leaveSaid=-1e9;
   // 동행(룬팩토리 4 방식): 두 명까지 함께 다닌다. 각자 체력이 있고, 침입자의 공격에 맞으며, 체력이 다하면 저택으로 돌아간다.
   let buddies=[];
   const buddyName=id=>names[id]||window.GardenContent?.GUESTS?.[id]?.name||id;
@@ -1898,8 +1910,8 @@
     const speeds={ciel:22,sebastian:27,meyrin:26,bard:23,tanaka:17};
     for(const n of npcs){
       if (n.arrival) {
-        const {x,y,face,moving}=n.arrival;
-        Object.assign(n,{x,y,face,moving,walkTime:moving?n.walkTime+dt*1000:0});
+        const {x,y,face,moving}=n.arrival,went=Math.hypot(x-n.x,y-n.y);
+        Object.assign(n,{x,y,face,moving,walkTime:moving?n.walkTime+Math.min(dt*1000,went*8.7):0});
         continue;
       }
       if(n.travel){
@@ -1917,7 +1929,7 @@
           }else tr.stuck=Math.max(0,tr.stuck-dt*.5);
         }
         const mx=n.x-ox,my=n.y-oy;n.moving=Math.hypot(mx,my)>.01;
-        if(n.moving){n.walkTime=(n.walkTime||0)+dt*1000;n.face=Math.abs(mx)>Math.abs(my)?mx>0?'right':'left':my>0?'down':'up';}else n.walkTime=0;
+        if(n.moving){n.walkTime=(n.walkTime||0)+Math.min(dt*1000,Math.hypot(mx,my)*8.7);n.face=Math.abs(mx)>Math.abs(my)?mx>0?'right':'left':my>0?'down':'up';}else n.walkTime=0;
         continue;
       }
       n.restTime=Math.max(0,(n.restTime||0)-dt);
@@ -1939,7 +1951,7 @@
         }
       }
       const movedX=n.x-oldX,movedY=n.y-oldY;n.moving=Math.hypot(movedX,movedY)>.01;
-      if(n.moving){n.walkTime=(n.walkTime||0)+dt*1000;n.face=Math.abs(movedX)>Math.abs(movedY)?movedX>0?'right':'left':movedY>0?'down':'up';}
+      if(n.moving){n.walkTime=(n.walkTime||0)+Math.min(dt*1000,Math.hypot(movedX,movedY)*8.7);n.face=Math.abs(movedX)>Math.abs(movedY)?movedX>0?'right':'left':movedY>0?'down':'up';}
       else n.walkTime=0;
     }
     if(npcs.some(n=>n.gone))npcs=npcs.filter(n=>!n.gone);
@@ -1968,6 +1980,12 @@
     if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:((keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?148:235)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
     S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*(speed/148);else walkTime=0;
     autoPortal(input,dt);
+    // 앞마당 바깥길: 저택 밖으로는 나가지 않는다.
+    if(S.mapId==='forecourt'&&(dx||dy)&&time-(leaveSaid||-1e9)>5000){
+      const m=map(),px=S.player.x/T,py=S.player.y/T,road=(m.coachStop?.roadY??2.15)+1.6;
+      const out=(dy<0&&py<road)||(dx<0&&px<1.6)||(dx>0&&px>m.w-1.6)||(!S.player.moving&&((dy<0&&py<road+1.2)||(dx<0&&px<3)||(dx>0&&px>m.w-3)));
+      if(out){leaveSaid=time;addEffect('say',S.player.x,S.player.y-132,{text:'도련님 허락 없이 밖으로 나가면 안 돼!',maxAge:2.6,follow:S.player,lift:132});sfx('talk');}
+    }
     try{ambience(dt);}catch(_){}
     if(dodgeTime<=0)field?.updateFacing?.();
     if(pendingTool){pendingTool.life-=dt;if(pendingTool.life<0||pendingTool.slot!==selectedSlot||pendingTool.targetKey!==toolTargetKey())pendingTool=null;else if((tool==='hand'?cooldown:actionCooldown)===0)useTool();}
