@@ -953,7 +953,7 @@
     // A panel may hand off to another NPC screen in the same action.
     if(conversationMusic)queueMicrotask(syncMusic);
   }
-  function openModal(type,title,content,tabs=[]){const cookingChanged=type!==modalType&&(type==='cook'||modalType==='cook');if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('closeModal').focus();if(cookingChanged)syncMusic();}
+  function openModal(type,title,content,tabs=[]){const cookingChanged=type!==modalType&&(type==='cook'||modalType==='cook');if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('modalContent').scrollTop=0;$('closeModal').focus();if(cookingChanged)syncMusic();}   // 숨긴 채로는 스크롤을 못 돌려서, 보인 뒤 한 번 더
   function contributionCard(place){
     const credit=F.estateCredit(S), flags=S.flags;
     let note='세바스찬에게 업무 두 건을 보고하면 주방에서 순찰 식량을 받을 수 있습니다.';
@@ -1146,7 +1146,7 @@
     ${stored?'<p class="modal-footer-note">보관한 물건은 가방으로 꺼낸 뒤 사용할 수 있습니다.</p>':pocketRack()}</section>
     <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}<div class="bag-note">${stored?`가방 ${used} / ${cap}칸`:`한 칸에 같은 물건 ${F.STACK_SIZE}개까지`}</div></section></div>`;
     openModal('bag','피니안의 가방',html,[{id:'all',name:'전체'},...Object.entries(itemGroups).map(([id,name])=>({id,name})),{id:'storage',name:`보관함${total?' · '+total:''}`}]);
-    if(bagPos>0)$('modalContent').querySelector(`[data-index="${bagPos}"]`)?.scrollIntoView?.({block:'nearest'});
+    if(bagPos>0){const el=$('modalContent').querySelector(`[data-index="${bagPos}"]`),box=el?.closest('.pockets');if(el&&box)box.scrollTop=Math.max(0,el.offsetTop-box.offsetTop-8);}   // 가방 칸 목록 안에서만 스크롤
   }
   function pickPocket(btn){
     if(!btn||!btn.dataset.pocket)return;

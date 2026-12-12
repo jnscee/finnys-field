@@ -697,3 +697,15 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 #decoGhost polygon.good{fill:#3dba9d55;stroke:#1f8a6f;stroke-width:2}#decoGhost polygon.bad{fill:#e0574e55;stroke:#b83a32;stroke-width:2}
 #decoGhost text{font:700 14px var(--round,sans-serif);text-anchor:middle;paint-order:stroke;stroke:#fffaf0;stroke-width:4px}#decoGhost text.good{fill:#1f6a55}#decoGhost text.bad{fill:#b83a32}
 body.decorating #mobileControls,body.decorating #contextHint{display:none!important}
+/* 낮은 화면(가로 폰): 꾸미기 막대는 한 줄로 옆으로 넘기고, 가방 칸은 더 작게 */
+@media (max-height:560px){
+  #decoBar{bottom:6px;padding:8px 10px;border-radius:16px}
+  #decoBar .db-head{margin-bottom:6px}#decoBar .db-head span{display:none}
+  #decoBar .db-list{display:flex;overflow-x:auto;gap:6px;padding-bottom:2px}
+  #decoBar .db-item{flex:none;min-width:118px;padding:5px;gap:3px;border-radius:12px}
+  #decoBar .db-pick{padding:4px 8px}#decoBar .db-buy{padding:3px 8px}
+  #modal[data-view="bag"] .pockets{--size:40px;grid-template-columns:repeat(auto-fill,40px);gap:6px;max-height:calc(2 * 46px + 10px)}
+  #modal[data-view="bag"] .pocket,#modal[data-view="bag"] .pocket-piece,#modal[data-view="bag"] .free-pocket{width:40px;height:40px}
+  #modal[data-view="bag"] .quick-row :is([data-hot],[data-rack]){height:40px}
+  #modal[data-view="bag"] .rack-tools{margin-top:4px}
+}
