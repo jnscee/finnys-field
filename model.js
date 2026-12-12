@@ -1003,6 +1003,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       if (p.crop && (p.watered || s.weather === 'rain') && cropInSeason(s, p.crop, p)) { const c = CROPS[p.crop]; if (p.growth < c.days) { p.growth++; grew++; } if (p.growth >= c.days) ready++; }
     }
     for (const [id, count] of Object.entries(s.shipping)) income += shippingPrice(s,id) * count;
+    { let xp = 0; for (const [id, count] of Object.entries(s.shipping)) if (ITEMS[id]?.type === 'crop') xp += count; if (xp) gainSkill(s, 'farming', Math.min(60, xp)); }   // 출하한 작물만큼 농사 경험
     s.gold += income; s.stats.earned += income; s.shipping = {};
     const tastingReport=serveTasting(s);
     s.day++; s.minutes = 360; s.weather = hooks.weather ? hooks.weather(s) : (s.day % 7 === 3 || s.day % 7 === 6) ? 'rain' : 'sunny';

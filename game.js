@@ -1491,7 +1491,7 @@
     if(heavy&&S.player.rp<10){toast('괴력 충격에는 기력 10이 필요합니다.','error');return;}
     cooldown=heavy?.85:.34;S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=10;heavyCooldown=4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
     const d=DIR[S.player.face];let hits=0;
-    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158:84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0))*(heavy?1.8:1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);}});
+    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158:84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0))*(heavy?1.8:1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
     if(hits)shake=heavy?8:3;
     // 사람을 치면: 맞은 사람이 한마디 한다(같은 사람은 잠깐 동안 한 번만).
     {const now=performance.now();for(const n of [...npcs,...buddies]){if(!n?.id||n.arrival?.departing)continue;const dx=n.x-S.player.x,dy=n.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);
@@ -1513,6 +1513,7 @@
     nina:['어머! 옷에 주름 가잖아!','정원사 소년! 이건 실크라고!'],lau:['아야. ……방금 뭐였지?','이런, 손이 맵군.']
   };
   function defeatEnemy(e){
+    foeSay(e,'down',true);
     e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;for(const line of window.GardenContent?.partyWin?.(S,!!(e.boss||e.elite),Math.random())||[])toast(line,'good');F.gainSkill(S,'combat',e.boss?40:12);const xp=e.boss?100:25;S.player.xp+=xp;
     const money=e.boss?100:12;S.gold+=money;const loot=F.receiveItems(S,e.boss?{iron:3}:e.type==='raider'?{fiber:2,iron:1}:{fiber:2});
     if(loot.text)toast(loot.text);
@@ -1528,14 +1529,30 @@
     if(from){const d=distance(S.player,from);moveEntity(S.player,(S.player.x-from.x)/(d||1)*24,(S.player.y-from.y)/(d||1)*24);}updateHUD();
     if(S.player.hp<=0){defeatPending=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started)showDialogue('sebastian',['꽤 무리를 하셨군요, 피니.','오늘은 돌아가서 쉬세요. 밭은 내일 다시 살펴보면 됩니다.'],()=>sleepNow(true));},100);}
   }
+  // 적 대사: 발견했을 때, 공격할 때, 맞았을 때, 쓰러질 때 말풍선으로 한마디. 한꺼번에 떠들지 않게 간격을 둔다.
+  const FOE_LINES={
+    scout:{spot:['어이, 정원사 꼬맹이다!','담장 넘은 거 들켰나?','꼬맹이 하나쯤이야!','조용히 처리해!'],attack:['비켜!','받아라!','이얍!','꼬맹이 주제에!'],hurt:['크윽, 뭐야 이 힘은?!','아야! 장난 아닌데?!','저 꼬맹이 괴물이야!','윽, 팔이…!'],down:['으아아, 퇴각!','다, 다시는 안 와…!','괴물 정원사가 있다니…','항복! 항복이야!']},
+    raider:{spot:['정원사 따위가 막겠다고?','물건만 챙기면 돼, 방해하지 마!','저 녀석이 소문의 그 정원사냐?'],attack:['부숴 버려!','이거나 먹어라!','덤벼!'],hurt:['크헉, 몽둥이가 부러졌어?!','이 녀석, 사람 맞아?!','윽, 맨손으로…?!'],down:['두, 두목한테 알려야…!','이런 저택인 줄 몰랐다고…','철수! 철수다!']},
+    poacher:{spot:['밀렵 구역에 꼬마가?','사냥감이 하나 늘었군.','팬텀하이브 놈이다!'],attack:['덫에 걸려라!','도망 못 가!','꼼짝 마!'],hurt:['사냥감이 반격을?!','이 녀석 뭐야!','총, 총이 휘었어!'],down:['두목한테 알려야…!','다시는 이 숲에 안 와…','사냥은 끝이다…']},
+    elite:{spot:['네가 소문의 정원사냐.','이번엔 쉽지 않을 거다.'],attack:['봐주지 않는다!','이걸 피해 봐라!'],hurt:['제법이군…!','큭, 힘이 장난 아니야.'],down:['……소문이 사실이었군.','이 저택, 대체 뭐야…']},
+    boss:{spot:['여기까지 오다니, 배짱 좋군.','팬텀하이브의 개 같은 놈들!','꼬맹이 하나 보냈다고?'],attack:['부숴 주마!','이걸로 끝이다!','물러서라!'],hurt:['제법이군…!','이 괴물 같은 꼬맹이가!','크윽…!'],down:['이, 이럴 수가…!','팬텀하이브… 기억해 두마…','정원사한테 지다니…']}
+  };
+  let foeTalkAt=0;
+  function foeSay(e,kind,force=false){
+    const now=performance.now();if(!force&&(now-foeTalkAt<1200||now-(e.talkAt||0)<3200))return;
+    const set=FOE_LINES[e.boss?'boss':e.elite?'elite':e.poacher?'poacher':e.type]||FOE_LINES.scout,list=set[kind];if(!list)return;
+    e.talkN=(e.talkN||0)+1;foeTalkAt=e.talkAt=now;
+    addEffect('say',e.x,e.y-(e.boss?150:128),{text:list[(e.talkN+(e.id||'').length)%list.length],maxAge:kind==='down'?2.2:1.8,follow:kind==='down'?null:e,lift:e.boss?150:128});
+  }
   function updateEnemies(dt){
     for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const aim=enemyTarget(e),dx=aim.x-e.x,dy=aim.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
       if(e.phase===1){if(e.attackT<=0){if(Math.hypot(S.player.x-e.x,S.player.y-e.y)<(e.boss?110:70))damagePlayer(e.attack,e);for(const m of [...buddies])if(Math.hypot(m.x-e.x,m.y-e.y)<(e.boss?110:70))hurtBuddy(m,e.attack);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
       if(e.hitT>0)continue;
       if(dist<(e.boss?330:265)){
+        if(!e.spotted){e.spotted=true;foeSay(e,'spot');}
         e.moving=dist>48;
         if(dist>(e.boss?64:44)){let speed=e.speed;if(e.boss&&e.hp<e.maxHp*.5)speed*=1.5;moveEntity(e,dx/(dist||1)*speed*dt,dy/(dist||1)*speed*dt);}
-        if(dist<(e.boss?99:65)&&e.attackCooldown<=0){e.phase=1;e.attackT=e.boss?.7:.55;e.attackCooldown=2;addEffect('warning',e.x,e.y,{maxAge:e.attackT,radius:e.boss?105:65,color:'#f1a16e'});}
+        if(dist<(e.boss?99:65)&&e.attackCooldown<=0){if(Math.random()<.4)foeSay(e,'attack');e.phase=1;e.attackT=e.boss?.7:.55;e.attackCooldown=2;addEffect('warning',e.x,e.y,{maxAge:e.attackT,radius:e.boss?105:65,color:'#f1a16e'});}
       }else{e.moving=false;if(distance(e,{x:e.homeX,y:e.homeY})>8){const hx=e.homeX-e.x,hy=e.homeY-e.y,hd=Math.hypot(hx,hy);moveEntity(e,hx/hd*e.speed*.4*dt,hy/hd*e.speed*.4*dt);}}
     }
   }
@@ -1863,7 +1880,7 @@
     if(document.hidden||!started){scheduleFrame();return;}
     try{
       update(dt,time);const isPaused=paused();
-      if(!isPaused){for(let i=effects.length-1;i>=0;i--){effects[i].age+=dt;if(effects[i].age>=effects[i].maxAge)effects.splice(i,1);}shake=Math.max(0,shake-dt*30);}
+      if(!isPaused){for(let i=effects.length-1;i>=0;i--){const ef=effects[i];if(ef.follow&&!ef.follow.gone){ef.x=ef.follow.x;ef.y=ef.follow.y-(ef.lift||0);}effects[i].age+=dt;if(effects[i].age>=effects[i].maxAge)effects.splice(i,1);}shake=Math.max(0,shake-dt*30);}
       const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
