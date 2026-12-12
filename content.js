@@ -419,7 +419,7 @@
 
   /* ---------------- 상태 ---------------- */
   const TRACK = new Set(['crop', 'food', 'goods', 'forage', 'fish', 'animal']);
-  const tracked = id => !!I[id] && TRACK.has(I[id].type) && !id.startsWith('box_') && !id.endsWith('_prime');
+  const tracked = id => !!I[id] && TRACK.has(I[id].type) && !id.startsWith('box_') && !id.endsWith('_prime') && !id.endsWith('_gold');
   function ensure(s) {
     if (!rec(s)) return {};
     if (!rec(s.content)) s.content = {};
@@ -1060,8 +1060,14 @@
     { n: 10, reward: { gold: 200, items: { bread: 3 } } },
     { n: 20, reward: { gold: 400, items: { lunch: 2, strawberry_seed: 5 } } },
     { n: 35, reward: { gold: 800, items: { white_strawberry_seed: 4 } } },
-    { n: 50, reward: { gold: 1500, items: { pumpkin_seed: 5, rose_seed: 8 } } }
+    { n: 50, reward: { gold: 1500, items: { pumpkin_seed: 5, rose_seed: 8 } } },
+    { n: 80, reward: { gold: 2400, items: { fertilizer: 6 } } },
+    { n: 120, reward: { gold: 3600, items: { sprinkler: 4 } } },
+    { n: 160, reward: { gold: 5400, items: { truffle: 3, honey: 3 } } },
+    { n: 200, reward: { gold: 8000, items: { fertilizer: 15 } } }
   ];
+  // 갈래마다 모두 모으면 받는 보상
+  const BOOK_SETS = { crop: [3000, { fertilizer: 10 }], forage: [1500, { honey: 4 }], fish: [3000, { amber: 2 }], animal: [2000, { large_egg: 4 }], food: [4000, { winter_stew: 3 }], goods: [2000, { old_coin: 2 }] };
   const BOOK_GROUPS = [['crop', '작물'], ['forage', '채집물'], ['fish', '물고기'], ['animal', '목장'], ['food', '요리'], ['goods', '가공품']];
   function bookTab(s, icon) {
     const c = ensure(s), total = Object.keys(I).filter(tracked).length, n = count(s);
@@ -1073,7 +1079,9 @@
     const groups = BOOK_GROUPS.map(([type, label]) => {
       const ids = Object.keys(I).filter(id => tracked(id) && I[id].type === type);
       const got = ids.filter(id => c.collection[id]).length;
-      return `<h3 class="book-heading">${label} <small>${got}/${ids.length}</small></h3><div class="book-grid">${ids.map(id => c.collection[id]
+      const set = BOOK_SETS[type], done = !!c.book['set_' + type], full = ids.length && got >= ids.length, pct = ids.length ? Math.round(got / ids.length * 100) : 0;
+      const prize = set ? `<span class="book-set ${done ? 'done' : full ? 'ready' : ''}">${done ? '완성 보상 받음' : `모두 모으면 ${coin(set[0])} · ${F.inventoryText(set[1])}`}${full && !done ? ` <button class="small-btn" data-content="bookset:${type}">받기</button>` : ''}</span>` : '';
+      return `<h3 class="book-heading">${label} <small>${got}/${ids.length} · ${pct}%</small></h3><div class="book-bar"><i style="width:${pct}%"></i></div>${prize}<div class="book-grid">${ids.map(id => c.collection[id]
         ? `<div class="book-entry" title="${esc(I[id].description || '')}">${icon(id)}<span>${esc(I[id].name)}</span><small>${c.collection[id]}일째${EXT.map(x => x.bookExtra?.(s, id) || '').join('')}</small></div>`
         : `<div class="book-entry unknown"><b>?</b><span>${EXT.map(x => x.bookHint?.(s, id) || '').join('') || '미기록'}</span></div>`).join('')}</div>`;
     }).join('');
@@ -1141,6 +1149,14 @@
   }
   function action(s, key, a, b, d) {
     ensure(s);
+    if (key === 'bookset') {
+      const set = BOOK_SETS[a], c = s.content; if (!set) return fail('알 수 없는 갈래입니다.');
+      if (c.book['set_' + a]) return fail('이미 받은 보상입니다.');
+      const ids = Object.keys(I).filter(id => tracked(id) && I[id].type === a);
+      if (ids.some(id => !c.collection[id])) return fail('아직 다 모으지 못했습니다.');
+      c.book['set_' + a] = s.day; s.gold += set[0]; const d = F.receiveItems(s, set[1]); F.save(s);
+      return ok(`${BOOK_GROUPS.find(g => g[0] === a)?.[1] || a} 갈래를 모두 모았습니다! ${coin(set[0])} · ${F.inventoryText(set[1])}${d.text ? ' ' + d.text : ''}`, { tab: 'book' });
+    }
     if (key === 'book') {
       const t = BOOK_TIERS.find(x => x.n === num(a)), c = s.content;
       if (!t || c.book[t.n]) return fail('이미 받은 보상입니다.');

@@ -677,3 +677,5 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 #skyfx.fog{display:block;background:linear-gradient(90deg,#f4f1ea00,#f4f1ea66 30%,#f4f1ea33 55%,#f4f1ea70 80%,#f4f1ea00) 0 0/200% 100%,#eef0ee40;animation:fogdrift 26s linear infinite}
 @keyframes fogdrift{to{background-position:-200% 0,0 0}}
 @media (prefers-reduced-motion:reduce){#skyfx.wind,#skyfx.fog{animation:none}}
+.book-bar{height:8px;border-radius:99px;background:#efe3c4;margin:4px 0 6px;overflow:hidden}.book-bar i{display:block;height:100%;background:#3dba9d;border-radius:99px}
+.book-set{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#8a7a5a;margin-bottom:8px}.book-set.ready{color:#2f7a4a;font-weight:700}.book-set.done{color:#3dba9d}
