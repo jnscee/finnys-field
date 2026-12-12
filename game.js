@@ -211,6 +211,7 @@
   function musicPath(){
     if(!started)return titleMusicFile;
     if($('endingCard'))return 'Wedding Celebration - ConcernedApe.mp3';
+    if(dialogue?.tutorialMusic)return 'piano/'+seasonalMusic(S);
     const area=map();
     if(area.ground==='forest')return 'In the Deep Woods - ConcernedApe.mp3';
     if(window.GardenContent?.festivalToday?.(S) && !unavailableScenes.has(festivalTrack))return festivalTrack;
@@ -230,8 +231,6 @@
   backgroundMusic.preload = 'auto';
   themeMusic.preload = 'none';
   themeMusic.loop = true;
-  let themesOn=readSetting('phantomhive-themes')!=='off';
-  const themeButton=$('dialogueTheme');
   const MUSIC_VOLUME_KEY='finny-music-volume';
   const savedMusicVolume=()=>{try{const v=parseFloat(localStorage.getItem(MUSIC_VOLUME_KEY));return Number.isFinite(v)?Math.max(0,Math.min(1,v)):0.45;}catch{return 0.45;}};
   backgroundMusic.volume = themeMusic.volume = savedMusicVolume();
@@ -282,16 +281,11 @@
     }else if(musicAllowed()&&!themeScene)musicStatus('음악을 불러오지 못했습니다. 화면을 누르면 다시 시도합니다.');
   });
   function syncMusic(event){
-    const file=started&&!$('endingCard')&&characterMusic[dialogue?.cast];
-    themeButton.hidden=!(file&&soundOn&&musicOn);
-    const requested=file?'character/'+file:'';
-    const failed=!!requested&&dialogue.failedTheme===requested;
-    const theme=themesOn&&!failed?requested:'';
-    if(!themeButton.hidden){
-      const label=failed&&themesOn?'♪ 다시 듣기':themesOn?'♪ 테마 끄기':'♪ 테마 켜기';
-      if(themeButton.textContent!==label)themeButton.textContent=label;
-      themeButton.setAttribute('aria-pressed',String(!!theme));
-    }
+    const speaker=dialogue?.cast;
+    const quietTutorial=dialogue?.tutorialMusic || (speaker==='sebastian' && S.day<=7);
+    const file=started && !$('endingCard') && !quietTutorial ? characterMusic[speaker] : null;
+    const requested=file ? 'character/'+file : '';
+    const theme=requested===dialogue?.failedTheme ? '' : requested;
     if(!musicAllowed()){
       themeMusic.pause();backgroundMusic.pause();musicStatus('');return;
     }
@@ -316,11 +310,6 @@
       playTrack(backgroundMusic);
     }
   }
-  themeButton.onclick=e=>{
-    e.stopPropagation();
-    if(dialogue?.failedTheme && themesOn){delete dialogue.failedTheme;syncMusic();}
-    else setSound('themes');
-  };
   document.addEventListener('garden-ending-changed', syncMusic);
   document.addEventListener('click', syncMusic, true);
   document.addEventListener('keydown', syncMusic, true);
@@ -604,20 +593,20 @@
       '피니안|네! 아, 그럼 저기 울타리 안을 전부 갈아엎으면 될까요?',
       '……우선 세 칸만, 부탁합니다. 순무를 심고 매일 물을 주면 이틀 뒤에는 수확할 수 있을 겁니다.',
       '밭일을 마치면 숲을 둘러봐도 좋습니다. 담장 근처에 수상한 자들이 보이더군요. 무리하지 말고, 돌아와서 보고하세요.'
-    ],()=>{toast('1 괭이 → 3 씨앗 → 2 물뿌리개 · 발밑을 포함한 피니 주변 9칸 중 원하는 밭을 클릭하세요');toast('우클릭 / X로 대화·수확·출입 · E 가방 · 3층 사용인실 침대에서 수면');});}
+    ],()=>{toast('1 괭이 → 3 씨앗 → 2 물뿌리개 · 발밑을 포함한 피니 주변 9칸 중 원하는 밭을 클릭하세요');toast('우클릭 / X로 대화·수확·출입 · E 가방 · 3층 사용인실 침대에서 수면');},[],{tutorialMusic:true});}
     else saved(true);
   }
   let nightTimer=0,nightPending=false,tutorialIdle=0,storyIdle=0;
   function teach(id,done){
     const lines=window.GardenTutorial?.explain(S,id);
     if(!lines?.length)return false;
-    closeModal();F.save(S);showDialogue('sebastian',lines,done);return true;
+    closeModal();F.save(S);showDialogue('sebastian',lines,done,[],{tutorialMusic:true});return true;
   }
   function tutorialStep(dt){
     if(paused()||S.player.moving||field?.dragging||keys.KeyC||keys.KeyX||mouseHeld||interactHeld){tutorialIdle=0;return;}
     if((tutorialIdle+=dt)<.55)return;tutorialIdle=0;
     const step=window.GardenTutorial?.poll(S);
-    if(step){F.save(S);showDialogue('sebastian',step.lines);}
+    if(step){F.save(S);showDialogue('sebastian',step.lines,null,[],{tutorialMusic:true});}
   }
   function showStory(scene,returnJournal=false){
     if(!scene?.lines?.length)return false;
@@ -1342,7 +1331,7 @@
     openModal('settings','설정',`<div class="set-page">
       <section class="set-group"><h3>${M('volume_up')}소리</h3>
         <div class="set-volume">${M('music_note')}<span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${vol}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${vol}%</output></span></div>
-        <div class="set-grid">${tog('sound',soundOn?'volume_up':'volume_off','전체 소리','모든 소리를 켜고 끕니다',soundOn)}${tog('music','music_note','배경 음악','장소 · 계절 · 축제 음악',musicOn)}${tog('themes','music_note','대화 테마','끄면 장소 음악을 이어서 재생',themesOn)}${tog('effects','graphic_eq','효과음','도구·발걸음 소리',effectsOn)}</div></section>
+        <div class="set-grid">${tog('sound',soundOn?'volume_up':'volume_off','전체 소리','모든 소리를 켜고 끕니다',soundOn)}${tog('music','music_note','배경 음악','장소 · 계절 · 축제 음악',musicOn)}${tog('effects','graphic_eq','효과음','도구·발걸음 소리',effectsOn)}</div></section>
       <section class="set-group"><h3>${M('desktop_windows')}화면과 조작</h3>
         <div class="set-grid">${go('data-open="view"','tune','화면 설정','탑뷰 · 그림자 · 품질')}${tog('clickEffects','touch_app','클릭 효과','누른 자리에 물결',clickEffects)}${tog('markers','my_location','조작 대상 표시','바라보는 칸 표시',targetMarkers)}</div></section>
       <section class="set-group"><h3>${M('save')}저장</h3>
@@ -2193,10 +2182,9 @@
   },true);
   function setSound(key='sound'){
     if(key==='music')musicOn=!musicOn;
-    else if(key==='themes')themesOn=!themesOn;
     else if(key==='effects')effectsOn=!effectsOn;
     else soundOn=!soundOn;
-    const enabled=key==='themes'?themesOn:key==='music'?musicOn:key==='effects'?effectsOn:soundOn;
+    const enabled=key==='music'?musicOn:key==='effects'?effectsOn:soundOn;
     storeSetting('phantomhive-'+key,enabled?'on':'off');
     if(soundOn)initAudio();
     mixAudio();sfx('click');updateHUD();
@@ -2235,7 +2223,7 @@
     }
     if(d.jtab&&modalType==='journal'){sfx('tab');openJournal(d.jtab);return;}
     if(d.storyIntro&&modalType==='journal'){
-      const lines=window.GardenTutorial?.opening();if(!lines)return;closeModal();showDialogue('sebastian',lines,()=>openJournal('story'),[],{sceneTitle:'도입 · 시험 재배를 맡기다',cancel:()=>openJournal('story')});return;
+      const lines=window.GardenTutorial?.opening();if(!lines)return;closeModal();showDialogue('sebastian',lines,()=>openJournal('story'),[],{sceneTitle:'도입 · 시험 재배를 맡기다',tutorialMusic:true,cancel:()=>openJournal('story')});return;
     }
     if(d.taleReplay&&modalType==='journal'){const scene=window.GardenTale?.start(S,d.taleReplay,true);if(scene)showTale(scene,true);return;}
     if((d.storyOpen||d.storyReplay)&&modalType==='journal'){
@@ -2286,7 +2274,7 @@
       const r=F.claimQuest(S,d.commission);
       if(!r.ok&&F.QUESTS[d.commission]?.costs&&!F.getQuestStatus(S,d.commission).complete){sfx('error');closeModal();showDialogue(who,[window.GardenContent?.SHORT?.[who]||'이걸로는 부족한데요?'],()=>{openNPC(who);toast(F.getQuestStatus(S,d.commission).progress,'error');});return;}
       applyResult(r,{sound:'quest',silent:r.ok});
-      if(r.ok){miniDirty=true;closeModal();showDialogue(who,claimLines(r),()=>{openNPC(who);toast(r.text,'good');});}
+      if(r.ok){miniDirty=true;closeModal();showDialogue(who,claimLines(r),()=>{openNPC(who);toast(r.text,'good');},[],{tutorialMusic:r.quest==='prepare'});}
       return;
     }
     if(d.plantTree&&modalType==='orchard'){
@@ -2353,7 +2341,7 @@
       }
       return;
     }
-    if(d.claim){const npc=modalTab,r=F.claimQuest(S,d.claim);applyResult(r,{sound:'quest'});if(r.ok){closeModal();showDialogue(npc,claimLines(r),()=>openNPC(npc));}return;}
+    if(d.claim){const npc=modalTab,r=F.claimQuest(S,d.claim);applyResult(r,{sound:'quest'});if(r.ok){closeModal();showDialogue(npc,claimLines(r),()=>openNPC(npc),[],{tutorialMusic:r.quest==='prepare'});}return;}
     if(d.gift){const[npc,item]=d.gift.split(':');applyResult(F.gift(S,npc,item),{sound:'gift'});openNPC(npc);return;}
     if(d.setting){if(d.setting==='clickEffects'){clickEffects=!clickEffects;storeSetting('garden-click-effects',clickEffects?'on':'off');sfx('tab');openSettings();}else if(d.setting==='markers'){targetMarkers=!targetMarkers;sfx('click');openSettings();}else setSound(d.setting);return;}
     switch(d.command){case'close':closeModal();break;case'sleep':sleepNow();break;case'bench-rest':{const r=F.restAtBench(S);applyResult(r);if(r.ok)closeModal();break;}case'save':openSaveMenu('save');break;case'export':exportSave();break;case'import':{sfx('tab');const input=$('saveImport');input.value='';input.click();break;}case'confirm-slot':if(pendingSaveAction)commitSlotAction(pendingSaveAction);break;case'cancel-slot':openSaveMenu(pendingSaveAction?.returnMode||saveMenuMode);break;case'title':returnToTitle();break;case'title-force':returnToTitle(true);break;}
@@ -2410,7 +2398,6 @@
       if(modalType)closeModal();else if(started)openBag();return;
     }
     if(dialogue){
-      if(e.target===themeButton && (e.code==='Enter'||e.code==='Space'))return;
       if(dialogue.picking && ['ArrowUp','ArrowDown','Tab','Space','Enter','KeyX','KeyC'].includes(e.code)){
         e.preventDefault();if(e.repeat)return;
         const list=Array.from($('dialogueChoices').children),i=Math.max(0,list.indexOf(document.activeElement));
