@@ -442,7 +442,7 @@
   function renderDialogue(){
     const {npc,lines,index,choices}=dialogue;
     const raw=lines[index],text=typeof raw==='string'?raw:String(raw.text||''),speaker=typeof raw==='object'?raw.speaker:text.startsWith('피니안|')?'finnian':npc;
-    const left=speaker==='finnian',voice=left?'피니안':names[speaker]||window.GardenContent?.GUESTS?.[speaker]?.name||'대화';
+    const left=speaker==='finnian',voice=left?'피니안':names[speaker]||window.GardenContent?.GUESTS?.[speaker]?.name||window.GardenContent?.FOES?.[speaker]?.name||'대화';
     if(!left)dialogue.cast=speaker;
     $('dialoguePortrait').className='stage-right portrait '+dialogue.cast;
     $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
@@ -1290,7 +1290,7 @@
     if(hits)shake=heavy?8:3;updateHUD();
   }
   function defeatEnemy(e){
-    e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;F.gainSkill(S,'combat',e.boss?40:12);const xp=e.boss?100:25;S.player.xp+=xp;
+    e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;for(const line of window.GardenContent?.partyWin?.(S,!!(e.boss||e.elite),Math.random())||[])toast(line,'good');F.gainSkill(S,'combat',e.boss?40:12);const xp=e.boss?100:25;S.player.xp+=xp;
     const money=e.boss?100:12;S.gold+=money;const loot=F.receiveItems(S,e.boss?{iron:3}:e.type==='raider'?{fiber:2,iron:1}:{fiber:2});
     if(loot.text)toast(loot.text);
     {const more=window.GardenContent?.defeated?.(S,e);if(more)toast(more,'good');}
@@ -1306,8 +1306,8 @@
     if(S.player.hp<=0){defeatPending=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started)showDialogue('sebastian',['꽤 무리를 하셨군요, 피니.','오늘은 돌아가서 쉬세요. 밭은 내일 다시 살펴보면 됩니다.'],()=>sleepNow(true));},100);}
   }
   function updateEnemies(dt){
-    for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const dx=S.player.x-e.x,dy=S.player.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
-      if(e.phase===1){if(e.attackT<=0){if(dist<(e.boss?110:70))damagePlayer(e.attack,e);for(const m of [...buddies])if(Math.hypot(m.x-e.x,m.y-e.y)<(e.boss?110:70))hurtBuddy(m,e.attack);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
+    for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const aim=enemyTarget(e),dx=aim.x-e.x,dy=aim.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+      if(e.phase===1){if(e.attackT<=0){if(Math.hypot(S.player.x-e.x,S.player.y-e.y)<(e.boss?110:70))damagePlayer(e.attack,e);for(const m of [...buddies])if(Math.hypot(m.x-e.x,m.y-e.y)<(e.boss?110:70))hurtBuddy(m,e.attack);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
       if(e.hitT>0)continue;
       if(dist<(e.boss?330:265)){
         e.moving=dist>48;
@@ -1319,6 +1319,10 @@
   let schedulePhase=-1;
   // 동행(룬팩토리 4 방식): 두 명까지 함께 다닌다. 각자 체력이 있고, 침입자의 공격에 맞으며, 체력이 다하면 저택으로 돌아간다.
   let buddies=[];
+  const buddyStat=id=>window.GardenContent.buddyStat(S,id);
+  window.GardenParty={list:()=>started&&S?buddies.map(m=>{const p=party().find(x=>x.id===m.id),st=buddyStat(m.id);return {id:m.id,x:m.x,y:m.y,hp:p?.hp??st.hp,max:st.hp,level:st.level};}):[]};
+  // 침입자는 피니안과 동행 가운데 가장 가까운 사람을 노린다.
+  const enemyTarget=e=>{let best=S.player,d=Math.hypot(S.player.x-e.x,S.player.y-e.y);for(const m of buddies){const q=Math.hypot(m.x-e.x,m.y-e.y);if(q<d){d=q;best=m;}}return best;};
   function party(){const so=S?.content?.social;if(!so)return [];if(so.buddy){so.party=[...(so.party||[]),{...so.buddy}];so.buddy=null;}return (so.party||[]).filter(p=>p.day===S.day);}
   const partyIds=()=>party().map(p=>p.id);
   function leaveParty(id,text){const so=S.content.social;so.party=(so.party||[]).filter(p=>p.id!==id);buddies=buddies.filter(x=>x.id!==id);lastPaintKey='';if(text)toast(text);saved();}
@@ -1341,7 +1345,7 @@
       m.cool-=dt;if(m.cool>0)return;
       let best=null,near=k.range;for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.x-m.x,e.y-m.y);if(q<near){near=q;best=e;}}
       if(!best)return;m.cool=k.every;
-      const hit=e=>{e.hp-=k.damage;e.hitT=.16;addEffect('text',e.x,e.y-30,{text:String(k.damage),color:'#ffe9a8'});if(e.hp<=0&&!e.dead)defeatEnemy(e);};
+      const power=buddyStat(p.id).damage,hit=e=>{e.hp-=power;e.hitT=.16;addEffect('text',e.x,e.y-30,{text:String(power),color:'#ffe9a8'});if(e.hp<=0&&!e.dead)defeatEnemy(e);};
       if(k.area){for(const e of [...enemies])if(!e.dead&&Math.hypot(e.x-best.x,e.y-best.y)<k.area)hit(e);addEffect('shockwave',best.x,best.y,{maxAge:.5,color:'#ffb36b',radius:k.area});}
       else{hit(best);addEffect('slash',best.x,best.y,{face:m.face,maxAge:.25});}
       sfx('hit');if(Math.random()<.2)toast(`${names[p.id]}: ${k.lines[Math.floor(Math.random()*k.lines.length)]}`);
@@ -1350,15 +1354,17 @@
   // 침입자의 공격이 닿는 자리에 있으면 동행도 다친다.
   function hurtBuddy(m,amount){
     const p=party().find(x=>x.id===m.id),k=window.GardenContent?.BUDDY?.[m.id];if(!p||!k)return;
-    p.hp=Math.max(0,(p.hp??k.hp)-amount);addEffect('text',m.x,m.y-34,{text:`-${amount}`,color:'#ff9a8a'});
+    p.hp=Math.max(0,(p.hp??buddyStat(m.id).hp)-amount);addEffect('text',m.x,m.y-34,{text:`-${amount}`,color:'#ff9a8a'});
     if(p.hp<=0){const so=S.content.social;so.rested={...(so.rested||{}),[m.id]:S.day};leaveParty(m.id,`${names[m.id]}${window.GardenContent._.josa(names[m.id],'이','가')} 다쳐서 저택으로 돌아갔습니다. 오늘은 다시 부를 수 없습니다.`);}
   }
   // 동행 중인 사람을 바라보고 X를 누르면 말을 걸 수 있다(이야기하기 / 돌려보내기).
   function buddyFacing(){const d=DIR[S.player.face];return buddies.find(m=>{const dx=m.x-S.player.x,dy=m.y-S.player.y,q=Math.hypot(dx,dy);return q<96&&(dx*d.x+dy*d.y)/(q||1)>.5;})||null;}
   function talkBuddy(m){
     const id=m.id,k=window.GardenContent?.BUDDY?.[id],p=party().find(x=>x.id===id);if(!k||!p)return;
+    const st=buddyStat(id),gear=Object.entries(window.GardenContent.GEAR).filter(([item,v])=>(S.inventory[item]||0)>0&&!st.gear[v[4]]);
     showDialogue(id,k.chat[Math.floor(Math.random()*k.chat.length)],null,[
-      {text:`계속 같이 가요 (체력 ${Math.ceil(p.hp??k.hp)} / ${k.hp})`,run:focusWorld},
+      {text:`계속 같이 가요 (Lv.${st.level} · 체력 ${Math.ceil(p.hp??st.hp)} / ${st.hp})`,run:focusWorld},
+      ...gear.map(([item,v])=>({text:`${v[0]} 건네기`,run:()=>{const r=window.GardenContent.equipBuddy(S,id,item);toast(r.text,r.ok?'good':'error');updateHUD(true);focusWorld();}})),
       {text:'이제 돌아가도 돼요',run:()=>{leaveParty(id,'');showDialogue(id,k.leave,focusWorld);}}
     ]);
   }

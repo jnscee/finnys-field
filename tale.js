@@ -12,11 +12,15 @@
   const evening = s => s.minutes >= 1020;
   const ended = s => num(ensure(s).saga?.ended);
   const seals = s => num(ensure(s).royal?.seals);
-  const MAPS = { garden: '뒤뜰 정원', hall: '저택 1층', hall2: '저택 2층', woods: '뒷숲' };
+  const MAPS = { garden: '뒤뜰 정원', hall: '저택 1층', hall2: '저택 2층', woods: '뒷숲', camp: '침입자의 야영지' };
+  // 그림이 없는 인물들. 이 팬게임에서 만든 사람들이다.
+  const FOES = { scout: { name: '회색 모자' }, maddock: { name: '매덕' }, wren: { name: '렌' } };
+  const sc = t => L('scout', t), ma = t => L('maddock', t), wr = t => L('wren', t);
 
   const ARCS = [
     ['week', '첫 일주일', '저택에서 보내는 첫 일곱 날. 하루에 하나씩 할 수 있는 일이 늘어난다.'],
     ['night', '밤의 저택', '도련님은 여왕의 번견이고, 하인에게는 밤의 일이 있다.'],
+    ['foes', '숲의 손님들', '쳐들어오는 사람들에게도 삯을 주는 곳과 사정이 있다.'],
     ['finny', '바깥의 흙', '힘을 어디에 쓸지, 내년에 무엇이 남을지를 피니안이 정해 간다.'],
     ['house', '저택 사람들', '둘 이상이 모이면 생기는 일들.'],
     ['after', '이듬해의 정원', '인증서가 걸린 뒤에도 정원은 이어진다.']
@@ -31,7 +35,9 @@
         se('피니, 좋은 아침입니다. 어제 심은 씨앗에 물은 주셨습니까?'),
         f('지금 주려고요! 다 주고 나면 뭘 하면 돼요?'),
         se('오늘은 저택을 한 바퀴 돌아보세요. 1층에는 메이린과 바르도가 있고, 2층 서재에는 도련님이 계십니다.'),
-        se('말을 걸면 일을 같이 하거나 이것저것 물어볼 수 있습니다. 앞으로 피니와 함께 지낼 사람들이니까요.'),
+        se('말을 걸면 이것저것 물어볼 수 있습니다. 요리사는 요리를 태우고 메이드는 접시를 깨지만, 앞으로 피니와 함께 지낼 사람들이니까요.'),
+        f('저도 지난번에 화단을 통째로 뽑았으니까 괜찮아요!'),
+        se('……괜찮지는 않습니다만, 그래서 이 밭부터 시작하는 겁니다.'),
         f('네! 인사하고 올게요!'),
         se('쉬고 싶을 때는 의자에 앉으세요. 기력이 조금 돌아옵니다.')] },
     { id: 'week3', arc: 'week', title: '쓸 만한 것들', map: 'garden', who: ['sebastian'], need: ['week2'],
@@ -42,7 +48,9 @@
         f('네! 치울까요?'),
         se('치우되 버리지는 마세요. 목재와 돌은 밭을 넓히거나 도구를 고칠 때 씁니다. 풀에서는 섬유가 나오고요.'),
         f('그럼 보이는 대로 다 모아 둘게요!'),
-        se('의뢰 목록에 필요한 수량을 적어 두었습니다. 오늘은 그것부터 채워 보세요.')] },
+        se('의뢰 목록에 필요한 수량을 적어 두었습니다. 오늘은 그것부터 채워 보세요.'),
+        se('그리고 가지치기 가위는 당분간 제가 보관하겠습니다. 정원수가 전부 해골 모양이 되는 건 한 번으로 충분합니다.'),
+        f('그, 그건 예쁘게 다듬으려다가……. 죄송합니다!')] },
     { id: 'week4', arc: 'week', title: '연못의 낚싯대', map: 'garden', who: ['sebastian', 'tanaka'], need: ['week3'],
       when: s => s.day >= 4 && s.day <= 11, hint: '4일째에 뒤뜰에서',
       memory: '다나카 씨가 낚싯대를 빌려준다고 한다. 낚싯대는 삽자루보다 가늘다. 손가락 끝만큼만.',
@@ -147,6 +155,95 @@
         ci('그럼 됐어. 내 정원이야. 가꾸는 것도 지키는 것도 네 일이야, 피니. 앞으로도 그렇게 해.'),
         f('네, 도련님!'),
         se('그럼 도련님, 침실로 돌아가시죠. 피니, 내일 아침의 물 주기는 한 시간 늦춰도 좋습니다.')] },
+
+    /* ───────── 숲의 손님들: 회색 모자, 스털링 제과, 사냥터지기 매덕, 순무 도둑 렌 ───────── */
+    { id: 'grey_cap', arc: 'foes', title: '회색 모자', map: 'woods', who: [],
+      when: s => beaten(s) >= 2, hint: '침입자를 2명 제압하고 뒷숲에서',
+      memory: '숲에 오는 사람들은 삯을 받고 백딸기 모종을 가지러 온다고 했다. 회색 모자를 하나 주웠다. 안쪽 글자는 못 읽었다.',
+      lines: [
+        sc('으윽…… 무슨 정원사가 이렇게 세!'),
+        f('죄송해요! 살살 한다고 했는데……. 저, 근데 왜 자꾸 숲으로 들어오세요?'),
+        sc('삯을 받았으니까 오는 거지. 흰 딸기 모종 하나에 1파운드. 저택 담 안쪽 밭에 있다던데.'),
+        f('백딸기요? 그건 도련님 거예요. 제가 키우는 거고요!'),
+        sc('네가 키워? ……그럼 다음엔 너부터 피해서 가야겠군. 두목한테 말해 둬야겠어.'),
+        f('(가 버렸다. 회색 모자를 떨어뜨리고 갔네. 안쪽에 글자가 있는데…… 못 읽겠다. 세바스찬 씨한테 보여 드려야지.)')] },
+    { id: 'sterling', arc: 'foes', title: '모자 안쪽의 이름', map: 'garden', who: ['sebastian'], need: ['grey_cap'],
+      when: () => true, hint: '다음 날 뒤뜰에서',
+      memory: '모자는 스털링 제과의 작업모였다. 팬텀 사와 진열대를 다투는 회사다. 백딸기가 시장에 나오기 전에 모종과 장부를 훔치려고 사람을 샀다.',
+      lines: [
+        f('세바스찬 씨! 숲에서 이걸 주웠어요. 안에 뭐라고 쓰여 있어요?'),
+        se('"스털링 제과 납품 — 부두 3번 창고". 과자 상자를 나르던 인부의 작업모군요.'),
+        f('과자 회사요? 과자 회사가 왜 우리 밭에…….'),
+        se('스털링은 팬텀 사와 같은 진열대를 다투는 회사입니다. 올해는 내놓을 물건이 없다는 소문이 돌았죠.'),
+        se('도련님의 백딸기가 시장에 나오기 전에 모종과 재배 장부를 손에 넣을 생각인가 봅니다. 사람을 사서요.'),
+        f('그럼 그 사람들은 딸기 때문에 오는 거예요? 도련님을 해치러 오는 게 아니라요?'),
+        se('둘 다 옵니다, 피니. 다만 숲에서 마주치는 회색 모자들은 딸기 쪽이겠죠.'),
+        se('궁금한 건 길잡이입니다. 저 숲길은 지도에 없는 길이니까요.')] },
+    { id: 'wren', arc: 'foes', title: '순무 도둑', map: 'garden', who: ['bard'], need: ['sterling'],
+      when: s => num(ensure(s).thief?.day) > 0 || beaten(s) >= 8, hint: '밤사이 작물을 도둑맞았거나 침입자를 8명 제압한 뒤 · 뒤뜰',
+      memory: '순무를 훔치던 아이를 잡았다. 이름은 렌. 사흘째 빵 반쪽이라고 했다. 순무를 들려서 보냈다. 바르도 씨는 한숨을 쉬었다.',
+      lines: [
+        f('거기 누구예요! ……어? 애잖아.'),
+        wr('놔! 순무 두 개야, 두 개! 딸기는 손도 안 댔어!'),
+        f('순무는 왜요? 딸기를 가져오라고 시킨 거 아니에요?'),
+        wr('……배고파서. 두목이 삯은 일이 끝나야 준대. 사흘째 빵 반쪽이야.'),
+        ba('어이 피니, 잡았으면 묶어 둬. 세바스찬한테 넘기면 누가 보냈는지 다 불 거야.'),
+        f('바르도 씨, 잠깐만요. ……이름이 뭐예요?'),
+        wr('렌.'),
+        f('렌, 이건 가져가요. 순무보다 이쪽이 더 달아요. 대신 밭은 밟지 마요. 싹이 올라오는 중이거든요.'),
+        ba('야, 그걸 그냥 보내? ……하아. 넌 진짜 못 말린다.'),
+        f('저도 배고픈 게 뭔지는 알아요. 그리고 쟤는 고랑 사이로만 걸었어요. 밭을 아는 애예요.')] },
+    { id: 'tipoff', arc: 'foes', title: '울타리 밑의 쪽지', map: 'garden', who: ['sebastian'], need: ['wren'],
+      when: s => beaten(s) >= 12, hint: '침입자를 12명 제압하고 뒤뜰에서',
+      memory: '렌이 순무 잎에 싼 그림 쪽지를 두고 갔다. 숲 안쪽 야영지의 자리였다. 혼자 가지 말라고 하셨다.',
+      lines: [
+        f('울타리 밑에 순무 잎으로 싼 쪽지가 있어요. 그림이네. 나무 세 그루랑 천막이랑…… 해가 지는 그림?'),
+        se('숲 안쪽 야영지의 위치군요. 해 질 녘에 사람이 모인다는 뜻이겠죠. 누가 두고 갔습니까?'),
+        f('렌일 거예요! 글씨를 못 쓰니까 그림으로 그린 거예요. 저도 그렇게 하거든요.'),
+        se('순무 값을 치른 셈이군요. ……피니, 그 아이를 보낸 일은 도련님께 보고하지 않았습니다. 결과가 좋으니 이번에는 넘어가죠.'),
+        f('감사합니다! 그럼 야영지에 가 볼게요.'),
+        se('혼자 가지는 마세요. 메이린이나 바르도를 데려가세요. 길잡이가 거기 있을 겁니다.')] },
+    { id: 'maddock', arc: 'foes', title: '사냥터지기', map: ['camp', 'woods'], who: [], need: ['sterling'],
+      when: s => !!s.flags?.campCleared, hint: '야영지의 대장을 제압한 뒤 야영지나 뒷숲에서',
+      memory: '대장은 선대 때 이 숲의 사냥터지기였던 매덕 아저씨였다. 불이 난 뒤 내보내졌다고 했다. 스털링의 도장이 찍힌 주문서를 받았다.',
+      lines: [
+        ma('……허. 주먹 한 번에 천막 기둥이 부러지는군. 선대 때는 이런 정원사가 없었는데.'),
+        f('선대 때요? 아저씨, 이 숲을 알아요?'),
+        ma('알다마다. 서른 해를 이 숲에서 꿩을 쳤다. 팬텀하이브의 사냥터지기 매덕. 저택이 불타고 일꾼들이 흩어질 때 나도 내보내졌지.'),
+        f('…….'),
+        ma('부두에서 짐을 날랐다. 그 일도 끊겼고. 스털링이 숲길을 아는 사람을 찾는다길래 손을 들었다. 내 숲이었으니까.'),
+        f('그래서 길을 다 아셨던 거구나. ……근데 아저씨, 숲을 아는 사람이 왜 밭을 밟게 놔둬요?'),
+        ma('뭐?'),
+        f('고랑을 밟으면 싹이 죽어요. 숲을 아는 사람은 그런 거 알잖아요. 렌은 알던데요.'),
+        ma('……그 녀석이 쪽지를 넣었군. 그래, 졌다. 딸기 주문서는 저 상자에 있다. 스털링의 도장이 찍힌 걸로.'),
+        f('(상자 안에 종이 뭉치가 있다. 도련님께 가져가야 해.)')] },
+    { id: 'verdict', arc: 'foes', title: '도련님의 셈', map: 'hall2', who: ['ciel', 'sebastian'], need: ['maddock'],
+      when: () => true, hint: '다음 날 저택 2층에서', gold: 480,
+      memory: '도련님은 매덕 아저씨를 숲지기로 다시 쓰고 렌을 상회 배달 일에 붙이셨다. 셈이 그렇게 나온 것뿐이라고 하셨다.',
+      lines: [
+        ci('스털링의 도장, 삯의 액수, 모종 하나에 1파운드. 증거로는 충분해.'),
+        se('스털링 제과는 머지않아 진열대에서 내려오게 될 겁니다. 번견의 일까지 갈 것도 없이 상회 쪽에서 끝나겠군요.'),
+        f('도련님, 그럼 매덕 아저씨랑 렌은 어떻게 돼요?'),
+        ci('사유지 침입에 절도 미수야. 넘기면 감옥이지.'),
+        f('……아저씨는 여기 사냥터지기였대요. 불이 났을 때 내보내졌다고요. 렌은 배가 고팠던 거고요.'),
+        ci('알아. 장부에 이름이 남아 있더라. 매덕, 근속 서른 해.'),
+        ci('숲에 지도에 없는 길이 있다는 건 문제야. 그 길을 아는 사람이 바깥에 있는 건 더 문제고.'),
+        se('안쪽에 두는 편이 싸게 먹히겠죠.'),
+        ci('그래. 매덕은 숲지기로 다시 써. 삯은 선대 때와 같게. 아이는 상회 배달 일에 붙이고. 피니, 네가 가서 전해 줘.'),
+        f('네! ……도련님, 감사합니다!'),
+        ci('고마워할 것 없어. 셈이 그렇게 나온 것뿐이야.')] },
+    { id: 'gamekeeper', arc: 'foes', title: '숲지기의 인사', map: 'woods', who: [], need: ['verdict'],
+      when: () => true, hint: '다음 날 뒷숲에서', items: { mushroom: 5 },
+      memory: '매덕 아저씨가 숲지기로 돌아왔다. 렌은 과자 상자를 나른다. 다른 패는 또 올 거라고 했다. 버섯 나는 자리를 배웠다.',
+      lines: [
+        ma('정원사 양반. 숲 안쪽 길은 내가 본다. 남쪽 울타리까지는 네 몫이고.'),
+        f('매덕 아저씨! 돌아오셨네요!'),
+        ma('백작이 삯을 선대 때 그대로 쳐 줬더군. 셈이 빠른 도련님이야. ……스털링이 망해도 다른 패는 또 온다. 회색 모자 말고 진짜 칼잡이들이.'),
+        f('그건 제가 막을게요. 메이린 씨랑 바르도 씨도 있고요.'),
+        wr('피니! 나 상회 배달 맡았어. 과자 상자 나르는 거야. 삯도 매주 나와!'),
+        f('렌! 잘됐다. 그럼 이제 순무는 사 먹어요.'),
+        wr('사 먹긴. 네가 주는 게 더 달던데.'),
+        ma('버릇없는 녀석. ……정원사 양반, 숲에서 버섯 나는 자리를 알려 주지. 선대 정원사한테도 안 알려 준 자리다.')] },
 
     /* ───────── 바깥의 흙 ───────── */
     { id: 'spade', arc: 'finny', title: '세 번째 삽자루', map: 'garden', who: ['sebastian'],
@@ -382,14 +479,15 @@
   const ready = (s, x) => open(s, x) && !!x.when(s);
   const pack = (x, replay) => ({ id: x.id, title: x.title, npc: x.lines.find(l => l.speaker !== 'finnian').speaker, lines: x.lines, replay });
 
+  const here = (s, x) => Array.isArray(x.map) ? x.map.includes(s.mapId) : x.map === s.mapId;
   function poll(s) {
     const t = state(s);
     if (!s.flags?.introSeen && s.day < 2) return null;
     if (t.lastDay >= s.day || t.deferredDay >= s.day) return null;
-    const x = SCENES.find(x => x.map === s.mapId && ready(s, x));
+    const x = SCENES.find(x => here(s, x) && ready(s, x));
     return x ? pack(x, false) : null;
   }
-  function start(s, id, replay) { const x = BY[id]; if (!x) return null; if (replay) return seen(s, id) ? pack(x, true) : null; return x.map === s.mapId && ready(s, x) ? pack(x, false) : null; }
+  function start(s, id, replay) { const x = BY[id]; if (!x) return null; if (replay) return seen(s, id) ? pack(x, true) : null; return here(s, x) && ready(s, x) ? pack(x, false) : null; }
   function finish(s, id) {
     const x = BY[id], t = state(s); if (!x || t.seen[id]) return '';
     t.seen[id] = s.day; t.lastDay = s.day;
@@ -409,7 +507,7 @@
         const d = seen(s, x.id), can = open(s, x), here = can && ready(s, x);
         if (d) return `<article class="list-card story-chapter completed"><div class="row"><h3>${esc(x.title)}</h3><span class="tag complete">${d}일째</span></div><p>${esc(x.memory)}</p><button data-tale-replay="${x.id}">다시 보기</button></article>`;
         if (!can) return `<article class="list-card story-chapter"><div class="row"><h3>？？？</h3><span class="tag">앞 이야기 대기</span></div></article>`;
-        return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag ${here ? 'complete' : ''}">${here ? MAPS[x.map] + '에서 열림' : '준비 중'}</span></div><p>${esc(x.hint)}</p></article>`;
+        return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag ${here ? 'complete' : ''}">${here ? MAPS[[].concat(x.map)[0]] + '에서 열림' : '준비 중'}</span></div><p>${esc(x.hint)}</p></article>`;
       }).join('');
       return `<section class="tale-arc"><div class="notice"><h3>${name} <small>${done} / ${list.length}</small></h3><p>${blurb}</p></div>${cards}</section>`;
     }).join('');
@@ -420,5 +518,6 @@
     ensure(c) { if (!rec(c.tale)) c.tale = {}; if (!rec(c.tale.seen)) c.tale.seen = {}; },
     tabs: { tale: tab }
   });
+  G.FOES = FOES;
   window.GardenTale = { poll, start, finish, defer, SCENES, ARCS, seen };
 })();

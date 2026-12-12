@@ -59,8 +59,9 @@
     meyrin: [
       [P + '메이린 씨는 안경이 없으면 안 보여요?', '가까운 건 안 보이고 먼 건 너무 잘 보입니다요.', P + '그럼 저는 지금 흐려요?', '피니 씨는 노란 덩어리로 보입니다요!'],
       [P + '메이린 씨는 왜 자꾸 넘어져요?', '바닥이 갑자기 가까워지는 겁니다요…….', P + '치마가 길어서 그런 거 아니에요?', '그, 그럴 수도 있습니다요! 하지만 메이드 옷은 이 길이여야 합니다요!'],
+      [P + '메이린 씨는 메이드 일 중에 뭐가 제일 자신 있어요?', '자, 자신 있는 것 말입니까요? ……접시를 깨는 소리로 몇 장인지 맞히는 것입니다요.', P + '그건 메이드 일이 아닌 것 같은데요.', '저도 그렇게 생각합니다요…….'],
       [P + '메이린 씨는 쉬는 날에 뭐 해요?', '연애 소설을 읽습니다요……. 아, 세바스찬 씨께는 비밀입니다요!', P + '왜요?', '왜, 왜긴요! 아무튼 비밀입니다요!'],
-      [P + '메이린 씨는 여기 와서 좋아요?', '좋습니다요. 메이드라고 불러 주는 곳은 여기가 처음입니다요.', P + '저도 정원사라고 불린 건 여기가 처음이에요.', '그럼 저희는 동기입니다요!']
+      [P + '메이린 씨는 여기 와서 좋아요?', '좋습니다요. 접시를 이렇게 깨는데도 메이드라고 불러 주는 곳은 여기뿐입니다요.', P + '저도요. 화단을 그렇게 망쳤는데도 정원사라고 불러 줘요.', '그럼 저희는 동기입니다요! 못하는 동기입니다요!']
     ],
     tanaka: [
       [P + '다나카 씨는 이 저택에 얼마나 계셨어요?', '호호호. 선대 어르신 때부터입니다. 피니안 씨가 태어나기 전이지요.'],
@@ -72,7 +73,7 @@
       [P + '도련님은 채소를 좋아하세요?', '……먹을 수는 있어.', P + '당근은요?', '그 질문은 여기까지야.'],
       [P + '도련님은 맨날 서류만 보세요?', '회사 일이야. 안 보면 쌓여.', P + '밭이랑 똑같네요! 잡초도 안 뽑으면 쌓여요.', '……내 일을 잡초에 비유한 건 네가 처음이야.'],
       [P + '도련님은 단것 중에 뭐가 제일 좋아요?', '가토 쇼콜라. 세바스찬한테는 말하지 마.', P + '세바스찬 씨는 이미 아실 것 같은데요.', '……알겠지. 그래도 말하지 마.'],
-      [P + '도련님, 정원이 마음에 드세요?', '창밖으로 보이는 게 늘었어.', P + '그건 좋은 거예요?', '나쁘면 치우라고 했겠지. 그대로 둬.']
+      [P + '도련님, 정원이 마음에 드세요?', '네가 제초제를 통째로 부어서 민둥산을 만들었을 때보다는 낫지.', P + '그, 그건 잊어 주세요!', '창밖으로 보이는 게 늘었어. 그대로 둬.']
     ]
   };
   const OTHERS = {
@@ -103,9 +104,9 @@
     }
   };
   const TODAY = {   // [맑은 날, 비 오는 날, 저녁]
-    sebastian: ['볕이 좋군요. 이불을 내다 널기 좋은 날입니다. 밭도 금방 마를 테니 물을 넉넉히 주세요.', '비가 오는군요. 물 주는 수고는 덜었겠습니다. 대신 흙 묻은 장화는 현관에서 벗어 주세요.', '하루가 저물었군요. 도구는 제자리에 두고 들어오세요.'],
+    sebastian: ['볕이 좋군요. 밭이 금방 마를 테니 물을 넉넉히 주세요. 다만 지난번처럼 제초제를 물인 줄 알고 뿌리지는 마시고요.', '비가 오는군요. 물 주는 수고는 덜었겠습니다. 대신 흙 묻은 장화는 현관에서 벗어 주세요.', '하루가 저물었군요. 도구는 제자리에 두고 들어오세요.'],
     bard: ['날 좋네. 이런 날은 밖에서 구워 먹어야 되는데. ……세바스찬이 허락을 안 하지.', '비 오는 날엔 스튜지. 채소 남는 게 있으면 가져와.', '저녁 준비하느라 바빠. ……세바스찬이. 나는 불 끄는 중이고.'],
-    meyrin: ['빨래가 잘 마르는 날입니다요! 시트를 전부 널 겁니다요!', '비가 와서 빨래를 못 넙니다요……. 복도에 줄을 쳤더니 세바스찬 씨가 한숨을 쉬셨습니다요.', '오늘은 접시를 두 장밖에 안 깼습니다요! 좋은 하루였습니다요!'],
+    meyrin: ['빨래가 잘 마르는 날입니다요! 시트를 전부 널 겁니다요! ……세제 대신 밀가루를 넣은 것 같지만요.', '비가 와서 빨래를 못 넙니다요……. 복도에 줄을 쳤더니 세바스찬 씨가 한숨을 쉬셨습니다요.', '오늘은 접시를 두 장밖에 안 깼습니다요! 좋은 하루였습니다요!'],
     tanaka: ['호호호. 볕이 좋으니 차 맛도 좋습니다.', '호호호. 빗소리를 들으며 마시는 차도 좋지요.', '호호호. 하루가 무사히 갔군요.'],
     ciel: ['날씨? 창밖은 안 봤어. ……밝긴 하군.', '비 오는 날은 마차가 늦어. 서류도 늦고.', '벌써 이런 시간이야. 넌 일찍 자. 내일도 밭에 나가야 하잖아.']
   };
@@ -121,6 +122,29 @@
     sebastian: { min: 60, hp: 320, range: 200, every: 1.4, damage: 40, join: '도련님의 일정이 비는 동안이라면 함께 가죠, 피니.', lines: ['실례하겠습니다.', '정원을 어지럽히시면 곤란합니다.'],
       chat: ['피니, 힘은 어디에 쓸지 정하고 쓰세요. 지금은 써도 되는 때입니다.', '도련님의 차 시간 전에는 돌아가야 합니다. 서두르죠.'], leave: '그럼 저는 저택으로 돌아가겠습니다. 저녁 전에는 들어오세요, 피니.' }
   };
+  // 동행의 레벨과 장비(룬팩토리 4처럼 함께 싸울수록 오르고, 장비를 건네면 강해진다).
+  const GEAR = { guard_vest: ['가죽 조끼', '🦺', '#8a6a44', '동행에게 건네면 체력이 40 오릅니다. 강한 침입자가 가끔 떨어뜨립니다.', 'vest'], fine_gloves: ['가죽 장갑', '🧤', '#7a5a3a', '동행에게 건네면 공격이 20% 오릅니다. 강한 침입자가 가끔 떨어뜨립니다.', 'gloves'] };
+  for (const [id, [name, icon, color, description]] of Object.entries(GEAR)) if (!I[id]) I[id] = { id, name, icon, color, type: 'goods', sell: 120, description };
+  const buddyLevel = (s, id) => Math.min(10, 1 + Math.floor(Math.sqrt(num(social(s).partyXp?.[id]) / 3)));
+  function buddyStat(s, id) {
+    const k = BUDDY[id], lv = buddyLevel(s, id), gear = social(s).gear?.[id] || {};
+    return { level: lv, hp: k.hp + (lv - 1) * 12 + (gear.vest ? 40 : 0), damage: Math.round(k.damage * (1 + (lv - 1) * .1) * (gear.gloves ? 1.2 : 1)), gear };
+  }
+  // 침입자를 제압할 때마다 함께 있던 동행이 경험을 얻는다. 강한 상대는 가끔 장비를 떨어뜨린다.
+  function partyWin(s, strong, roll) {
+    const so = social(s), out = []; if (!rec(so.partyXp)) so.partyXp = {};
+    for (const id of partyOf(s)) { const before = buddyLevel(s, id); so.partyXp[id] = num(so.partyXp[id]) + (strong ? 3 : 1); const now = buddyLevel(s, id); if (now > before) out.push(`${NAME[id]}의 동행 레벨이 ${now}${[0, 1, 3, 6, 7, 8].includes(now % 10) ? '이' : '가'} 되었습니다`); }
+    if (strong && roll < .3) { const id = roll < .15 ? 'guard_vest' : 'fine_gloves'; if (F.addItem(s, id, 1)) out.push(`${I[id].name}${josa(I[id].name, '을', '를')} 주웠습니다`); }
+    return out;
+  }
+  function equip(s, id, item) {
+    const so = social(s), slot = GEAR[item]?.[4]; if (!slot || num(s.inventory[item]) < 1) return fail('건넬 장비가 없습니다.');
+    if (!rec(so.gear)) so.gear = {}; if (!rec(so.gear[id])) so.gear[id] = {};
+    if (so.gear[id][slot]) return fail(`${NAME[id]}${josa(NAME[id], '은', '는')} 이미 ${I[item].name}${josa(I[item].name, '을', '를')} 갖고 있습니다.`);
+    s.inventory[item]--; if (s.inventory[item] <= 0) delete s.inventory[item]; so.gear[id][slot] = true;
+    if (slot === 'vest') { const p = so.party.find(x => x.id === id && x.day === s.day); if (p) p.hp = num(p.hp) + 40; }
+    F.save(s); return ok(`${NAME[id]}에게 ${I[item].name}${josa(I[item].name, '을', '를')} 건넸습니다.`);
+  }
   const partyOf = s => { const so = social(s); if (rec(so.buddy)) { so.party = [...(Array.isArray(so.party) ? so.party : []), { ...so.buddy }]; so.buddy = null; } if (!Array.isArray(so.party)) so.party = []; return so.party.filter(p => rec(p) && p.day === s.day).map(p => p.id); };
   const buddyOf = s => partyOf(s)[0] || '';
   function party(s, npc) {
@@ -131,8 +155,8 @@
       if (so.rested?.[npc] === s.day) return fail(`${NAME[npc]}${josa(NAME[npc], '은', '는')} 오늘 다쳐서 쉬고 있습니다.`);
       if (+s.relationships?.[npc] < k.min) return fail(`${NAME[npc]}${josa(NAME[npc], '과', '와')}의 친밀도가 ${k.min}이 되면 함께 갈 수 있습니다.`);
       if (s.minutes >= 1140) return fail('오늘은 시간이 늦었습니다.');
-      so.party = [...so.party.filter(p => p.day === s.day), { id: npc, day: s.day, hp: k.hp }]; so.count = num(so.count) + 1; rel(s, npc); F.save(s);
-      return ok(`${NAME[npc]}${josa(NAME[npc], '이', '가')} 함께 갑니다 (체력 ${k.hp}). 바라보고 말을 걸면 돌려보낼 수 있습니다. 저녁 8시에는 저택으로 돌아갑니다.`, { lines: [P + '같이 가요!', k.join], sceneTitle: '동행' });
+      so.party = [...so.party.filter(p => p.day === s.day), { id: npc, day: s.day, hp: buddyStat(s, npc).hp }]; so.count = num(so.count) + 1; rel(s, npc); F.save(s);
+      return ok(`${NAME[npc]}${josa(NAME[npc], '이', '가')} 함께 갑니다 (Lv.${buddyStat(s, npc).level} · 체력 ${buddyStat(s, npc).hp}). 바라보고 말을 걸면 돌려보낼 수 있습니다. 저녁 8시에는 저택으로 돌아갑니다.`, { lines: [P + '같이 가요!', k.join], sceneTitle: '동행' });
     } };
   }
   function together(s, npc) {
@@ -202,6 +226,14 @@
 
   G.extend({
     ensure(c) { if (!rec(c.social)) c.social = {}; },
+    // 동행의 머리 위에 체력 막대와 레벨을 그린다.
+    layers(s, map) {
+      return (window.GardenParty?.list() || []).map(m => ({ x: m.x, y: m.y + 1, draw: g => {
+        const w = 46, x = m.x - w / 2, y = m.y - 92, r = Math.max(0, Math.min(1, m.hp / m.max));
+        g.save(); g.fillStyle = '#2a2523'; g.fillRect(x, y, w, 7); g.fillStyle = r > .35 ? '#8fd17a' : '#e2735f'; g.fillRect(x + 1, y + 1, (w - 2) * r, 5);
+        g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#2a2523'; g.fillStyle = '#fff8e6'; g.strokeText('Lv.' + m.level, m.x, y - 3); g.fillText('Lv.' + m.level, m.x, y - 3); g.restore();
+      } }));
+    },
     scenes(s, npc) {
       if (!TOGETHER[npc] || !s.quests?.prepare) return [];
       const so = social(s), out = [];
@@ -211,6 +243,6 @@
       return out;
     }
   });
-  G.BUDDY = BUDDY; G.buddyOf = buddyOf; G.partyOf = partyOf;
+  G.BUDDY = BUDDY; G.buddyOf = buddyOf; G.partyOf = partyOf; G.buddyStat = buddyStat; G.partyWin = partyWin; G.equipBuddy = equip; G.GEAR = GEAR;
   G.SOCIAL = { TOGETHER, SELF, OTHERS, TODAY, PROMPT };
 })();
