@@ -201,6 +201,7 @@
     frances: "Suikoden Tierkreis OST - D1 - 24. Porpoise's Home.m4a",
     edward: 'Suikoden Tierkreis OST - D3 - 03. Commerce and the Merchant.m4a',
     lau: 'lau-shop.mp3',
+    nina: 'https://pub-c0954cee5b6a4971833a3b23234b92ba.r2.dev/Suikoden%20Tierkreis%20OST%20-%20D3%20-%2004.%20The%20Married%20Moana%20-%20Skytherius.mp3',
     grey: 'Suikoden Tierkreis OST - D2 - 10. Falamon Castle.m4a',
     phipps: 'Suikoden Tierkreis OST - D2 - 11. Nation of Falamon.m4a'
   };
@@ -251,7 +252,9 @@
     musicNotice.hidden = !message;
   }
   function musicAllowed(){ return soundOn && musicOn && !document.hidden; }
-  function musicURL(scene){return musicRoot+scene.split('/').map(encodeURIComponent).join('/');}
+  function musicURL(scene, folder=''){
+    return scene.startsWith('https://') ? scene : musicRoot+folder+scene.split('/').map(encodeURIComponent).join('/');
+  }
   function playTrack(track){
     if(!track.paused)return;
     const url=track.src;
@@ -289,7 +292,7 @@
     const speaker=conversationMusic?.npc??dialogue?.cast;
     const quietTutorial=dialogue?.tutorialMusic || (speaker==='sebastian' && S.day<=7);
     const file=started && !$('endingCard') && !quietTutorial ? characterMusic[speaker] : null;
-    const requested=file ? 'character/'+file : '';
+    const requested=file ? musicURL(file,'character/') : '';
     const theme=requested===(conversationMusic||dialogue)?.failedTheme ? '' : requested;
     if(!musicAllowed()){
       themeMusic.pause();backgroundMusic.pause();musicStatus('');return;
@@ -305,7 +308,7 @@
       backgroundMusic.pause();
       if(theme!==themeScene){
         themeScene=theme;
-        themeMusic.src=musicURL(theme);
+        themeMusic.src=theme;
         musicStatus('');
       }
       playTrack(themeMusic);
