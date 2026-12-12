@@ -1325,7 +1325,7 @@
   // 동행(룬팩토리 4 방식): 두 명까지 함께 다닌다. 각자 체력이 있고, 침입자의 공격에 맞으며, 체력이 다하면 저택으로 돌아간다.
   let buddies=[];
   const buddyStat=id=>window.GardenContent.buddyStat(S,id);
-  window.GardenParty={list:()=>started&&S?buddies.map(m=>{const p=party().find(x=>x.id===m.id),st=buddyStat(m.id);return {id:m.id,x:m.x,y:m.y,hp:p?.hp??st.hp,max:st.hp,level:st.level};}):[]};
+  window.GardenParty={people:()=>npcs.map(n=>({id:n.id,x:Math.round(n.x),y:Math.round(n.y),walking:!!n.travel})),list:()=>started&&S?buddies.map(m=>{const p=party().find(x=>x.id===m.id),st=buddyStat(m.id);return {id:m.id,x:m.x,y:m.y,hp:p?.hp??st.hp,max:st.hp,level:st.level};}):[]};
   // 침입자는 피니안과 동행 가운데 가장 가까운 사람을 노린다.
   const enemyTarget=e=>{let best=S.player,d=Math.hypot(S.player.x-e.x,S.player.y-e.y);for(const m of buddies){const q=Math.hypot(m.x-e.x,m.y-e.y);if(q<d){d=q;best=m;}}return best;};
   function party(){const so=S?.content?.social;if(!so)return [];if(so.buddy){so.party=[...(so.party||[]),{...so.buddy}];so.buddy=null;}return (so.party||[]).filter(p=>p.day===S.day);}
@@ -1406,6 +1406,8 @@
       npcs=here.map(o=>{
         const old=npcs.find(n=>n.id===o.id);
         if(old && !!old.arrival===!!o.arrival && Math.abs(old.homeX-o.x*T)<1 && Math.abs(old.homeY-o.y*T)<1) return old;
+        // 같은 층에서 자리가 바뀌면 순간이동하지 않고 걸어서 옮긴다.
+        if(old&&!old.arrival&&!o.arrival)return {...o,type:'npc',name:o.label,x:old.x,y:old.y,homeX:o.x*T,homeY:o.y*T,face:old.face,walkTime:old.walkTime||0,moving:false,travel:{x:o.x*T,y:o.y*T,stuck:0}};
         return {...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false};
       });
       miniDirty=true;
@@ -1419,6 +1421,18 @@
           n.face=pose[3].face; n.moving=pose[3].moving;
           n.walkTime=n.moving?n.walkTime+dt*1000:0;
         }
+        continue;
+      }
+      if(n.travel){
+        const dx=n.travel.x-n.x,dy=n.travel.y-n.y,d=Math.hypot(dx,dy),ox=n.x,oy=n.y;
+        if(d<=3){n.x=n.travel.x;n.y=n.travel.y;n.travel=null;n.destination=null;n.restTime=2;}
+        else{
+          const st=Math.min(d,118*dt);moveEntity(n,dx/d*st,dy/d*st);
+          if(Math.hypot(n.x-ox,n.y-oy)<st*.2){if(Math.abs(dx)>4)moveEntity(n,Math.sign(dx)*st,0);if(n.x===ox&&Math.abs(dy)>4)moveEntity(n,0,Math.sign(dy)*st);}
+          if(Math.hypot(n.x-ox,n.y-oy)<st*.2){n.travel.stuck+=dt;if(n.travel.stuck>1.5){n.x=n.travel.x;n.y=n.travel.y;n.travel=null;}}else n.travel.stuck=Math.max(0,n.travel.stuck-dt*.5);
+        }
+        const mx=n.x-ox,my=n.y-oy;n.moving=Math.hypot(mx,my)>.01;
+        if(n.moving){n.walkTime=(n.walkTime||0)+dt*1000;n.face=Math.abs(mx)>Math.abs(my)?mx>0?'right':'left':my>0?'down':'up';}else n.walkTime=0;
         continue;
       }
       n.restTime=Math.max(0,(n.restTime||0)-dt);

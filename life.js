@@ -103,7 +103,7 @@
     return changed;
   }
   function whereNow(s, id) {
-    const e = slot(s, id); if (!e) return '';
+    const e = slot(s, id); if (!e) return id === 'sebastian' && !(s.content?.tale?.seen?.week7 || s.day > 14) ? '뒤뜰 · 피니안이 사고를 치지 않는지 지켜보는 중' : '';
     return `${Array.isArray(e[3]) ? F.MAPS[e[2]].shortName : (F.MAPS[e[2]].floor ? F.MAPS[e[2]].floor + '층 ' : '') + roomName(e[2], e[3])} · ${e[4]}`;
   }
 

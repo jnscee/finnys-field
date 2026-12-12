@@ -840,7 +840,13 @@
       c.restore();
       if (item.kind === 'lamp' && this.presentation.lighting) {
         const night = state.minutes >= 1050 || state.minutes < 400;
-        if (night) { c.save(); c.globalAlpha = .18; oval(c, p.x, p.y - height * .77, 20 * p.scale, 22 * p.scale, '#ffe7b4'); c.restore(); }
+        if (night) {   // 밤에는 가스등에 불이 켜진다: 등 주위의 빛무리와 발밑의 빛 웅덩이
+          const gx = p.x, gy = p.y - height * .8, rad = 112 * p.scale, glow = c.createRadialGradient(gx, gy, 2, gx, gy, rad);
+          glow.addColorStop(0, 'rgba(255,232,160,.9)'); glow.addColorStop(.25, 'rgba(255,205,115,.58)'); glow.addColorStop(1, 'rgba(255,190,90,0)');
+          c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = glow; c.beginPath(); c.arc(gx, gy, rad, 0, Math.PI * 2); c.fill();
+          c.globalAlpha = .3; oval(c, p.x, p.y + 4, 78 * p.scale, 24 * p.scale, '#ffd98a'); c.restore();
+          c.save(); c.globalAlpha = .95; oval(c, gx, gy, 9 * p.scale, 11 * p.scale, '#ffe9a0'); c.restore();
+        }
       }
     }
     coversPlayer(item, anchor, width, height, player) {
