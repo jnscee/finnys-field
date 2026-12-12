@@ -227,12 +227,11 @@
         for (const [x,y,w,h,kind] of this.model.GARDEN_PLANTINGS) this.plantedBorder(c,x*T,y*T,w*T,h*T,kind,frost);
         this.gardenCourt(c, 9.2*T, 28.52*T, 9.62*T, 1.89*T);
         this.inlaidStone(c, 35.36*T, 13.08*T, 35, 29);
-        // 장식 과일나무 밑동의 흙자리: 나무가 있는 자리에만 그린다(편집기에서 옮기면 따라간다).
+        // Keep the small mulch patches at the actual trunks.
         for (const t of map.solids.filter(o => o.kind === 'orchardTree')) {
-          const x = t.x + t.w / 2, y = t.y + t.h * .73;
-          oval(c, x * T, y * T, 43, 28, frost ? '#bacfc4' : '#769c78');
-          oval(c, x * T, y * T, 35, 22, '#ad9471');
-          oval(c, x * T - 2, y * T - 2, 30, 18, '#bdab83');
+          const x = (t.x + t.w / 2) * T, y = (t.y + t.h * .87) * T;
+          oval(c, x, y, 30, 18, frost ? '#bacfc4' : '#6b8a61');
+          oval(c, x, y, 23, 12, frost ? '#a6a08a' : '#917455');
         }
         const { starter, extension, flowers } = this.model.GARDEN_BEDS;
         const margin = ([x,y,w,h]) => [(x-.22)*T, (y-.18)*T, (w+.44)*T, (h+.36)*T];
