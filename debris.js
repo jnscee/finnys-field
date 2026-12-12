@@ -26,7 +26,7 @@
     [[[17.7, 12.3], [20.7, 12.3]], 1.05], [[[33, 9.15], [33, 11.2]], 1.05], [[[14.7, 18], [14.7, 19.25]], 1.1],
     [[[30.3, 23.8], [30.3, 25.5], [24.7, 25.5]], .8], [[[12, 28], [20.7, 28], [27, 28]], 1.6], [[[12, 28], [12, 29.2]], 1.35],
     [[[27, 28], [27, 29.2]], 1.35], [[[20.7, 36.4], [35, 36.4]], 1.4], [[[23, 33.9], [23, 39.25], [35, 39.25], [35, 33.9]], 1.0],
-    [[[20.7, 37], [12, 37], [12, 35.8]], 1.3], [[[5.2, 4.4], [7.1, 4.4], [7.1, 3.0], [33.5, 3.0]], 1.15]
+    [[[20.7, 37], [12, 37], [12, 35.8]], 1.3]
   ];
   const KEEP_OUT = [ // [x, y, w, h] 타일 단위
     [8.3, 10.3, 9.5, 6.4], [21.4, 10.4, 6.2, 7.2], [29.3, 10.4, 6.8, 3.1], [9.1, 18.5, 9.8, 3.8],
@@ -205,6 +205,19 @@
       g.fillStyle = '#f0c08a'; for (const [ox, oy] of [[-11, -13], [10, -16]]) { g.beginPath(); g.arc(x + ox, y + oy, 1, 0, Math.PI * 2); g.fill(); }
     }
   });
+  // Cache each native woodland drawing with a dark contour. The garden
+  // atlas has only four rows, so wild species must never use its frame IDs.
+  const wildArt = new Map();
+  function wildSprite(d) {
+    const key = d.k + ':' + (d.v & 3) + ':' + (d.n || 0);
+    if (!wildArt.has(key)) {
+      const tile = document.createElement('canvas');
+      tile.width = 72; tile.height = 52;
+      DRAW[d.k](tile.getContext('2d'), 36, 40, d.v & 3, num(d.n));
+      wildArt.set(key, tile);
+    }
+    return wildArt.get(key);
+  }
   G.extend({
     ensure(c) { if (!rec(c.debris)) c.debris = { list: [] }; },
     sleep(s) {
@@ -220,7 +233,11 @@
         const x=d.x*T,y=d.y*T+8;
         return {x,y,draw(g,renderer){
           if(renderer?.gardenDebris(g,x,y,d.k,num(d.v),num(d.n)))return;
-          // Preserve the original fallback for a missing sheet.
+          if(renderer?.drawInked){
+            const img=wildSprite(d);
+            renderer.drawInked(g,img,x-36,y-40,img.width,img.height,'prop');
+            return;
+          }
           g.save();DRAW[d.k](g,x,y,num(d.v),num(d.n));g.restore();
         }};
       });

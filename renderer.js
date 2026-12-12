@@ -345,39 +345,49 @@
       if(foot<ch)strip(foot,ch-foot,foot,ch-foot,1);
       return poses[index]=out;
     }
-    // 프레임마다 한 번만 외곽선을 만든다. 여백만 추가해 발 위치와 원래 크기를 지킨다.
-    drawInked(c,img,x,y,w,h,plant=false) {
+    // A dark ink rim at world scale, cached independently of zoom.
+    // Composite on the sprite alpha only, never on the floor or its shadow.
+    drawInked(c,img,x,y,w,h,kind='actor') {
       let sprite=this.inkedSprites.get(img);
       if(!sprite){
-        const radius=img.height*(plant ? .019 : .013),pad=Math.ceil(radius);
-        const canvas=document.createElement('canvas');
+        const plant=kind===true, figure=kind==='actor';
+        const thickness=figure?1.78:plant?1.23:kind==='foliage'?1.03:1.32;
+        const radius=Math.max(1,Math.min(9,Math.round(img.height/Math.max(1,h)*thickness)));
+        const pad=radius+1,canvas=document.createElement('canvas');
         canvas.width=img.width+2*pad;canvas.height=img.height+2*pad;
-        const g=canvas.getContext('2d');
-        for(let i=0;i<8;i++){
-          const a=i*Math.PI/4;
-          g.drawImage(img,pad+Math.cos(a)*radius,pad+Math.sin(a)*radius);
-        }
+        const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+        for(const [u,v] of [[0,-1],[0,1],[1,0],[-1,0],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]])
+          g.drawImage(img,pad+Math.round(u*radius),pad+Math.round(v*radius));
         g.globalCompositeOperation='source-in';
-        g.fillStyle=plant?'#332718b8':'#291d26df';
+        g.fillStyle=plant?'#13140aff':figure?'#0e0913':kind==='foliage'?'#071b1cf2':'#160e18ff';
         g.fillRect(0,0,canvas.width,canvas.height);
         g.globalCompositeOperation='source-over';
-        g.filter='contrast(1.09)';
+        if(figure||plant)g.filter='contrast(1.09)';
         g.drawImage(img,pad,pad);
-        sprite={canvas,pad};
-        this.inkedSprites.set(img,sprite);
+        sprite={canvas,pad};this.inkedSprites.set(img,sprite);
       }
       const dx=sprite.pad*w/img.width,dy=sprite.pad*h/img.height;
-      c.drawImage(sprite.canvas,x-dx,y-dy,w+2*dx,h+2*dy);
+      c.drawImage(sprite.canvas,Math.round(x-dx),Math.round(y-dy),Math.round(w+2*dx),Math.round(h+2*dy));
     }
-    // Sprite anchors are part of the artwork. A low working pose must not
-    // grow to standing height when the head drops below the raised tool.
+    // Work, combat, fishing and walking all keep their original foot anchors.
+    // Isolate the cell before inking so neighbours cannot bleed across a seam.
     anchoredPose(c,key,cols,rows,index,x,y,unit,anchorX,anchorY,mirror=false) {
-      const image=this.art[key],w=image.naturalWidth/cols,h=image.naturalHeight/rows;
-      const left=index%cols*w,top=Math.floor(index/cols)*h;
+      const image=typeof key==='string'?this.art[key]:key;
+      const w=image.naturalWidth/cols,h=image.naturalHeight/rows;
+      this.poseFrames ||= new WeakMap();
+      if(!this.poseFrames.has(image))this.poseFrames.set(image,[]);
+      const frames=this.poseFrames.get(image);
+      if(!frames[index]){
+        const pose=document.createElement('canvas');
+        pose.width=Math.round(w);pose.height=Math.round(h);
+        pose.getContext('2d').drawImage(image,index%cols*w,Math.floor(index/cols)*h,w,h,0,0,pose.width,pose.height);
+        frames[index]=pose;
+      }
       c.save();c.translate(Math.round(x),Math.round(y));
       if(mirror)c.scale(-1,1);
       c.imageSmoothingEnabled=true;
-      c.drawImage(image,left,top,w,h,-anchorX*unit,-anchorY*unit,w*unit,h*unit);
+      c.imageSmoothingQuality='medium';
+      this.drawInked(c,frames[index],-anchorX*unit,-anchorY*unit,w*unit,h*unit);
       c.restore();
     }
     drawWork(c,p,ground) {
@@ -458,7 +468,7 @@
         // finnian-fishing.webp는 보행 시트와 칸 크기·발밑이 같지만 인물이 작게 그려져 있다(머리~발 236px). 보행과 같은 74px 키로 맞춘다.
         const im=fishing.image,cw=im.naturalWidth/3,ch=im.naturalHeight/2,sc=74/236*(cw/444);
         ground(20,7);c.save();c.imageSmoothingEnabled=true;
-        c.drawImage(im,(fishing.index%3)*cw,Math.floor(fishing.index/3)*ch,cw,ch,p.x-cw*sc/2,p.y-ch*sc*(423/444),cw*sc,ch*sc);c.restore();return true;
+        this.anchoredPose(c,im,3,2,fishing.index,p.x,p.y,sc,cw/2,ch*(423/444));c.restore();return true;
       }
       if(isPlayer&&this.drawWork(c,p,ground))return true;
       const fit=actorFit[id]||[76,1];
@@ -674,7 +684,7 @@
         if(this.art['crop_'+p.crop])this.crop(c,p.crop,xx,yy,ratio);
         else if(ratio<.25&&this.art.kitchenGoods){
           const f=this.atlasFrame('kitchenGoods',5,5,23),h=17+ratio*22,w=h*f.sw/f.sh;
-          c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,xx-w/2,yy-h+4,w,h);
+          this.drawInked(c,f.img,xx-w/2,yy-h+4,w,h,true);
         }else if(ratio<.25){
           rect(c,xx-2,yy-8,4,10,'#548144');
           rect(c,xx-10,yy-12,8,4,'#6e9e48');rect(c,xx-8,yy-8,8,4,'#81b153');
@@ -790,6 +800,7 @@
     // All four variants use the same feet and scale as other world sprites.
     gardenDebris(c,x,y,kind,variant=0,hits=0,scale=1){
       const row={weed:0,stone:1,branch:2,log:3}[kind];
+      if(row===undefined)return false; // Wild plants and ore have their own art.
       const f=this.atlasFrame('debris',4,4,row*4+(variant&3));
       if(!f)return false;
       const w=Math.round([35,39,39,62][row]*scale),h=Math.max(1,Math.round(w*f.sh/f.sw));
@@ -797,7 +808,7 @@
       c.save();c.imageSmoothingEnabled=false;
       ellipse(c,x,base-1,w*.47,Math.max(2,w*.115),'#2e252c50');
       ellipse(c,x,base-1,w*.32,Math.max(1,w*.06),'#21182c60');
-      c.drawImage(f.img,left,base-h,w,h);
+      this.drawInked(c,f.img,left,base-h,w,h,'prop');
       // Show damage on the surface without moving the sprite or changing its variant.
       if(hits&&row===1){
         for(const [dx,dy] of [[3,-9],[1,-7],[0,-5],[2,-3],[1,-1],[-1,1],[-2,3]]){
@@ -848,7 +859,7 @@
         const frame=this.atlasFrame('goods',3,3,n),size=[34,41,39,35][n];
         const w=Math.round(size*frame.sw/Math.max(frame.sw,frame.sh)),h=Math.round(size*frame.sh/Math.max(frame.sw,frame.sh));
         shadow(c,x,y,w*.48,6);c.save();c.imageSmoothingEnabled=true;
-        c.drawImage(frame.img,frame.sx,frame.sy,frame.sw,frame.sh,Math.round(x-w/2),Math.round(y-h+4),w,h);c.restore();return;
+        this.drawInked(c,frame.img,x-w/2,y-h+4,w,h,'prop');c.restore();return;
       }
       if(/wood|timber/.test(r))this.logs(c,x,y);else if(/stone|iron/.test(r))this.rock(c,x,y,/iron/.test(r)?.85:.62);else if(/fiber/.test(r))this.grassTuft(c,x,y,1.4);else this.crop(c,/berry/.test(r)?'strawberry':'herb',x,y,1);}
     chest(c,x,y,open){if(this.prop(c,x,y,open?3:2,64))return;this.crate(c,x,y);}

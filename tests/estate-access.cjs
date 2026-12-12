@@ -8,12 +8,12 @@ const storage=new Map();
 global.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
 for (const name of ['model','content','life','guests','fields','manor','after','more','together','daily']) require('../'+name+'.js');
 const F=FarmModel,G=GardenContent,T=F.TILE, maps=Object.values(F.MAPS);
-require('../chop.js');
+require('../woods-trees.js');require('../chop.js');
 const s=F.newGame();G.ensure(s);
-const p=(x,y)=>{const v=F.hallAt(x,y);return [v.x*T,v.y*T];};
+const p=(room,x,y)=>{const v=F.hallAt(x,y,F.MAPS[room]);return [v.x*T,v.y*T];};
 function walk(room,...stops) {
  for(let j=1;j<stops.length;j++){
-   const [x,y]=p(...stops[j-1]),[u,v]=p(...stops[j]),n=Math.ceil(Math.hypot(u-x,v-y)/2);
+   const [x,y]=p(room,...stops[j-1]),[u,v]=p(room,...stops[j]),n=Math.ceil(Math.hypot(u-x,v-y)/2);
    for(let i=0;i<=n;i++)assert(F.canStand(room,x+(u-x)*i/n,y+(v-y)*i/n,11),room+' blocked at '+[x+(u-x)*i/n,y+(v-y)*i/n]);
  }
 }
@@ -60,3 +60,56 @@ s.day=day+7;
 GardenChop.sync(s);
 assert(trees.length>=2&&trees.every(o=>woods.solids.includes(o)));
 console.log('OK · cut trees by slot and regrowth');
+
+// The wings line up across floors. Guest rooms must exceed even the shared bedroom.
+for(const floor of [1,2,3]){
+  const parts=maps.filter(m=>m.interior&&m.floor===floor);
+  assert.deepEqual(parts.map(m=>[m.w,m.h]).sort(),[[36,27],[48,36]]);
+  assert.equal(parts.reduce((area,m)=>area+m.w*m.h,0),2700);
+}
+const area=r=>r.w*r.h;
+const suites=F.MAPS.upperGallery.rooms.filter(r=>r.rug);
+const bedrooms=F.MAPS.hall3.rooms.filter(r=>['servantsRoom','staffBedroom','snakeRoom','butlerRoom','stewardRoom'].includes(r.id));
+assert.equal(suites.length,8);
+assert.equal(bedrooms.length,5);
+const ratio=Math.min(...suites.map(area))/Math.max(...bedrooms.map(area));
+assert(ratio>1);
+assert(!F.MAPS.upperGallery.solids.some(o=>o.kind.startsWith('painting')));
+for(const o of maps.flatMap(m=>m.solids))if(o.facing)assert(['left','right','up','down'].includes(o.facing));
+for(let x=.5;x<F.MAPS.garden.w;x+=.25)assert(!F.canStand('garden',x*T,4*T));
+for(const mapId of ['upperGallery','garden']){
+  const old=Object.assign(F.newGame(),{hallLayoutVersion:12,day:23,gold:545,mapId});
+  const pos=mapId==='garden'?{x:20,y:3}:F.hallAt(724,566);
+  Object.assign(old.player,{x:pos.x*T,y:pos.y*T});
+  const saved=F.normalize(old);
+  assert.deepEqual([saved.mapId,saved.day,saved.gold],[mapId,23,545]);
+  assert(F.canStand(mapId,saved.player.x,saved.player.y));
+  if(mapId==='upperGallery')assert.equal(F.getRoom(saved).id,'pictureGallery');
+  else assert(saved.player.y>7.82*T);
+  const coords=[saved.player.x,saved.player.y];
+  F.normalize(saved);
+  assert.deepEqual([saved.player.x,saved.player.y],coords);
+}
+console.log('OK · equal floors, 8 suites, minimum size ratio '+ratio.toFixed(2)+', garden boundary and old save migration');
+
+// Front-door visitors can reach all four public rooms without using a stair.
+const wing=F.MAPS.grandHall;
+for(const [id,x,y] of [['reception',462,350],['musicRoom',950,350],['dining',469,794],['winterSalon',954,794]]){
+  assert(!F.MAPS.hall.rooms.some(r=>r.id===id));
+  walk('grandHall',[724,180],[724,y],[x,y]);
+  const [px,py]=p('grandHall',x,y);
+  assert.equal(F.getRoom({mapId:'grandHall',player:{x:px,y:py}}).id,id);
+}
+for(const [id,room] of [['diningTable','dining'],['salonSeat','winterSalon'],['reception_vase','reception']]){
+  const o=wing.objects.find(obj=>obj.id===id);
+  assert(o&&F.canStand(wing.id,o.x*T,o.y*T),id);
+  assert.equal(F.getRoom({mapId:wing.id,player:{x:o.x*T,y:o.y*T}}).id,room);
+}
+const visit=F.newGame();visit.day=17;G.ensure(visit);
+for(let minute=390;minute<1440;minute+=15){
+  visit.minutes=minute;G.schedule(visit);
+  for(const m of maps)for(const o of m.objects.filter(o=>o.kind==='npc'&&!o.arrival)){
+    assert(F.canStand(m.id,o.x*T,o.y*T,10),o.id+' in '+m.id+' at '+minute);
+  }
+}
+console.log('OK · doorways, dining table, flower vase, winter salon and staff schedules');

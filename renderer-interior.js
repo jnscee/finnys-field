@@ -9,44 +9,46 @@
   const fill = (c, x, y, w, h, color) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   const oval = (c, x, y, rx, ry, color) => { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
   const poly = (c, points, color) => { c.fillStyle = color; c.beginPath(); points.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.fill(); };
-  const at = (x,y) => { const pos=window.FarmModel.hallAt(x,y); return {x:pos.x*T,y:pos.y*T}; };
+  const planPixel = (map,x,y) => { const pos=window.FarmModel.hallAt(x,y,map); return {x:pos.x*T,y:pos.y*T}; };
   const floorThemes = [null, 'foyer','upperLanding','atticLanding'];
-  const runners = [null, '#843d47','#315769','#46685e'];
+  const runners = [null, '#762536','#1f4055','#28514a'];
   // The room id selects both the paper above the dado rail and the floor.
   // Paint these finishes into the static canvases, never over a moving actor.
   function scheme(paper, wall, motif, panel, floor, field, second) {
     return {paper,wall,motif,panel,floor,field,second};
   }
   const finishes = {
-    foyer:         scheme('floret','#667e72','#eed8a8','#695040','marble','#e8dfc5','#a4b4a9'),
-    crossHall:     scheme('floret','#667e72','#eed8a8','#695040','marble','#e8dfc5','#a4b4a9'),
+    foyer:         scheme('damask','#213e4b','#e1bb6e','#482d28','marble','#ebdfc5','#43525a'),
+    crossHall:     scheme('damask','#213e4b','#e1bb6e','#482d28','marble','#ebdfc5','#43525a'),
     kitchen:       scheme('glaze','#eae2cc','#4d8079','#607971','check','#d6d6ba','#859f96'),
     washroom:      scheme('glaze','#c3d8d5','#466977','#527280','octagon','#a8c8bf','#477879'),
-    reception:     scheme('damask','#893c52','#f6c37f','#674133','chevron','#ba875e','#9d6546'),
+    reception:     scheme('damask','#893c52','#f6c37f','#674133','chevron','#a66742','#8b4c37'),
     dining:        scheme('trellis','#285a57','#ebbd7e','#69412f','basket','#96664b','#84553d'),
     musicRoom:     scheme('floret','#534260','#e5b980','#573641','chevron','#a16d56','#895947'),
     servicePassage:scheme('boards','#b29875','#725d44','#775645','stone','#ac9b84','#978875'),
-    grandFoyer:    scheme('damask','#7c3449','#efc370','#764631','marble','#f2e5c8','#839993'),
-    portraitGallery:scheme('stripe','#34544d','#dab785','#524033','octagon','#d1bc9c','#645044'),
+    grandFoyer:    scheme('damask','#173e43','#f6ce7e','#563427','marble','#f5e5bf','#375056'),
+    silverPantry: scheme('trellis','#295360','#daa967','#54342d','octagon','#dfd7c3','#497272'),
+    packingRoom:  scheme('boards','#947455','#dcc086','#5b3b30','boards','#ab7951','#976844'),
+    gardenOffice: scheme('vine','#46674a','#dfbf7c','#61402e','basket','#ab815b','#856141'),
     winterSalon:   scheme('vine','#568080','#fff0bb','#755343','basket','#cb9c70','#b68760'),
-    upperLanding:  scheme('trellis','#4c6579','#e2c899','#574438','marble','#ded8c9','#94a7b1'),
-    upperCrossHall:scheme('trellis','#4c6579','#e2c899','#574438','marble','#ded8c9','#94a7b1'),
+    upperLanding:  scheme('trellis','#203653','#e9c486','#563223','octagon','#d5c6a5','#493b37'),
+    upperCrossHall:scheme('trellis','#203653','#e9c486','#563223','octagon','#d5c6a5','#493b37'),
     study:         scheme('damask','#285653','#cfaa65','#583d2c','chevron','#845540','#704433'),
     library:       scheme('boards','#896143','#e4b674','#4d3329','basket','#9f7051','#805439'),
     cielBedroom:   scheme('floret','#294669','#deaf63','#493644','chevron','#927363','#7c5947'),
     privateLounge: scheme('vine','#87a596','#f9e7c1','#744e38','basket','#bc986e','#a78869'),
     francesRoom:   scheme('trellis','#43675a','#e5c989','#624733','basket','#a47c57','#8c6247'),
-    somaRoom:      scheme('floret','#743e72','#ffcd69','#67384a','octagon','#caa574','#954e56'),
+    somaRoom:      scheme('floret','#743e72','#ffcd69','#67384a','octagon','#cca469','#834448'),
     agniRoom:      scheme('stripe','#d09958','#ffedb3','#79452f','boards','#a96c45','#bf8451'),
     phippsRoom:    scheme('stripe','#465e7c','#ebdab7','#543a39','chevron','#a28060','#87644d'),
     greyRoom:      scheme('damask','#a294ac','#f6edcf','#6b5862','marble','#efdfd5','#c0b0bd'),
     ninaRoom:      scheme('trellis','#b96576','#ffd79d','#723a43','basket','#c58a68','#ae7054'),
     lauRoom:       scheme('vine','#265852','#dac473','#633631','boards','#8d4d40','#a15a45'),
     roseGuestRoom: scheme('rose','#f4cabc','#af526b','#b8836a','chevron','#d5aa87','#bf9070'),
-    pictureGallery:scheme('stripe','#796078','#e2ba89','#5e4140','boards','#aa8062','#946950'),
+    pictureGallery:scheme('stripe','#33435b','#e5be71','#492b26','basket','#976643','#865437'),
     mapVestibule:  scheme('boards','#927050','#e3c899','#5e4939','basket','#a18057','#8c684c'),
-    atticLanding:  scheme('stripe','#aaa787','#ffebb7','#78604b','stone','#c3b69b','#b7aa8e'),
-    atticCrossHall:scheme('stripe','#aaa787','#ffebb7','#78604b','stone','#c3b69b','#b7aa8e'),
+    atticLanding:  scheme('stripe','#456254','#f0d29e','#553c2e','boards','#ae805b','#996d4f'),
+    atticCrossHall:scheme('stripe','#456254','#f0d29e','#553c2e','boards','#ae805b','#996d4f'),
     bootRoom:      scheme('boards','#8e7153','#efd6a3','#5c4639','stone','#998878','#ae9b82'),
     servantsRoom:  scheme('stripe','#a1b59a','#fff0c7','#866347','boards','#bf996b','#cea878'),
     staffBedroom:  scheme('rose','#e7c4be','#a24c58','#875748','basket','#c59877','#b6876b'),
@@ -71,6 +73,11 @@
       fill(c,x,y,long?w-1:2,long?2:h-1,'#ffeac84c');
       fill(c,x+w-3,y+2,2,h-3,'#43242330');
       fill(c,x+3,y+h-3,w-4,2,'#43242333');
+      for(let k=1;k<=3;k++){
+        const n=Math.abs((i*11+x*3+y*5+k*31)%19),delta=4+k*3+n%3;
+        if(long)fill(c,x+5+n,y+delta,w*.29,2,'#47241122');
+        else fill(c,x+delta,y+5+n,2,h*.29,'#47241122');
+      }
       const t=4+Math.abs(i*7)%11;
       if(long)fill(c,x+t,y+8,w*.42,2,'#643d2b27');
       else fill(c,x+8,y+t,2,h*.42,'#643d2b27');
@@ -113,7 +120,13 @@
           for(let k=0;k<4;k++)fill(c,xx+9+k*8,yy+13+k*5+(i*3+j*7)%19,11,3,'#fffaf519');
         }
         if(octagon||marble){
-          jewel(c,xx,yy,octagon?10:6,octagon?second:panel);
+          jewel(c,xx,yy,octagon?11:8,octagon?second:panel);
+          if(marble){
+            for(const k of [8,14,21,35,47]){
+              const u=(i*5+j*7+k)%31;
+              fill(c,xx+k,yy+u+8,7,2,'#fffaf531');
+            }
+          }
           jewel(c,xx,yy,octagon?4:2,'#f2d398');
         }
       }
@@ -126,7 +139,7 @@
     c.restore();
   }
   function wallpaper(c,w,h,style) {
-    const {paper,wall,motif,panel}=style, soft=motif+'60';
+    const {paper,wall,motif,panel}=style, soft=motif+'91';
     c.save(); c.beginPath();c.rect(2,0,w-4,h);c.clip();
     fill(c,0,0,w,h,wall);
     if(paper==='glaze'){
@@ -147,6 +160,7 @@
       if(paper==='lattice')for(let y=19;y<h;y+=22)fill(c,0,y,w,3,panel);
     }else{
       const step=paper==='stripe'?28:paper==='trellis'?36:44;
+      for(let y=0;y<h;y+=4)fill(c,0,y,w,2,y%8?'#240f2215':'#fff3c510');
       for(let x=0;x<w;x+=step){
         if(paper==='stripe'||paper==='rose'){
           fill(c,x,0,9,h,panel+'29');fill(c,x+10,0,2,h,soft);fill(c,x+14,0,1,h,soft);
@@ -166,6 +180,10 @@
               fill(c,cx+13*d-1,y-4,2,7,soft);jewel(c,cx+13*d,y-7,2,motif);
             }
             fill(c,cx-6,y+4,12,2,motif);
+            for(const sign of [-1,1])for(let k=0;k<5;k++){
+              fill(c,cx+sign*(15-k*2)-1,y+1+k*3,3,4,soft);
+              fill(c,cx+sign*(7-k)-1,y-10-k*2,2,3,motif+'80');
+            }
           }else if(paper==='rose'||paper==='vine'){
             for(let i=-22;i<22;i+=2)fill(c,cx+4*Math.sin(i/7),y+i,2,2,paper==='rose'?'#65805c97':soft);
             for(const d of [-1,1]){
@@ -185,21 +203,17 @@
     emeraldSofa:76, divan:77, teakSeat:78, navySeat:79, silverSeat:80, berrySeat:81, jadeSeat:82,
     roseSeat:83, mantel:84, cheval:85, craneScreen:86, oakArmoire:87, fern:14, basin:11 };
 
-  // Back and side views share an atlas. The other side is mirrored at draw time.
+  Object.assign(TYPE_FRAME,{
+    ridingBed:108,princeBed:109,teakBed:110,campaignBed:111,silverBed:112,
+    quiltBed:113,lacquerBed:114,roseBed:115,bed:116,
+    bootStand:142,dressForm:143,uniformValet:144,dessertCart:145,
+    linen:146,mangle:147,sewingMachine:148,celadonCabinet:149,tub:150
+  });
   const directions={
-    diningChair:{up:92,side:96}, salonChair:{up:93,side:97}, giltSofa:{up:94,side:98},
-    chair:{up:95,side:99}, books:{side:100}, libraryCase:{side:100}, desk:{side:101},
-    musicDesk:{side:101}, canopyBed:{side:102}, displayHutch:{side:103},
-    emeraldSofa:{up:104,side:105},sofa:{up:104,side:105},bench:{up:106},
-    tea:{side:107},table:{side:107},
-    ridingBed:{side:108}, princeBed:{side:109}, teakBed:{side:110}, campaignBed:{side:111},
-    silverBed:{side:112}, quiltBed:{side:113}, lacquerBed:{side:114}, roseBed:{side:115}, bed:{side:116},
-    saddleRack:{side:117}, marigoldChest:{side:118}, spiceChest:{side:119}, uniformValet:{side:120},
-    dessertCart:{side:121}, dressForm:{side:122}, celadonCabinet:{side:123}, dressingTable:{side:124},
-    cheval:{side:125}, craneScreen:{side:126}, oakArmoire:{side:127}, mantel:{side:128},
-    guestScreen:{side:129}, armoire:{side:130}, linen:{side:131}, shelf:{side:131}, mapCabinet:{side:132},
-    cello:{side:133}, scoreStand:{side:134}, harp:{side:135}, silverCart:{side:136}, cloche:{side:137},
-    mangle:{side:138}, bootStand:{side:139}, keyCabinet:{side:140}, sewingMachine:{side:141}
+    diningChair:{up:92,side:96},salonChair:{up:93,side:97},giltSofa:{up:94,side:98},
+    chair:{up:95,side:99},books:{side:100},libraryCase:{side:100},desk:{side:101},
+    musicDesk:{side:101},displayHutch:{side:103},emeraldSofa:{up:104,side:105},
+    sofa:{up:104,side:105},bench:{up:106},tea:{side:107},table:{side:107}
   };
 
   // All material work is in two-world-unit pixels on the room's static canvas.
@@ -347,63 +361,44 @@
         image.onerror = () => resolve();
         image.src = 'assets/manor-guest-suite.webp';
       });
-      const collections = ['guest-furniture','room-accents','suite-furnishings','manor-directions','manor-beds','manor-cabinets','manor-service','manor-carpets'].map(name=>new Promise(resolve=>{
+      const collections = ['guest-furniture','room-accents','suite-furnishings','manor-directions','manor-beds','manor-trades','manor-stairs','manor-carpets','manor-aubusson'].map(name=>new Promise(resolve=>{
         const image = new Image();
         image.onload=()=>resolve(image); image.onerror=()=>resolve(null);
-        image.src='assets/'+name+'.webp';
+        image.src='assets/'+name+'.webp?v=13';
       }));
-      this.views=['title-meadow','field-guide-cover','garden-map','ending'].map(name=>{
-        const im=new Image(); im.src='assets/'+name+'.webp'+(name==='ending'?'?v=2':'');return im;
-      });
-      this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections,...this.views.map(im=>im.decode().catch(()=>null))]).then(results=>{
+      this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections]).then(results=>{
         this.carpetArt=results[13];
         this.interiorSheets = [
           [0,4,this.iArt],[16,2,this.iExtraArt],[20,2,this.iKitchenArt],[24,4,this.iNobleArt],
           [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]],[76,4,results[8]],[92,4,results[9]],
-          [108,3,results[10]], [117,4,results[11]], [133,3,results[12]]
+          [108,3,results[10]], [142,3,results[11]], [151,2,results[12],1], [153,2,results[14],3]
         ];
         if(this.iArt) for(let i=0;i<16;i++) this.iFrame(i);
       });
     }
-    // Build the banquet setting and framed estate views once per session.
-    roomFrame(kind) {
-      if (this.iFrames.has(kind)) return this.iFrames.get(kind);
-      const table=kind==='formalTable', img=makeCanvas(table?248:88,table?108:66);
-      const c=img.getContext('2d'); c.imageSmoothingEnabled=false;
-      if (table) {
-        const f=this.iFrame(24); if(!f)return null;
-        // Join matching strips of tablecloth, preserving chairs at both ends.
-        for(let i=0;i<4;i++){
-          const left=i?25:0, right=i===3?105:80;
-          c.drawImage(f.img,left*f.w/105,0,(right-left)*f.w/105,f.h,
-            Math.round((i*55+left)*248/270),0,Math.ceil((right-left)*248/270),108);
-        }
-      } else {
-        const i=Number(kind.slice(8)), art=this.views[i%4];
-        if(!art?.naturalWidth)return this.iFrame(63);
-        for(const [n,color] of ['#351d24','#855331','#e1af52','#ffe1a1','#b0793a','#562d26','#e9c788'].entries())
-          fill(c,n,n,88-2*n,61-2*n,color);
-        const w=art.naturalWidth*.48,h=Math.min(art.naturalHeight,w*.62);
-        c.drawImage(art,(i < 4 ? .02 : .50)*art.naturalWidth,(art.naturalHeight-h)*.44,w,h,7,7,74,47);
-        for(const x of [5,82])for(const y of [5,55])jewel(c,x,y,4,'#ffe096');
-        fill(c,1,60,86,4,'#613b2b');fill(c,3,60,82,1,'#e3bd6b');
+    banquetFrame() {
+      if(this.iFrames.has('formalTable'))return this.iFrames.get('formalTable');
+      const img=makeCanvas(248,108),c=img.getContext('2d'),f=this.iFrame(24);
+      if(!f)return null;
+      c.imageSmoothingEnabled=false;
+      for(let i=0;i<4;i++){
+        const left=i?25:0,right=i===3?105:80;
+        c.drawImage(f.img,left*f.w/105,0,(right-left)*f.w/105,f.h,
+          Math.round((i*55+left)*248/270),0,Math.ceil((right-left)*248/270),108);
       }
-      const frame={img,w:img.width,h:img.height};this.iFrames.set(kind,frame);return frame;
+      const frame={img,w:img.width,h:img.height};
+      this.iFrames.set('formalTable',frame);return frame;
     }
     iFrame(index) {
-      if(typeof index==='string')return this.roomFrame(index);
+      if(index==='formalTable')return this.banquetFrame();
       if (this.iFrames.has(index)) return this.iFrames.get(index);
-      const sheet=this.interiorSheets?.find(([first,cols])=>index>=first && index<first+cols*cols);
+      const sheet=this.interiorSheets?.find(([first,cols,,rows=cols])=>index>=first && index<first+cols*rows);
       if (!sheet) return null;
-      const [first,cols,atlas]=sheet, cell=index-first;
+      const [first,cols,atlas,rows=cols]=sheet, cell=index-first;
       if (!atlas) return null;
       const col=cell%cols, row=Math.floor(cell/cols);
-      const sw=Math.floor(atlas.naturalWidth/cols), step=Math.floor(atlas.naturalHeight/cols);
-      // A few high finials and arched tops extend into the neighbouring gutter.
-      const cuts = first===117 ? [[0,315,627,948,1254],[0,312,629,932,1254],[0,313,627,941,1254],[0,310,627,945,1254]][col] :
-        first===108 && col===1 ? [0,418,821,1254] :
-        first===133 && col===1 ? [0,418,817,1254] : null;
-      const top=cuts?cuts[row]:row*step, sh=cuts?cuts[row+1]-top:step;
+      const sw=Math.floor(atlas.naturalWidth/cols),sh=Math.floor(atlas.naturalHeight/rows);
+      const top=row*sh;
       const tmp = makeCanvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
       c.drawImage(atlas, col * sw, top, sw, sh, 0, 0, sw, sh);
       const data = c.getImageData(0, 0, sw, sh).data;
@@ -412,7 +407,7 @@
         x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
       }
       if (x0 > x1) return null;
-      const w = x1 - x0 + 1, h = y1 - y0 + 1, ratio = Math.min(1, 160 / Math.max(w, h));
+      const w = x1 - x0 + 1, h = y1 - y0 + 1, ratio = Math.min(1, (first===153?520:first===151?310:176) / Math.max(w, h));
       const img = makeCanvas(w * ratio, h * ratio), d = img.getContext('2d'); d.imageSmoothingEnabled = first>=108;
       d.drawImage(tmp, x0, y0, w, h, 0, 0, img.width, img.height);
       const frame = { img, w: img.width, h: img.height }; this.iFrames.set(index, frame); return frame;
@@ -432,6 +427,7 @@
       c.restore();
     }
     interiorGround(map) {
+      const at=(x,y)=>planPixel(map,x,y);
       const phase = lightPhase(this.lastState), key = map.id + ':' + phase;
       if (this.iGroundCache.has(key)) return this.iGroundCache.get(key);
       const out = makeCanvas(map.w*T/2,map.h*T/2), c=out.getContext('2d');
@@ -446,33 +442,72 @@
         if(!style || style===base || /CrossHall$|^crossHall$/.test(room.id)) continue;
         roomFloor(c,room.x*T,room.y*T,room.w*T,room.h*T,style);
       }
-      const placeRug = (sx, sy, sw, sh, color = runners[map.floor]) => { const p = at(sx, sy), q = at(sw, sh); carpet(c, p.x, p.y, q.x, q.y, color); };
-      if (map.id === 'hall') {
-        placeRug(639, 378, 166, 605); placeRug(90, 528, 1265, 48);
-        placeRug(60,625,92,333,'#5b6f5c');const p=at(898,226),size=at(472,235);
-        this.wovenRug(c,8,p.x,p.y,size.x,size.y,'#773343');
-        placeRug(188,763,282,209,'#204a50');placeRug(930,754,410,219,'#5e435c');
-      } else if (map.id === 'hall2') {
-        placeRug(655,365,139,590);placeRug(90,516,1265,48);
-        placeRug(235,240,267,190,'#285357');placeRug(78,287,142,150,'#5b4840');
-        placeRug(1018,269,204,170,'#794331');placeRug(240,802,192,134,'#92937f');
-        placeRug(1081,759,248,212,'#223b66');placeRug(871,772,160,191,'#49617c');
-      } else if (map.id === 'upperGallery') {
-        const rugs={francesRoom:0,somaRoom:1,agniRoom:2,phippsRoom:3,greyRoom:4,ninaRoom:5,lauRoom:6,roseGuestRoom:7};
-        for (const r of map.rooms.filter(r=>r.rug)) {
-          this.wovenRug(c,rugs[r.id],(r.x+r.w*.045)*T,(r.y+r.h*.52)*T,r.w*.91*T,r.h*.44*T,r.rug);
+      // Draw every connected run as a single contour. All segments of each
+      // band are unioned before the next inset, so there is no endcap at a T.
+      const runner=(parts,colour=runners[map.floor])=>{
+        const runs=parts.map(([x,y,w,h])=>[at(x,y),at(w,h)]);
+        for(const [inset,tint] of [[0,'#251824'],[3,'#c98c45'],[6,'#f8d88c'],[8,'#3b202c'],[12,colour],[17,'#caaa70'],[19,colour]]){
+          c.beginPath();
+          for(const [p,q] of runs)c.rect(p.x+inset,p.y+inset,q.x-inset*2,q.y-inset*2);
+          c.fillStyle=tint;c.fill();
         }
-        placeRug(86,539,1276,61,'#786477'); placeRug(701,633,48,332,'#786477');
-      } else if (map.id === 'staffGallery') {
-        placeRug(642,285,160,548); placeRug(89,377,346,52,'#41685f');placeRug(89,823,346,56,'#41685f'); placeRug(1005,440,185,234,map.floor===2?'#a65e70':runners[map.floor]);
-      } else if(map.id==='grandHall'){
-        placeRug(646,161,155,812,'#904957');
-        for(const x of [496,835])placeRug(x,530,103,228,'#375951');
-        placeRug(193,189,130,748,'#755149'); placeRug(995,395,224,242,'#537c70');
-      } else {
-        placeRug(667, 380, 118, 573); placeRug(118, 526, 1210, 48);
-        placeRug(264,841,245,82,'#58675d');placeRug(882,851,245,91,'#9a7961');
-        placeRug(209, 228, 120, 129, '#8f9a8a'); placeRug(936, 230, 100, 127, '#8a9d91'); placeRug(1182, 230, 100, 127, '#9a9485');
+        for(const [p,q] of runs){
+          const horizontal=q.x>q.y;
+          const n=Math.floor(Math.max(q.x,q.y)/95);
+          for(let i=0;i<n;i++){
+            const x=p.x+q.x*(horizontal?(i+.5)/n:.5),y=p.y+q.y*(horizontal?.5:(i+.5)/n);
+            if(runs.some(([a,b])=>a!==p&&x>a.x-17&&x<a.x+b.x+17&&y>a.y-17&&y<a.y+b.y+17))continue;
+            jewel(c,x,y,11,'#180e2748');jewel(c,x,y,7,'#edbd70ad');jewel(c,x,y,4,colour);
+            for(const side of [-1,1])jewel(c,x+(horizontal?side*18:0),y+(horizontal?0:side*18),3,'#efd693b3');
+          }
+        }
+        for(const [p,q] of runs)for(const [a,b] of runs){
+          if(q.x>=q.y||b.x<=b.y)continue;
+          const x=p.x+q.x/2,y=a.y+b.y/2;
+          if(x<a.x||x>a.x+b.x||y<p.y||y>p.y+q.y)continue;
+          rosette(c,x,y,Math.min(q.x,b.y)*.28);
+        }
+      };
+      const textile=(index,x,y,w,h)=>{
+        const frame=this.iFrame(index+153),p=at(x,y),q=at(w,h);
+        if(!frame){carpet(c,p.x,p.y,q.x,q.y,runners[map.floor]);return;}
+        fill(c,p.x+1,p.y+4,q.x,q.y,'#361e2970');
+        c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+        c.drawImage(frame.img,p.x,p.y,q.x,q.y);c.restore();
+      };
+      if(map.id==='hall'){
+        runner([[641,366,166,628],[69,515,1308,71],[68,515,74,456]]);
+        textile(2,938,805,186,144);
+      }else if(map.id==='hall2'){
+        runner([[659,366,130,610],[75,507,1298,73]]);
+        textile(2,193,232,311,202);textile(3,978,260,274,170);
+        textile(5,137,774,336,188);textile(0,1021,763,307,201);
+      }else if(map.id==='upperGallery'){
+        const tapestry={francesRoom:[0,.43,.49,.50,.37],somaRoom:[1,.08,.36,.60,.40],
+          agniRoom:[2,.37,.43,.58,.39],phippsRoom:[3,.08,.48,.80,.36],
+          greyRoom:[4,.08,.55,.84,.40],ninaRoom:[5,.07,.32,.54,.42],
+          lauRoom:[6,.36,.48,.59,.39],roseGuestRoom:[7,.06,.47,.57,.41]};
+        const runs=[[75,533,1298,72],[691,533,66,452]];
+        for(const r of map.rooms.filter(r=>r.rug)){
+          const [idx,x,y,w,h]=tapestry[r.id];
+          this.wovenRug(c,idx,(r.x+r.w*x)*T,(r.y+r.h*y)*T,r.w*w*T,r.h*h*T,r.rug);
+          const cx=(r.x+r.w/2)*1448/map.w;
+          runs.push([cx-29,r.y<map.h/2?474:533,58,131]);
+        }
+        runner(runs,'#303753');
+      }else if(map.id==='staffGallery'){
+        runner([[661,422,126,564],[92,433,1263,80]]);
+        textile(0,547,275,344,141);
+        textile(2,512,644,220,193);textile(3,994,619,338,190);
+      }else if(map.id==='grandHall'){
+        runner([[666,152,116,835],[502,316,444,68],[502,760,444,68]]);
+        textile(1,138,199,316,231);textile(4,980,197,351,281);
+        textile(2,110,698,342,193);textile(0,943,829,265,150);
+        textile(3,1179,694,199,146);
+      }else{
+        runner([[664,372,120,603],[86,516,1274,70],[104,516,58,240],[1256,516,76,258]]);
+        textile(2,260,816,275,143);textile(3,874,800,224,144);
+        textile(2,218,232,144,108);textile(5,922,232,174,115);textile(4,1178,228,168,115);
       }
       fill(c, 0, 0, map.w * T, map.h * T, '#241c3227');
       pool(c, map.w * T / 2, map.h * T * .76, 300, 780, '#ffcc8836');
@@ -482,16 +517,6 @@
         fill(c, x, y, w, h, '#667267'); fill(c, x + 3, y + 3, Math.max(1, w - 6), Math.max(1, h - 6), '#a8b3a1');
         for(const [d,tint] of [[16,'#3c1e3315'],[8,'#33223225'],[3,'#27142642']])
           fill(c,x-d,y-d,w+2*d,h+2*d,tint);
-      }
-      // The same floor runner crosses each open threshold. It has no collider.
-      if(map.id==='hall3'){
-        placeRug(1256,578,76,209,'#557368');
-        placeRug(104,578,58,190,'#557368');
-        placeRug(1264,835,85,105,'#7e624b');
-      }
-      if(map.id==='upperGallery')for(const r of map.rooms.filter(r=>r.rug)){
-        const x=(r.x+r.w/2)*T, north=r.y*T<at(0,500).y, pos=at(0,north?483:595);
-        carpet(c,x-32,pos.y,64,at(0,69).y,r.rug);
       }
       // Share each physical window's centre with the floor lighting. The
       // wall segments can be much shorter than the parent collision wall.
@@ -508,6 +533,7 @@
     // Long structural walls often span two or more rooms. Divide the art at
     // the partition centres, preserving the original wall and doorway geometry.
     wallPanels(scene,map,wall,height) {
+      const at=(x,y)=>planPixel(map,x,y);
       const x=wall.x*T, right=x+wall.w*T, y=(wall.y+wall.h)*T;
       const rooms=map.rooms.filter(r=>Math.abs(r.y*T-y)<2 && r.x*T<right-2 && (r.x+r.w)*T>x+2)
         .sort((a,b)=>a.x-b.x);
@@ -537,6 +563,12 @@
       wallpaper(c,width,rail,theme);
       fill(c,0,0,width,10,theme.panel);fill(c,0,2,width,3,'#ecd4a2');fill(c,0,9,width,5,'#3c283546');
       fill(c,2,rail-3,width-4,height-rail-1,theme.panel);
+      fill(c,0,12,width,4,'#27162390');
+      for(let x=10;x<width-6;x+=16)fill(c,x,8,5,6,'#e4ba76');
+      if(height>85)for(let x=15;x<width-9;x+=22){
+        jewel(c,x,rail-11,4,'#e8b568');
+        fill(c,x-8,rail-12,4,2,'#d6b472');
+      }
       fill(c,2,rail-4,width-4,3,'#e4bf81');fill(c,2,rail,width-4,3,'#322226bf');
       const panels=Math.max(1,Math.floor(width/62)),pw=(width-12)/panels;
       if(height>=100)for(let i=0;i<panels;i++){
@@ -611,16 +643,11 @@
           jewel(c, x, 30, 4, '#ffbf69'); fill(c, x - 2, 28, 4, 10, '#ffffe5');
           fill(c, x - 6, 48, 12, 2, '#f0c77b');
         }
-      } else if (width > 230 && height > 100 && !feature) {
-        for (let x = 110; x < width - 70; x += 265) {
-          fill(c, x - 23, 25, 46, 42, '#927452'); fill(c, x - 19, 29, 38, 34, '#e0c79e');
-          fill(c, x - 16, 32, 32, 28, '#78948b'); fill(c, x - 11, 45, 22, 12, '#acb9a2');
-          fill(c, x - 16, 57, 32, 3, '#6b8179');
-        }
       }
       this.iTextureCache.set(key, image); return image;
     }
     interiorScene(map) {
+      const at=(x,y)=>planPixel(map,x,y);
       if (this.iSceneCache.has(map.id)) return this.iSceneCache.get(map.id);
       const scene = [];
       for (const o of map.solids || []) {
@@ -629,7 +656,7 @@
         const base = o.furnitureBase || o;
         const x = base.x * T, y = base.y * T, w = base.w * T, d = base.h * T;
         if (o.kind === 'wall') {
-          if (w > d && d > 75 && y < 1050) {
+          if (w > d && d > 75 && y < map.h*T*.83) {
             const height = map.id === 'hall3' ? 135 : 155;
             this.wallPanels(scene,map,o,height);
           } else if(w>d && ((map.id==='upperGallery' && Math.abs(y+d-at(0,636).y)<1)
@@ -646,7 +673,10 @@
             for (let i = 0; i < count; i++) scene.push({ type: 'cutWall', x, y: y + (i + 1) * d / count, w, d: d / count, h: d > w ? 38 : 24, src: o, cap });
           }
         } else if (o.kind === 'stairs') {
-          scene.push({ type: 'stairs', x: x + w / 2, y: y + d, w, h: d * .63 + 28, d, src: o });
+          const landing=map.portals.find(p=>/Stairs/.test(p.id)&&Math.abs(p.x-o.x)<.1);
+          const down=landing && this.model.MAPS[landing.to].floor<map.floor;
+          scene.push({type:'stairs',x:x+w/2,y:y+d,w:w+4,h:d,d,src:o,
+            flight:this.iFrame(down?152:151),down:!!down});
         } else {
           const view=o.facing==='up'?directions[o.kind]?.up:
             (o.facing==='left'||o.facing==='right')?directions[o.kind]?.side:null;
@@ -655,15 +685,14 @@
               displayHutch:106,desk:79,musicDesk:79,canopyBed:149,sofa:82,emeraldSofa:82,table:59,tea:59,bench:53,
               bed:99,armoire:135,linen:106,shelf:104,scoreStand:70,uniformValet:99,cheval:102,harp:101,cello:94,
               keyCabinet:84,bootStand:60,mapCabinet:69,mangle:83})[o.kind] ?? (/Bed$/.test(o.kind)?146:112);
-            // The cabinet and service sheets were drawn facing left. Bed heads
-            // belong against the wall, and the foot points into each room.
-            const mirror=o.facing===(view>=117?'right':'left');
+            // Side profiles in the directional sheet face right.
+            const mirror=o.facing==='left';
             const span=o.kind==='bed'?Math.min(100,w*1.48):w;
             scene.push({type:'furniture',x:x+w/2,y:y+d,w:span,h:nominal/1.18,d,frame:view,src:o,mirror});
             continue;
           }
           if(o.fitted){
-            const frame=o.kind==='formalTable'||o.kind.startsWith('painting')?o.kind:TYPE_FRAME[o.kind];
+            const frame=o.kind==='formalTable'?o.kind:TYPE_FRAME[o.kind];
             scene.push({type:o.kind==='bench'?'bench':'furniture',x:x+w/2,y:y+d,w,h:150,d,frame,src:o});
             continue;
           }
@@ -689,8 +718,8 @@
       // identity without introducing invisible collision or narrowing passages.
       if (map.id === 'hall') {
         add(60,344,175,119,114);
-        add(84,1134,206,174,146);
-        add(25,233,742,121,139);add(25,345,742,121,139);
+        add(19,979,188,48,86);add(19,1236,188,48,86);
+        add(19,239,724,48,86);add(19,340,724,48,86);
         add(19,1005,724,48,86);add(19,1266,724,48,86);
       } else if(map.id==='hall2'){
         add(84,341,196,153,136);add(62,501,195,63,154);
@@ -698,8 +727,9 @@
         add(17,1029,724,72,108);
         const p=at(179,734);scene.push({type:'fireplace',x:p.x,y:p.y,w:112,h:90,d:20});
       } else if(map.id==='grandHall'){
-        add(88,584,157,128,155);add(88,855,157,128,155);
-        add(84,254,164,160,146);add(90,1176,161,126,151);
+        add(88,294,157,122,145);add(90,1145,157,122,145);
+        add(84,303,606,151,141);add(84,1206,605,138,132);
+        for(const x of [153,435,995,1295])add(19,x,150,51,95);
       } else if (map.id === 'upperGallery') {
         map.rooms.filter(r=>r.rug && Math.abs(r.y*T-at(0,154).y)<1).forEach((room,i)=>{
           const center=(room.x+room.w/2)*T;
@@ -708,7 +738,7 @@
         });
       } else if (map.id === 'staffGallery') {
         add(17,260,167,97,130);
-        add(map.floor === 2 ? 36 : 11, 1130, 210, 92, 110);
+        add(11,1130,210,92,110);
       } else {
         add(17,1168,175,72,110);add(3,492,744,94,74);add(15,1060,752,82,62);
         add(12, 126, 168, 64, 44); add(14, 580, 168, 38, 60);
@@ -716,7 +746,7 @@
         add(10, 508, 737, 100, 111); add(10, 922, 737, 94, 106); add(19, 1216, 721, 39, 82);
       }
       for (const item of scene) {
-        if (item.type === 'stairs' || item.type === 'fireplace') {
+        if ((item.type === 'stairs' && !item.flight) || item.type === 'fireplace') {
           // Rasterize once at native size. The pad includes rail finials and
           // the mantel clock but never enters collision or occlusion bounds.
           item.img = makeCanvas((item.w + 32) / 2, (item.h + 48) / 2);
@@ -736,7 +766,8 @@
           item.w *= item.visualScale; item.h *= item.visualScale; item.d *= item.visualScale;
         }
         if (!item.wallDecor && item.type !== 'fireplace') continue;
-        if(item.frame>=88 && item.frame<=91)item.windows=1;
+        if(['grandHall','upperGallery'].includes(map.id)&&item.frame>=88&&item.frame<=91
+          &&Math.abs(item.y-at(0,154).y)<14)item.windows=1;
         item.wallDecor = true;
         const wall = (map.solids || []).find(o => o.kind === 'wall' && item.x >= o.x * T && item.x <= (o.x + o.w) * T && item.y >= o.y * T && item.y <= (o.y + o.h) * T);
         if (wall) {
@@ -820,6 +851,8 @@
             poly(c, [{x:center.x - 10,y:cy},{x:center.x,y:cy - 6},{x:center.x + 10,y:cy},{x:center.x,y:cy + 6}], '#cda570');
           }
         }
+      } else if(item.flight){
+        this.drawInked(c,item.flight.img,p.x-w/2,p.y-h,w,h,'prop');
       } else if (item.img) {
         const sc = (item.visualScale || 1) * p.scale;
         c.drawImage(item.img, Math.round(p.x - w / 2 - 16 * sc), Math.round(p.y - h - 40 * sc), Math.round(w + 32 * sc), Math.round(h + 48 * sc));
@@ -845,7 +878,7 @@
         const frame = item.type === 'furniture' ? this.iFrame(item.frame) : null;
         if(frame){
           if(item.mirror){c.translate(2*p.x,0);c.scale(-1,1);}
-          c.drawImage(frame.img,Math.round(p.x-w/2),Math.round(p.y-h),Math.round(w),Math.round(h));
+          this.drawInked(c,frame.img,p.x-w/2,p.y-h,w,h,'prop');
         }
         else this.billboard(c, item.x, item.y, () => {
           const scale = item.visualScale || 1;
@@ -945,8 +978,7 @@
       if(this.coversPlayer(item,p,w,h,this.lastState.player))c.globalAlpha*=.40;
       const bed=/bed$/i.test(item.src?.kind||'');
       if(bed&&frame){
-        // In a side view the headboard legs sit higher than the footboard.
-        c.translate(p.x,p.y);c.transform(1,item.mirror?-.24:.24,0,1,0,0);
+        c.translate(p.x,p.y);
         oval(c,0,-h*.13,w*.48,depth*1.44,light?'#29132a50':'#29132a36');
         c.restore();
         this.footInk(c,frame,p,w,h,item.mirror);

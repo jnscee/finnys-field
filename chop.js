@@ -5,9 +5,10 @@
   const { num, rec, ensure, hash } = G._, T = 48, REGROW = 7, HITS = 3;
   const ORIGINAL = {};   // 지도별로 처음의 나무 목록을 기억해 둔다
   for (const [mapId, m] of Object.entries(F.MAPS)) {
-    const list = (m.solids || []).filter(r => r.kind === 'tree' && r.w < 2 && r.h < 2);
-    list.forEach((r, i) => { r.chopId = mapId + ':tree' + i; });
-    if (list.length) ORIGINAL[mapId] = list;
+    const list = (m.solids || []).filter(r => (r.kind === 'tree' || r.kind === 'boundaryTree') && r.w < 2 && r.h < 2);
+    // Keep the original save indices even after a boundary tree becomes scenery.
+    list.forEach((r,i)=>{if(r.kind==='tree')r.chopId=mapId+':tree'+i;});
+    if(list.length)ORIGINAL[mapId]=list.filter(r=>r.chopId);
   }
   // 뒤뜰 장식 나무(renderer-b.js에 그려지는 자리): 베면 다시 자라지 않고, 그루터기는 한 번 더 치면 뽑힌다.
   const GARDEN = [[1.5, 26.7], [14.5, 27], [16, 26.6], [24, 27], [26, 26.8], [37, 26.7], [38.5, 26.6], [1.6, 40.3], [4.1, 40.6], [17.9, 40.4], [36.8, 40.5], [38.4, 40.3]]
