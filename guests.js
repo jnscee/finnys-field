@@ -187,8 +187,8 @@
     ...crossing('forecourt','grandHall'), north(724,350)];
   const banquet = [...entrance,north(724,794)];
   const drive = [...banquet,...crossing('grandHall','hall'), ground(724,362)];
-  const west = [...drive,ground(655,362)];
-  const landing = [...west,...crossing('hall','hall2'), second(655,358)];
+  const west = [...drive,ground(588,362)];
+  const landing = [...west,...crossing('hall','hall2'), second(588,358)];
   const centre = [...landing,second(724,358)];
   const corridor = [...centre, ...crossing('hall2','upperGallery'), point('upperGallery',724,564)];
   const south = [...drive,ground(724,801)];
@@ -196,13 +196,13 @@
   const paths = {
     reception:[...entrance,north(460,350)],
     grandFoyer:[...entrance,north(789,382)],
-    kitchen:[...west,ground(590,386),ground(485,390)],
+    kitchen:[...west,ground(460,380),ground(405,378)],
     dining:[...banquet,north(469,794)],
     musicRoom:[...entrance,north(950,350)],
     privateLounge:[...centre,second(724,546),second(330,546),second(330,790)],
-    study:[...landing,second(490,355)],
-    linenRoom:[...centre,second(790,358),...crossing('hall2','hall3'),
-      point('hall3',724,377),point('hall3',724,550),point('hall3',152,550),
+    study:[...landing,second(437,355)],
+    linenRoom:[...centre,second(860,358),...crossing('hall2','hall3'),
+      point('hall3',860,358),point('hall3',724,358),point('hall3',724,550),point('hall3',152,550),
       point('hall3',152,754),point('hall3',219,784)]
   };
   const roomPaths = {};
@@ -217,11 +217,11 @@
   }
   function destination(id,[map,room,y]) {
     if (map==='garden') return [...outdoors, point(map,room,y)];
-    if (room==='kitchen' && id==='soma') return [...paths.kitchen,ground(369,391)];
+    if (room==='kitchen' && id==='soma') return [...paths.kitchen,ground(329,383)];
     if (room==='dining' && id==='agni') return [...paths.dining,north(469,752),north(392,723)];
     return paths[room];
   }
-  const walkSpeed=1.28, messengerSpeed=1.78; // tiles per game minute
+  const walkSpeed=1.42, messengerSpeed=1.84; // tiles per game minute
   function leg(from,to) {
     let shared=0;
     while (shared<Math.min(from.length,to.length) && from[shared]===to[shared]) shared++;
@@ -238,7 +238,7 @@
         const length=Math.hypot(dx,dy);
         // Keep right when walking the processional carpet. Ease back to the
         // centre at either end so door and junction coordinates stay exact.
-        const lane=a.map==='grandHall' && Math.abs(dx)<.01 && length>4 ? -Math.sign(dy)*.52 : 0;
+        const lane=['grandHall','hall','hall2'].includes(a.map) && Math.abs(dx)<.01 && length>4 ? -Math.sign(dy)*.52 : 0;
         if (length>0) steps.push({a,b,lane,duration:length/walkSpeed,
           face:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'});
       }
@@ -279,7 +279,7 @@
     const steps=[...initial];
     // Agni sets the table ahead of Soma. Keep them apart at the kitchen
     // door and give each a separate place at dinner on rainy days.
-    const offsets=id==='agni' ? [-17,9,8] : [];
+    const offsets=id==='agni' ? [-15,8,7] : [];
     walks.forEach((walk,i)=>steps.push(...walk,wait(activities[i].at(-1),stay+(offsets[i]||0))));
     steps.push(...last);
     return steps;
@@ -290,7 +290,7 @@
     for (const {a,b,duration,face,lane=0} of steps) {
       if (elapsed<duration) {
         const t=elapsed/duration;
-        const side=lane*Math.min(1,Math.min(t,1-t)*Math.abs(b.y-a.y)/1.4);
+        const side=lane*Math.min(1,Math.min(t,1-t)*Math.abs(b.y-a.y)/1.85);
         return [a.map,a.x+(b.x-a.x)*t+side,a.y+(b.y-a.y)*t,{face,moving:a!==b,departing}];
       }
       elapsed-=duration;

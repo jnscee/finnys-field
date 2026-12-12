@@ -27,7 +27,7 @@
   function roundRect(c, x, y, w, h, r, fill, stroke) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } }
 
   class WorldRenderer {
-    constructor(canvas, model, options = {}) {
+    constructor(canvas, model) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d', { alpha: false });
       this.model = model || window.FarmModel;
@@ -43,11 +43,7 @@
       this.miniCache = new Map();
       this.labelCache = new Map();
       this.artLoads = {};
-      // The projected renderer builds its floor plans and upright scenery from
-      // separate assets. It can omit the six complete legacy map illustrations.
-      // Standalone callers retain the original loading behavior by default.
-      const legacyMaps = options.loadLegacyMaps === false ? {} : {garden:'garden-map.webp',hall:'hall-map.webp',hall2:'hall2-map.webp',hall3:'hall3-map.webp',woods:'woods-map.webp',camp:'camp-map.webp'};
-      const files = {...legacyMaps,debris:'garden-debris.webp',kitchenGoods:'kitchen-goods.webp',poachers:'poachers.webp',intruders:'intruders.webp',tools:'tools-items.webp',goods:'estate-goods.webp',props:'props-v6.webp'};
+      const files = {debris:'garden-debris.webp',kitchenGoods:'kitchen-goods.webp',poachers:'poachers.webp',intruders:'intruders.webp',tools:'tools-items.webp',goods:'estate-goods.webp',props:'props-v6.webp'};
       for(const id of ['finnian','sebastian','meyrin','bard','tanaka','snake','ciel','lizzy','frances','soma','agni','phipps','grey','nina','lau','edward'])files['walk_'+id]='walk-'+id+'.webp';
       for(const id of ['sebastian','meyrin','bard','tanaka','snake'])
         for(const mode of ['attack','effect'])files[mode+'_'+id]=mode+'-'+id+'.webp';
@@ -99,21 +95,13 @@
     destroy() { window.removeEventListener('resize', this._resize); }
 
     background(map) {
-      // Interior art is already a complete, static floor. Draw its native image
-      // directly instead of allocating a second 2304×1728 canvas per floor.
-      if (map.interior && this.art[map.id]) return this.art[map.id];
       if (this.cache.has(map.id)) return this.cache.get(map.id);
       const canvas = document.createElement('canvas');
       canvas.width = map.w * T; canvas.height = map.h * T;
       const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
-      if(this.art[map.id]) c.drawImage(this.art[map.id],0,0,canvas.width,canvas.height);
-      else if (map.interior) this.drawHallFloor(c, map);
+      if (map.interior) this.drawHallFloor(c, map);
       else this.drawGround(c, map);
-      if(map.id==='garden'){
-        this.cacheFarmFence(canvas);
-        this.farmBed(c);
-        this.farmFence(c);
-      }
+      if(map.id==='garden')this.farmBed(c);
       this.cache.set(map.id, canvas);
       return canvas;
     }
@@ -228,14 +216,12 @@
       const sourceScaleX=bg.width/this.worldWidth,sourceScaleY=bg.height/this.worldHeight;
       if(bw>0&&bh>0)c.drawImage(bg,bx*sourceScaleX,by*sourceScaleY,bw*sourceScaleX,bh*sourceScaleY,bx,by,bw,bh);
       // Ground-bound map features.
-      const illustrated=!!this.art[map.id];
-      if(!illustrated)(map.solids||[]).filter(o=>o.kind==='pond').forEach(o=>this.pond(c,o.x*T,o.y*T,o.w*T,o.h*T,time));
+      (map.solids||[]).filter(o=>o.kind==='pond').forEach(o=>this.pond(c,o.x*T,o.y*T,o.w*T,o.h*T,time));
       if(state.mapId==='garden'){
         if(this.plotSource!==state.plots||this.plotCount!==state.plots.length){this.plotSource=state.plots;this.plotCount=state.plots.length;this.plotLookup=new Map(state.plots.map(p=>[p.x+','+p.y,p]));}
         (state.plots||[]).forEach((p,i)=>this.plot(c,p,i,state));
-        this.farmFence(c);
         (state.plots||[]).forEach(p=>this.plotCrop(c,p,state));
-        if(!illustrated && !state.flags?.gardenExpanded){
+        if(!state.flags?.gardenExpanded){
           for(let y=12;y<=16;y++)for(let x=18;x<=23;x++){const n=noise(x,y);if(n>.55)this.grassTuft(c,(x+.5)*T,(y+.4)*T,1.1);}
         }
       }
@@ -245,7 +231,7 @@
       // Telegraphs belong on the floor so actors remain readable inside them.
       (visual.effects||[]).filter(e=>e.kind==='warning').forEach(e=>this.effect(c,e,time));
       const layers=[];
-      if(!illustrated)(map.solids||[]).forEach((o,i)=>{
+      (map.solids||[]).forEach((o,i)=>{
         if(o.kind==='pond'||o.kind==='wall')return;
         layers.push({y:(o.y+o.h)*T,draw:()=>this.solid(c,o,map,state)});
       });
@@ -260,7 +246,7 @@
       (visual.enemies||[]).filter(e=>!e.dead&&e.hp>0).forEach(e=>layers.push({y:e.y,draw:()=>this.enemy(c,e,time)}));
       layers.push({y:state.player.y,draw:()=>this.person(c,{...state.player,id:'finnian',type:'player',running:!!visual.running,moving:visual.moving||state.player.moving,walkTime:visual.walkTime,attackT:visual.attackT||state.player.attackT},time,state)});
       layers.sort((a,b)=>a.y-b.y).forEach(x=>x.draw());
-      if(map.id==='camp'&&!illustrated)this.fire(c,18*T,12.5*T,time,state.weather==='rain');
+      if(map.id==='camp')this.fire(c,18*T,12.5*T,time,state.weather==='rain');
       (visual.effects||[]).filter(e=>e.kind!=='warning').forEach(e=>this.effect(c,e,time));
       c.restore();
       this.atmosphere(c,state,map,time);
@@ -600,22 +586,6 @@
       }
       c.restore();c.restore();
     }
-    cacheFarmFence(background) {
-      // Capture the original painted fence before the replacement soil is composited.
-      // Four small immutable canvases avoid any pixel reads or filters during play.
-      if(!this.art.garden){this.farmFences=[];return;}
-      this.farmFences=[[392,498,176,46],[670,498,178,46],[392,750,180,48],[672,750,178,48]].map(([x,y,w,h])=>{
-        const img=document.createElement('canvas');img.width=w;img.height=h;
-        img.getContext('2d').drawImage(background,x,y,w,h,0,0,w,h);
-        return {img,x,y,w,h};
-      });
-    }
-    farmFence(c) {
-      if(!this.farmFences?.length)return;
-      c.save();c.imageSmoothingEnabled=false;
-      for(const {img,x,y,w,h}of this.farmFences)c.drawImage(img,0,0,w,h,x,y,w,h);
-      c.restore();
-    }
     soilTile(mask,watered,variant=0,corners=0) {
       const key=mask+':'+(watered?1:0)+':'+variant+':'+corners;
       if(this.soilTiles.has(key))return this.soilTiles.get(key);
@@ -665,7 +635,7 @@
     plot(c,p,i,state) {
       const x=p.x*T,y=p.y*T,watered=p.watered||state.weather==='rain';
       if(!this.visible(x+T/2,y+T/2,T))return;
-      if(!p.tilled){if(!this.art.garden){rect(c,x+1,y+1,T-2,T-2,'#a48b59');for(let k=0;k<4;k++){rect(c,x+8+k*8,y+12+(k%2)*10,3,3,'#867045');}}return;}
+      if(!p.tilled){rect(c,x+1,y+1,T-2,T-2,'#a48b59');for(let k=0;k<4;k++){rect(c,x+8+k*8,y+12+(k%2)*10,3,3,'#867045');}return;}
       const adjacent=(dx,dy)=>this.plotLookup?.get((p.x+dx)+','+(p.y+dy))?.tilled;
       const mask=(adjacent(-1,0)?1:0)|(adjacent(1,0)?2:0)|(adjacent(0,-1)?4:0)|(adjacent(0,1)?8:0);
       const corners=((mask&5)===5&&!adjacent(-1,-1)?1:0)|((mask&6)===6&&!adjacent(1,-1)?2:0)|((mask&9)===9&&!adjacent(-1,1)?4:0)|((mask&10)===10&&!adjacent(1,1)?8:0);
@@ -766,10 +736,6 @@
     object(c,o,map,state,time) {
       const x=o.x*T,y=o.y*T;if(!this.visible(x,y))return;
       const selected=this.interactionTarget?.id===o.id&&this.interactionTarget?.kind===o.kind;
-      if(this.art[map.id]&&['shop','bed','stove','greenhouse','inspect'].includes(o.kind)) {
-        if(selected)this.label(c,x,y-45,'X · '+o.label,'#fff0c4');
-        return;
-      }
       switch(o.kind){
         case 'shop':this.shop(c,x,y);break;
         case 'ship':case 'shipping':this.shipping(c,x,y);break;
@@ -1068,7 +1034,7 @@
       const key=map.id+':'+w+':'+h;let base=this.miniCache.get(key);
       if(!base){base=document.createElement('canvas');base.width=w;base.height=h;const b=base.getContext('2d');b.fillStyle='#233e32';b.fillRect(0,0,w,h);b.drawImage(this.background(map),0,0,map.w*T*sc,map.h*T*sc);this.miniCache.set(key,base);}
       c.clearRect(0,0,w,h);c.drawImage(base,0,0);c.save();c.scale(sc,sc);
-      if(!this.art[map.id])(map.solids||[]).forEach(o=>{c.fillStyle=o.kind==='pond'?'#70a0a0':o.kind==='mansion'?'#c6b48b':o.kind==='tree'?'#315b3e':'#8f9877';c.fillRect(o.x*T,o.y*T,o.w*T,o.h*T);});
+      (map.solids||[]).forEach(o=>{c.fillStyle=o.kind==='pond'?'#70a0a0':o.kind==='mansion'?'#c6b48b':o.kind==='tree'?'#315b3e':'#8f9877';c.fillRect(o.x*T,o.y*T,o.w*T,o.h*T);});
       if(state.mapId==='garden')(state.plots||[]).forEach(p=>{c.fillStyle=p.crop?'#b7c16c':p.tilled?'#8e7452':'#b39a61';c.fillRect(p.x*T,p.y*T,T,T);});
       c.restore();
       (map.portals||[]).forEach(p=>{rect(c,(p.x+p.w/2)*T*sc-2,(p.y+p.h/2)*T*sc-2,4,4,'#d8c495');});

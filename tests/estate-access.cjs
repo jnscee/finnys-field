@@ -48,7 +48,7 @@ for(const id of ['sebastian','meyrin','bard','tanaka','snake']){
 }
 console.log('OK · '+Object.keys(F.CROPS).length+' crop sheets and actor assets');
 
-for(const name of ['camp-gear','camp-shelters','timber-trees','garden-stumps'])asset(name+'.webp');
+for(const name of ['estate-fittings','estate-manor','camp-gear','camp-shelters','timber-trees','garden-stumps'])asset(name+'.webp');
 const woods=F.MAPS.woods,trees=woods.solids.filter(o=>o.chopId),day=s.day;
 s.mapId='woods';
 for(const tree of trees.slice(0,2)){
@@ -113,3 +113,28 @@ for(let minute=390;minute<1440;minute+=15){
   }
 }
 console.log('OK · doorways, dining table, flower vase, winter salon and staff schedules');
+
+// The same shaft and landing must agree in both directions.
+for (const [low,high,x] of [['hall','hall2',588],['hall2','hall3',860]]) {
+  const up=F.MAPS[low].portals.find(o=>o.to===high);
+  const down=F.MAPS[high].portals.find(o=>o.to===low);
+  for(const key of ['x','y','w','h'])assert.equal(up[key],down[key]);
+  for(const [id,door] of [[low,up],[high,down]]){
+    const flight=F.MAPS[id].solids.find(o=>o.kind==='stairs'&&o.x===door.x);
+    assert(flight&&flight.w===door.w&&Math.abs(flight.y+flight.h-door.y)<1e-6);
+    assert(F.canStand(door.to,door.spawn.x,door.spawn.y));
+    walk(id,[724,355],[x,355],[x,300]);
+  }
+}
+walk('hall',[724,135],[724,921]);
+for(const [x,room] of [[261,'bathRoom'],[1181,'linenPressRoom']]){
+  walk('staffGallery',[724,920],[724,474],[x,474],[x,652]);
+  const [px,py]=p('staffGallery',x,652);
+  assert.equal(F.getRoom({mapId:'staffGallery',player:{x:px,y:py}}).id,room);
+}
+const v13=Object.assign(F.newGame(),{hallLayoutVersion:13,mapId:'upperGallery',day:31});
+const [x13,y13]=p(v13.mapId,724,566);
+Object.assign(v13.player,{x:x13,y:y13});
+const v14=F.normalize(v13);
+assert.deepEqual([v14.player.x,v14.player.y,v14.day],[x13,y13,31]);
+console.log('OK · paired stair landings, main axis, 3F side rooms and v13 save');

@@ -6,7 +6,7 @@ global.Image=class {};
 global.document={body:{dataset:{}}};
 const storage=new Map();
 global.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
-for (const name of ['model','content','life','fields','debris'])require('../'+name+'.js');
+for (const name of ['model','content','life','fields','woods-trees','debris'])require('../'+name+'.js');
 const F=FarmModel,T=F.TILE,D=GardenDebris;
 const pos=(x,y)=>({x:x*T,y:y*T});
 let paths=0;
@@ -50,7 +50,7 @@ const s=F.newGame(),g=GardenContent;
 g.ensure(s);
 for(const [k,hits] of [['weed',1],['stone',2],['branch',1],['log',3]]){
   const d={id:'test',k,v:2,x:12.5,y:19.5};
-  s.content.debris={seeded:1,wild:{woods:1},list:[d]};
+  s.content.debris={seeded:1,wild:{woods:1,deepwoods:1},list:[d]};
   const before=s.player.rp;
   for(let i=1;i<=hits;i++){
     const result=D.hit(s,d);
@@ -60,3 +60,27 @@ for(const [k,hits] of [['weed',1],['stone',2],['branch',1],['log',3]]){
   assert.equal(s.player.rp,before-hits*D.KIND[k].rp);
 }
 console.log('OK · 12 lamp collisions and old saves · '+paths+' routes · 4 debris kinds');
+
+// An existing garden/woods save should receive the new forest exactly once.
+const forest=F.newGame();
+g.ensure(forest);
+forest.mapId='deepwoods';
+const harvest=(save,map)=>save.content.debris.list.filter(d=>d.m===map);
+D.facing(forest,0,0);
+assert.equal(harvest(forest,'woods').length,90);
+const deep=harvest(forest,'deepwoods');
+assert.equal(deep.length,108);
+assert.equal(new Set(deep.map(o=>o.x+','+o.y)).size,deep.length);
+for(const d of deep)assert(F.canStand('deepwoods',d.x*T,d.y*T,14));
+const first=deep.find(d=>D.KIND[d.k].hits===1);
+assert(D.hit(forest,D.facing(forest,first.x*T,first.y*T)).done);
+F.save(forest);
+const again=F.load();
+D.facing(again,0,0);
+assert.equal(harvest(again,'deepwoods').length,107);
+F.sleep(again);
+assert(harvest(again,'deepwoods').length>=126);
+for(let i=0;i<5;i++)F.sleep(again);
+assert.equal(harvest(again,'deepwoods').length,156);
+for(const [map,limit] of [['woods',6],['deepwoods',7]])assert(harvest(again,map).filter(d=>d.k==='ore').length<=limit);
+console.log('OK · deep woods harvest, save, overnight replenishment and caps');

@@ -4,8 +4,8 @@
   'use strict';
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G) return;
   const { num, rec, ensure, hash } = G._, T = 48, MAP = 'garden', CAP = 60, START = 42;
-  // 숲은 훨씬 풍성하게: 처음 90개, 밤마다 12~18개, 최대 130개.
-  const AREA = { garden: { cap: CAP, start: START }, woods: { cap: 130, start: 90 } };
+  // 한 지역의 채집물이 다른 지역의 생성 한도를 차지하지 않도록 분리한다.
+  const AREA = { garden: { cap: CAP, start: START }, woods: { cap: 130, start: 90 }, deepwoods: { cap: 156, start: 108 } };
   const mapOf = d => d.m || MAP;
   const KIND = {
     weed: { label: '잡초 뽑기', hits: 1, rp: 0, min: 2, drop: (r) => ({ fiber: r < 35 ? 2 : 1 }), done: '잡초를 뽑았습니다.' },
@@ -38,12 +38,21 @@
   };
   let SPOTS = null; const WILD = {};
   // 숲: 설 수 있는 칸 가운데 문·물건 곁만 피한다.
+  const DEEP_TRUNKS=(F.MAPS.deepwoods?.solids||[]).filter(o=>o.kind==='tree');
   function wildSpots(map) {
     if (WILD[map]) return WILD[map];
     const m = F.MAPS[map], out = [];
+    const foliage=Object.values(G.FSPOTS||{}).filter(p=>p[0]===map);
+    // The permanent trunk sites remain reserved even while they are cut.
+    const trunks=map==='deepwoods'?DEEP_TRUNKS:[];
     for (let y = 2; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) {
       const cx = x + .5, cy = y + .5;
       if (!F.canStand(map, cx * T, cy * T, 14)) continue;
+      if (map==='deepwoods' && (
+        m.trails.some(([pts,w])=>pts.slice(1).some((p,i)=>segDist(cx,cy,pts[i],p)<w/2+.36)) ||
+        m.spawns.some(o=>Math.hypot(o.x-cx,o.y-cy)<1.6) ||
+        foliage.some(([,x,y])=>Math.hypot(x-cx,y-cy)<1.4) ||
+        trunks.some(o=>Math.hypot(o.x+o.w/2-cx,o.y+o.h/2-cy)<1.55)))continue;
       if ((m.objects || []).some(o => Math.hypot(o.x - cx, o.y - cy) < 1.5)) continue;
       if ((m.portals || []).some(p => Math.hypot((p.x ?? 0) + (p.w ?? 0) / 2 - cx, (p.y ?? 0) + (p.h ?? 0) / 2 - cy) < 2.4)) continue;
       out.push([cx, cy]);
@@ -90,7 +99,7 @@
       if (used.has(x + ',' + y) || (map === MAP && plotNear(s, x, y)) || (s.mapId === map && Math.hypot(px - x, py - y) < 2)) continue;
       const kind = pickKind(s, (h >>> 8) % 100, map);
       if (map === MAP && kind === 'log' && st.list.filter(d => d.k === 'log' && mapOf(d) === MAP).length >= 3) continue;
-      if (map !== MAP && kind === 'ore' && st.list.filter(d => d.k === 'ore').length >= 6) continue;
+      if (map !== MAP && kind === 'ore' && st.list.filter(d => mapOf(d)===map && d.k === 'ore').length >= (map==='deepwoods'?7:6)) continue;
       const item = { id: `${map === MAP ? '' : map + '-'}${s.day}-${salt}-${tries}`, k: kind, x, y, v: (h >>> 16) % 4 };
       if (map !== MAP) item.m = map;
       st.list.push(item);
@@ -225,7 +234,7 @@
       const here = map => st.list.filter(d => mapOf(d) === map).length;
       const n = Math.max(0, Math.min(CAP - here(MAP), [6, 6, 5, 2][season] + ((hash(s.day, 'debris') >>> 0) % 3)));
       spawn(s, n, 'night');
-      for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map]) spawn(s, Math.max(0, Math.min(AREA[map].cap - here(map), [16, 16, 14, 9][season] + ((hash(s.day, 'wild', map) >>> 0) % 5))), 'night-' + map, map);
+      for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map]) spawn(s, Math.max(0, Math.min(AREA[map].cap - here(map), (map==='deepwoods'?[19,19,17,11]:[16,16,14,9])[season] + ((hash(s.day, 'wild', map) >>> 0) % 5))), 'night-' + map, map);
     },
     layers(s, map) {
       if (!AREA[map.id]) return [];
