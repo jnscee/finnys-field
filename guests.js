@@ -200,7 +200,7 @@
     dining:[...banquet,north(469,794)],
     musicRoom:[...entrance,north(950,350)],
     privateLounge:[...centre,second(724,546),second(330,546),second(330,790)],
-    study:[...landing,second(437,355)],
+    study:[...landing,second(475,355)],
     linenRoom:[...centre,second(860,358),...crossing('hall2','hall3'),
       point('hall3',860,358),point('hall3',724,358),point('hall3',724,550),point('hall3',152,550),
       point('hall3',152,754),point('hall3',219,784)]

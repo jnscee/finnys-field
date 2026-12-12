@@ -51,7 +51,7 @@
       if(map.greenhouseBed)draft[id].greenhouseBed=[map.greenhouseBed.x,map.greenhouseBed.y];
     } else {
       const d = D.decorate(id);
-      draft[id] = { furniture: map.solids.filter(o => o.furnitureBase).map(plain), props: d.props.map(p => ({ ...p })), art: d.art.map(a => ({ ...a })), sconcesEditable:true };
+      draft[id] = { furniture: map.solids.filter(o => o.furnitureBase).map(plain), props: d.props.map(p => ({ ...p })), art: d.art.map(a => ({ ...a })), sconcesEditable:true, decorRevision:1 };
     }
     if (keepScale) draft[id].actorScale = keepScale;
     map.edited = true; store(); refresh(true); fillTargets(); status();

@@ -19,11 +19,25 @@
   let draft = null; try { draft = JSON.parse(localStorage.getItem('finny-manor-layout') || 'null'); } catch (_) {}
   // 지도마다 저장소 배치 위에 브라우저 초안을 덮는다. original:true는 '처음 배치로 되돌림'이다.
   const LAYOUT = window.ManorLayoutActive = {};
-  for (const src of [window.MANOR_LAYOUT, draft]) for (const [id, v] of Object.entries(src || {})) if (v) LAYOUT[id] = v.original ? { original: true } : { ...(LAYOUT[id] || {}), ...v };
-  for (const [id, saved] of Object.entries(LAYOUT)) {
-    const map = F.MAPS[id]; if (!map?.interior || !Array.isArray(saved?.furniture)) continue;
-    map.solids = map.solids.filter(o => !o.furnitureBase).concat(saved.furniture.map(o => ({ ...o, furnitureBase: { ...o.furnitureBase } })));
-    map.edited = true;
+  const floorClutter=new Set(['fern', 'candle', 'urn', 'bust', 'cloche', 'guestLuggage', 'teaBrazier', 'globe', 'scoreStand', 'dessertCart', 'silverCart', 'hallClock', 'mirror', 'cheval', 'potRack']);
+  const keepFurniture=o=>!o.decor&&!floorClutter.has(o.kind);
+  for(const src of [window.MANOR_LAYOUT,draft])for(const [id,v] of Object.entries(src||{})){
+    if(!v)continue;
+    if(v.original){LAYOUT[id]={original:true};continue;}
+    const adjusted=F.MAPS[id]?.interior && src===draft && v.decorRevision!==1
+      ? {...v,props:[],art:[],furniture:v.furniture?.filter(keepFurniture)} : v;
+    const {furniture,...fields}=adjusted;
+    LAYOUT[id]={...(LAYOUT[id]||{}),...fields,...(furniture?{furniture}:{})};
+  }
+  for(const [id,map] of Object.entries(F.MAPS)){
+    if(!map.interior)continue;
+    const saved=LAYOUT[id];
+    if(Array.isArray(saved?.furniture)){
+      map.solids=map.solids.filter(o=>!o.furnitureBase).concat(saved.furniture.map(o=>({...o,furnitureBase:{...o.furnitureBase}})));
+      map.edited=true;
+    }else{
+      map.solids=map.solids.filter(keepFurniture);
+    }
   }
 
   function furniture(map) { return (map.solids || []).filter(o => o.furnitureBase); }

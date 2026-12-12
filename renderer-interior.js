@@ -277,34 +277,6 @@
     if (state?.weather === 'rain') return 'rain';
     return m < 420 || m >= 1020 ? 'dusk' : 'day';
   }
-  const LIGHT = { day: 1, dusk: .45, rain: .3, night: 0 };
-  function windowLight(c, wall, phase, glow) {
-    const {w,windows:n}=wall,y=wall.sillBase??wall.y, k=LIGHT[phase]??1;
-    if(!k||!n)return;
-    c.save(); c.globalAlpha=k;
-    for (let i = 0; i < n; i++) {
-      const x = wall.x - w/2 + (i + .5) * w / n;
-      pool(c, x + 25, y + 96, 152, 218, '#ffdf8d3d');
-      if (glow && phase !== 'rain') {
-        c.save();
-        c.globalCompositeOperation = 'screen';
-        c.translate(x, y);
-        c.transform(1, 0, .25, 1, 0, 0);
-        pool(c, -12, 95, 76, 92, '#fff0b64d');
-        pool(c, -10, 149, 88, 104, '#ffd98822');
-        c.restore();
-      }
-      c.save(); c.translate(x, y); c.transform(1, 0, .25, 1, 0, 0);
-      for (const px of [-48, 4]) for (const py of [58, 136]) {
-        fill(c, px - 4, py - 4, 52, 74, '#fff1a812');
-        fill(c, px, py, 44, 66, py < 100 ? '#fff8bc42' : '#ffefaa2e');
-        fill(c, px + 2, py, 40, 4, '#ffffe422');
-      }
-      c.restore();
-    }
-    c.restore();
-  }
-
   // Small household objects drawn on surfaces, without adding walk blockers.
   const decoratedRooms = new Set(['hall','hall2','grandHall','upperGallery']);
   const tabletop = {
@@ -314,45 +286,6 @@
     cuttingTable:['linen',.30], displayHutch:['vase',.64], mapCabinet:['writing',.28],
     celadonCabinet:['vase',.29], spiceChest:['bottles',.30]
   };
-  const roomFloorDetails = {
-    hall: [[147,927,'mat'],[262,870,'parcel'],[470,924,'parcel'],[970,898,'papers'],[1286,860,'mat']],
-    hall2: [[221,356,'papers'],[998,362,'papers'],[1372,424,'books'],[215,882,'books'],
-      [468,919,'papers'],[1143,884,'slippers'],[1288,914,'parcel']],
-    grandHall: [[129,367,'mat'],[459,430,'papers'],[985,322,'papers'],[1329,429,'music'],
-      [115,906,'mat'],[425,891,'parcel'],[931,691,'books'],[1189,755,'papers'],[1236,910,'books']],
-    upperGallery: [[145,307,'slippers'],[288,429,'papers'],[603,292,'slippers'],[491,461,'books'],
-      [818,455,'slippers'],[982,232,'parcel'],[1134,322,'slippers'],[1294,278,'papers'],
-      [255,818,'slippers'],[110,953,'parcel'],[433,903,'linen'],[549,907,'slippers'],
-      [887,865,'slippers'],[1041,873,'papers'],[1286,916,'slippers'],[1171,804,'parcel']]
-  };
-  function floorDetail(c,x,y,kind){
-    c.save();
-    c.translate(Math.round(x),Math.round(y));
-    if(kind==='mat') {
-      fill(c,-16,-5,32,11,'#4b4648');
-      fill(c,-14,-4,28,9,'#776952');
-      fill(c,-12,-2,24,5,'#ad9164');
-      fill(c,-11,-1,22,2,'#75664b');
-      for(const dx of [-16,12])for(const dy of [-4,0,4])fill(c,dx,dy,4,1,'#b09b78');
-    } else if(kind==='slippers') {
-      for(const [dx,dy] of [[-7,0],[3,-3]]) {
-        fill(c,dx-1,dy-1,7,12,'#493a44');
-        fill(c,dx,dy,5,10,'#835966');
-        fill(c,dx,dy,5,3,'#c49092');
-        fill(c,dx+1,dy+4,3,4,'#50383e');
-      }
-    } else if(kind==='parcel') {
-      fill(c,-9,-4,17,9,'#593d31');fill(c,-8,-5,15,8,'#c59b60');fill(c,-2,-5,3,8,'#dcc39a');
-      fill(c,4,-1,8,8,'#613d2e');fill(c,5,-2,7,6,'#aa7e55');
-    } else if(kind==='books'){
-      fill(c,-10,-3,17,9,'#463d37');fill(c,-9,-4,15,5,'#6e847c');
-      fill(c,-3,0,12,7,'#5f3848');fill(c,-2,0,11,4,'#9b6264');
-      fill(c,1,4,7,2,'#cfb88f');
-    } else {
-      furnishingsDetail(c,0,0,.88,kind==='papers'?'writing':kind,'#936b70');
-    }
-    c.restore();
-  }
   function furnishingsDetail(c, x, y, scale, kind, palette) {
     c.save();
     c.translate(Math.round(x),Math.round(y));
@@ -567,18 +500,12 @@
           fill(c,x,piece.y,piece.w,4,'#301f2f60');
           fill(c,x,piece.y+4,piece.w,2,'#f8cd8d40');
         }
-        if(piece.windows)windowLight(c,piece,phase,glow);
-      }
-      for (const [x,y,kind] of roomFloorDetails[map.id] || []) {
-        const p=at(x,y);
-        floorDetail(c,p.x,p.y,kind);
       }
       this.iGroundCache.set(key, out); return out;
     }
     // Long structural walls often span two or more rooms. Divide the art at
     // the partition centres, preserving the original wall and doorway geometry.
     wallPanels(scene,map,wall,height) {
-      const at=(x,y)=>planPixel(map,x,y);
       const x=wall.x*T, right=x+wall.w*T, y=(wall.y+wall.h)*T;
       const rooms=map.rooms.filter(r=>Math.abs(r.y*T-y)<2 && r.x*T<right-2 && (r.x+r.w)*T>x+2)
         .sort((a,b)=>a.x-b.x);
@@ -589,18 +516,13 @@
         const end=next?(next.x+room.x+room.w)*T/2:right;
         const w=end-start;
         const style=finishes[room.id]||finishes[floorThemes[map.floor]];
-        // North wing and main house share the entire seam. All other
-        // north-facing room walls open onto an interior hall or another room.
-        // The foyer and first four guest rooms use their curtain sprites.
-        const feature=map.id==='staffGallery' && Math.abs(y-at(0,154).y)<1 && height>100;
-        const img=this.wallTexture(w,height,style,feature);
-        const windows=feature&&w>245?Math.max(1,Math.floor(w/260)):0;
-        scene.push({type:'wall',x:start+w/2,y,w,h:height,src:wall,img,roomId:room.id,style,windows});
+        const img=this.wallTexture(w,height,style);
+        scene.push({type:'wall',x:start+w/2,y,w,h:height,src:wall,img,roomId:room.id,style});
         start=end;
       }
     }
-    wallTexture(width, height, theme, feature) {
-      const key = [width,height,theme.wall,theme.paper,theme.panel,theme.motif,feature].join(':');
+    wallTexture(width, height, theme) {
+      const key = [width,height,theme.wall,theme.paper,theme.panel,theme.motif].join(':');
       if (this.iTextureCache.has(key)) return this.iTextureCache.get(key);
       const image=makeCanvas(width/2,height/2), c=image.getContext('2d'); c.scale(.5,.5);
       const rail=wallpaperRail(height);
@@ -626,68 +548,6 @@
       fill(c,0,height-7,width,7,'#402e2b');fill(c,1,height-7,width-2,2,'#c6a470');
       for(const edge of [1,width-7]){
         fill(c,edge,0,6,height,theme.panel);fill(c,edge+1,0,2,height,'#f8db9970');
-      }
-      if (feature && width > 245) {
-        const fabric=theme.paper==='glaze'?theme.panel:theme.wall;
-        const count = Math.max(1, Math.floor(width / 260));
-        for (let i = 0; i < count; i++) {
-          const x = Math.round((i + .5) * width / count - 40), y = 22;
-          pool(c, x + 40, y + 36, 114, 95, '#fff5bf74');
-          fill(c, x - 3, y + 1, 94, 84, '#667c6f40');
-          fill(c, x - 5, y - 5, 90, 83, '#737b70'); fill(c, x - 2, y - 2, 84, 79, '#f0e7cc');
-          fill(c, x + 2, y + 1, 76, 70, '#62867f');
-          fill(c, x + 6, y + 5, 69, 63, '#b7d8d1'); fill(c, x + 8, y + 7, 65, 33, '#d5e9de');
-          fill(c, x + 6, y + 42, 68, 25, '#9bbeb2'); fill(c, x + 39, y + 3, 4, 67, '#f7efd7');
-          fill(c, x + 73, y + 5, 3, 64, '#789d94'); fill(c, x + 5, y + 66, 70, 3, '#658b82');
-          fill(c, x + 8, y + 9, 3, 21, '#eff2df'); fill(c, x + 47, y + 9, 3, 20, '#eff2df');
-          for (const xx of [x + 6, x + 44]) {
-            // A staggered tree line behind the lower panes.
-            for (let j = 0; j < 7; j++) {
-              const leaf = [14, 18, 16, 10, 6, 8, 12][(j + i) % 7];
-              fill(c, xx + 4 * j, y + 64 - leaf, 5, leaf, '#809e77');
-              fill(c, xx + 4 * j, y + 62 - leaf, 5, 4, '#c3cf8c');
-            }
-            fill(c, xx + 14, y + 5, 2, 61, '#fff5d1e6'); fill(c, xx, y + 18, 30, 2, '#fff7d8da');
-          }
-          pool(c, x + 34, y + 18, 62, 62, '#fffbdcbc');
-          fill(c, x + 3, y + 34, 74, 4, '#f7efd7'); fill(c, x - 6, y + 81, 96, 5, '#71877955');
-          fill(c, x - 7, y + 73, 94, 8, '#d3c5a6'); fill(c, x - 9, y + 72, 98, 4, '#f1dfb8');
-          fill(c, x - 12, y - 7, 14, 80, '#678e87'); fill(c, x - 9, y - 5, 6, 70, '#91afa0');
-          fill(c, x - 3, y - 4, 3, 74, '#4e756f'); fill(c, x - 12, y + 50, 13, 5, '#c1a976');
-          fill(c, x + 79, y - 7, 14, 80, '#678e87'); fill(c, x + 82, y - 5, 6, 70, '#91afa0');
-          fill(c, x + 89, y - 4, 3, 74, '#4e756f'); fill(c, x + 80, y + 50, 13, 5, '#c1a976');
-          fill(c, x - 15, y - 9, 111, 4, '#8b6f53');
-          fill(c, x - 19, y - 11, 6, 7, '#bca26f'); fill(c, x + 94, y - 11, 6, 7, '#bca26f');
-          for (const side of [-1, 1]) {
-            c.save(); c.translate(x + 40 + side * 48, y - 5); c.scale(side, 1);
-            // Folded velvet, drawn from the rod to a brass tie-back.
-            for (let row = 0; row < 14; row++) {
-              const over = Math.round((13 - row) ** 2 / 18) * 2;
-              fill(c, -4 - over, row * 4, 18 + over, 4, '#284443');
-              fill(c, -2 - over, row * 4, 12 + over, 4, fabric);
-              fill(c, -2 - over, row * 4, 4, 4, theme.motif+'b0');
-              fill(c, 6 - over / 2, row * 4, 2, 4, theme.panel);
-            }
-            fill(c, -6, 56, 22, 22, theme.panel); fill(c, -4, 56, 8, 20, fabric);
-            fill(c, -8, 54, 24, 6, '#ad7b42'); fill(c, -6, 54, 20, 2, '#f5d897');
-            jewel(c, 6, 62, 4, '#edcf8c'); c.restore();
-          }
-          if (count > 1 && i < Math.min(2, count - 1)) {
-            const px = Math.round((i + 1) * width / count - 20);
-            fill(c, px + 3, 36, 42, 41, '#6d776650'); fill(c, px, 32, 42, 42, '#8c6d4d');
-            fill(c, px + 3, 35, 36, 36, '#d1ba87'); fill(c, px + 6, 38, 30, 30, '#d7dfca');
-            fill(c, px + 6, 49, 30, 19, '#8aa494'); fill(c, px + 13, 45, 8, 16, '#577b70');
-            fill(c, px + 8, 61, 26, 4, '#b9b999');
-          }
-        }
-        for (const x of [21, width - 21]) {
-          pool(c, x, 40, 62, 68, '#ffe390c7');
-          jewel(c, x, 55, 10, '#734f37');
-          fill(c, x - 3, 39, 6, 26, '#947854'); fill(c, x - 7, 46, 14, 4, '#b79a68');
-          fill(c, x - 4, 32, 8, 17, '#eee0b5'); fill(c, x - 2, 34, 4, 12, '#fcf1cf');
-          jewel(c, x, 30, 4, '#ffbf69'); fill(c, x - 2, 28, 4, 10, '#ffffe5');
-          fill(c, x - 6, 48, 12, 2, '#f0c77b');
-        }
       }
       this.iTextureCache.set(key, image); return image;
     }
@@ -764,37 +624,6 @@
           scene.push({ type: o.kind === 'sofa' && d > w * 1.3 ? 'sideSofa' : o.kind === 'bench' ? 'bench' : 'furniture', x: x + w / 2, y: y + d, w: targetW, h: height, d, frame, src: o });
         }
       }
-      const add = (frame, sx, sy, w, h) => {
-        const p=at(sx,sy);
-        scene.push({type:'furniture',x:p.x,y:p.y,w,h,d:18,frame,wallDecor:true});
-      };
-      // Wall-side fittings remain inside existing wall solids. They add room
-      // identity without introducing invisible collision or narrowing passages.
-      if (map.id === 'hall') {
-        add(60,344,181,116,107);
-      } else if(map.id==='hall2'){
-        add(84,341,196,153,136);add(62,441,195,62,144);
-        add(14,958,727,67,84);add(14,1284,727,67,84);
-        add(17,1029,724,72,108);
-        const p=at(179,734);scene.push({type:'fireplace',x:p.x,y:p.y,w:112,h:90,d:20});
-      } else if(map.id==='grandHall'){
-        for(const x of [192,414])add(88,x,154,121,118);
-        for(const x of [1036,1254])add(90,x,154,121,118);
-        add(84,303,606,151,141);add(84,1206,605,138,132);
-      } else if (map.id === 'upperGallery') {
-        map.rooms.filter(r=>r.rug && Math.abs(r.y*T-at(0,154).y)<1).forEach((room,i)=>{
-          const center=(room.x+room.w/2)*T;
-          const y=room.y*T;
-          scene.push({type:'furniture', x:center, y, w:126,h:118,d:12,frame:[90,88,89,91][i],wallDecor:true});
-        });
-      } else if (map.id === 'staffGallery') {
-        for (const x of [115,260,404]) add(17,x,612,58,84);
-      } else {
-        add(17,1125,175,60,90);add(3,492,744,94,74);add(15,1060,752,82,62);
-        add(12, 126, 168, 64, 44); add(14, 570, 168, 38, 60);
-        add(11, 1053, 168, 62, 75); add(10, 1330, 168, 76, 109);
-        add(10, 508, 737, 100, 111); add(10, 922, 737, 94, 106);
-      }
       for (const item of scene) {
         if ((item.type === 'stairs' && !item.flight) || item.type === 'fireplace') {
           // Rasterize once at native size. The pad includes rail finials and
@@ -822,15 +651,9 @@
           item.visualScale=target?Math.max(baseline,Math.min(kind==='bed'?2:1.45,target/item.h)):baseline;
           item.w *= item.visualScale; item.h *= item.visualScale; item.d *= item.visualScale;
         }
-        if (!item.wallDecor && item.type !== 'fireplace') continue;
-        if(['grandHall','upperGallery'].includes(map.id)&&item.frame>=88&&item.frame<=91
-          &&Math.abs(item.y-at(0,154).y)<1){
-          item.windows=1;
-          item.sillBase=item.y;
-          item.y-=49;
-        }
+        if(item.type!=='fireplace')continue;
         item.wallDecor = true;
-        const wall = (map.solids || []).find(o => o.kind === 'wall' && item.x >= o.x * T && item.x <= (o.x + o.w) * T && (item.sillBase??item.y)>=o.y*T-.1 && (item.sillBase??item.y)<=(o.y+o.h)*T+.1);
+        const wall = (map.solids || []).find(o => o.kind === 'wall' && item.x >= o.x * T && item.x <= (o.x + o.w) * T && item.y>=o.y*T-.1 && item.y<=(o.y+o.h)*T+.1);
         if (wall) {
           item.wall = wall;
           // The fixture is physically inside the wall footprint, but belongs
@@ -845,16 +668,12 @@
     }
     mountSconces(scene,sconces) {
       const walls=scene.filter(o=>o.type==='wall'&&o.h>=100);
-      const fittings=scene.filter(o=>o.wallDecor);
       for(const ref of sconces){
         const {x}=ref,y=ref.manual?ref.y:ref.wy-1;
         // Pick from the rendered faces, since low cutaway walls have no
         // wallpaper area tall enough for a fixture.
         const wall=walls.find(o=>x>=o.x-o.w/2+36&&x<=o.x+o.w/2-36&&y>=o.y-o.h&&y<=o.y+4);
         if(!wall)continue;
-        const insideWindow=Array.from({length:wall.windows},(_,i)=>wall.x-wall.w/2+(i+.5)*wall.w/wall.windows)
-          .some(center=>Math.abs(center-x)<88);
-        if(insideWindow||fittings.some(o=>Math.abs((o.sortY??o.y)-wall.y)<5&&Math.abs(o.x-x)<o.w/2+33))continue;
         wall.sconces??=[];
         const height=Math.min(58,wallpaperRail(wall.h)-34);
         const top=wall.y-wall.h;
@@ -1112,63 +931,18 @@
       c.restore();
     }
     // 실내의 시간: 저녁엔 노을빛으로 살짝, 밤엔 푸르게 어두워지고 피니안 둘레로 촛불빛이 남는다.
-    // 비 오는 날 창문: 유리가 흐려지고 빗줄기가 흘러내린다.
-    glassCenter(wall,index) {
-      const p=project(this.bView,wall.x-wall.w/2+(index+.5)*wall.w/wall.windows,wall.y);
-      p.y-=(wall.type==='wall'?wall.h-58:wall.h*.56)*(p.scale||1);
-      return p;
-    }
-    rainWindows(c, map, time) {
-      c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-      for (const wall of this.interiorScene(map)) {
-        if(!wall.windows)continue;
-        for (let i = 0; i < wall.windows; i++) {
-          const p = this.glassCenter(wall,i), s=p.scale||1;
-          if (p.x < -80 || p.y < -80 || p.x > this.width + 80 || p.y > this.height + 80) continue;
-          const gw = 66 * s, gh = 50 * s;
-          c.save(); c.beginPath(); c.roundRect(p.x - gw / 2, p.y - gh / 2, gw, gh, 8 * s); c.clip();
-          c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(150,170,190,.55)'; c.fillRect(p.x - gw / 2, p.y - gh / 2, gw, gh);
-          c.globalCompositeOperation = 'source-over'; c.strokeStyle = 'rgba(235,245,255,.75)'; c.lineWidth = 1.3 * s; c.beginPath();
-          for (let k = 0; k < 9; k++) { const x = p.x - gw / 2 + ((k * 37.3 + i * 13) % gw), y = p.y - gh / 2 + ((time * .09 * s + k * 23.7) % (gh + 14 * s)) - 10 * s; c.moveTo(x, y); c.lineTo(x - 1.5 * s, y + 9 * s); }
-          c.stroke(); c.restore();
-        }
-      }
-      c.restore();
-    }
     interiorNight(c, state, player, map, time = 0) {
       // 저녁: 실내는 촛불로 밝고 창밖만 어두워진다. 밤이 깊으면(21시~) 실내도 조금씩 가라앉는다.
       const m = +state.minutes || 600, ramp = (a, b) => Math.max(0, Math.min(1, (m - a) / (b - a)));
       const out = m < 360 ? 1 - ramp(330, 390) : ramp(1050, 1170);          // 창밖 어둠: 17:30~19:30에 깊어지고 새벽에 걷힌다
       const dim = m < 360 ? 1 - ramp(300, 360) : ramp(1260, 1380);          // 실내 어둠: 21:00~23:00
       const rain = lightPhase(state) === 'rain' ? .1 : 0;
-      if (rain && map) this.rainWindows(c, map, time);
       if (out <= 0 && !rain) return;
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
       if (dim > 0 || rain) {
         c.globalCompositeOperation = 'multiply';
         c.fillStyle = dim > 0 ? `rgb(${Math.round(255 - 95 * dim)},${Math.round(246 - 100 * dim)},${Math.round(232 - 56 * dim)})` : 'rgb(222,226,232)';
         c.fillRect(0, 0, this.width, this.height);
-      }
-      // 창문 유리: 저녁 하늘에서 밤하늘로
-      if (out > 0 && map) {
-        for (const wall of this.interiorScene(map)) {
-          if(!wall.windows)continue;
-          const n=wall.windows;
-          for (let i = 0; i < n; i++) {
-            const p=this.glassCenter(wall,i),s=p.scale||1;
-            if (p.x < -80 || p.y < -80 || p.x > this.width + 80 || p.y > this.height + 80) continue;
-            const gw = 74 * s, gh = 58 * s, sky = c.createLinearGradient(0, p.y - gh / 2, 0, p.y + gh / 2);
-            const dusk = Math.min(1, out * 1.6), deep = Math.max(0, out * 1.4 - .4);
-            sky.addColorStop(0, `rgba(${Math.round(60 - 35 * deep)},${Math.round(70 - 40 * deep)},${Math.round(130 - 50 * deep)},${.75 * dusk})`);
-            sky.addColorStop(1, `rgba(${Math.round(200 - 160 * deep)},${Math.round(120 - 80 * deep)},${Math.round(110 - 30 * deep)},${.7 * dusk})`);
-            // 가장자리를 부드럽게 흐려 창틀 그림과 자연스럽게 섞는다.
-            c.globalCompositeOperation = 'multiply'; c.fillStyle = sky; c.save();
-            c.filter = `blur(${Math.max(2, 6 * s)}px)`;
-            c.beginPath(); c.roundRect(p.x - gw * .42, p.y - gh * .42, gw * .84, gh * .84, 12 * s); c.fill(); c.restore();
-            if (deep > .3) { c.globalCompositeOperation = 'screen'; c.fillStyle = `rgba(190,205,255,${.35 * deep})`;
-              for (const [sx, sy] of [[-.28, -.22], [.18, -.3], [.3, .05], [-.1, .1]]) { c.beginPath(); c.arc(p.x + sx * gw, p.y + sy * gh, 1.3 * s, 0, Math.PI * 2); c.fill(); } }
-          }
-        }
       }
       if (dim > .05) {
         const p = project(this.bView, player.x, player.y - 30), s = p.scale || 1, r = 330 * s;
