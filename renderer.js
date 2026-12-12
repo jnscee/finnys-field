@@ -38,6 +38,7 @@
       this.cache = new Map();
       this.art = {};
       this.spriteBounds = new Map();
+      this.inkedSprites = new WeakMap();
       this.soilTiles = new Map();
       this.miniCache = new Map();
       this.labelCache = new Map();
@@ -311,7 +312,7 @@
     }
     // Cache all eight poses lazily. The transition below the chin keeps
     // collars continuous, with the same foot anchor on every stride.
-    fittedActor(img,index,cw,ch,fit,guest,outline=false) {
+    fittedActor(img,index,cw,ch,fit,guest,removeMatte=false) {
       const [,scale,neck]=fit;
       this.fittedActors ||= new WeakMap();
       if(!this.fittedActors.has(img))this.fittedActors.set(img,[]);
@@ -319,7 +320,7 @@
       if(poses[index])return poses[index];
       const out=document.createElement('canvas');
       let ox=index%4*cw,oy=Math.floor(index/4)*ch;
-      if(outline){img=this.lizzyCell(img,ox,oy,cw,ch,index);ox=oy=0;}
+      if(removeMatte){img=this.lizzyCell(img,ox,oy,cw,ch,index);ox=oy=0;}
       out.width=Math.ceil(cw*Math.max(1,scale));out.height=ch;
       const ctx=out.getContext('2d'),top=guest?16:0,foot=guest?241:ch;
       const split=Math.round(top+(foot-top)*neck),end=split+Math.round((foot-top)*.10);
@@ -333,16 +334,31 @@
       }
       strip(end,foot-end,join,foot-join,1);
       if(foot<ch)strip(foot,ch-foot,foot,ch-foot,1);
-      // A one-screen-pixel rim around the silhouette, baked once per pose.
-      if(outline){
-        const mask=document.createElement('canvas');
-        mask.width=out.width;mask.height=out.height;
-        const g=mask.getContext('2d');
-        for(const [dx,dy] of [[3,0],[-3,0],[0,3],[0,-3],[2,2],[-2,2],[2,-2],[-2,-2]])g.drawImage(out,dx,dy);
-        g.globalCompositeOperation='source-in';g.fillStyle='#522634';g.fillRect(0,0,mask.width,mask.height);
-        ctx.globalCompositeOperation='destination-over';ctx.drawImage(mask,0,0);
-      }
       return poses[index]=out;
+    }
+    // 프레임마다 한 번만 외곽선을 만든다. 여백만 추가해 발 위치와 원래 크기를 지킨다.
+    drawInked(c,img,x,y,w,h,plant=false) {
+      let sprite=this.inkedSprites.get(img);
+      if(!sprite){
+        const radius=img.height*(plant ? .019 : .013),pad=Math.ceil(radius);
+        const canvas=document.createElement('canvas');
+        canvas.width=img.width+2*pad;canvas.height=img.height+2*pad;
+        const g=canvas.getContext('2d');
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4;
+          g.drawImage(img,pad+Math.cos(a)*radius,pad+Math.sin(a)*radius);
+        }
+        g.globalCompositeOperation='source-in';
+        g.fillStyle=plant?'#332718b8':'#291d26df';
+        g.fillRect(0,0,canvas.width,canvas.height);
+        g.globalCompositeOperation='source-over';
+        g.filter='contrast(1.09)';
+        g.drawImage(img,pad,pad);
+        sprite={canvas,pad};
+        this.inkedSprites.set(img,sprite);
+      }
+      const dx=sprite.pad*w/img.width,dy=sprite.pad*h/img.height;
+      c.drawImage(sprite.canvas,x-dx,y-dy,w+2*dx,h+2*dy);
     }
     illustratedActor(c,p,time,state) {
       const id=(p.id||'').toLowerCase(),isPlayer=p.type==='player'||id==='finnian';
@@ -374,14 +390,14 @@
         const h=fit[0], w=h*f.sw/f.sh, reach=calm?0:[-2,3,13,4][i];
         ground(19,7);c.save();c.translate(p.x+reach*a.dx,p.y+reach*a.dy);
         c.scale(a.dx<0?-1:1,1);c.imageSmoothingEnabled=true;
-        c.drawImage(f.img,-w/2,-h,w,h);c.restore();return true;
+        this.drawInked(c,f.img,-w/2,-h,w,h);c.restore();return true;
       }
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
       if(guestArt){
         const im=guestArt.img,cw=im.naturalWidth/4,ch=im.naturalHeight/2,i=(bases[p.face]||0)+step,sc=fit[0]/(ch*225/256);
         const pose=this.fittedActor(im,i,cw,ch,id==='ciel'?[66,1.11,.34]:fit,true,id==='lizzy');
         ground(19,7);c.save();c.imageSmoothingEnabled=true;c.translate(p.x,p.y-hop);c.scale(sx,sy);
-        c.drawImage(pose,-pose.width*sc/2,-ch*sc*(241/256),pose.width*sc,ch*sc);c.restore();return true;
+        this.drawInked(c,pose,-pose.width*sc/2,-ch*sc*(241/256),pose.width*sc,ch*sc);c.restore();return true;
       }
       if(isPlayer&&this.art.finnian)frame=this.atlasFrame('finnian',4,2,(bases[p.face]||0)+step);
       else if(['sebastian','ciel'].includes(id)&&this.art.nobles)frame=this.atlasFrame('nobles',4,4,(id==='ciel'?8:0)+(bases[p.face]||0)+step);
@@ -393,7 +409,7 @@
       ground(isPlayer?20:19,7);c.save();c.translate(Math.round(p.x),p.y-hop);c.scale(sx,sy);
       if(p.invincible>0&&Math.sin(time*.035)>0)c.globalAlpha=.48;
       if(p.attackT>0){const direction=p.face==='left'?-1:1;c.translate(direction*4,0);c.rotate(direction*.09);}
-      c.imageSmoothingEnabled=true;c.drawImage(pose,-w/2,-h,w,h);c.restore();
+      c.imageSmoothingEnabled=true;this.drawInked(c,pose,-w/2,-h,w,h);c.restore();
       if(isPlayer&&p.attackT>0&&this.art.tools&&['hoe','water','seed'].includes(p.actionKind)) {
         const tool=this.atlasFrame('tools',4,3,{hoe:0,water:1,seed:2}[p.actionKind]);
         const size=30,tw=tool.sw/tool.sh*size,side=p.face==='left'?-1:1;
@@ -583,12 +599,12 @@
       const def=this.model.CROPS[id];
       if(def&&this.art['crop_'+id]){
         const f=this.atlasFrame('crop_'+id,2,2,ratio>=1?3:2),h=({tall:46,vine:42,bush:36,ground:34,leafy:30}[def.look]||36)*(.62+ratio*.38),w=f.sw/f.sh*h;
-        c.save();c.imageSmoothingEnabled=true;c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x-w/2,y-h+8,w,h);c.restore();return;
+        c.save();c.imageSmoothingEnabled=true;this.drawInked(c,f.img,x-w/2,y-h+8,w,h,true);c.restore();return;
       }
       if(def?.look&&!this.art['crop_'+id]){this.lookCrop(c,def,x,y,ratio);return;}
       if(id==='white_strawberry'&&this.art.rare){
         const f=this.atlasFrame('rare',2,2,ratio>=1?3:2),h=36*(.65+ratio*.35),w=f.sw/f.sh*h;
-        c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x-w/2,y-h+8,w,h);return;
+        this.drawInked(c,f.img,x-w/2,y-h+8,w,h,true);return;
       }
       if(this.art.tools&&ratio>.45&&id!=='white_strawberry'){
         const index={turnip:5,carrot:6,strawberry:7,potato:8,herb:9,rose:10}[id],frame=this.atlasFrame('tools',4,3,index===undefined?5:index);
@@ -787,7 +803,7 @@
           ? this.atlasFrame('poachers',4,6,index*8+({down:0,up:2,left:4,right:6}[e.face]||0)+(e.moving?Math.floor(time/180)%2:0))
           : this.atlasFrame('intruders',3,1,index);
         const h=boss?99:e.elite?88:78,w=frame.sw/frame.sh*h,bob=e.moving?Math.abs(Math.sin(time*.012+x))*2:0;
-        shadow(c,x,y,boss?25:20,8);c.save();if(hit)c.globalAlpha=.5;c.imageSmoothingEnabled=true;c.drawImage(frame.img,frame.sx,frame.sy,frame.sw,frame.sh,x-w/2,y-h-bob,w,h);c.restore();
+        shadow(c,x,y,boss?25:20,8);c.save();if(hit)c.globalAlpha=.5;c.imageSmoothingEnabled=true;this.drawInked(c,frame.img,x-w/2,y-h-bob,w,h);c.restore();
         if(e.elite){c.save();c.font='bold 15px sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#2a2523';c.fillStyle='#ffd76a';c.strokeText('★',x,y-h-16);c.fillText('★',x,y-h-16);c.restore();}
         if(e.hp<e.maxHp||boss||e.alert||e.elite){const bw=boss?72:50;roundRect(c,x-bw/2,y-h-11,bw,6,3,'#2a2523');roundRect(c,x-bw/2+1,y-h-10,(bw-2)*clamp(e.hp/e.maxHp,0,1),4,2,boss?'#d99472':'#d7b87e');}
         return;
