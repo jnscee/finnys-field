@@ -19,7 +19,7 @@ const updater = require(path.join(appDir, 'updater.cjs'));
   if (active.source !== 'update') throw new Error('update folder is not active');
   const index = fs.readFileSync(path.join(active.root, 'index.html'), 'utf8');
   if (!index.includes('src="desktop-gpu.js?') || index.includes('class="past-game"')) throw new Error('index.html was not prepared for the desktop edition');
-  for (const name of ['game.js', 'model.js', 'desktop-gpu.js', 'assets/garden-map.webp']) if (!fs.statSync(path.join(active.root, name)).size) throw new Error('missing ' + name);
+  for (const name of ['game.js', 'model.js', 'desktop-gpu.js', 'assets/estate-manor.webp', 'assets/estate-fittings.webp']) if (!fs.statSync(path.join(active.root, name)).size) throw new Error('missing ' + name);
   if (result.changed < 2) throw new Error('expected at least two downloads, got ' + result.changed);
   const again = await updater.check(options);
   if (again.status !== 'current') throw new Error('second check should find nothing new: ' + JSON.stringify(again));

@@ -28,7 +28,8 @@ jobs:
           $setup = Start-Process .\FinnysField-Windows-x64-Setup.exe -ArgumentList '/S' -Wait -PassThru
           if ($setup.ExitCode -ne 0) { throw "Installer exit $($setup.ExitCode)" }
           $folder = "$env:LOCALAPPDATA\Programs\FinnysField"
-          if (!(Test-Path "$folder\resources\app\game\assets\garden-map.webp")) { throw 'Missing packaged map' }
+          if (!(Test-Path "$folder\resources\app\game\assets\estate-manor.webp")) { throw 'Missing packaged manor' }
+          if (!(Test-Path "$folder\resources\app\game\assets\estate-fittings.webp")) { throw 'Missing packaged fittings' }
           $game = Start-Process "$folder\FinnysField.exe" -PassThru
           try {
             for ($i=0; $i -lt 45; $i++) {
