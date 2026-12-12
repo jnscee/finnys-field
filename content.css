@@ -655,3 +655,7 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 #modal[data-view="bag"] .pocket-rack.swapping .quick-row [data-pos].picked{animation:none;background:#ffdf80;box-shadow:0 0 0 3px #e0a030}
 @keyframes rackWiggle{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
 @media (prefers-reduced-motion:reduce){#modal[data-view="bag"] .pocket-rack.swapping .quick-row [data-pos]{animation:none}}
+/* 품질 별: 특상품은 은별, 최상품은 금별 */
+.prime-wrap:not(.gold) .prime-star .item-art{filter:grayscale(1) brightness(1.45) contrast(.95)}
+.prime-wrap.gold .prime-star .item-art{filter:saturate(1.4) brightness(1.08) drop-shadow(0 0 2px #ffe27a)}
+.j-skillgrid .skill-eff{display:block;margin-top:2px;color:var(--pine)}

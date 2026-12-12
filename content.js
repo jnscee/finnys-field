@@ -797,11 +797,12 @@
     const c = ensure(s);
     if (!c.rod) return fail('낚싯대가 없습니다. 타나카 씨에게 이야기해 보세요.');
     if (s.minutes > 1410) return fail('너무 늦었습니다. 침대로 돌아가 쉬세요.');
-    if (s.player.rp < 4) return fail('낚시할 기력이 부족합니다. 음식을 먹거나 쉬어 주세요.');
+    if (s.player.rp < (G.growth ? G.growth.fishRp(s) : 4)) return fail('낚시할 기력이 부족합니다. 음식을 먹거나 쉬어 주세요.');
     const pool = FISH.filter(([, at, seasons, cond]) => at === spot && (!seasons || seasons.includes(season(s).index)) && (!cond || cond(s)));
-    let roll = Math.random() * pool.reduce((n, f) => n + f[4], 0), pick = pool[0];
-    for (const f of pool) { roll -= f[4]; if (roll <= 0) { pick = f; break; } }
-    s.player.rp -= 4;
+    const w = f => f[4] * (G.growth?.fishWeight?.(s, f[5]) || 1);   // 대어 감각: 어려운 물고기 가중치 ×2
+    let roll = Math.random() * pool.reduce((n, f) => n + w(f), 0), pick = pool[0];
+    for (const f of pool) { roll -= w(f); if (roll <= 0) { pick = f; break; } }
+    s.player.rp -= G.growth ? G.growth.fishRp(s) : 4;
     return ok('', { fish: pick[0], difficulty: pick[5] });
   }
   function reel(s, fish, success) {
@@ -809,7 +810,7 @@
     if (!F.addItem(s, fish)) { F.save(s); return fail('가방이 가득 차서 물고기를 놓아주었습니다.'); }
     const extra = EXT.map(x => x.caught?.(s, fish) || '').join('');
     const c = ensure(s); c.fishLog[fish] = num(c.fishLog[fish]) + 1;
-    F.gainSkill(s, 'foraging', 5); F.save(s);
+    F.save(s);   // 숙련은 growth.js가 낚시로 쌓는다
     return ok(`${I[fish].name}${josa(I[fish].name, '을', '를')} 낚았습니다!${extra}`, { item: fish });
   }
   let fishing = null;
@@ -820,7 +821,7 @@
     const c = cast(s, spot);
     if (!c.ok) { onDone(c); return false; }
     const d = c.difficulty, rod = ensure(s).rodLevel ? 6 : 0;
-    const barH = [42, 34, 28][d - 1] + rod, dart = [2.1, 1.5, 1.05][d - 1], swim = [20, 32, 46][d - 1];
+    const barH = [42, 34, 28][d - 1] + rod + (G.growth?.fishBar?.(s) || 0), dart = [2.1, 1.5, 1.05][d - 1], swim = [20, 32, 46][d - 1];
     box.innerHTML = `<div class="fishing-game fg2">
       <div class="fg-water">
         <div class="fg-scene"><div class="fg-float"></div><div class="fg-ripple"></div><b class="fg-bang">!</b></div>
@@ -829,7 +830,7 @@
       </div>
       <div class="fg-side"><p class="fishing-hint fg-say">찌를 던졌습니다. 입질을 기다리세요…</p>
         <div class="fg-keys"><kbd>Space</kbd><kbd>X</kbd><span>또는 버튼을 <b>누르고 있으면</b> 초록 칸이 올라갑니다</span></div>
-        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −4 · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
+        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −${G.growth ? G.growth.fishRp(s) : 4} · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
     const $ = q => box.querySelector(q), say = $('.fg-say'), barEl = $('.fg-bar'), fishEl = $('.fg-fish'), gauge = $('.fg-gauge i'), root = $('.fg2'), btn = $('.fg-btn');
     barEl.style.height = barH + '%';
     fishing = { phase: 'wait', biteAt: performance.now() + 1200 + Math.random() * 2600, last: performance.now(), done: false, fish: c.fish, s, onDone, raf: 0,
@@ -838,7 +839,7 @@
     const end = success => { const f = fishing; if (!f || f.done) return; f.done = true; cancelAnimationFrame(f.raf); cleanup();
       if (pose) { pose.stage = 2; pose.t0 = performance.now(); pose.caught = success; const p = pose; setTimeout(() => { if (pose === p) pose = null; }, 1100); }
       const r = reel(f.s, f.fish, success);
-      if (success && f.clean && r.ok) { F.gainSkill(f.s, 'foraging', 5); r.text += ' 완벽하게 낚았습니다!'; }
+      if (success && f.clean && r.ok) { F.gainSkill(f.s, 'fishing', 5); r.text += ' 완벽하게 낚았습니다!'; }
       f.onDone(r); fishing = null; };
     const step = t => {
       const f = fishing; if (!f || f.done) return;
@@ -853,7 +854,7 @@
         if (t > f.nextDart) { f.ft = Math.max(3, Math.min(92, f.fy + (Math.random() - .5) * swim * 2)); f.nextDart = t + (dart * (.5 + Math.random())) * 1000; }
         f.fy += (f.ft - f.fy) * Math.min(1, dt * (1.5 + d * .6));
         const inside = f.fy >= f.bar - 4 && f.fy <= f.bar + barH + 4;
-        f.prog += (inside ? .34 : -.15 - .03 * d) * dt; if (!inside) f.clean = false;
+        f.prog += (inside ? .34 * (G.growth?.fishFill?.(f.s) || 1) : -.15 - .03 * d) * dt; if (!inside) f.clean = false;
         barEl.style.bottom = f.bar + '%'; barEl.classList.toggle('on', inside); fishEl.style.bottom = f.fy + '%'; fishEl.classList.toggle('wiggle', !inside);
         gauge.style.height = Math.max(0, Math.min(1, f.prog)) * 100 + '%'; gauge.style.background = f.prog > .66 ? '#6cc36a' : f.prog > .33 ? '#f2c14e' : '#e2735f';
         if (f.prog >= 1) { say.textContent = '낚았다!'; return end(true); }

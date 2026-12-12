@@ -3,7 +3,7 @@
 (() => {
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G) return;
   const { I, num, rec, ok, fail, ensure, josa, hash, esc, season, count } = G._;
-  const SKILL_NAME = { farming: '농사', foraging: '채집', cooking: '요리', combat: '전투' };
+  const SKILL_NAME = { farming: '농사', foraging: '채집', fishing: '낚시', cooking: '요리', combat: '전투' };
 
   /* ================= 1. 숙련 특기 ================= */
   // 숙련 5, 8에서 둘 중 하나를 고른다. 한 번 고르면 바꿀 수 없다.
