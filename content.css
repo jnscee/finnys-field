@@ -436,3 +436,22 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 @media (max-width:720px){.hp2 .hk-hero{grid-template-columns:1fr}}
 .hp2 .hk-grid li>span:last-child{flex:1 1 120px;min-width:120px}
 .hp2 .hk-grid h3{color:#fff!important}
+
+/* 달력: 칸마다 아이콘과 이름 */
+.cal2-grid{gap:5px}
+.cal2-day{aspect-ratio:auto;min-height:76px;align-content:start;justify-items:stretch;gap:4px;padding:5px 5px 6px;text-align:left}
+.cal2-day b{font-size:15px;justify-self:start;padding-left:2px}
+.cal2-day .cal2-chips{display:grid;gap:3px;min-height:0}
+.cal2-day .cal2-chips em{display:flex;align-items:center;gap:3px;min-width:0;padding:1px 5px 1px 3px;border-radius:7px;font-style:normal;font-size:11px;line-height:1.35;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal2-day .cal2-chips em i{flex:none;font-style:normal;font-size:11px}
+.cal2-day .cal2-chips em.fest{background:var(--fest)}.cal2-day .cal2-chips em.bday{background:var(--bday)}.cal2-day .cal2-chips em.taste{background:var(--taste)}.cal2-day .cal2-chips em.guest{background:var(--guest)}.cal2-day .cal2-chips em.rain{background:var(--rain)}
+.cal2-day .cal2-chips em.more{background:#cbbd9f;color:#3d2f22;justify-content:center}
+.cal2-day.today .cal2-chips em{box-shadow:0 0 0 1.5px #fffdf2}
+.cal2-day.past .cal2-chips{opacity:.5}
+.cal2-legend span{padding:3px 10px 3px 6px;border-radius:99px;color:#fff}
+.cal2-legend span.fest{background:var(--fest)}.cal2-legend span.bday{background:var(--bday)}.cal2-legend span.taste{background:var(--taste)}.cal2-legend span.guest{background:var(--guest)}.cal2-legend span.rain{background:var(--rain)}
+.cal2-legend span i{width:auto!important;height:auto!important;background:none!important;font-style:normal}
+.cal2-list li{grid-template-columns:64px 30px minmax(0,1fr);border-left:6px solid #dccdaa}
+.cal2-list li.fest{border-left-color:var(--fest)}.cal2-list li.bday{border-left-color:var(--bday)}.cal2-list li.taste{border-left-color:var(--taste)}.cal2-list li.guest{border-left-color:var(--guest)}.cal2-list li.rain{border-left-color:var(--rain)}
+.cal2-list li>i.ev-ico{width:30px!important;height:30px!important;display:grid;place-items:center;border-radius:50%;background:#f6efdd!important;font-style:normal;font-size:17px}
+@media (max-width:640px){.cal2-day .cal2-chips em{font-size:10px}.cal2-day{min-height:64px}}

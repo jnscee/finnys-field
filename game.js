@@ -1313,11 +1313,11 @@
   let giftTarget='';
   function openGiftPicker(npc){
     const guest=window.GardenContent?.GUESTS?.[npc],name=guest?guest.name:F.NPC_NAMES[npc];
-    const likes=guest?((window.GardenContent.ensure(S).guests?.[npc]?.rel||0)>=5?[...guest.love,...guest.like]:[]):(window.Household.likes?.(S,npc)||[]);
-    const items=Object.entries(S.inventory).filter(([k,q])=>q>0&&giftable(k)).sort((a,b)=>(likes.includes(b[0])-likes.includes(a[0]))||F.ITEMS[a[0]].name.localeCompare(F.ITEMS[b[0]].name,'ko'));
+    const known=window.GardenContent.knownTastes?.(S,npc)||{},TN=window.GardenContent.TIER_NAME||{},rank={love:0,like:1,neutral:2,dislike:3},likes=Object.keys(known).filter(k=>known[k]==='love'||known[k]==='like');   // 직접 건네 본 것만 안다
+    const items=Object.entries(S.inventory).filter(([k,q])=>q>0&&giftable(k)).sort((a,b)=>((rank[known[a[0]]]??1.5)-(rank[known[b[0]]]??1.5))||F.ITEMS[a[0]].name.localeCompare(F.ITEMS[b[0]].name,'ko'));
     giftTarget=npc;
     const done=giftedToday(npc);
-    const body=items.length?`<div class="gift-grid">${items.map(([k,q])=>`<button data-gift-pick="${esc(k)}" ${done?'disabled':''}>${itemIcon(k)}<b>${esc(F.ITEMS[k].name)}</b><small>${q}개${likes.includes(k)?' · <em>좋아함</em>':''}</small></button>`).join('')}</div>`:'<p class="gift-empty">건넬 수 있는 물건이 없습니다. 작물이나 음식, 꽃을 가방에 넣어 오세요.</p>';
+    const body=items.length?`<div class="gift-grid">${items.map(([k,q])=>`<button data-gift-pick="${esc(k)}" ${done?'disabled':''}>${itemIcon(k)}<b>${esc(F.ITEMS[k].name)}</b><small>${q}개${known[k]?` · <em class="t-${known[k]}">${TN[known[k]]}</em>`:''}</small></button>`).join('')}</div>`:'<p class="gift-empty">건넬 수 있는 물건이 없습니다. 작물이나 음식, 꽃을 가방에 넣어 오세요.</p>';
     openModal('gift',`${name}에게 선물하기`,`<p class="gift-note">${done?'오늘은 이미 선물했습니다. 내일 다시 건네 보세요.':'한 사람에게 하루 한 번, 일주일에 두 번까지 건넬 수 있습니다. 생일에는 제한이 없습니다.'}</p>${body}`);
   }
   // 오른쪽 패널: 추적 중인 의뢰 말고도 맡은 부탁과 필요한 양을 함께 보여 준다.

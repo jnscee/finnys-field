@@ -381,8 +381,8 @@
     if (st.gift === s.day) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
     const wk = Math.floor((s.day - 1) / 7); if (st.giftWeek !== wk) { st.giftWeek = wk; st.giftN = 0; }
     if (num(st.giftN) >= 2) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다.', refuse: GIFT_NO[id] || '이번 주에는 충분히 받았어요. 다음 주에 받을게요.' };
-    const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; st.rel = Math.round((st.rel + tier) * 100) / 100; F.save(s);
-    return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도가 올랐습니다`, { dialogue: [g.thanks], liked: tier > 4 });
+    const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; const tierName = tier === 2 ? 'love' : tier > 1 ? 'like' : 'neutral', newTaste = G.learnTaste?.(s, id, k, tierName); F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; st.rel = Math.round((st.rel + tier) * 100) / 100; F.save(s);
+    return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도가 올랐습니다${newTaste && tierName !== 'neutral' ? ` · 취향 발견: ${G.TIER_NAME?.[tierName] || ''}` : ''}`, { dialogue: [g.thanks], liked: tier > 4 });
   }
   G.arrivalPose = (s,id,fraction=0) => GUESTS[id]?.resident ? null : present(s,id,s.minutes+fraction,true);
   G.advanceArrivals = (s,fraction=0) => placeGuests(s,s.minutes+fraction,true);
@@ -468,7 +468,7 @@
     }).join('');
     const people = Object.entries(GUESTS).map(([id, g]) => { const st = gstate(s, id), known = st.met;
       return `<div class="list-card"><div class="row"><h3>${known ? g.name : '？？？'} <small>${known ? g.role : ''}</small></h3><span class="tag">${g.resident ? '저택에 삶' : visitDays(g)}${id === 'lizzy' ? ' · 숙박' : ''}</span></div>
-        ${known ? `<div class="relationship-bar"><i style="width:${Math.min(100, st.rel)}%"></i></div><small class="progress-copy">♥ ${st.rel}${st.rel >= 10 ? ` · 좋아하는 선물: ${[...g.love, ...g.like].slice(0, 4).map(k => I[k]?.name).filter(Boolean).join(', ')}` : ' · 친밀도 10에 좋아하는 선물이 공개됩니다.'}</small>` : '<small class="progress-copy">아직 만나지 않았습니다.</small>'}</div>`; }).join('');
+        ${known ? `<div class="relationship-bar"><i style="width:${Math.min(100, st.rel)}%"></i></div><small class="progress-copy">♥ ${st.rel} · 선물 취향: ${G.tasteLine?.(s, id) || ''}</small>` : '<small class="progress-copy">아직 만나지 않았습니다.</small>'}</div>`; }).join('');
     const keeps = Object.keys(c.owned).filter(k => G.DECO[k]).map(k => `<span class="keepsake">${G.ART[k] && icon ? icon(k) : ''}${G.DECO[k][0]}</span>`).join(' ');
     return `<div class="notice">1장 ‘흰 열매의 쓰임새’에서 이어지는 이야기입니다. ${sg.ended ? `<b>엔딩을 보았습니다 (${sg.ended}일째).</b> <button class="small-btn" data-content="saga:ending">엔딩 다시 보기</button>` : '백딸기가 상회를 거쳐 여왕 폐하의 식탁에 오르기까지.'}</div>
       ${chapters}<h3 class="book-heading">스네이크와 방문객</h3>${people}${keeps ? `<h3 class="book-heading">받은 기념품</h3><div class="list-card"><p>${keeps}</p></div>` : ''}`;

@@ -274,6 +274,37 @@
     meyrin: { love: ['rosewater', 'carrot_cake', 'violet'], like: ['rose', 'strawberry', 'raspberry', 'jam', 'blueberry_jam'], dislike: ['eel'] },
     tanaka: { love: ['dried_herb', 'rose_tea', 'roasted_chestnut'], like: ['tea', 'herb', 'baked_sweet_potato', 'pickles', 'koi'], dislike: [] }
   };
+  // 선물 취향 도감: 미리 알려 주지 않는다. 실제로 건넸을 때의 반응만 기록하고, 모으는 재미를 준다.
+  const TIER_NAME = { love: '아주 좋아함', like: '좋아함', neutral: '보통', dislike: '싫어함' };
+  function tasteBook(s) { const c = ensure(s); if (!rec(c.tastes)) c.tastes = {}; return c.tastes; }
+  function learnTaste(s, npc, item, tier) {
+    const b = tasteBook(s); if (!rec(b[npc])) b[npc] = {};
+    const first = !b[npc][item]; b[npc][item] = tier; return first;
+  }
+  const knownTastes = (s, npc) => tasteBook(s)[npc] || {};
+  function tasteTargets(npc) {   // 도감에 채울 수 있는 칸(아주 좋아함·좋아함·싫어함)
+    const t = TASTES[npc] || window.GardenContent?.GUESTS?.[npc] || {};
+    return [...new Set([...(t.love || []), ...(t.like || []), ...(t.dislike || [])])].filter(k => I[k]);
+  }
+  function tasteLine(s, npc) {
+    const k = knownTastes(s, npc), group = tier => Object.entries(k).filter(([, v]) => v === tier).map(([id]) => I[id]?.name).filter(Boolean);
+    const parts = ['love', 'like', 'dislike'].map(tier => { const g = group(tier); return g.length ? `${TIER_NAME[tier]} · ${g.join(', ')}` : ''; }).filter(Boolean);
+    return parts.length ? parts.join(' / ') : '아직 모릅니다. 선물해 보면 반응으로 알 수 있습니다.';
+  }
+  function tasteBookHtml(s) {
+    const icon = window.itemIcon || (() => ''), G2 = window.GardenContent;
+    const people = [...Object.keys(TASTES).map(id => [id, F.NPC_NAMES[id]]), ...Object.entries(G2?.GUESTS || {}).filter(([id]) => (G2.ensure(s).guests?.[id]?.met)).map(([id, g]) => [id, g.name])];
+    let found = 0, total = 0;
+    const rows = people.map(([id, name]) => {
+      const targets = tasteTargets(id), k = knownTastes(s, id), hit = targets.filter(x => k[x] && k[x] !== 'neutral');
+      found += hit.length; total += targets.length;
+      const chip = x => `<span class="tb-chip ${k[x]}" title="${esc(TIER_NAME[k[x]] || '')}">${icon(x)}<b>${esc(I[x].name)}</b></span>`;
+      const order = { love: 0, like: 1, dislike: 2 };
+      return `<article><header><h4>${esc(name)}</h4><em>${hit.length} / ${targets.length}</em></header><div class="journal-meter"><i style="width:${targets.length ? 100 * hit.length / targets.length : 0}%"></i></div>
+        <div class="tb-chips">${hit.sort((a, b) => order[k[a]] - order[k[b]]).map(chip).join('')}${'<span class="tb-chip unknown">？</span>'.repeat(Math.max(0, targets.length - hit.length))}</div></article>`;
+    }).join('');
+    return `<section class="taste-book"><div class="tb-head"><h3>선물 취향 도감</h3><span>${found} / ${total}</span></div><p>선물을 건넸을 때의 반응으로만 채워집니다. 분홍은 아주 좋아함, 초록은 좋아함, 회색은 싫어함입니다.</p><div class="tb-grid">${rows}</div></section>`;
+  }
   // 시엘의 생일(12월 14일)만 원작 설정이고, 나머지는 게임 안의 날짜로 정했다.
   const BIRTHDAYS = { tanaka: [0, 20], bard: [1, 5], meyrin: [2, 8], sebastian: [2, 25], ciel: [3, 14] };
   const REACT = {
@@ -313,13 +344,14 @@
     if (!r.ok) return r;
     const t = TASTES[npc] || { love: [], like: [], dislike: [] };
     const tier = t.love.includes(item) ? 'love' : (t.like.includes(item) || r.liked) ? 'like' : t.dislike.includes(item) ? 'dislike' : 'neutral';
+    const newTaste = learnTaste(s, npc, item, tier);
     const birthday = birthdayToday(s, npc);
     const amount = ({ love: 2, like: 1.1, dislike: -.5, neutral: .5 })[tier] * (birthday ? 8 : 1);   // 스타듀밸리: 80·45·20·-20점, 생일 8배
     cw.giftWeek.n[npc] = num(cw.giftWeek.n[npc]) + 1; if (amount > 0) window.GardenContent?.relBonus?.(s, npc, amount);
     s.relationships[npc] = Math.max(0, Math.round((before + amount) * 100) / 100); F.save(s);
     const reaction = birthday ? REACT[npc]?.birthday : tier === 'love' || tier === 'dislike' ? REACT[npc]?.[tier] : '';
     return { ...r, amount, liked: tier === 'love' || tier === 'like', loved: tier === 'love', disliked: tier === 'dislike', birthday, reaction,
-      text: `${F.NPC_NAMES[npc]}에게 ${I[item].name}${josa(I[item].name, '을', '를')} 건넸습니다.${birthday ? ' 생일 선물!' : ''} ${amount > 0 ? '친밀도가 올랐습니다' : '친밀도가 내려갔습니다'}` };
+      text: `${F.NPC_NAMES[npc]}에게 ${I[item].name}${josa(I[item].name, '을', '를')} 건넸습니다.${birthday ? ' 생일 선물!' : ''} ${amount > 0 ? '친밀도가 올랐습니다' : '친밀도가 내려갔습니다'}${newTaste && tier !== 'neutral' ? ` · 취향 발견: ${TIER_NAME[tier]}` : ''}` };
   };
 
   /* ---------------- 축제 ---------------- */
@@ -863,7 +895,9 @@
     };
     const days = Array.from({ length: 28 }, (_, k) => ({ day: k + 1, events: eventsOn(k + 1) }));
     const label = { fest: '축제', bday: '생일', taste: '시식회', guest: '손님', rain: '날씨' };
-    const cells = days.map(({ day, events }) => `<div class="cal2-day ${day === d.day ? 'today' : day < d.day ? 'past' : ''}" title="${esc(events.map(e => e.title).join(', '))}"><b>${day}</b><span>${[...new Set(events.map(e => e.kind))].map(k => `<i class="${k}"></i>`).join('')}</span></div>`).join('');
+    const EMO = { fest: '🎪', bday: '🎂', taste: '🍽️', guest: '🫖', rain: '☔' };
+    const short = e => e.kind === 'guest' ? e.title.replace(/ 방문$/, '') : e.kind === 'bday' ? e.title.replace(/ 생일$/, '') : e.title;
+    const cells = days.map(({ day, events }) => `<div class="cal2-day ${day === d.day ? 'today' : day < d.day ? 'past' : ''} ${events.length ? 'has' : ''}" title="${esc(events.map(e => e.title).join(', '))}"><b>${day}</b><span class="cal2-chips">${events.slice(0, 3).map(e => `<em class="${e.kind}"><i>${EMO[e.kind] || '•'}</i>${esc(short(e))}</em>`).join('')}${events.length > 3 ? `<em class="more">+${events.length - 3}</em>` : ''}</span></div>`).join('');
     const upcoming = days.filter(x => x.day >= d.day).flatMap(x => x.events.map(e => ({ ...e, day: x.day }))).slice(0, 8);
     const today = F.hooks.sky ? F.hooks.sky(s.day, s) : (s.weather === 'rain' ? 'rain' : 'clear'), tomorrow = '';
     const crops = Object.values(C).filter(x => x.seasons?.includes(d.index)).map(x => x.name);
@@ -872,8 +906,8 @@
       <header class="cal2-head"><div><small>${d.year}년째</small><h3>${d.name} ${d.day}일</h3></div>
         <ul><li><small>오늘</small><b>${skyName[today] || '맑음'}</b></li>${tomorrow ? `<li><small>내일</small><b>${skyName[tomorrow] || '맑음'}</b></li>` : ''}<li><small>계절 끝까지</small><b>${28 - d.day}일</b></li></ul></header>
       <section class="cal2-month"><div class="cal2-week">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<span>${w}</span>`).join('')}</div><div class="cal2-grid">${cells}</div>
-        <p class="cal2-legend">${Object.entries(label).map(([k, n]) => `<span><i class="${k}"></i>${n}</span>`).join('')}</p></section>
-      <section class="cal2-list"><h4>다가오는 일정</h4>${upcoming.length ? `<ul>${upcoming.map(e => `<li><em class="${e.day === d.day ? 'now' : ''}">${e.day === d.day ? '오늘' : `${e.day - d.day}일 뒤`}</em><i class="${e.kind}"></i><div><b>${esc(e.title)}</b><small>${d.name} ${e.day}일 · ${esc(e.note)}</small></div></li>`).join('')}</ul>` : '<p class="cal2-none">이번 계절에 남은 일정이 없습니다.</p>'}</section>
+        <p class="cal2-legend">${Object.entries(label).map(([k, n]) => `<span class="${k}"><i>${EMO[k]}</i>${n}</span>`).join('')}</p></section>
+      <section class="cal2-list"><h4>다가오는 일정</h4>${upcoming.length ? `<ul>${upcoming.map(e => `<li class="${e.kind}"><em class="${e.day === d.day ? 'now' : ''}">${e.day === d.day ? '오늘' : `${e.day - d.day}일 뒤`}</em><i class="ev-ico">${EMO[e.kind] || '•'}</i><div><b>${esc(e.title)}</b><small>${d.name} ${e.day}일 · ${esc(e.note)}</small></div></li>`).join('')}</ul>` : '<p class="cal2-none">이번 계절에 남은 일정이 없습니다.</p>'}</section>
       <section class="cal2-crops"><h4>${d.name}에 심는 작물</h4><p>${crops.map(n => `<span>${n}</span>`).join('') || '<span>없음</span>'}</p><small>제철이 아니면 바깥 밭에서 자라지 않습니다. 복구한 온실에서는 언제든 자랍니다.</small></section>
       <details class="cal2-more"><summary>한 해 축제와 생일</summary>
         <ul>${FESTIVALS.map(f => `<li><i class="fest"></i>${SEASONS[f.season]} ${f.day}일 · ${f.name} <small>${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}</small></li>`).join('')}${Object.entries(BIRTHDAYS).map(([id, b]) => `<li><i class="bday"></i>${SEASONS[b[0]]} ${b[1]}일 · ${F.NPC_NAMES[id]} 생일</li>`).join('')}</ul></details>
@@ -920,7 +954,7 @@
     return fail('알 수 없는 동작입니다.');
   }
 
-  window.GardenContent = { BUILDINGS, ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
+  window.GardenContent = { learnTaste, knownTastes, tasteLine, tasteBookHtml, TIER_NAME, BUILDINGS, ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
     fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon),
     extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, FISH, festivalKey, nextBond, animalPose, seen, known } };
 })();

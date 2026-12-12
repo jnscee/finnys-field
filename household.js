@@ -297,10 +297,10 @@
   const pill=(text,good=false)=>`<span class="tag ${good?'complete':''}">${text}</span>`;
   function head(s,id,full){
     const a=profile[id],d=get(s,id),r=rel(s,id);
-    const next=r<5?'5 · 선물 취향':r<10?'10 · '+a.help:r<25?'25 · '+a.story:'';
+    const next=r<10?'10 · '+a.help:r<25?'25 · '+a.story:'';
     return `<div class="hh-head" style="--hh:${a.color}"><div class="portrait ${id}"></div><div class="hh-person"><h3>${full?a.role:F.NPC_NAMES[id]} <small>${window.GardenContent?.whereNow?.(s,id)||a.place}</small></h3>
       <div class="hh-meter"><span>♥ ${Math.floor(r)}</span><div class="relationship-bar"><i style="width:${Math.min(100,r)}%"></i></div><small>${next?'다음 '+next:d.scene?'도움 강화':'일화 열림'}</small></div>
-      <small>${r>=5?'좋아하는 선물 · '+a.likes.map(k=>F.ITEMS[k].name).join(', '):'친밀도 5에 좋아하는 선물이 공개됩니다.'}</small></div></div>`;
+      <small>선물 취향 · ${window.GardenContent?.tasteLine?.(s,id)||''}</small></div></div>`;
   }
   function favorCard(s,id,full){
     const q=favor(s,id);
@@ -343,7 +343,7 @@
   }
   function journal(s){
     const p=progress(s);
-    return `<div class="hh-wrap"><div class="hh-line hh-heading"><span>부탁 진행 중 ${p.active} · 누적 완료 ${p.completed}</span><button data-open="map">지도 보기</button></div>
+    return `${window.GardenContent?.tasteBookHtml?.(s)||''}<div class="hh-wrap"><div class="hh-line hh-heading"><span>부탁 진행 중 ${p.active} · 누적 완료 ${p.completed}</span><button data-open="map">지도 보기</button></div>
       <small>맡은 부탁은 다음 날에도 이어집니다. 친밀도 10에 도움, 25에 일화가 열립니다.</small>
       <div class="hh-pair">${Object.entries(profile).map(([id,a])=>{
         const d=get(s,id);
@@ -352,5 +352,5 @@
           ${d.scene?`<details><summary>${a.story}</summary><p>${a.memory}</p><small>${a.boost}</small></details>`:''}</article>`;
       }).join('')}</div></div>`;
   }
-  window.Household={hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:(s,id)=>profile[id]&&rel(s,id)>=5?profile[id].likes:[],ids:()=>Object.keys(profile)};
+  window.Household={hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:()=>[],ids:()=>Object.keys(profile)};
 })();

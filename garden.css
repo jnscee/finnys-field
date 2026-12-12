@@ -455,3 +455,20 @@ button.em-person:hover{background:#efe4c5}
 #systemNotice b{font-size:16px}
 #systemNotice small{font-size:12px;color:#d9d3c2}
 @media (prefers-reduced-motion:reduce){#systemNotice{transition:opacity .2s}}
+
+.gift-grid em.t-love{color:#c0567a}.gift-grid em.t-like{color:#3f8f4a}.gift-grid em.t-neutral{color:#8a7a5c}.gift-grid em.t-dislike{color:#7a7a7a}
+/* 선물 취향 도감 */
+.taste-book{margin:0 0 14px;padding:12px 14px;border-radius:16px;background:#fff7e6;border:1.5px solid #ecd9ad}
+.taste-book .tb-head{display:flex;align-items:center;justify-content:space-between}
+.taste-book h3{margin:0;font-size:16px;color:#7a4a2a}
+.taste-book .tb-head span{padding:2px 10px;border-radius:99px;background:#c0567a;color:#fff;font-weight:800;font-size:13px}
+.taste-book>p{margin:6px 0 10px;font-size:12.5px;color:#7a6a52}
+.taste-book .tb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.taste-book article{padding:8px 10px;border-radius:12px;background:#fffdf6;border:1px solid #eadfc6}
+.taste-book header{display:flex;justify-content:space-between;align-items:center}
+.taste-book h4{margin:0;font-size:14px}.taste-book header em{font-style:normal;font-size:12px;color:#7a6a52}
+.taste-book .tb-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.taste-book .tb-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 3px;border-radius:99px;font-size:11.5px;background:#eee}
+.taste-book .tb-chip .item-art,.taste-book .tb-chip .emoji-icon,.taste-book .tb-chip>svg{width:18px;height:18px;font-size:13px}
+.taste-book .tb-chip.love{background:#fbd9e4;color:#8a2f52}.taste-book .tb-chip.like{background:#d9efd2;color:#2f6650}.taste-book .tb-chip.dislike{background:#e2e2e2;color:#555}
+.taste-book .tb-chip.unknown{padding:2px 8px;background:#f1ead9;color:#b3a283;font-weight:800}
