@@ -407,6 +407,8 @@
   }
   registerSheet('kitchen-goods-2.webp', 6, 'ratatouille buttered_sprouts spring_salad wheat_porridge roasted_seeds hop_bread cranberry_sauce potted_shrimp grilled_sweetfish salmon_steak fried_smelt crayfish_bisque char_meuniere violet_sugar raspberry_trifle mint_tea truffle_omelet bracken_saute blackberry_crumble honey_cake roast_parsnip kale_soup green_bean_saute radish_butter red_cabbage_braise squash_fritters artichoke_dip broccoli_soup cucumber_sandwich asparagus_soup cherry_pie apricot_jam peach_melba plum_pudding fig_pudding');
   registerSheet('orchard-goods-2.webp', 4, 'cherry apricot peach plum fig cherry_sapling apricot_sapling peach_sapling plum_sapling fig_sapling');
+  // 생선 요리 12개(32×32 도트 시트). 파일이 올라와 있을 때만 쓰고, 그 전에는 도트 대체 아이콘을 쓴다.
+  if (typeof Image !== 'undefined') { const im = new Image(); im.onload = () => { if (im.naturalWidth) registerSheet('kitchen-goods-3.webp', 4, 'fish_soup fish_cake carp_stew loach_soup fish_and_chips fish_chowder kedgeree trout_meuniere smoked_trout catfish_fry jellied_eel eel_pie'); }; im.src = 'assets/kitchen-goods-3.webp?v=1'; }
   // 그림 시트가 아직 없는 아이템과 화면 아이콘은 도트 아이콘 시트(tools/pixel_icons.py로 생성)를 쓴다.
   // 이미 그림이 있는 아이템은 건드리지 않는다(지금은 옛 생선 요리 12개와 화면 아이콘).
   { const n = 9, step = 100 / (n - 1);
