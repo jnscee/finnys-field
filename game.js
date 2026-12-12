@@ -242,7 +242,10 @@
     const out=$('musicVolumeValue');if(out)out.textContent=Math.round(v*100)+'%';
   });
   const musicNotice = $('musicNotice');
-  let musicScene = '', themeScene = '';
+  let musicScene = '', themeScene = '', conversationMusic = null;
+  function startConversationMusic(npc){
+    if(conversationMusic?.npc!==npc)conversationMusic={npc};
+  }
   function musicStatus(message){
     musicNotice.textContent = message;
     musicNotice.hidden = !message;
@@ -260,8 +263,9 @@
     });
   }
   function themeFallback(){
-    if(!themeScene||!dialogue)return;
-    dialogue.failedTheme=themeScene;
+    const context=conversationMusic||dialogue;
+    if(!themeScene||!context)return;
+    context.failedTheme=themeScene;
     syncMusic();
   }
   themeMusic.addEventListener('error',()=>{if(themeMusic.error)themeFallback();});
@@ -281,11 +285,12 @@
     }else if(musicAllowed()&&!themeScene)musicStatus('음악을 불러오지 못했습니다. 화면을 누르면 다시 시도합니다.');
   });
   function syncMusic(event){
-    const speaker=dialogue?.cast;
+    if(!dialogue&&!modalType)conversationMusic=null;
+    const speaker=conversationMusic?.npc??dialogue?.cast;
     const quietTutorial=dialogue?.tutorialMusic || (speaker==='sebastian' && S.day<=7);
     const file=started && !$('endingCard') && !quietTutorial ? characterMusic[speaker] : null;
     const requested=file ? 'character/'+file : '';
-    const theme=requested===dialogue?.failedTheme ? '' : requested;
+    const theme=requested===(conversationMusic||dialogue)?.failedTheme ? '' : requested;
     if(!musicAllowed()){
       themeMusic.pause();backgroundMusic.pause();musicStatus('');return;
     }
@@ -765,6 +770,7 @@
   function openGuest(id,skip=false){
     if(modalType)closeModal();
     const g=window.GardenContent.guest(S,id);if(!g)return;
+    startConversationMusic(id);
     const wrap=c=>({text:c.text,ready:c.ready||(c.menu&&c.menu.some(m=>m.ready)),pending:c.pending,run:()=>{
       if(c.end)return focusWorld();
       if(c.gift)return openGiftPicker(id);
@@ -810,6 +816,7 @@
     showDialogue(npc,r.lines,picks.length?null:done,picks,{sceneTitle:r.sceneTitle});
   }
   function npcConversation(npc,skipLine=false){
+    startConversationMusic(npc);
     const greeting=window.Household.greeting(S,npc), choices=[];
     const stage=S.flags.boxStage||0;
     const scene=stage===0?0:stage===2?1:stage===3 && S.day>=S.flags.boxDinner?2:stage===4?3:-1;
@@ -858,7 +865,10 @@
   }
   function openNPC(npc){if(modalType)closeModal();npcConversation(npc,true);
   }
-  function closeModal(){if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();}
+  function closeModal(){if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();
+    // A panel may hand off to another NPC screen in the same action.
+    if(conversationMusic)queueMicrotask(syncMusic);
+  }
   function openModal(type,title,content,tabs=[]){if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('closeModal').focus();}
   function contributionCard(place){
     const credit=F.estateCredit(S), flags=S.flags;
