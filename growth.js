@@ -294,3 +294,56 @@
     wine_cask: ['포도주 통', '🛢️', 0, true, '포도 밟기 잔치'], snow_globe: ['눈송이 유리구슬', '❄️', 0, false, '눈사람 대회'],
   });
 })();
+
+/* ================= 낚시: 새 물고기 · 통발 ================= */
+(() => {
+  const F = window.FarmModel, G = window.GardenContent; if (!F || !G || !G._.FISH) return;
+  const { I, num, ok, fail, ensure, josa, add, hash } = G._;
+  const FISH = G._.FISH, sky = s => F.hooks.sky?.(s.day, s);
+  add('fish', [
+    ['tench', '텐치', '🐟', '#5e7a3a', 90, null, '여름 연못 바닥 진흙 속에 사는 초록빛 물고기입니다.'],
+    ['bream', '브림', '🐟', '#b8a070', 55, null, '넓적한 몸으로 봄·가을 연못을 떼 지어 다닙니다.'],
+    ['pike', '강꼬치고기', '🐟', '#6a8a4a', 260, null, '숲 연못의 사나운 사냥꾼입니다. 가을과 겨울에 낚입니다.'],
+    ['grayling', '그레일링', '🐟', '#8a90a0', 140, null, '겨울 개울에 사는 보랏빛 지느러미의 물고기입니다.'],
+    ['minnow', '송사리', '🐟', '#a0a890', 15, null, '연못가에 사는 작은 물고기입니다. 통발에도 자주 들어옵니다.'],
+    ['sea_trout', '바다송어', '🐟', '#9aa8b8', 300, null, '폭풍이 부는 날 깊은 숲 개울까지 거슬러 올라오는 송어입니다.'],
+    ['sturgeon', '철갑상어', '🐟', '#6a6a62', 450, null, '안개 낀 여름날 숲 연못에 모습을 드러내는 귀한 물고기입니다.'],
+    ['rainbow_trout', '무지개송어', '🐟', '#8aa070', 120, null, '여름 개울에서 무지갯빛으로 빛나는 송어입니다.'],
+    ['burbot', '모캐', '🐟', '#7a6a3a', 220, null, '겨울밤에만 나오는 수염 달린 물고기입니다.'],
+    ['chub', '처브', '🐟', '#7a8a8a', 70, null, '어디서나 잘 무는 통통한 물고기입니다.'],
+  ]);
+  add('forage', [['snail', '다슬기', '🐚', '#5a6a4a', 35, null, '통발에 붙어 올라온 다슬기입니다.'], ['mussel', '민물조개', '🦪', '#3a3e58', 50, null, '연못 바닥에서 통발에 걸린 민물조개입니다.']]);
+  // [id, 장소, 계절, 조건, 가중치, 난이도]
+  FISH.push(
+    ['tench', 'garden', [1], null, 24, 2], ['bream', 'garden', [0, 2], null, 30, 1], ['minnow', 'garden', null, null, 26, 1],
+    ['pike', 'woods', [2, 3], null, 14, 3], ['chub', 'woods', null, null, 28, 1], ['sturgeon', 'woods', [1], s => sky(s) === 'fog', 6, 3],
+    ['burbot', 'woods', [3], s => s.minutes >= 1080, 14, 3],
+    ['grayling', 'deep', [3], null, 24, 2], ['rainbow_trout', 'deep', [1], null, 24, 2], ['sea_trout', 'deep', null, s => sky(s) === 'storm', 12, 3]);
+
+  // 통발: 낚시터마다 하나. 매일 아침 보관함으로 하나둘씩 들어온다(가방이 차면 보관함으로).
+  const SPOTS = { garden: ['뒤뜰 연못', ['minnow', 'shrimp', 'snail', 'mussel', 'crucian']], woods: ['뒷숲 연못', ['crayfish', 'snail', 'mussel', 'minnow', 'loach']], deep: ['깊은 숲 개울', ['crayfish', 'snail', 'loach', 'mussel', 'char']] };
+  const COST = { timber: 10, iron: 2 }, PRICE = 400;
+  const traps = s => { const c = ensure(s); if (!c.traps || typeof c.traps !== 'object') c.traps = {}; return c.traps; };
+  const open = (s, id) => id !== 'deep' || !!s.flags?.deepOpen;   // 깊은 숲은 덤불을 치운 뒤(deepOpen)
+  function build(s, id) {
+    if (!SPOTS[id]) return fail('알 수 없는 곳입니다.');
+    const t = traps(s); if (t[id]) return fail('이미 통발을 놓았습니다.');
+    if (!open(s, id)) return fail('아직 갈 수 없는 곳입니다.');
+    if (!ensure(s).rod) return fail('먼저 타나카 씨에게 낚싯대를 받아 오세요.');
+    if (num(s.gold) < PRICE) return fail('예산이 모자랍니다.');
+    const short = Object.entries(COST).filter(([k, n]) => num(s.inventory[k]) < n); if (short.length) return fail(`재료가 모자랍니다: ${short.map(([k, n]) => `${I[k].name} ${num(s.inventory[k])}/${n}`).join(', ')}`);
+    for (const [k, n] of Object.entries(COST)) F.removeItem(s, k, n);
+    s.gold -= PRICE; t[id] = s.day; F.save(s); return ok(`${SPOTS[id][0]}에 통발을 놓았습니다. 내일 아침부터 걸린 것을 거둡니다.`);
+  }
+  G.extend({ actions: { trap: (s, a, id) => a === 'build' ? build(s, id) : fail('알 수 없는 동작입니다.') } });
+  G.extend({ sleep(s, notes) {
+    const got = {};
+    for (const id of Object.keys(traps(s))) { const list = SPOTS[id]?.[1]; if (!list) continue; const n = 1 + (hash('trap', id, s.day) % 3 === 0 ? 1 : 0);
+      for (let k = 0; k < n; k++) { const pick = list[hash('trap', id, s.day, k) % list.length]; if (I[pick]) got[pick] = num(got[pick]) + 1; } }
+    if (Object.keys(got).length) { const d = F.receiveItems(s, got); notes.push(`통발을 걷었습니다 · ${F.inventoryText(got)}.${d.text ? ' ' + d.text : ''}`); }
+  } });
+  G.trapBench = (s, icon) => `<section class="weapon-bench trap-bench"><h3>통발 <small>낚시터마다 하나 · 매일 아침 걸린 것을 거둡니다</small></h3><div class="wb-list">${Object.entries(SPOTS).map(([id, [name, list]]) => {
+    const has = !!traps(s)[id], can = open(s, id), afford = num(s.gold) >= PRICE && Object.entries(COST).every(([k, n]) => num(s.inventory[k]) >= n);
+    return `<article class="${has ? 'on' : can ? '' : 'locked'}">${icon('fish_trap')}<div><h4>${name}</h4><p>${list.map(k => I[k]?.name).filter(Boolean).join(' · ')}</p>${has ? '' : `<small>£${PRICE} · 목재 <b class="${num(s.inventory.timber) >= 10 ? 'ok' : 'no'}">${num(s.inventory.timber)}/10</b> · 철 <b class="${num(s.inventory.iron) >= 2 ? 'ok' : 'no'}">${num(s.inventory.iron)}/2</b></small>`}</div>${has ? '<button disabled>설치함</button>' : `<button class="primary" data-content="trap:build:${id}" ${!can || !afford ? 'disabled' : ''}>${!can ? '아직 못 감' : afford ? '놓기' : '재료 부족'}</button>`}</article>`;
+  }).join('')}</div></section>`;
+})();

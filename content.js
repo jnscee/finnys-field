@@ -412,7 +412,7 @@
   // 그림 시트가 아직 없는 아이템과 화면 아이콘은 도트 아이콘 시트(tools/pixel_icons.py로 생성)를 쓴다.
   // 이미 그림이 있는 아이템은 건드리지 않는다(지금은 옛 생선 요리 12개와 화면 아이콘).
   { const n = 10, step = 100 / (n - 1);
-    'parsnip kale green_bean asparagus radish red_cabbage summer_squash cucumber artichoke broccoli cherry apricot peach plum fig cherry_sapling apricot_sapling peach_sapling plum_sapling fig_sapling fish_soup fish_cake carp_stew loach_soup fish_and_chips fish_chowder kedgeree trout_meuniere smoked_trout catfish_fry jellied_eel eel_pie grilled_sweetfish salmon_steak fried_smelt crayfish_bisque char_meuniere potted_shrimp ratatouille buttered_sprouts spring_salad wheat_porridge roasted_seeds truffle_omelet bracken_saute roast_parsnip kale_soup green_bean_saute radish_butter red_cabbage_braise squash_fritters artichoke_dip broccoli_soup asparagus_soup cucumber_sandwich hop_bread cranberry_sauce apricot_jam violet_sugar raspberry_trifle mint_tea blackberry_crumble honey_cake cherry_pie peach_melba plum_pudding fig_pudding ui_clock ui_check ui_cross ui_question ui_book ui_cutlery ui_energy ui_heart w_rake w_club w_spade w_pestle w_cane duck_egg duck_feather rabbit_wool rabbit_foot goat_milk large_goat_milk goat_cheese'.split(' ').forEach((id, k) => { if (!ART[id]) ART[id] = { file: 'pixel-icons.webp', pixel: true, size: n * 100 + '% ' + n * 100 + '%', pos: (k % n * step) + '% ' + (Math.floor(k / n) * step) + '%' }; }); }
+    'parsnip kale green_bean asparagus radish red_cabbage summer_squash cucumber artichoke broccoli cherry apricot peach plum fig cherry_sapling apricot_sapling peach_sapling plum_sapling fig_sapling fish_soup fish_cake carp_stew loach_soup fish_and_chips fish_chowder kedgeree trout_meuniere smoked_trout catfish_fry jellied_eel eel_pie grilled_sweetfish salmon_steak fried_smelt crayfish_bisque char_meuniere potted_shrimp ratatouille buttered_sprouts spring_salad wheat_porridge roasted_seeds truffle_omelet bracken_saute roast_parsnip kale_soup green_bean_saute radish_butter red_cabbage_braise squash_fritters artichoke_dip broccoli_soup asparagus_soup cucumber_sandwich hop_bread cranberry_sauce apricot_jam violet_sugar raspberry_trifle mint_tea blackberry_crumble honey_cake cherry_pie peach_melba plum_pudding fig_pudding ui_clock ui_check ui_cross ui_question ui_book ui_cutlery ui_energy ui_heart w_rake w_club w_spade w_pestle w_cane duck_egg duck_feather rabbit_wool rabbit_foot goat_milk large_goat_milk goat_cheese tench bream pike grayling minnow sea_trout sturgeon rainbow_trout burbot chub snail mussel fish_trap'.split(' ').forEach((id, k) => { if (!ART[id]) ART[id] = { file: 'pixel-icons.webp', pixel: true, size: n * 100 + '% ' + n * 100 + '%', pos: (k % n * step) + '% ' + (Math.floor(k / n) * step) + '%' }; }); }
   const IMG = {};
   const img = name => { if (!IMG[name]) { const im = new Image(); im.src = `assets/${name}?v=1`; IMG[name] = im; } return IMG[name].complete && IMG[name].naturalWidth ? IMG[name] : null; };
   ['sheep.webp','cat.webp','field-sprinkler.webp','forage-tuft.webp','deepwoods-sign.webp','ruins-props.webp','hen.webp', 'cow.webp', 'bobber.webp', 'ripple.webp', 'finnian-fishing.webp', 'festival-vase.webp', 'festival-fruit.webp', 'festival-table.webp', 'festival-candelabrum.webp'].forEach(img);
@@ -797,13 +797,13 @@
     const c = ensure(s);
     if (!c.rod) return fail('낚싯대가 없습니다. 타나카 씨에게 이야기해 보세요.');
     if (s.minutes > 1410) return fail('너무 늦었습니다. 침대로 돌아가 쉬세요.');
-    if (s.player.rp < (G.growth ? G.growth.fishRp(s) : 4)) return fail('낚시할 기력이 부족합니다. 음식을 먹거나 쉬어 주세요.');
+    if (s.player.rp < ((window.GardenContent?.growth?.fishRp(s) ?? 4))) return fail('낚시할 기력이 부족합니다. 음식을 먹거나 쉬어 주세요.');
     const pool = FISH.filter(([, at, seasons, cond]) => at === spot && (!seasons || seasons.includes(season(s).index)) && (!cond || cond(s)));
     const fog = F.hooks.sky?.(s.day, s) === 'fog';
-    const w = f => f[4] * (G.growth?.fishWeight?.(s, f[5]) || 1) * (fog && f[5] >= 3 ? 1.8 : 1);   // 대어 감각: 어려운 물고기 가중치 ×2
+    const w = f => f[4] * (window.GardenContent?.growth?.fishWeight?.(s, f[5]) || 1) * (fog && f[5] >= 3 ? 1.8 : 1);   // 대어 감각: 어려운 물고기 가중치 ×2
     let roll = Math.random() * pool.reduce((n, f) => n + w(f), 0), pick = pool[0];
     for (const f of pool) { roll -= w(f); if (roll <= 0) { pick = f; break; } }
-    s.player.rp -= G.growth ? G.growth.fishRp(s) : 4;
+    s.player.rp -= (window.GardenContent?.growth?.fishRp(s) ?? 4);
     return ok('', { fish: pick[0], difficulty: pick[5] });
   }
   function reel(s, fish, success) {
@@ -822,7 +822,7 @@
     const c = cast(s, spot);
     if (!c.ok) { onDone(c); return false; }
     const d = c.difficulty, rod = ensure(s).rodLevel ? 6 : 0;
-    const barH = [42, 34, 28][d - 1] + rod + (G.growth?.fishBar?.(s) || 0), dart = [2.1, 1.5, 1.05][d - 1], swim = [20, 32, 46][d - 1];
+    const barH = [42, 34, 28][d - 1] + rod + (window.GardenContent?.growth?.fishBar?.(s) || 0), dart = [2.1, 1.5, 1.05][d - 1], swim = [20, 32, 46][d - 1];
     box.innerHTML = `<div class="fishing-game fg2">
       <div class="fg-water">
         <div class="fg-scene"><div class="fg-float"></div><div class="fg-ripple"></div><b class="fg-bang">!</b></div>
@@ -831,7 +831,7 @@
       </div>
       <div class="fg-side"><p class="fishing-hint fg-say">찌를 던졌습니다. 입질을 기다리세요…</p>
         <div class="fg-keys"><kbd>Space</kbd><kbd>X</kbd><span>또는 버튼을 <b>누르고 있으면</b> 초록 칸이 올라갑니다</span></div>
-        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −${G.growth ? G.growth.fishRp(s) : 4} · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
+        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −${(window.GardenContent?.growth?.fishRp(s) ?? 4)} · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
     const $ = q => box.querySelector(q), say = $('.fg-say'), barEl = $('.fg-bar'), fishEl = $('.fg-fish'), gauge = $('.fg-gauge i'), root = $('.fg2'), btn = $('.fg-btn');
     barEl.style.height = barH + '%';
     fishing = { phase: 'wait', biteAt: performance.now() + 1200 + Math.random() * 2600, last: performance.now(), done: false, fish: c.fish, s, onDone, raf: 0,
@@ -855,7 +855,7 @@
         if (t > f.nextDart) { f.ft = Math.max(3, Math.min(92, f.fy + (Math.random() - .5) * swim * 2)); f.nextDart = t + (dart * (.5 + Math.random())) * 1000; }
         f.fy += (f.ft - f.fy) * Math.min(1, dt * (1.5 + d * .6));
         const inside = f.fy >= f.bar - 4 && f.fy <= f.bar + barH + 4;
-        f.prog += (inside ? .34 * (G.growth?.fishFill?.(f.s) || 1) : -.15 - .03 * d) * dt; if (!inside) f.clean = false;
+        f.prog += (inside ? .34 * (window.GardenContent?.growth?.fishFill?.(f.s) || 1) : -.15 - .03 * d) * dt; if (!inside) f.clean = false;
         barEl.style.bottom = f.bar + '%'; barEl.classList.toggle('on', inside); fishEl.style.bottom = f.fy + '%'; fishEl.classList.toggle('wiggle', !inside);
         gauge.style.height = Math.max(0, Math.min(1, f.prog)) * 100 + '%'; gauge.style.background = f.prog > .66 ? '#6cc36a' : f.prog > .33 ? '#f2c14e' : '#e2735f';
         if (f.prog >= 1) { say.textContent = '낚았다!'; return end(true); }

@@ -511,6 +511,45 @@ ICONS.update({'duck_egg':lambda: egg(hx('#d8e8e0'),hx('#a8c0b4')),'duck_feather'
   'rabbit_foot':lambda: fluff(hx('#e8ddd0'),hx('#c8243a')),'goat_milk':lambda: bottle(hx('#fbf8f0'),hx('#8a7a62')),
   'large_goat_milk':lambda: bottle(hx('#fff6e0'),hx('#e0b04a')),'goat_cheese':lambda: cheese(hx('#f4eedd'))})
 
+# ─── 새 물고기 · 통발 ───
+def fish(body, belly, fin, L=11, H=5, spots=None, stripes=None, whisker=False):
+    i=Ic(); cx=15
+    i.po([(cx+L-2,16),(cx+L+5,16-H-1),(cx+L+5,16+H+1)],fin)          # 꼬리
+    i.po([(cx-2,16-H),(cx+4,16-H-4),(cx+7,16-H)],fin)                # 등지느러미
+    i.el(cx,16,L,H,body); i.el(cx-1,17.5,L-2,H*.45,belly)
+    if stripes:
+        for k in range(-L+4,L-2,4): i.ln([(cx+k,16-H+1),(cx+k+1,16+H-2)],stripes)
+    if spots:
+        for k in range(-L+5,L-3,3): i.px(cx+k,15-(k%2),spots)
+    i.shade(); i.px(cx-L+3,15,hx('#1a1a1a')); i.px(cx-L+3,14,hx('#ffffff'))
+    if whisker: i.ln([(cx-L+1,18),(cx-L-3,21)],hx('#3a2a1a'))
+    return i
+def snail():
+    i=Ic(); c=hx('#5a6a4a'); i.po([(8,24),(14,8),(20,24)],c)
+    for y in (12,16,20): i.ln([(10+(y-12)//3,y),(18-(y-12)//3,y+1)],sh(c,1.35))
+    i.shade(); return i
+def mussel():
+    i=Ic(); c=hx('#3a3e58'); i.el(16,16,10,6,c); i.ln([(7,16),(25,15)],sh(c,1.6)); i.el(13,13,4,1.5,sh(c,1.4)); i.shade(); return i
+def trap():
+    i=Ic(); w=hx('#a8743f')
+    i.rc(6,10,26,26,hx('#c9a06a')); 
+    for x in range(8,26,4): i.ln([(x,10),(x,26)],w)
+    for y in range(12,26,4): i.ln([(6,y),(26,y)],w)
+    i.el(16,10,10,3,hx('#8a5a30')); i.ln([(16,2),(16,8)],hx('#d8c8a0'),1)
+    i.shade(); return i
+ICONS.update({
+ 'tench': lambda: fish(hx('#5e7a3a'),hx('#c8b860'),hx('#4a5e2c'),10,6),
+ 'bream': lambda: fish(hx('#b8a070'),hx('#e8dcb8'),hx('#8a7650'),9,7),
+ 'pike': lambda: fish(hx('#6a8a4a'),hx('#e0e0b0'),hx('#4a6a3a'),13,4,spots=hx('#e8e0a0')),
+ 'grayling': lambda: fish(hx('#8a90a0'),hx('#dcdce8'),hx('#a05a8a'),11,4,spots=hx('#3a3a4a')),
+ 'minnow': lambda: fish(hx('#a0a890'),hx('#e8e8d8'),hx('#7a8a70'),7,3),
+ 'sea_trout': lambda: fish(hx('#9aa8b8'),hx('#eef0f4'),hx('#6a7a8a'),12,5,spots=hx('#2a2a3a')),
+ 'sturgeon': lambda: fish(hx('#6a6a62'),hx('#c8c8b8'),hx('#4a4a44'),13,4,stripes=hx('#8a8a7a'),whisker=True),
+ 'rainbow_trout': lambda: fish(hx('#8aa070'),hx('#f0c8c8'),hx('#6a7a5a'),11,5,stripes=hx('#e07a8a')),
+ 'burbot': lambda: fish(hx('#7a6a3a'),hx('#c8b888'),hx('#5a4a2a'),13,4,spots=hx('#4a3a1a'),whisker=True),
+ 'chub': lambda: fish(hx('#7a8a8a'),hx('#e0e0d0'),hx('#c87a4a'),10,5),
+ 'snail': snail, 'mussel': mussel, 'fish_trap': trap})
+
 ids=list(ICONS); n=math.ceil(math.sqrt(len(ids))); S=4; cell=N*S
 sheet=Image.new('RGBA',(n*cell,n*cell),(0,0,0,0))
 for k,id in enumerate(ids):
