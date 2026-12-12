@@ -1015,7 +1015,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     }
     s.player.hp = s.player.maxHp; s.player.rp = s.player.maxRp;
     s.player.x = 13.5 * TILE; s.player.y = 10.5 * TILE; s.player.face = 'down'; s.mapId = 'garden';
-    s.talkedToday = {}; s.giftsToday = {}; s.gathered = {}; s.defeated = {}; s.stats.daysPlayed++;
+    s.talkedToday = {}; s.giftsToday = {}; for (const k of Object.keys(s.gathered || {})) if (!(s.day - (+s.gathered[k] || 0) < 3)) delete s.gathered[k]; s.defeated = {}; s.stats.daysPlayed++;
     save(s);
     return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${coinJosa(income,'을','를')} 받았습니다.` : ''}`, { tastingReport, income, grew, irrigated, ready, day: s.day, weather: s.weather });
   }
@@ -1216,11 +1216,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function gather(s, objectId, mapId = s.mapId) {
     const obj = MAPS[mapId]?.objects.find(o => o.id === objectId); if (!obj || obj.kind !== 'gather') return result(false, '채집할 수 없습니다.');
-    const key = mapId + ':' + objectId; if (s.gathered[key]) return result(false, '오늘은 이미 이곳에서 재료를 모았습니다.');
+    const key = mapId + ':' + objectId; if (s.gathered[key]) return result(false, '최근에 모은 곳입니다. 사흘마다 다시 쌓입니다.');
     if (roomFor(s, obj.resource) < obj.amount) return bagFull();
     // 피니안은 괴력의 정원사: 풀은 힘들이지 않고 베고, 나무와 돌도 기력 1이면 충분하다.
     if (!payRP(s, obj.resource === 'fiber' ? 0 : 1)) return result(false, '채집할 기력이 부족합니다.');
-    s.gathered[key] = true; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6); advanceMinutes(s,4);
+    s.gathered[key] = s.day; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6); advanceMinutes(s,4);
     const clue=mapId==='woods' && objectId==='woodsWoodA' && s.flags.patrolPacked && !s.flags.seedLabel;
     if(clue)s.flags.seedLabel=true;
     save(s);
