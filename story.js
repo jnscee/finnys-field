@@ -116,7 +116,8 @@
   const state = s => s?.story && typeof s.story === 'object' && !Array.isArray(s.story) ? s.story : null;
   const seen = (s, id) => !!record(state(s)?.seen)[id];
   const next = s => chapters.find(chapter => !seen(s, chapter.id));
-  const ready = (s, chapter) => chapter.requires.every(id => !!s.quests?.[id]) && (!chapter.anyRequires || chapter.anyRequires.some(id => !!s.quests?.[id])) || !!chapter.alternateDay && day(s) >= chapter.alternateDay;
+  const done = (s, id) => !!s.quests?.[id] || ((id === 'firstHarvest' || id === 'prepare') && !!window.FarmModel?.opened?.(s));
+  const ready = (s, chapter) => chapter.requires.every(id => done(s, id)) && (!chapter.anyRequires || chapter.anyRequires.some(id => !!s.quests?.[id])) || !!chapter.alternateDay && day(s) >= chapter.alternateDay;
 
   function snapshot(s) {
     return { quests: QUEST_IDS.filter(id => !!s.quests?.[id]), campCleared: !!s.flags?.campCleared, seedOnHand: number(s.inventory?.white_strawberry_seed) > 0 };

@@ -690,7 +690,7 @@
   if (H?.hello) {
     const prev = H.hello;
     H.hello = (s, id) => {
-      if (!L[id] || !s.quests?.firstHarvest) return prev(s, id);
+      if (!L[id] || !F.opened(s)) return prev(s, id);
       if (id === 'sebastian' && Object.keys(F.QUESTS).some(q => { const x = F.getQuestStatus(s, q); return x.ready && !x.claimed; })) return prev(s, id);
       if (G.birthdayToday?.(s, id)) return prev(s, id);
       return line(s, id) || prev(s, id);
@@ -699,7 +699,7 @@
   // 손님과 스네이크
   if (G.guest) {
     const prev = G.guest;
-    G.guest = (s, id) => { const r = prev(s, id); if (r && L[id] && (s.quests?.firstHarvest || id === 'snake')) r.hello = line(s, id) || r.hello; return r; };
+    G.guest = (s, id) => { const r = prev(s, id); if (r && L[id] && (F.opened(s) || id === 'snake')) r.hello = line(s, id) || r.hello; return r; };
   }
   Object.assign(G, { chatterLine: line, CHATTER: L, SHORT });
 })();

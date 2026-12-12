@@ -55,7 +55,7 @@
     return out.length ? out[hash(s.day, id, Math.floor(s.minutes / 180), 'situ') % out.length] : null;
   }
   function greeting(s, id) {
-    const g = GREET[id]; if (!g || !s.quests?.firstHarvest) return null;
+    const g = GREET[id]; if (!g || !F.opened(s)) return null;
     if (id === 'sebastian' && Object.keys(F.QUESTS).some(q => { const st = F.getQuestStatus(s, q); return st.ready && !st.claimed; })) return null;   // 보고 안내가 먼저다
     const block = Math.floor(s.minutes / 180), pick = hash(s.day, id, block, 'greet');
     const special = situation(s, id);
@@ -72,7 +72,7 @@
   /* ================= 2. 밤사이 일 ================= */
   const ready = s => s.plots.map((p, i) => [p, i]).filter(([p]) => p.crop && C[p.crop] && p.growth >= C[p.crop].days && !p.boxTrial);
   function night(s, notes) {
-    if (!s.quests?.firstHarvest) return;
+    if (!F.opened(s)) return;
     const c = ensure(s), r = hash(s.day, 'night') % 100;
     if (r < 5 && s.day > 14) {                                  // 작물 도둑
       const list = ready(s);
@@ -108,7 +108,7 @@
   }
   const ELITE = [['swift', '날쌘', 1.3, 1.1, 1.4], ['tough', '단단한', 2.1, 1.1, .9], ['fierce', '사나운', 1.4, 1.5, 1.05]];
   // 습격의 날: 이레에 한 번, 뒷숲에 정예 둘이 더 나타난다. 하루에 다섯을 제압하면 격퇴 포상이 나온다.
-  const raidDay = s => !!s.quests?.firstHarvest && s.day > 7 && s.day % 7 === 3;
+  const raidDay = s => F.opened(s) && s.day > 7 && s.day % 7 === 3;
   function extraSpawns(s, mapId) {
     if (mapId !== 'woods' || !raidDay(s)) return [];
     const base = F.MAPS.woods.spawns, spot = (x, y) => { for (let r = 0; r < 5; r += .5) for (let k = 0; k < 8; k++) { const px = x + Math.cos(k * Math.PI / 4) * r, py = y + Math.sin(k * Math.PI / 4) * r; if (F.canStand('woods', px * 48, py * 48, 12)) return [px, py]; } return [x, y]; };

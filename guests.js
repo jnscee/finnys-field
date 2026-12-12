@@ -321,7 +321,7 @@
   G.SNAKE_DAY = SNAKE_DAY;
   function present(s,id,minute=s.minutes,includeExit=false) {
     const g=GUESTS[id];
-    if (!g || (!g.resident && !s.quests?.firstHarvest)) return null;
+    if (!g || (!g.resident && !F.opened(s))) return null;
     if (g.resident) { const e = snakeSlot(s); return e[2].slice(); }
     if (id==='lizzy' && g.when.includes((s.day-1)%14)) {
       if (minute<540) return overnightPose;
@@ -334,7 +334,7 @@
   // The carriage is shared by guests travelling together. It approaches
   // from the west, stops at the kerb, then continues east on the drive.
   G.coachAt = (s,minute=s.minutes) => {
-    if (!s.quests?.firstHarvest) return null;
+    if (!F.opened(s)) return null;
     const run = (arrive,leave) => {
       const approach=(arrive-minute)/12, exit=(minute-leave)/12;
       if (approach>1 || exit>1) return null;
@@ -594,12 +594,12 @@
     tabs: { saga: sagaTab },
     actions: { saga: (s, a) => { if (a === 'ending' && saga(s).ended) { playEnding(s); return ok('', { close: true }); } return fail('아직 볼 수 없습니다.'); } },
     dayMarks(s, day) {
-      if (!s.quests?.firstHarvest) return '';
+      if (!F.opened(s)) return '';
       const names = Object.entries(GUESTS).filter(([, g]) => !g.resident && g.when.includes(day % 14) && (!g.gate || g.gate(s))).map(([id, g]) => id==='edward'?'에드워드':g.name.split(' ').pop());
       return names.length ? `<i class="cal-guest">${names.join('·')}</i>` : '';
     },
     sleep(s, notes) {
-      const today = Object.entries(GUESTS).filter(([id, g]) => !g.resident && g.when.includes(s.day % 14) && s.quests?.firstHarvest && (!g.gate || g.gate(s))).map(([, g]) => g.name);
+      const today = Object.entries(GUESTS).filter(([id, g]) => !g.resident && g.when.includes(s.day % 14) && F.opened(s) && (!g.gate || g.gate(s))).map(([, g]) => g.name);
       if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.`);
     }
   });

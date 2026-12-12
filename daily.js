@@ -22,7 +22,7 @@
   }
   const progress = (s, d) => d.picks.map((i, n) => { const [name, goal, read] = TASKS[i]; const now = Math.max(0, Math.min(goal, read(s) - d.base[n])); return { name, goal, now, done: now >= goal }; });
   function card(s) {
-    if (!s.quests?.prepare) return '';
+    if (!s.quests?.prepare && !F.opened(s)) return '';
     const rows = progress(s, today(s)), done = rows.filter(r => r.done).length;
     return `<section class="list-card daily-card ${done === 3 ? 'completed' : ''}"><div class="row"><h3>오늘의 할 일</h3><span class="tag ${done === 3 ? 'complete' : ''}">${done} / 3</span></div>
       <ul class="daily-list">${rows.map(r => `<li class="${r.done ? 'done' : ''}"><span>${r.done ? '✓ ' : ''}${r.name}</span><b>${r.now} / ${r.goal}</b></li>`).join('')}</ul>
@@ -77,12 +77,12 @@
     ensure(c) { if (!rec(c.daily)) c.daily = null; if (!rec(c.relDay)) c.relDay = null; if (!rec(c.relWeek)) c.relWeek = null; },
     sleep(s, notes) {
       const c = ensure(s), d = c.daily;
-      if (rec(d) && d.day === s.day - 1 && s.quests?.prepare) {
+      if (rec(d) && d.day === s.day - 1 && (s.quests?.prepare || F.opened(s))) {
         const done = progress(s, d).filter(r => r.done).length;
         if (done === 3) { const gift = F.ITEMS.fertilizer ? 'fertilizer' : 'turnip_seed'; F.addItem(s, gift, 1); notes.push(`어제의 할 일을 모두 마쳤습니다 · 세바스찬이 ${F.ITEMS[gift].name} 1개를 두고 갔습니다`); }
         else if (done) notes.push(`어제의 할 일 ${done} / 3`);
       }
-      if (rec(c.relDay) && c.relDay.day === s.day - 1 && s.quests?.prepare) for (const id of Object.keys(s.relationships || {})) { const v = val(s.relationships[id]); if (!c.relDay.talk?.[id] && v > 0 && v < 100) s.relationships[id] = r1(Math.max(0, v - DECAY)); }
+      if (rec(c.relDay) && c.relDay.day === s.day - 1 && (s.quests?.prepare || F.opened(s))) for (const id of Object.keys(s.relationships || {})) { const v = val(s.relationships[id]); if (!c.relDay.talk?.[id] && v > 0 && v < 100) s.relationships[id] = r1(Math.max(0, v - DECAY)); }
       relState(s);
       today(s); F.save(s);
     }

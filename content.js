@@ -606,7 +606,7 @@
       F.save(s);
       return ok(`조리법 습득 · ${now.map(r => r.name).join(', ')}`, { lines: [LEARN_INTRO[npc], ...now.map(r => r.learn.line)], sceneTitle: '새 조리법' });
     } });
-    if (npc === 'tanaka' && !c.rod && s.quests.firstHarvest) out.push({ title: '낚싯대 빌리기', start: () => {
+    if (npc === 'tanaka' && !c.rod && F.opened(s)) out.push({ title: '낚싯대 빌리기', start: () => {
       c.rod = s.day; F.save(s);
       return ok('낚싯대를 받았습니다. 뒤뜰 연못과 뒷숲 연못에서 X로 낚시할 수 있습니다.', { sceneTitle: '연못의 낚싯대', lines: [
         '호호호. 피니안 씨, 연못을 자주 들여다보시더군요.',
@@ -934,7 +934,7 @@
       const f = FESTIVALS.find(x => x.season === d.index && x.day === day);
       if (f) list.push({ kind: 'fest', title: f.name, note: `${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}` });
       for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) list.push({ kind: 'bday', title: `${F.NPC_NAMES[id]} 생일`, note: '선물 친밀도 두 배' });
-      if (s.quests.firstHarvest && ((d.year - 1) * 112 + d.index * 28 + day) % 7 === 0) list.push({ kind: 'taste', title: '시식회', note: '주방의 바르도' });
+      if (F.opened(s) && ((d.year - 1) * 112 + d.index * 28 + day) % 7 === 0) list.push({ kind: 'taste', title: '시식회', note: '주방의 바르도' });
       for (const x of EXT) { const t = strip(x.dayMarks?.(s, abs)); if (t) list.push({ kind: 'guest', title: `${t} 방문`, note: '저택에 손님이 옵니다' }); }
       const sky = day === d.day && F.hooks.sky ? F.hooks.sky(abs, s) : '';   // 19세기라 예보는 없다: 오늘 날씨만
       if (sky && sky !== 'clear') list.push({ kind: 'rain', title: skyName[sky], note: '밭에 물을 주지 않아도 됩니다' });

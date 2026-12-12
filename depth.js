@@ -219,7 +219,7 @@
     sleep(s, notes) {
       const got = deliver(s), luck = luckToday(s);
       if (got.length) notes.push(`편지 ${got.length}통이 왔습니다 (${got.map(l => l.from).join(', ')}). 일지의 기록에서 읽을 수 있습니다.`);
-      if (s.quests?.firstHarvest && luck[0]) notes.push(`타나카의 찻잎 점 · ${luck[1]}`);
+      if (F.opened(s) && luck[0]) notes.push(`타나카의 찻잎 점 · ${luck[1]}`);
       F.save(s);
     },
   });

@@ -17,7 +17,7 @@
   };
   const KEYS = Object.keys(INCIDENTS);
   function today(s) {
-    if (!s.quests?.firstHarvest || hash(s.day, 'incident') % 100 >= 50) return null;
+    if (!F.opened(s) || hash(s.day, 'incident') % 100 >= 50) return null;
     return KEYS[hash(s.day, 'incident-kind') % KEYS.length];
   }
   const done = s => ensure(s).incident?.day === s.day;

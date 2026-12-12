@@ -72,7 +72,7 @@
   }
   const roomName = (mapId, room) => F.MAPS[mapId].rooms?.find(r => r.id === room)?.name || F.MAPS[mapId].shortName;
   function slot(s, id) {
-        if (id === 'sebastian' ? !(s.content?.tale?.seen?.week7 || s.day > 14) : !s.quests?.firstHarvest) return null;   // 세바스찬은 첫 일주일 동안 뒤뜰에서 지켜보다가, 「첫 일주일」 뒤부터 제 일을 하러 간다
+        if (id === 'sebastian' ? !(s.content?.tale?.seen?.week7 || s.day > 14) : !F.opened(s)) return null;   // 세바스찬은 첫 일주일 동안 뒤뜰에서 지켜보다가, 「첫 일주일」 뒤부터 제 일을 하러 간다
     return (SCHED[id] || []).find(e => s.minutes >= e[0] && s.minutes < e[1] && !(e[6] === 'sunny' && s.weather === 'rain')) || null; // 'sunny' 표시는 비 오는 날 건너뛴다
   }
   function where(s, id) {
@@ -467,7 +467,7 @@
   let catState = null;
   Object.defineProperty(catObj, 'x', { enumerable: true, get: () => catState ? catPose(catState).x : 0 });
   Object.defineProperty(catObj, 'y', { enumerable: true, get: () => catState ? catPose(catState).y : 0 });
-  const catVisible = s => { const c = s.content?.cat || {}; return !!c.adopted || (!!s.quests?.firstHarvest && s.day >= 5 && s.minutes >= 480 && s.minutes < 1080 && s.weather !== 'rain'); };
+  const catVisible = s => { const c = s.content?.cat || {}; return !!c.adopted || (F.opened(s) && s.day >= 5 && s.minutes >= 480 && s.minutes < 1080 && s.weather !== 'rain'); };
   function syncCat(s) {
     catState = s; const objs = F.MAPS.garden.objects, at = objs.indexOf(catObj), want = catVisible(s);
     const c = s.content?.cat || {}; catObj.label = c.adopted ? `고양이 ‘${c.name}’ · 쓰다듬기` : '검은 고양이 · 살펴보기';

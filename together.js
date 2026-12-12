@@ -262,7 +262,7 @@
       } }));
     },
     scenes(s, npc) {
-      if (!TOGETHER[npc] || !s.quests?.prepare) return [];
+      if (!TOGETHER[npc] || !(s.quests?.prepare || F.opened(s))) return [];
       const so = social(s), out = [];
       if (BUDDY[npc] && !partyOf(s).includes(npc)) out.push(party(s, npc));
       if (npc === 'bard' && s.minutes >= 1080 && so.meal !== s.day) out.push(meal(s));

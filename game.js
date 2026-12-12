@@ -694,7 +694,7 @@
     const talk=g.choices.find(c=>c.text==='이야기 나누기'),end=g.choices.find(c=>c.end),tasks=g.choices.filter(c=>c!==talk&&c!==end),top=[];
     const last=Array.isArray(g.hello)?g.hello[g.hello.length-1]:g.hello;
     if(talk)top.push(talk);
-    if(id==='snake'&&S.quests?.prepare&&!partyIds().includes(id)&&window.GardenContent.inviteCompanion){
+    if(id==='snake'&&(S.quests?.prepare||F.opened(S))&&!partyIds().includes(id)&&window.GardenContent.inviteCompanion){
       const invite=window.GardenContent.inviteCompanion(S,id);
       top.push({text:invite.title,start:invite.start,invite:true});
     }
@@ -790,7 +790,7 @@
     return `<section class="list-card"><div class="row"><h3>저택 기여 · 종자 상자의 행방</h3><span class="tag">업무 보고 ${credit}건</span></div><p>${note}</p>${action}</section>`;
   }
   function tastingCard(inKitchen=false){
-    if(!S.quests.firstHarvest)return '';
+    if(!F.opened(S))return '';
     const {menu,entries,daysLeft,served,ready}=F.tastingStatus(S);
     const deadline=daysLeft===0?'오늘 저녁':daysLeft+'일 뒤 저녁';
     const rows=entries.map(({id,paid,need})=>{
@@ -1346,7 +1346,7 @@
   }
   function openRanch(){modalTab='';openModal('ranch','닭장과 외양간',window.GardenContent.ranchTab(S,itemIcon));}
   function openFishing(obj){
-    if(!window.GardenContent.ensure(S).rod){showDialogue('finnian',['피니안|연못에 물고기가 잔뜩 있어! 낚싯대만 있으면 좋을 텐데…….',S.quests?.firstHarvest?'피니안|타나카 씨라면 창고에 있는 걸 아실지도 몰라. 말을 걸어 봐야지!':'피니안|타나카 씨라면 아실 텐데, 순무 납품부터 끝내고 여쭤봐야겠다.']);return;}
+    if(!window.GardenContent.ensure(S).rod){showDialogue('finnian',['피니안|연못에 물고기가 잔뜩 있어! 낚싯대만 있으면 좋을 텐데…….',F.opened(S)?'피니안|타나카 씨라면 창고에 있는 걸 아실지도 몰라. 말을 걸어 봐야지!':'피니안|타나카 씨라면 아실 텐데, 순무 납품부터 끝내고 여쭤봐야겠다.']);return;}
     S.player.face=obj.fishing==='woods'?'left':'right';
     modalTab='';openModal('fishing',obj.label,'<div class="fishing-game"></div>');
     const box=$('modalContent').firstElementChild;

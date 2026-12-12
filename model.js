@@ -1000,9 +1000,17 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     }));
     return {menu,entries,served,daysLeft:(7-s.day%7)%7,ready:entries.every(e=>e.paid===e.need)};
   }
+  // 저택 생활이 열리는 시점: 순무 납품을 마치지 않아도 4일째가 되거나 작물을 3개 거두면 손님·시식회·후속 의뢰가 열린다.
+  function opened(s){
+    if(!s?.quests)return false;
+    if(s.flags?.opened)return true;
+    const yes=!!s.quests.firstHarvest||num(s.day)>=4||num(s.stats?.harvested)>=3;
+    if(yes&&s.flags)s.flags.opened=true;
+    return yes;
+  }
   function deliverTasting(s,id){
     const st=tastingStatus(s), entry=st.entries.find(e=>e.id===id);
-    if(!s.quests.firstHarvest||!entry)return result(false,'먼저 순무 납품을 마쳐 주세요.');
+    if(!opened(s)||!entry)return result(false,'아직 시식회 준비가 시작되지 않았습니다.');
     const quantity=Math.min(entry.need-entry.paid,num(s.inventory[id]));
     if(quantity<1||!removeItem(s,id,quantity))return result(false,'맡길 재료가 없습니다.');
     s.tasting={served:st.served,paid:Object.fromEntries(st.entries.map(e=>[e.id,e.paid+(e===entry?quantity:0)]))};
@@ -1010,7 +1018,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return result(true,`${ITEMS[id].name} ${quantity}개를 바르도에게 맡겼습니다.`);
   }
   function serveTasting(s){
-    if(!s.quests.firstHarvest || s.day%7!==0)return '';
+    if(!opened(s) || s.day%7!==0)return '';
     const st=tastingStatus(s);
     if(!st.ready)return '시식상에 맡긴 재료는 다음 주까지 주방에 보관합니다.';
     s.tasting={served:st.served+1,paid:{}};
@@ -1179,7 +1187,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getQuestStatus(s, id) {
     const q = QUESTS[id]; if (!q) return { id, active: false, complete: false, claimed: false, status: 'unknown', progress: '' };
-    const claimed = !!s.quests[id]; const active = !q.prerequisite || !!s.quests[q.prerequisite]; let complete = false, progress = '';
+    const claimed = !!s.quests[id]; const active = !q.prerequisite || (q.prerequisite === 'firstHarvest' ? opened(s) : !!s.quests[q.prerequisite]); let complete = false, progress = '';
     if (q.costs) { complete = hasItems(s, q.costs); progress = Object.entries(q.costs).map(([item, quantity]) => `${ITEMS[item].name} ${Math.min(quantity, num(s.inventory[item]))}/${quantity}`).join(' · '); }
     if (id === 'prepare') { const a = Math.min(3,s.stats.tilled), b = Math.min(3,s.stats.planted), c = Math.min(3,s.stats.watered); complete = a >= 3 && b >= 3 && c >= 3; progress = `경작 ${a}/3 · 파종 ${b}/3 · 물 주기 ${c}/3`; }
     if (id === 'patrol') { const n = num(s.stats.enemiesDefeated); complete = n >= 3; progress = `침입자 제압 ${Math.min(3,n)}/3`; }
@@ -1310,7 +1318,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
   window.FarmModel = { hallAt, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
-    STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
+    opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

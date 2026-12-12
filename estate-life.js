@@ -7,7 +7,7 @@
   const favors=s=>window.Household.progress(s).completed;
   const plans={
     cart:{name:'정원 수레',pic:'timber',price:20,cost:{timber:3,fiber:2},
-      unlock:s=>s.quests.prepare,goal:()=> '첫 밭 의뢰 보고',desc:'뒤뜰 어디서든 이곳에서 출하 상자를 엽니다.'},
+      unlock:s=>s.quests.prepare||F.opened(s),goal:()=> '첫 밭 의뢰 보고',desc:'뒤뜰 어디서든 이곳에서 출하 상자를 엽니다.'},
     pantry:{name:'공용 찬장',pic:'lunch',price:45,cost:{timber:2,stone:3},
       unlock:s=>s.stats.cooked>0||favors(s)>0,goal:()=> '첫 요리 또는 부탁 1건 완료',desc:'매일 빵 1개와 허브 씨앗 2개 중 하나를 받습니다.'},
     irrigation:{name:'빗물 저장통',pic:'iron',price:90,cost:{timber:4,iron:2,stone:5},
