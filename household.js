@@ -189,23 +189,36 @@
     }
     return {completed,active};
   }
-  // 부탁은 사람마다 한 주(7일)에 한 번 새로 들어온다. 요일을 엇갈려 두어 하루에 몰리지 않게 한다.
-  // 맡지 않은 부탁은 다음 부탁이 올 때까지 남아 있고, 끝낸 뒤에는 다음 차례까지 쉰다.
-  const FAVOR_EVERY=7,FAVOR_DAY={sebastian:0,meyrin:1,bard:3,tanaka:4,ciel:6};
-  const favorSlot=(id,day)=>Math.floor((num(day)-1+(FAVOR_DAY[id]||0))/FAVOR_EVERY);
-  const favorWait=(s,id)=>FAVOR_EVERY-((num(s.day)-1+(FAVOR_DAY[id]||0))%FAVOR_EVERY);
+  // 새 부탁은 사람마다 들쭉날쭉한 날에 들어온다(평균 한 주에 한 번쯤, 적어도 나흘 간격, 길어도 열흘 안).
+  // 날짜와 이름으로 정해지므로 저장을 불러와도 같다. 맡지 않은 부탁은 다음 부탁이 올 때까지 남는다.
+  const roll=(...k)=>{let h=2166136261;for(const c of k.join('|')){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}h^=h>>>13;h=Math.imul(h,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
+  const favorPlan={};
+  function favorTurn(id,day,len){   // 지금 차례의 번호와 그 차례에 고른 부탁
+    day=Math.max(1,num(day));
+    // 첫 부탁이 들어온 날을 사람마다 며칠씩 앞으로 당겨 두어, 다음 부탁들이 같은 날에 몰리지 않게 한다.
+    const plan=favorPlan[id]||(favorPlan[id]={days:[1-Math.floor(roll(id,'start')*7)],picks:[Math.floor(roll(id,'favor',1)*len)%len]});
+    for(let d=plan.days.at(-1)+1;plan.days.at(-1)<day&&d<=day;d++){
+      const gap=d-plan.days.at(-1);
+      if(gap<4||(gap<10&&roll(id,'arrive',d)>.22))continue;
+      const last=plan.picks.at(-1),pick=len>1?(last+1+Math.floor(roll(id,'pick',d)*(len-1)))%len:0;
+      plan.days.push(d);plan.picks.push(pick);
+    }
+    let i=plan.days.length-1;while(i>0&&plan.days[i]>day)i--;
+    return {slot:i,pick:plan.picks[i]};
+  }
   function favor(s,id){
     const d=get(s,id),all=profile[id].favors;
     const active=Number.isInteger(d.index)&&!!all[d.index];
-    const done=num(d.paid)>0&&favorSlot(id,d.paid)===favorSlot(id,s.day);
-    const today=favorSlot(id,s.day)%all.length;
+    const turn=favorTurn(id,s.day,all.length);
+    const done=num(d.paid)>0&&favorTurn(id,d.paid,all.length).slot===turn.slot;
+    const today=turn.pick;
     const index=active?d.index:(done&&Number.isInteger(d.last)&&all[d.last]?d.last:today);
     const [title,desc,key,n,end]=all[index],it=F.ITEMS[key];
     const has=it?num(s.inventory[key]):active?Math.max(0,num(s.stats[key])-num(d.start)):0;
     const reward=it?it.sell*n+12:10+n*6;
     const label=it?it.name+' 전달':labels[key];
     const direct=!active&&!done&&!!it&&has>=n;   // 맡지 않았어도 물건이 다 있으면 바로 건넬 수 있다
-    return {title,desc,key,index,n,end,it,reward,active,done,label,today,direct,wait:favorWait(s,id),qty:done?n:Math.min(n,has),ready:(active||direct)&&has>=n};
+    return {title,desc,key,index,n,end,it,reward,active,done,label,today,direct,qty:done?n:Math.min(n,has),ready:(active||direct)&&has>=n};
   }
   function aid(s,id){
     const k=get(s,id).scene?2:1,p=s.player;
@@ -256,8 +269,8 @@
       d.spoke=s.day;d.choice=choice;s.relationships[id]=score+gain;
       return finish(`친밀도 +${gain}`,[`피니안|${topic(s,id)[choice][0]}`,response]);
     }
-    if(action==='accept'||action==='change'){
-      if(q.done||action==='accept'&&q.active||action==='change'&&(!q.active||q.today===q.index||d.since===s.day))return fail('부탁을 다시 확인하세요.');
+    if(action==='accept'){
+      if(q.done||q.active)return fail('부탁을 다시 확인하세요.');
       d.since=s.day;d.index=q.today;const job=a.favors[d.index];
       d.start=num(s.stats[job[2]]);
       return finish(`부탁 수락 · ${job[0]}`,job[1],'confirm'); // 맡을 때 그 부탁의 대사를 들려준다
@@ -313,9 +326,8 @@
     const label=`${q.label} ${q.qty}/${q.n}`;
     if(!full)return `<div class="hh-line">${pill(state,q.done||q.ready)} <b>${q.title}</b> <span>${label}</span></div>`;
     let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기'):q.direct?button('finish','바로 전달하기'):button('accept','맡기');
-    if(q.active&&q.today!==q.index&&!q.ready)cmd+=button('change','새 부탁으로 교체');
     return `<article><div class="hh-line"><h3>${q.title}</h3>${pill(state,q.done||q.ready)}</div>
-      <p>${q.done?q.end+` <small>다음 부탁은 ${q.wait}일 뒤에 들어옵니다.</small>`:q.desc}</p><strong>${label}</strong>
+      <p>${q.done?q.end:q.desc}</p><strong>${label}</strong>
       <div class="journal-meter"><i style="width:${100*q.qty/q.n}%"></i></div>
       <small>${coin(q.reward)} · 친밀도 +4${!q.done&&!q.it&&!q.active?' · 수락 후 집계':''}</small>
       <div class="hh-actions">${cmd}</div></article>`;
@@ -331,8 +343,7 @@
     {
       const state=q.done?'완료':q.ready?'보고 가능':q.active?'진행 중':'새 부탁';
       let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기'):q.direct?button('finish','바로 전달하기'):button('accept','맡기');
-      if(q.active&&q.today!==q.index&&!q.ready)cmd+=button('change','새 부탁으로 교체');
-      rows.push(row(`${q.title} ${pill(state,q.done||q.ready)}`,`${q.done?q.end+` · 다음 부탁은 ${q.wait}일 뒤`:q.desc}`,cmd,q.ready?'hh-ready':'',`<small class="hh-count">${q.label} ${q.qty}/${q.n} · ${coin(q.reward)} · 친밀도 +4</small>${meter(100*q.qty/q.n)}`));
+        rows.push(row(`${q.title} ${pill(state,q.done||q.ready)}`,`${q.done?q.end:q.desc}`,cmd,q.ready?'hh-ready':'',`<small class="hh-count">${q.label} ${q.qty}/${q.n} · ${coin(q.reward)} · 친밀도 +4</small>${meter(100*q.qty/q.n)}`));
     }
     rows.push(row(a.help,r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||help.label,button('help',today?'오늘 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)));
     if(!d.scene&&r>=25)rows.push(row(`새 일화 ${pill('열림',true)}`,a.boost,button('scene',a.story)));
