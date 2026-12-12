@@ -156,7 +156,11 @@
   const backgroundMusic = new Audio();
   backgroundMusic.loop = true;
   backgroundMusic.preload = 'auto';
-  backgroundMusic.volume = 0.45;
+  // 배경 음악 크기는 화면 설정에서 조절하고 이 기기에 기억해 둔다.
+  const MUSIC_VOLUME_KEY='finny-music-volume';
+  const savedMusicVolume=()=>{try{const v=parseFloat(localStorage.getItem(MUSIC_VOLUME_KEY));return Number.isFinite(v)?Math.max(0,Math.min(1,v)):0.45;}catch{return 0.45;}};
+  backgroundMusic.volume = savedMusicVolume();
+  document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='musicVolume')return;const v=Math.max(0,Math.min(1,el.value/100));backgroundMusic.volume=v;try{localStorage.setItem(MUSIC_VOLUME_KEY,String(v));}catch{}const out=document.getElementById('musicVolumeValue');if(out)out.textContent=Math.round(v*100)+'%';});
   const musicNotice = $('musicNotice');
   let musicScene = '';
   function musicStatus(message){
@@ -960,7 +964,7 @@
       else await document.documentElement.requestFullscreen();
     }catch{toast('이 브라우저에서 전체화면으로 전환할 수 없습니다.');}
   });
-  function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>원근 표현</b><small>실내·야외의 바닥 깊이와 물체 크기 변화 · F8</small></span><button data-presentation="perspective" aria-pressed="${presentation.perspective}">${presentation.perspective?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>나무와 가구·물체 아래의 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${presentation.quality==='low'?'disabled':''}>${presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
+  function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${Math.round(backgroundMusic.volume*100)}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${Math.round(backgroundMusic.volume*100)}%</output></span></div><div class="setting-line"><span><b>원근 표현</b><small>실내·야외의 바닥 깊이와 물체 크기 변화 · F8</small></span><button data-presentation="perspective" aria-pressed="${presentation.perspective}">${presentation.perspective?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>나무와 가구·물체 아래의 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${presentation.quality==='low'?'disabled':''}>${presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
   function openViewSettings(){modalTab='';openModal('view','화면 설정',`<p class="notice">정원·외곽과 저택 1~3층의 원근·그림자를 조절합니다. 새 게임은 봄 1일의 초록 정원에서 시작합니다.</p>${webFullscreenControl()}${presentationControls()}<div class="view-footer"><kbd>F8</kbd><span>플레이 중 원근 바로 전환</span><button class="small-btn" data-command="close">게임 화면으로</button></div>`);}
   function openSettings(){modalTab='';openModal('settings','설정',`<div class="setting-line"><span>화면 · 원근과 그림자</span><button data-open="view">화면 설정</button></div><div class="setting-line"><span>전체 소리</span><button data-setting="sound" aria-pressed="${soundOn}">${soundOn?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>효과음</span><button data-setting="effects" aria-pressed="${effectsOn}">${effectsOn?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>배경 음악</span><button data-setting="music" aria-pressed="${musicOn}">${musicOn?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>클릭 효과</span><button data-setting="clickEffects" aria-pressed="${clickEffects}">${clickEffects?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span>조작 대상 표시</span><button data-setting="markers" aria-pressed="${targetMarkers}">${targetMarkers?'켜짐':'꺼짐'}</button></div><div class="big-actions"><button data-open="saves">저장 슬롯</button><button data-open="loads">불러오기</button><button data-command="export">현재 진행 내보내기</button><button data-open="help">조작 안내</button><button data-command="title">시작 화면으로</button></div>${performanceInfo()}<p class="credits">놀러와요 피니의 밭<br>수동 저장 3칸 · 자동 저장 1칸. 저장은 이 브라우저에 보관됩니다.<br>《흑집사》 캐릭터를 바탕으로 구성한 비공식 팬게임입니다.</p>`);}
 
@@ -1397,19 +1401,50 @@
     }
     return null;
   }
+  // ── 사람들의 길찾기 ──
+  let npcWhere={};
+  // 타일 격자에서 너비 우선으로 길을 찾는다. 길이 없으면 곧장 가는 한 구간만 돌려준다.
+  function npcTravel(from,to){
+    const m=map(),W=m.w,H=m.h,key=(x,y)=>y*W+x,cx=v=>Math.max(0,Math.min(W-1,Math.floor(v/T))),cy=v=>Math.max(0,Math.min(H-1,Math.floor(v/T)));
+    const sx=cx(from.x),sy=cy(from.y),tx=cx(to.x),ty=cy(to.y),open=(x,y)=>(x===tx&&y===ty)||(x===sx&&y===sy)||F.canStand(S.mapId,(x+.5)*T,(y+.5)*T,9);
+    const prev=new Map([[key(sx,sy),-1]]),queue=[[sx,sy]];let found=false;
+    for(let i=0;i<queue.length&&i<6000;i++){const [x,y]=queue[i];if(x===tx&&y===ty){found=true;break;}
+      for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ax,ny=y+ay;if(nx<0||ny<0||nx>=W||ny>=H||prev.has(key(nx,ny))||!open(nx,ny))continue;prev.set(key(nx,ny),key(x,y));queue.push([nx,ny]);}}
+    const path=[];
+    if(found){let k=key(tx,ty);while(k!==-1&&k!==key(sx,sy)){path.unshift({x:(k%W+.5)*T,y:(Math.floor(k/W)+.5)*T});k=prev.get(k);}path.pop();}
+    path.push({x:to.x,y:to.y});
+    return {path,i:0,stuck:0};
+  }
+  // 지금 있는 층에서 목적지 층으로 가려면 지나야 하는 첫 문·계단의 자리.
+  function portalToward(target){
+    const seen=new Set([S.mapId]),queue=[[S.mapId,null]];
+    for(let i=0;i<queue.length;i++){const [id,first]=queue[i];if(id===target&&first)return {x:(first.x+first.w/2)*T,y:(first.y+first.h/2)*T};
+      for(const p of F.MAPS[id]?.portals||[]){if(!p.to||seen.has(p.to)||!F.MAPS[p.to])continue;seen.add(p.to);queue.push([p.to,first||p]);}}
+    return null;
+  }
   function updateNPCs(dt,time){
     const reschedule = schedulePhase !== Math.floor(S.minutes/30);
     schedulePhase = Math.floor(S.minutes/30);
     const changed = reschedule ? window.GardenContent?.schedule?.(S) : window.GardenContent?.advanceArrivals?.(S);
     if (changed) {
-      const here=map().objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id));
-      npcs=here.map(o=>{
-        const old=npcs.find(n=>n.id===o.id);
-        if(old && !!old.arrival===!!o.arrival && Math.abs(old.homeX-o.x*T)<1 && Math.abs(old.homeY-o.y*T)<1) return old;
-        // 같은 층에서 자리가 바뀌면 순간이동하지 않고 걸어서 옮긴다.
-        if(old&&!old.arrival&&!o.arrival)return {...o,type:'npc',name:o.label,x:old.x,y:old.y,homeX:o.x*T,homeY:o.y*T,face:old.face,walkTime:old.walkTime||0,moving:false,travel:{x:o.x*T,y:o.y*T,stuck:0}};
-        return {...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false};
+      // 일과가 바뀌면 사람들이 걸어서 옮긴다: 같은 층에서는 길을 찾아 걷고, 다른 층·바깥으로 갈 때는 문이나 계단까지 걸어가서 나가며, 들어올 때는 문이나 계단에서 걸어 들어온다.
+      const here=map().objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)),where={};
+      for(const [mid,mp] of Object.entries(F.MAPS))for(const o of mp.objects||[])if(o.kind==='npc')where[o.id]=mid;
+      const before=npcs,next=here.map(o=>{
+        const old=before.find(n=>n.id===o.id),spot={x:o.x*T,y:o.y*T},base={...o,type:'npc',name:o.label,homeX:spot.x,homeY:spot.y,moving:false};
+        if(old && !old.leaving && !!old.arrival===!!o.arrival && Math.abs(old.homeX-spot.x)<1 && Math.abs(old.homeY-spot.y)<1) return old;
+        if(old&&!old.arrival&&!o.arrival)return {...base,x:old.x,y:old.y,face:old.face,walkTime:old.walkTime||0,travel:npcTravel(old,spot)};
+        const from=!old&&!o.arrival&&npcWhere[o.id]&&npcWhere[o.id]!==S.mapId?portalToward(npcWhere[o.id]):null;
+        if(from)return {...base,x:from.x,y:from.y,face:'down',walkTime:0,travel:npcTravel(from,spot)};
+        return {...base,x:spot.x,y:spot.y,face:'down',walkTime:0};
       });
+      for(const old of before){
+        if(next.some(n=>n.id===old.id)||old.arrival||partyIds().includes(old.id))continue;
+        if(old.leaving){if(old.travel)next.push(old);continue;}
+        const door=where[old.id]&&where[old.id]!==S.mapId?portalToward(where[old.id]):null;
+        if(door)next.push({...old,leaving:true,destination:null,travel:npcTravel(old,door)});
+      }
+      npcs=next;npcWhere=where;
       miniDirty=true;
     }
     const speeds={ciel:22,sebastian:27,meyrin:26,bard:23,tanaka:17};
@@ -1424,12 +1459,13 @@
         continue;
       }
       if(n.travel){
-        const dx=n.travel.x-n.x,dy=n.travel.y-n.y,d=Math.hypot(dx,dy),ox=n.x,oy=n.y;
-        if(d<=3){n.x=n.travel.x;n.y=n.travel.y;n.travel=null;n.destination=null;n.restTime=2;}
+        const tr=n.travel,goal=tr.path[tr.i],dx=goal.x-n.x,dy=goal.y-n.y,d=Math.hypot(dx,dy),ox=n.x,oy=n.y;
+        if(d<=4){tr.i++;tr.stuck=0;if(tr.i>=tr.path.length){n.x=goal.x;n.y=goal.y;n.travel=null;n.destination=null;n.restTime=2;if(n.leaving)n.gone=true;}}
         else{
           const st=Math.min(d,118*dt);moveEntity(n,dx/d*st,dy/d*st);
           if(Math.hypot(n.x-ox,n.y-oy)<st*.2){if(Math.abs(dx)>4)moveEntity(n,Math.sign(dx)*st,0);if(n.x===ox&&Math.abs(dy)>4)moveEntity(n,0,Math.sign(dy)*st);}
-          if(Math.hypot(n.x-ox,n.y-oy)<st*.2){n.travel.stuck+=dt;if(n.travel.stuck>1.5){n.x=n.travel.x;n.y=n.travel.y;n.travel=null;}}else n.travel.stuck=Math.max(0,n.travel.stuck-dt*.5);
+          // 가구 모서리에 걸리면 다음 길목으로 한 칸만 넘어간다(목적지로 건너뛰지 않는다).
+          if(Math.hypot(n.x-ox,n.y-oy)<st*.2){tr.stuck+=dt;if(tr.stuck>.8){n.x=goal.x;n.y=goal.y;tr.stuck=0;}}else tr.stuck=Math.max(0,tr.stuck-dt*.5);
         }
         const mx=n.x-ox,my=n.y-oy;n.moving=Math.hypot(mx,my)>.01;
         if(n.moving){n.walkTime=(n.walkTime||0)+dt*1000;n.face=Math.abs(mx)>Math.abs(my)?mx>0?'right':'left':my>0?'down':'up';}else n.walkTime=0;
@@ -1457,6 +1493,7 @@
       if(n.moving){n.walkTime=(n.walkTime||0)+dt*1000;n.face=Math.abs(movedX)>Math.abs(movedY)?movedX>0?'right':'left':movedY>0?'down':'up';}
       else n.walkTime=0;
     }
+    if(npcs.some(n=>n.gone))npcs=npcs.filter(n=>!n.gone);
   }
   function update(dt,time){
     if(paused())return;cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;

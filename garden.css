@@ -382,3 +382,8 @@ button,.tool-slot{transition:scale .08s ease-out}
 .rotate-phone i{position:absolute;left:50%;bottom:5px;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:#fff8e6}
 @keyframes rotatePhone{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @media(prefers-reduced-motion:reduce){.rotate-phone{animation:none;transform:rotate(-90deg)}}
+
+/* 배경 음악 크기 */
+.volume-control{display:flex;align-items:center;gap:10px;min-width:180px}
+.volume-control input[type=range]{flex:1;accent-color:#2f6650;height:28px}
+.volume-control output{min-width:44px;text-align:right;font-weight:700}
