@@ -270,6 +270,30 @@
     for(const xx of [x+12,x+w-12])for(const yy of [y+12,y+h-12])
       jewel(c,xx,yy,5,'#e9ca8b99');
   }
+  const NORTH_WINDOW_WIDTH=104;
+  const northWindowOffsets={agniRoom:.87,phippsRoom:.43,staffGallery2:.29};
+  function northWindow(c,x,theme) {
+    const left=x-NORTH_WINDOW_WIDTH/2, top=26;
+    const arch=(inset,colour)=>{
+      c.beginPath();
+      c.roundRect(left+inset,top+inset,NORTH_WINDOW_WIDTH-2*inset,100-2*inset,
+        [Math.max(2,24-inset),Math.max(2,24-inset),2,2]);
+      c.fillStyle=colour;c.fill();
+    };
+    arch(0,'#372e31');arch(4,theme.panel);arch(8,'#dab781');arch(12,'#607c81');
+    arch(15,'#b3c9cb');
+    c.save();
+    c.beginPath();c.roundRect(left+15,top+15,NORTH_WINDOW_WIDTH-30,70,[9,9,0,0]);c.clip();
+    fill(c,left+15,top+25,NORTH_WINDOW_WIDTH-30,37,'#dce4d9');
+    fill(c,left+15,top+67,NORTH_WINDOW_WIDTH-30,20,'#97b6b4');
+    fill(c,left+24,top+26,4,29,'#fff8dfb0');
+    c.restore();
+    fill(c,x-3,top+13,6,74,'#856953');fill(c,x-1,top+14,2,72,'#ead2a5');
+    fill(c,left+12,top+51,NORTH_WINDOW_WIDTH-24,5,'#9b8168');
+    fill(c,left+12,top+51,NORTH_WINDOW_WIDTH-24,2,'#f0dcbb');
+    fill(c,left-5,top+95,NORTH_WINDOW_WIDTH+10,9,'#4c3a37');
+    fill(c,left-6,top+93,NORTH_WINDOW_WIDTH+12,4,'#dbba8d');
+  }
   // 창으로 드는 햇빛: 낮에만 또렷하고, 아침·저녁엔 옅게, 비 오는 날엔 흐리게, 밤에는 없다.
   function lightPhase(state) {
     const m = +state?.minutes || 600;
@@ -503,13 +527,17 @@
           const x=piece.x-piece.w/2;
           fill(c,x,piece.y,piece.w,4,'#301f2f60');
           fill(c,x,piece.y+4,piece.w,2,'#f8cd8d40');
+          if(glow&&phase!=='night')for(const windowX of piece.windows){
+            const tint=phase==='day'?'#ffebad3a':phase==='rain'?'#d8e9da20':'#ffc48b26';
+            pool(c,x+windowX+14,piece.y+82,86,125,tint);
+          }
         }
       }
       this.iGroundCache.set(key, out); return out;
     }
     // Long structural walls often span two or more rooms. Divide the art at
     // the partition centres, preserving the original wall and doorway geometry.
-    wallPanels(scene,map,wall,height) {
+    wallPanels(scene,map,wall,height,northExterior=false) {
       const x=wall.x*T, right=x+wall.w*T, y=(wall.y+wall.h)*T;
       const rooms=map.rooms.filter(r=>Math.abs(r.y*T-y)<2 && r.x*T<right-2 && (r.x+r.w)*T>x+2)
         .sort((a,b)=>a.x-b.x);
@@ -520,13 +548,18 @@
         const end=next?(next.x+room.x+room.w)*T/2:right;
         const w=end-start;
         const style=finishes[room.id]||finishes[floorThemes[map.floor]];
-        const img=this.wallTexture(w,height,style);
-        scene.push({type:'wall',x:start+w/2,y,w,h:height,src:wall,img,roomId:room.id,style});
+        // The foyer's narrow wall ends flank the front door and stay solid.
+        // In the reception and music rooms the two bays avoid the cabinets.
+        const windows=northExterior&&w>=235&&room.id!=='grandFoyer'
+          ? (map.id==='grandHall'?[.32,.64]:[northWindowOffsets[room.id]??.5]).map(offset=>Math.round(w*offset))
+          : [];
+        const img=this.wallTexture(w,height,style,windows);
+        scene.push({type:'wall',x:start+w/2,y,w,h:height,src:wall,img,roomId:room.id,style,windows});
         start=end;
       }
     }
-    wallTexture(width, height, theme) {
-      const key = [width,height,theme.wall,theme.paper,theme.panel,theme.motif].join(':');
+    wallTexture(width, height, theme, windows) {
+      const key = [width,height,theme.wall,theme.paper,theme.panel,theme.motif,windows.join(',')].join(':');
       if (this.iTextureCache.has(key)) return this.iTextureCache.get(key);
       const image=makeCanvas(width/2,height/2), c=image.getContext('2d'); c.scale(.5,.5);
       const rail=wallpaperRail(height);
@@ -553,6 +586,7 @@
       for(const edge of [1,width-7]){
         fill(c,edge,0,6,height,theme.panel);fill(c,edge+1,0,2,height,'#f8db9970');
       }
+      for(const x of windows)northWindow(c,x,theme);
       this.iTextureCache.set(key, image); return image;
     }
     interiorScene(map) {
@@ -568,7 +602,7 @@
           if (w > d && d > 75 && y < map.h*T*.83) {
             const outer=['grandHall','upperGallery','staffGallery'].includes(map.id)&&Math.abs(y+d-at(0,154).y)<1;
             const height=outer?190:Math.min(map.id==='hall3'?135:155,Math.round(d)+6);
-            this.wallPanels(scene,map,o,height);
+            this.wallPanels(scene,map,o,height,outer);
           } else if(w>d && ((map.id==='upperGallery' && Math.abs(y+d-at(0,636).y)<1)
                         || (map.id==='hall' && Math.abs(y+d-at(0,330).y)<1))) {
             // Low walls beside the cross gallery leave its walkers and doorways visible.
@@ -677,7 +711,7 @@
         // Pick from the rendered faces, since low cutaway walls have no
         // wallpaper area tall enough for a fixture.
         const wall=walls.find(o=>x>=o.x-o.w/2+36&&x<=o.x+o.w/2-36&&y>=o.y-o.h&&y<=o.y+4);
-        if(!wall)continue;
+        if(!wall||wall.windows.some(px=>Math.abs(wall.x-wall.w/2+px-x)<NORTH_WINDOW_WIDTH/2+29))continue;
         wall.sconces??=[];
         const height=Math.min(58,wallpaperRail(wall.h)-34);
         const top=wall.y-wall.h;
