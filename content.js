@@ -179,11 +179,16 @@
       '당근은 곱게 갈아라. 케이크에서 당근이 씹히면 도련님이 바로 알아채신다.']
   ];
   const TEACHERS = { sebastian: '세바스찬', tanaka: '다나카', meyrin: '메이린', bard: '바르도' };
+  // 조리법은 가르치는 사람과 친해질수록 하나씩 열린다(스타듀밸리의 우정 편지처럼): 그 사람의 n번째 조리법은 친밀도 8 + 8n.
+  // 원래 있던 조리법을 먼저, 새로 넣은 조리법을 뒤에 둔다. n번째 조리법은 친밀도 5 + 5n(최대 60).
+  const LATE = new Set(['wheat_bread', 'garlic_bread', 'cauliflower_gratin', 'grape_tart', 'cranberry_scone', 'beet_soup', 'melon_sorbet', 'rhubarb_pie', 'pepper_stew', 'fried_chips']);
+  const TEACH_N = {}, HEART = {};
+  for (const late of [false, true]) for (const [id, , , teacher] of RECIPES) if (LATE.has(id) === late) { const nth = TEACH_N[teacher] = (TEACH_N[teacher] ?? -1) + 1; HEART[id] = Math.min(60, 5 + nth * 5); }
   for (const [id, ingredients, rp, teacher, need, when, hint, line] of RECIPES) {
-    const out = I[id];
+    const out = I[id], heart = HEART[id];
     R[id] = { id, name: out.name, ingredients, output: { [id]: 1 }, rp,
       description: out.type === 'food' ? `체력 ${out.hp} · 기력 ${out.rp} 회복` : out.type === 'goods' ? '선물하거나 출하하는 가공품입니다.' : out.description,
-      learn: { teacher, need, when, hint, line } };
+      learn: { teacher, need, when, hint: `${TEACHERS[teacher]}${josa(TEACHERS[teacher], '과', '와')}의 친밀도 ${heart}${hint ? ' · ' + hint : ''}`, line, heart } };
   }
 
   // 확장 모듈(life.js)이 등록하는 훅 목록.
@@ -255,7 +260,7 @@
   const known = (s, id) => { const r = R[id]; return !r?.learn || !!ensure(s).recipes[id]; };
   F.recipeVisible = (s, r) => r.learn ? known(s, r.id) : (!r.tasting || !!s.tasting?.served);
   const learnable = (s, teacher) => Object.values(R).filter(r => r.learn && r.learn.teacher === teacher && !known(s, r.id)
-    && r.learn.need.every(id => seen(s, id)) && (!r.learn.when || r.learn.when(s)));
+    && (+s.relationships?.[teacher] || 0) >= num(r.learn.heart) && r.learn.need.every(id => seen(s, id)) && (!r.learn.when || r.learn.when(s)));
   const craft = F.craft;
   F.craft = (s, id) => { const r = R[id]; if (r?.learn && !known(s, id)) return fail('아직 모르는 조리법입니다. 재료를 얻은 뒤 저택 사람들에게 배워 보세요.'); return craft(s, id); };
 
@@ -298,7 +303,7 @@
     const t = TASTES[npc] || { love: [], like: [], dislike: [] };
     const tier = t.love.includes(item) ? 'love' : (t.like.includes(item) || r.liked) ? 'like' : t.dislike.includes(item) ? 'dislike' : 'neutral';
     const birthday = birthdayToday(s, npc);
-    const amount = ({ love: 3.2, like: 1.8, dislike: -.8, neutral: .8 })[tier] * (birthday ? 8 : 1);   // 스타듀밸리: 80·45·20·-20점, 생일 8배
+    const amount = ({ love: 2, like: 1.1, dislike: -.5, neutral: .5 })[tier] * (birthday ? 8 : 1);   // 스타듀밸리: 80·45·20·-20점, 생일 8배
     cw.giftWeek.n[npc] = num(cw.giftWeek.n[npc]) + 1; if (amount > 0) window.GardenContent?.relBonus?.(s, npc, amount);
     s.relationships[npc] = Math.max(0, Math.round((before + amount) * 100) / 100); F.save(s);
     const reaction = birthday ? REACT[npc]?.birthday : tier === 'love' || tier === 'dislike' ? REACT[npc]?.[tier] : '';
@@ -487,7 +492,7 @@
       out.push({ title: `축제 · ${f.name} (${costText(f.cost)})`, start: () => {
         if (!has(s, f.cost)) return fail(`${f.name}에는 ${costText(f.cost)}${josa(costText(f.cost), '이', '가')} 필요합니다.`);
         spend(s, f.cost); c.festivals[festivalKey(s, f)] = s.day;
-        for (const id of Object.keys(F.NPC_NAMES)) { window.GardenContent?.relBonus?.(s, id, 2); s.relationships[id] = (+s.relationships[id] || 0) + 2; }
+        for (const id of Object.keys(F.NPC_NAMES)) { window.GardenContent?.relBonus?.(s, id, 1); s.relationships[id] = (+s.relationships[id] || 0) + 1; }
         const got = grant(s, f.reward);
         remember(s, f.name, `${SEASONS[f.season]} ${f.day}일, ${f.name}에 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 냈다.`);
         F.save(s);
@@ -504,8 +509,8 @@
       return ok(`일화 · ${b.title}${got ? ' · ' + got : ''}`, { lines: b.lines, sceneTitle: b.title });
     } });
     const teach = TEACHERS[npc] ? learnable(s, npc) : [];
-    if (teach.length) out.push({ title: `새 조리법 배우기 (${teach.length})`, start: () => {
-      const now = learnable(s, npc); if (!now.length) return fail('지금 배울 조리법이 없습니다.');
+    if (teach.length) out.push({ title: `새 조리법 배우기`, start: () => {
+      const now = learnable(s, npc).sort((a, b) => a.learn.heart - b.learn.heart).slice(0, 1); if (!now.length) return fail('지금 배울 조리법이 없습니다.');
       for (const r of now) c.recipes[r.id] = s.day;
       remember(s, `${F.NPC_NAMES[npc]}에게 배운 조리법`, now.map(r => r.name).join(', '));
       F.save(s);

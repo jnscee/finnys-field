@@ -31,7 +31,7 @@
   /* 친밀도는 스타듀밸리와 같은 비율로 오른다. 이 게임의 10점이 하트 한 칸(250점)이다.
      대화 하루 한 번 +0.8(20점) · 선물은 하루 한 번, 한 주에 두 번까지: 아주 좋아함 +3.2(80) · 좋아함 +1.8(45) · 보통 +0.8(20) · 싫어함 -0.8 · 아주 싫어함 -1.6
      부탁을 들어주면 +6(150점). */
-  const TALK = .8, QUEST = 6, r1 = n => Math.round(n * 100) / 100, DECAY = .08;   // 말을 걸지 않은 날 -2점(스타듀밸리)
+  const TALK = .5, QUEST = 3, r1 = n => Math.round(n * 100) / 100, DECAY = .08;   // 말을 걸지 않은 날 -2점(스타듀밸리)
   const val = x => Number.isFinite(+x) ? +x : 0;   // 친밀도는 소수 첫째 자리까지 쓴다(G._.num은 내림을 한다)
   const relState = s => { const c = ensure(s), w = Math.floor((s.day - 1) / 7); if (!rec(c.relDay) || c.relDay.day !== s.day) c.relDay = { day: s.day, talk: {} }; if (!rec(c.relDay.talk)) c.relDay.talk = {}; if (!rec(c.relWeek) || c.relWeek.week !== w) c.relWeek = { week: w, gifts: {} }; return c; };
   function talkGain(s, id) {
@@ -41,7 +41,7 @@
   }
   const label = n => n > 0 ? '친밀도가 올랐습니다' : n < 0 ? '친밀도가 내려갔습니다' : '친밀도는 그대로입니다';
   // 하루에 한 사람당 오를 수 있는 양은 대화 0.8. 선물·부탁·장면·축제는 그만큼 더 허용한다.
-  const DAY_CAP = .8;   // 스타듀밸리: 하루 대화 20점. 선물·부탁·장면·축제는 bonus로 따로 허용한다.
+  const DAY_CAP = .5;   // 스타듀밸리: 하루 대화 20점. 선물·부탁·장면·축제는 bonus로 따로 허용한다.
   function bonus(s, id, n) { const c = relState(s); if (!rec(c.relDay.bonus)) c.relDay.bonus = {}; c.relDay.bonus[id] = val(c.relDay.bonus[id]) + n; }
   const save0 = F.save;
   F.save = (s, ...rest) => {

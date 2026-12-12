@@ -1189,7 +1189,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function interactNPC(s, id) {
     if (!DIALOGUE[id]) return result(false, '지금은 대화할 수 없습니다.');
-    if (!s.talkedToday[id]) { s.relationships[id] = Math.round(((+s.relationships[id] || 0) + .8) * 100) / 100; s.talkedToday[id] = true; }   // 하루 첫 대화 +20점
+    if (!s.talkedToday[id]) { s.relationships[id] = Math.round(((+s.relationships[id] || 0) + .5) * 100) / 100; s.talkedToday[id] = true; }   // 하루 첫 대화 +20점
     let index = (s.day - 1) % DIALOGUE[id].length;
     const gardenDuties = ['gardenExtension', 'receptionFlowers', 'pantryDelivery', 'rareTrial', 'orchardStart'];
     if (id === 'sebastian') index = !s.quests.prepare ? 0 : !s.quests.firstHarvest ? 1 : gardenDuties.some(q => !s.quests[q]) ? 2 : 3;
@@ -1209,7 +1209,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (s.giftsToday[npcId]) return result(false, '오늘은 이미 선물을 건넸습니다.');
     if (!removeItem(s, itemId, 1)) return result(false, '이 물품을 가지고 있지 않습니다.');
     const favorites = { ciel: ['strawberry','jam'], sebastian: ['herb','tea'], bard: ['potato','carrot','lunch'], meyrin: ['rose','strawberry'], tanaka: ['tea','herb'] };
-    const liked = favorites[npcId].includes(itemId); const amount = liked ? 1.8 : .8; s.relationships[npcId] += amount; s.giftsToday[npcId] = true; save(s);
+    const liked = favorites[npcId].includes(itemId); const amount = liked ? 1.1 : .5; s.relationships[npcId] += amount; s.giftsToday[npcId] = true; save(s);
     return result(true, `${NPC_NAMES[npcId]}에게 ${josa(ITEMS[itemId].name, '을', '를')} 건넸습니다. 친밀도 +${amount}`, { liked, amount });
   }
   function gather(s, objectId, mapId = s.mapId) {

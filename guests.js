@@ -245,7 +245,7 @@
     if (st.gift === s.day) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
     const wk = Math.floor((s.day - 1) / 7); if (st.giftWeek !== wk) { st.giftWeek = wk; st.giftN = 0; }
     if (num(st.giftN) >= 2) return fail('이번 주에는 이미 두 번 선물했습니다.', { already: true });
-    const tier = g.love.includes(k) ? 3.2 : g.like.includes(k) ? 1.8 : .8; F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; st.rel = Math.round((st.rel + tier) * 100) / 100; F.save(s);
+    const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; st.rel = Math.round((st.rel + tier) * 100) / 100; F.save(s);
     return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도가 올랐습니다`, { dialogue: [g.thanks], liked: tier > 4 });
   }
   G.arrivalPose = (s,id,fraction) => {
@@ -378,13 +378,13 @@
     if (!st.met) { st.met = s.day; F.save(s); }
     const story = sagaScene(s, id); if (story) choices.push(story);
     choices.push({ text: '이야기 나누기', start: () => {
-      const first = st.talked !== s.day; if (first) { st.talked = s.day; st.rel = Math.round((st.rel + .8) * 100) / 100; st.chat = num(st.chat) + 1; F.save(s); }
+      const first = st.talked !== s.day; if (first) { st.talked = s.day; st.rel = Math.round((st.rel + .5) * 100) / 100; st.chat = num(st.chat) + 1; F.save(s); }
       return ok(first ? `${g.name} 친밀도 +2` : '', { lines: [pick(g.chat, num(st.chat))] });
     } });
     const rq = g.requests[st.req];
     if (rq) choices.push(st.asked ? { text: `부탁 · ${rq.title} (${costText(rq.want)})`, start: () => {
       if (!has(s, rq.want)) return fail(`${rq.title}에는 ${costText(rq.want)}${josa(costText(rq.want), '이', '가')} 필요합니다.`);
-      spend(s, rq.want); st.req++; st.asked = false; st.rel += 6; const got = grant(s, rq.reward);
+      spend(s, rq.want); st.req++; st.asked = false; st.rel += 3; const got = grant(s, rq.reward);
       remember(s, `${g.name}의 부탁 · ${rq.title}`, `${costText(rq.want)}${josa(costText(rq.want), '을', '를')} 가져다주었다.`); F.save(s);
       return ok(`부탁 완료 · ${g.name} 친밀도 +8 · ${got}`, { lines: [rq.done], sceneTitle: rq.title });
     } } : { text: `부탁 듣기 · ${rq.title}`, start: () => { st.asked = true; F.save(s); return ok(`부탁 · ${rq.title} · ${costText(rq.want)}`, { lines: [rq.ask], sceneTitle: rq.title }); } });

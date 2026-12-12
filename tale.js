@@ -12,6 +12,7 @@
   const evening = s => s.minutes >= 1020;
   const ended = s => num(ensure(s).saga?.ended);
   const seals = s => num(ensure(s).royal?.seals);
+  const WHO = { sebastian: '세바스찬', bard: '바르도', meyrin: '메이린', tanaka: '다나카', ciel: '도련님' }, josaW = id => G._.josa(WHO[id], '이', '가').slice(WHO[id].length);
   const MAPS = { garden: '뒤뜰 정원', hall: '저택 1층', hall2: '저택 2층', woods: '뒷숲', camp: '침입자의 야영지' };
   // 그림이 없는 인물들. 이 팬게임에서 만든 사람들이다.
   const FOES = { scout: { name: '회색 모자' }, maddock: { name: '매덕' }, wren: { name: '렌' } };
@@ -30,7 +31,7 @@
   const SCENES = [
     /* ───────── 첫 일주일 (날마다 하나씩, 뒤뜰에서) ───────── */
     { id: 'week2', arc: 'week', title: '저택 한 바퀴', map: 'garden', who: ['sebastian'],
-      when: s => s.day >= 2 && s.day <= 9, hint: '2일째에 뒤뜰에서',
+      when: s => s.day >= 2 && s.day <= 9, hint: '2일째',
       memory: '저택 사람들에게 인사를 다녔다. 말을 걸면 같이 일하거나 이것저것 물어볼 수 있다. 의자에 앉으면 기력이 돌아온다.',
       lines: [
         se('피니, 좋은 아침입니다. 어제 심은 씨앗에 물은 주셨습니까?'),
@@ -45,7 +46,7 @@
         f('네! 인사하고 올게요!'),
         se('쉬고 싶을 때는 의자에 앉으세요. 기력이 조금 돌아옵니다.')] },
     { id: 'week3', arc: 'week', title: '쓸 만한 것들', map: 'garden', who: ['sebastian'], need: ['week2'],
-      when: s => s.day >= 3 && s.day <= 10, hint: '3일째에 뒤뜰에서',
+      when: s => s.day >= 3 && s.day <= 10, hint: '3일째',
       memory: '뒤뜰의 나무와 돌과 풀은 버리지 않고 모아 둔다. 밭을 넓히거나 도구를 고칠 때 쓴다.',
       lines: [
         se('피니, 뒤뜰 가장자리에 쓰러진 나무와 돌이 보이죠?'),
@@ -56,7 +57,7 @@
         se('그리고 가지치기 가위는 당분간 제가 보관하겠습니다. 정원수가 전부 해골 모양이 되는 건 한 번으로 충분합니다.'),
         f('그, 그건 예쁘게 다듬으려다가……. 죄송합니다!')] },
     { id: 'week4', arc: 'week', title: '연못의 낚싯대', map: 'garden', who: ['sebastian', 'tanaka'], need: ['week3'],
-      when: s => s.day >= 4 && s.day <= 11, hint: '4일째에 뒤뜰에서',
+      when: s => s.day >= 4 && s.day <= 11, hint: '4일째',
       memory: '다나카 씨가 낚싯대를 빌려준다고 한다. 낚싯대는 삽자루보다 가늘다. 손가락 끝만큼만.',
       lines: [
         se('피니, 다나카 씨가 창고의 낚싯대를 빌려주겠다고 합니다. 순무 납품을 마쳤다면 다나카 씨에게 말을 걸어 보세요.'),
@@ -65,7 +66,7 @@
         f('……조심할게요.'),
         se('잡은 것은 출하하거나 주방으로 가져오세요. 비 오는 날에는 다른 물고기가 올라옵니다.')] },
     { id: 'week5', arc: 'week', title: '주방의 규칙', map: 'garden', who: ['sebastian', 'bard'], need: ['week4'],
-      when: s => s.day >= 5 && s.day <= 12, hint: '5일째에 뒤뜰에서', items: { bread: 2 },
+      when: s => s.day >= 5 && s.day <= 12, hint: '5일째', items: { bread: 2 },
       memory: '주방 화덕을 써도 된다. 약한 불로만. 바르도 씨가 만든 것은 요리라고 부르기 어렵다고 한다.',
       lines: [
         se('피니, 오늘부터 주방 화덕을 써도 좋습니다. 수확한 것으로 직접 요리해 보세요.'),
@@ -76,7 +77,7 @@
         f('네! 약한 불로요!'),
         ba('쳇. 피니, 뭐 만들면 나도 한 입 줘.')] },
     { id: 'week6', arc: 'week', title: '담장 너머', map: 'garden', who: ['sebastian'], need: ['week5'],
-      when: s => s.day >= 6 && s.day <= 13, hint: '6일째에 뒤뜰에서',
+      when: s => s.day >= 6 && s.day <= 13, hint: '6일째',
       memory: '뒷숲에는 장작과 버섯, 그리고 초대받지 않은 손님이 있다. 나무는 세 번 밀면 넘어간다. 도끼는 안 쓴다.',
       lines: [
         se('피니, 뒷숲 쪽 담장은 살펴보셨습니까?'),
@@ -90,7 +91,7 @@
         f('네! 조심히 다녀올게요.'),
         se('순찰은 의뢰로 따로 맡기겠습니다. 준비가 되면 의뢰 목록을 확인하세요.')] },
     { id: 'week7', arc: 'week', title: '첫 일주일', map: 'garden', who: ['sebastian', 'ciel'], need: ['week6'],
-      when: s => s.day >= 7 && s.day <= 14, hint: '7일째에 뒤뜰에서', gold: 120, items: { strawberry_seed: 4 },
+      when: s => s.day >= 7 && s.day <= 14, hint: '7일째', gold: 120, items: { strawberry_seed: 4 },
       memory: '저택에 온 지 일주일. 도련님이 매일 아침 서재 창으로 밭을 보셨다고 한다. 씨앗을 받았다.',
       lines: [
         se('피니, 저택에 온 뒤 첫 일주일이군요. 수고했습니다.'),
@@ -107,7 +108,7 @@
 
     /* ───────── 밤의 저택 ───────── */
     { id: 'uninvited', arc: 'night', title: '정문으로 오지 않는 손님', map: 'hall', who: ['sebastian'],
-      when: s => !!s.quests?.patrol || beaten(s) >= 1, hint: '뒷숲에서 침입자를 한 번 제압한 뒤 저택 1층으로',
+      when: s => !!s.quests?.patrol || beaten(s) >= 1, hint: '뒷숲에서 침입자를 한 번 제압한 뒤',
       memory: '도련님은 여왕 폐하의 번견이다. 하인에게는 낮의 일과 밤의 일이 있다. 나는 둘 다 하기로 했다.',
       lines: [
         se('피니, 뒷숲에서 돌아오는 길이군요. 장갑에 묻은 흙이 밭의 흙과 다릅니다.'),
@@ -120,7 +121,7 @@
         se('그것도 사실입니다. 꽃을 가꾸는 손과 담을 지키는 손이 같은 사람의 것이면 곤란합니까, 피니?'),
         f('아니요! 둘 다 할게요. 도련님의 정원이니까요.')] },
     { id: 'posts', arc: 'night', title: '지붕과 주방과 뜰', map: 'garden', who: ['bard', 'meyrin'], need: ['uninvited'],
-      when: s => beaten(s) >= 6 && evening(s), hint: '침입자를 6명 제압하고 오후 5시 이후에 뒤뜰로',
+      when: s => beaten(s) >= 6 && evening(s), hint: '침입자를 6명 제압하고 오후 5시 이후',
       memory: '밤의 자리를 정했다. 메이린 씨는 지붕, 바르도 씨는 주방 뒷문, 나는 뒤뜰이다.',
       lines: [
         ba('어이 피니, 여기 있었네. 오늘 밤 자리부터 정하자. 난 주방 뒷문이야.'),
@@ -133,7 +134,7 @@
         me('피니 씨가 놓치는 사람은 제가 지붕에서 보고 있겠습니다요. 걱정 마십시오요!'),
         f('네! 그럼 저는 한 사람도 밭에 못 들어가게 할게요.')] },
     { id: 'glasses', arc: 'night', title: '안경을 벗은 사람', map: 'hall', who: ['meyrin'], need: ['posts'],
-      when: s => rel(s, 'meyrin') >= 30, hint: '메이린과의 친밀도 30 · 저택 1층',
+      when: s => rel(s, 'meyrin') >= 30, hint: '메이린과의 친밀도 30',
       memory: '메이린 씨의 안경은 도련님이 주신 것이다. 밤의 일은 밤에만 하기로 했다고 한다.',
       lines: [
         me('피니 씨, 어젯밤에 보셨습니까요? 제가 지붕에서…….'),
@@ -147,7 +148,7 @@
         me('피니 씨……. 그, 그러니까 밤의 일은 밤에만 하는 걸로 하겠습니다요! 낮에는 화분 받침을 깨는 메이드입니다요!'),
         f('그건 안 깨는 게 좋겠는데요!')] },
     { id: 'night_gardener', arc: 'night', title: '밤의 정원사', map: 'garden', who: ['sebastian', 'bard', 'meyrin', 'ciel'], need: ['glasses'],
-      when: s => num(ensure(s).patrolDays) >= 3 && evening(s), hint: '하루 순찰을 3일 채우고 오후 5시 이후에 뒤뜰로', gold: 480,
+      when: s => num(ensure(s).patrolDays) >= 3 && evening(s), hint: '하루 순찰을 3일 채우고 오후 5시 이후', gold: 480,
       memory: '울타리 안으로 한 사람도 들이지 않은 밤. 도련님이 가꾸는 것도 지키는 것도 내 일이라고 하셨다.',
       lines: [
         se('피니. 오늘 밤은 숲이 조용하군요.'),
@@ -175,7 +176,7 @@
         sc('네가 키워? ……그럼 다음엔 너부터 피해서 가야겠군. 두목한테 말해 둬야겠어.'),
         f('(가 버렸다. 회색 모자를 떨어뜨리고 갔네. 안쪽에 글자가 있는데…… 못 읽겠다. 세바스찬 씨한테 보여 드려야지.)')] },
     { id: 'sterling', arc: 'foes', title: '모자 안쪽의 이름', map: 'garden', who: ['sebastian'], need: ['grey_cap'],
-      when: () => true, hint: '다음 날 뒤뜰에서',
+      when: () => true, hint: '다음 날',
       memory: '모자는 스털링 제과의 작업모였다. 팬텀 사와 진열대를 다투는 회사다. 백딸기가 시장에 나오기 전에 모종과 장부를 훔치려고 사람을 샀다.',
       lines: [
         f('세바스찬 씨! 숲에서 이걸 주웠어요. 안에 뭐라고 쓰여 있어요?'),
@@ -187,7 +188,7 @@
         se('둘 다 옵니다, 피니. 다만 숲에서 마주치는 회색 모자들은 딸기 쪽이겠죠.'),
         se('궁금한 건 길잡이입니다. 저 숲길은 지도에 없는 길이니까요.')] },
     { id: 'wren', arc: 'foes', title: '순무 도둑', map: 'garden', who: ['bard'], need: ['sterling'],
-      when: s => num(ensure(s).thief?.day) > 0 || beaten(s) >= 8, hint: '밤사이 작물을 도둑맞았거나 침입자를 8명 제압한 뒤 · 뒤뜰',
+      when: s => num(ensure(s).thief?.day) > 0 || beaten(s) >= 8, hint: '밤사이 작물을 도둑맞았거나 침입자를 8명 제압한 뒤',
       memory: '순무를 훔치던 아이를 잡았다. 이름은 렌. 사흘째 빵 반쪽이라고 했다. 순무를 들려서 보냈다. 바르도 씨는 한숨을 쉬었다.',
       lines: [
         f('거기 누구예요! ……어? 애잖아.'),
@@ -201,7 +202,7 @@
         ba('야, 그걸 그냥 보내? ……하아. 넌 진짜 못 말린다.'),
         f('저도 배고픈 게 뭔지는 알아요. 그리고 쟤는 고랑 사이로만 걸었어요. 밭을 아는 애예요.')] },
     { id: 'tipoff', arc: 'foes', title: '울타리 밑의 쪽지', map: 'garden', who: ['sebastian'], need: ['wren'],
-      when: s => beaten(s) >= 12, hint: '침입자를 12명 제압하고 뒤뜰에서',
+      when: s => beaten(s) >= 12, hint: '침입자를 12명 제압한 뒤',
       memory: '렌이 순무 잎에 싼 그림 쪽지를 두고 갔다. 숲 안쪽 야영지의 자리였다. 혼자 가지 말라고 하셨다.',
       lines: [
         f('울타리 밑에 순무 잎으로 싼 쪽지가 있어요. 그림이네. 나무 세 그루랑 천막이랑…… 해가 지는 그림?'),
@@ -225,7 +226,7 @@
         ma('……그 녀석이 쪽지를 넣었군. 그래, 졌다. 딸기 주문서는 저 상자에 있다. 스털링의 도장이 찍힌 걸로.'),
         f('(상자 안에 종이 뭉치가 있다. 도련님께 가져가야 해.)')] },
     { id: 'verdict', arc: 'foes', title: '도련님의 셈', map: 'hall2', who: ['ciel', 'sebastian'], need: ['maddock'],
-      when: () => true, hint: '다음 날 저택 2층에서', gold: 480,
+      when: () => true, hint: '다음 날', gold: 480,
       memory: '도련님은 매덕 아저씨를 숲지기로 다시 쓰고 렌을 상회 배달 일에 붙이셨다. 셈이 그렇게 나온 것뿐이라고 하셨다.',
       lines: [
         ci('스털링의 도장, 삯의 액수, 모종 하나에 2,000파운드. 증거로는 충분해.'),
@@ -254,7 +255,7 @@
 
     /* ───────── 바깥의 흙 ───────── */
     { id: 'spade', arc: 'finny', title: '세 번째 삽자루', map: 'garden', who: ['sebastian'],
-      when: s => s.day >= 3 && num(s.stats?.tilled) >= 10, hint: '3일째 이후 · 밭을 10칸 갈고 뒤뜰에서',
+      when: s => s.day >= 3 && num(s.stats?.tilled) >= 10, hint: '3일째 이후 · 밭을 10칸 갈고',
       memory: '삽자루를 또 부러뜨렸다. 힘은 줄어드는 게 아니니까 어디에 쓸지를 정하라고 하셨다. 싹을 쥘 때는 손가락 끝만.',
       lines: [
         f('아…… 또 부러졌어요. 살살 쥔다고 쥐었는데요.'),
@@ -267,7 +268,7 @@
         f('손가락 끝만…….'),
         se('정원은 그 연습을 하기에 좋은 곳입니다. 꺾여도 다시 심을 수 있으니까요.')] },
     { id: 'hat', arc: 'finny', title: '모자는 빨지 마세요', map: 'hall', who: ['meyrin', 'bard'], need: ['spade'],
-      when: s => s.day >= 6 && rel(s, 'meyrin') >= 15, hint: '메이린과의 친밀도 15 · 저택 1층',
+      when: s => s.day >= 6 && rel(s, 'meyrin') >= 15, hint: '메이린과의 친밀도 15',
       memory: '밀짚모자는 도련님이 주신 것이다. 메이린 씨는 묻지 않고 끈만 새로 달아 줬다. 바늘에 두 번 찔리면서.',
       lines: [
         me('피니 씨, 그 밀짚모자를 이리 주십시오요! 땀에 절어서 색이 변했습니다요. 제가 빨아 드리겠습니다요!'),
@@ -280,7 +281,7 @@
         ba('됐어, 안 해도 돼. 이 저택에 처음부터 하인이었던 사람은 다나카 씨밖에 없어.'),
         me('대신 끈은 새로 달아 드리겠습니다요! 쓴 채로 계시면 됩니다요. 가, 가만히 계십시오요. 바늘이…… 아얏!')] },
     { id: 'rain', arc: 'finny', title: '창문이 없던 방', map: 'garden', who: ['tanaka'], need: ['hat'],
-      when: s => s.weather === 'rain', hint: '비 오는 날 뒤뜰에서',
+      when: s => s.weather === 'rain', hint: '비 오는 날',
       memory: '비가 차갑다는 것을 여기 와서 알았다. 밖에 있고 싶다는 말은 이 저택에서는 얼마든지 해도 된다고 한다.',
       lines: [
         ta('호호호. 피니안 씨, 비를 다 맞고 계시군요.'),
@@ -294,7 +295,7 @@
         ta('밖에 있고 싶다는 말은 이 저택에서는 얼마든지 하셔도 됩니다. 다만 차는 따뜻할 때 드십시오.'),
         f('네……. 차, 마실게요.')] },
     { id: 'sapling', arc: 'finny', title: '뽑힌 묘목', map: 'garden', who: ['bard', 'sebastian'], need: ['rain', 'posts'],
-      when: s => beaten(s) >= 10, hint: '「지붕과 주방과 뜰」을 본 뒤 · 침입자 10명 제압 · 뒤뜰',
+      when: s => beaten(s) >= 10, hint: '「지붕과 주방과 뜰」을 본 뒤 · 침입자 10명 제압',
       memory: '침입자를 던지다가 사과나무 묘목을 뽑았다. 바르도 씨는 잃은 것 말고 상에 올라간 것을 세라고 했다. 묘목은 다시 심었다.',
       lines: [
         f('어떡해요…… 어떡해요, 바르도 씨.'),
@@ -309,7 +310,7 @@
         se('덧붙이자면 뿌리가 마르지 않았습니다. 오늘 안에 다시 심으면 삽니다, 피니. 지주는 제가 세워 두었습니다.'),
         f('……다시 심을게요. 이번에는 손가락 끝으로요.')] },
     { id: 'question', arc: 'finny', title: '도련님의 질문', map: 'hall2', who: ['ciel', 'sebastian'], need: ['sapling'],
-      when: s => rel(s, 'ciel') >= 30, hint: '시엘과의 친밀도 30 · 저택 2층',
+      when: s => rel(s, 'ciel') >= 30, hint: '시엘과의 친밀도 30',
       memory: '도련님이 내가 하고 싶은 것을 물으셨다. 밖에 있고 싶고, 내가 심은 것이 내년에도 있으면 좋겠다고 대답했다.',
       lines: [
         ci('피니. 정원 장부를 봤어. 다시 심은 묘목이 한 그루 있더라.'),
@@ -323,7 +324,7 @@
         ci('내년에도 있을 것을 심어. 예산은 장부에 달아 두고. ……울지 마, 서류가 젖잖아.'),
         se('도련님, 차가 준비되었습니다. 피니의 몫도 있습니다.')] },
     { id: 'bulbs', arc: 'finny', title: '내년의 구근', map: 'garden', who: ['meyrin', 'bard', 'tanaka', 'sebastian'], need: ['question'],
-      when: () => true, hint: '다음 날 뒤뜰로',
+      when: () => true, hint: '다음 날',
       memory: '구근 서른 알을 묻었다. 표지도 세웠다. 꽃 그림과, 발자국에 가위표를 친 그림으로.',
       lines: [
         f('하나, 둘…… 서른. 됐다!'),
@@ -339,7 +340,7 @@
 
     /* ───────── 저택 사람들 ───────── */
     { id: 'cat', arc: 'house', title: '창고의 고양이', map: 'garden', who: ['sebastian'],
-      when: s => rel(s, 'sebastian') >= 20, hint: '세바스찬과의 친밀도 20 · 뒤뜰',
+      when: s => rel(s, 'sebastian') >= 20, hint: '세바스찬과의 친밀도 20',
       memory: '도구 창고에 까만 고양이가 있다. 도련님께는 비밀이다. 손가락 끝으로만 쓰다듬었다.',
       lines: [
         f('어? 도구 창고에서 소리가……. 세바스찬 씨?'),
@@ -353,7 +354,7 @@
         f('네! 대신 저도 쓰다듬어 봐도 돼요? 손가락 끝으로만요.'),
         se('……허락하죠. 손가락 끝으로만입니다.')] },
     { id: 'kitchen_war', arc: 'house', title: '주방 전선 이상 있음', map: 'hall', who: ['bard', 'meyrin', 'sebastian'],
-      when: s => rel(s, 'bard') >= 20 && rel(s, 'meyrin') >= 20, hint: '바르도·메이린과의 친밀도 20 · 저택 1층',
+      when: s => rel(s, 'bard') >= 20 && rel(s, 'meyrin') >= 20, hint: '바르도·메이린과의 친밀도 20',
       memory: '고기는 숯이 됐고 접시는 아홉 장이 깨졌고 식기장 문은 내가 떼었다. 저녁은 세바스찬 씨가 이미 만들어 두셨다.',
       lines: [
         ba('좋아, 오늘은 화력으로 가자. 통구이는 센 불에 단번에!'),
@@ -371,7 +372,7 @@
         f('역시 세바스찬 씨예요!'),
         se('칭찬은 받지 않겠습니다, 피니. 문짝을 조금 더 높이.')] },
     { id: 'sweets', arc: 'house', title: '저녁 전의 딸기', map: 'hall2', who: ['ciel', 'sebastian'],
-      when: s => rel(s, 'ciel') >= 20 && rel(s, 'sebastian') >= 20, hint: '시엘·세바스찬과의 친밀도 20 · 저택 2층',
+      when: s => rel(s, 'ciel') >= 20 && rel(s, 'sebastian') >= 20, hint: '시엘·세바스찬과의 친밀도 20',
       memory: '딸기는 과일이지 과자가 아니라고 도련님이 말씀하셨다. 세바스찬 씨는 그 말을 그대로 받아서 디저트를 없앴다.',
       lines: [
         ci('피니. 바구니에 든 건 딸기지.'),
@@ -388,7 +389,7 @@
         ci('……피니, 딸기는 주방에 가져가.'),
         f('네, 도련님! ……죄송해요!')] },
     { id: 'former_garden', arc: 'house', title: '선대의 정원', map: 'garden', who: ['tanaka', 'ciel'],
-      when: s => rel(s, 'tanaka') >= 30 && rel(s, 'ciel') >= 20, hint: '다나카와의 친밀도 30 · 시엘과의 친밀도 20 · 뒤뜰',
+      when: s => rel(s, 'tanaka') >= 30 && rel(s, 'ciel') >= 20, hint: '다나카와의 친밀도 30 · 시엘과의 친밀도 20',
       memory: '동쪽 담 밑에는 선대 마님의 흰 장미가 있었다. 도련님은 지금의 정원사가 다시 심으라고 하셨다.',
       lines: [
         ta('호호호. 피니안 씨, 동쪽 담 밑은 파지 않는 편이 좋겠습니다.'),
@@ -403,7 +404,7 @@
         f('네! 제가 잘 키울게요. 꺾이지 않게, 손가락 끝으로요.'),
         ta('호호호. ……오래 살고 볼 일입니다.')] },
     { id: 'tea', arc: 'house', title: '하인들의 차 시간', map: 'hall', who: ['tanaka', 'bard', 'meyrin'],
-      when: s => ['tanaka', 'bard', 'meyrin'].every(id => rel(s, id) >= 30), hint: '다나카·바르도·메이린과의 친밀도 30 · 저택 1층',
+      when: s => ['tanaka', 'bard', 'meyrin'].every(id => rel(s, id) >= 30), hint: '다나카·바르도·메이린과의 친밀도 30',
       memory: '다나카 씨가 진짜 모습으로 차를 내주셨다. 내일을 몰랐던 세 사람이 다음 철 이야기를 하고 있다고 하셨다.',
       lines: [
         ta('호호호. 세 분, 손이 비었으면 차 한 잔 하시지요.'),
@@ -420,45 +421,45 @@
         f('다나카 씨, 찻잔은 제가 들게요!')] },
 
     /* ───────── 가까워진 사이: 친밀도 20(첫 장면)과 100(마지막 장면) ───────── */
-    { id: 'seb20', arc: 'heart', title: '장갑 속의 흙', map: 'garden', who: ['sebastian'], when: s => rel(s, 'sebastian') >= 20, hint: '세바스찬과의 친밀도 20 · 뒤뜰',
+    { id: 'seb20', arc: 'heart', title: '장갑 속의 흙', map: 'garden', who: ['sebastian'], when: s => rel(s, 'sebastian') >= 20, hint: '세바스찬과의 친밀도 20',
       memory: '세바스찬 씨가 내 손을 보셨다. 손톱 밑까지 흙이었다. 열심히 한 것 같다고 하셨다.',
       lines: [se('피니, 손 좀 보여 주시겠어요?'), f('손이요? 왜요?'), se('장갑을 끼고 일했을 텐데 손톱 밑까지 흙이 들어갔군요.'), f('앗, 죄송해요! 씻고 올게요!'), se('혼내려는 게 아닙니다. 열심히 한 것 같아서요. 저녁 먹기 전에만 씻으세요.'), f('네!')] },
-    { id: 'seb100', arc: 'heart', title: '집사의 합격점', map: 'garden', who: ['sebastian'], need: ['seb20'], when: s => rel(s, 'sebastian') >= 100, hint: '세바스찬과의 친밀도 100 · 뒤뜰',
+    { id: 'seb100', arc: 'heart', title: '집사의 합격점', map: 'garden', who: ['sebastian'], need: ['seb20'], when: s => rel(s, 'sebastian') >= 100, hint: '세바스찬과의 친밀도 100',
       memory: '세바스찬 씨가 정원을 한 바퀴 돌고도 고칠 곳을 못 찾으셨다. 이제는 내가 부순 것을 세지 않는다고 하셨다.',
       lines: [se('피니, 방금 정원을 한 바퀴 돌아봤습니다.'), f('어…… 뭐 망가진 데가 있었어요?'), se('찾아봤는데 없더군요. 울타리도, 고랑도, 창틀도 멀쩡했습니다.'), f('정말요? 창틀도요?'),
         se('네. 처음에는 피니가 하루에 몇 개를 부수는지 세는 게 제 일이었는데, 요즘은 셀 게 없습니다.'), f('우와~ 저 칭찬받은 거예요?'), se('그렇습니다. 잘 하셨어요, 피니. 당신은 팬텀하이브의 정원사니까요.')] },
-    { id: 'bard20', arc: 'heart', title: '새참', map: 'hall', who: ['bard'], when: s => rel(s, 'bard') >= 20, hint: '바르도와의 친밀도 20 · 저택 1층', items: { bread: 1 },
+    { id: 'bard20', arc: 'heart', title: '새참', map: 'hall', who: ['bard'], when: s => rel(s, 'bard') >= 20, hint: '바르도와의 친밀도 20', items: { bread: 1 },
       memory: '바르도 씨가 샌드위치를 줬다. 불을 안 썼으니까 안심하라고 했다. 빵 두께가 제각각이었다.',
       lines: [ba('어이 피니, 이거 먹고 가.'), f('샌드위치다! 바르도 씨가 만든 거예요?'), ba('빵 썰어서 끼우기만 했어. 불은 안 썼으니까 안심해.'), f('맛있어요! 근데 빵이 한쪽은 두껍고 한쪽은 엄청 얇아요.'), ba('……칼질은 원래 그런 거야. 많이 먹어.')] },
-    { id: 'bard100', arc: 'heart', title: '주방장의 자리', map: 'hall', who: ['bard'], need: ['bard20'], when: s => rel(s, 'bard') >= 100, hint: '바르도와의 친밀도 100 · 저택 1층',
+    { id: 'bard100', arc: 'heart', title: '주방장의 자리', map: 'hall', who: ['bard'], need: ['bard20'], when: s => rel(s, 'bard') >= 100, hint: '바르도와의 친밀도 100',
       memory: '요리는 세바스찬 씨가 하지만, 뭘 낼지는 바르도 씨가 정한다. 내 밭을 보고 다음 주 것까지 정한다고 했다.',
       lines: [ba('피니, 이리 와 봐. 저녁에 뭘 낼지 정하는 중이야.'), f('바르도 씨가 정해요? 요리는 세바스찬 씨가 하잖아요.'), ba('만드는 건 걔가 하고, 정하는 건 내가 해. 요즘 네 밭에 뭐가 제일 좋아?'), f('호박이요! 리크도 달아요.'),
         ba('그럼 오늘은 호박이야. ……군대에 있을 땐 내일 뭘 먹을지도 몰랐는데, 지금은 네 밭 보고 다음 주 것까지 정하네.'), f('그럼 다음 주 것도 잘 키울게요!'), ba('그래. 부탁한다, 정원사.')] },
-    { id: 'mey20', arc: 'heart', title: '양동이', map: 'hall', who: ['meyrin'], when: s => rel(s, 'meyrin') >= 20, hint: '메이린과의 친밀도 20 · 저택 1층',
+    { id: 'mey20', arc: 'heart', title: '양동이', map: 'hall', who: ['meyrin'], when: s => rel(s, 'meyrin') >= 20, hint: '메이린과의 친밀도 20',
       memory: '넘어지는 메이린 씨를 잡았다. 양동이 물은 내가 다 뒤집어썼다. 수건이 어디 있는지는 메이린 씨도 몰랐다.',
       lines: [me('피, 피니 씨! 거기 서 계십시오요! 바닥이 미끄럽…… 꺄악!'), f('잡았다! 메이린 씨, 괜찮아요?'), me('괜찮습니다요! 양동이도 무사합니다요. 물은…… 피니 씨가 다 맞으셨습니다요.'), f('괜찮아요! 어차피 밭에서 젖을 거였어요.'), me('수건을 가져오겠습니다요! ……수건이 어디 있었습니까요?')] },
-    { id: 'mey100', arc: 'heart', title: '깨지지 않은 날', map: 'hall', who: ['meyrin'], need: ['mey20'], when: s => rel(s, 'meyrin') >= 100, hint: '메이린과의 친밀도 100 · 저택 1층',
+    { id: 'mey100', arc: 'heart', title: '깨지지 않은 날', map: 'hall', who: ['meyrin'], need: ['mey20'], when: s => rel(s, 'meyrin') >= 100, hint: '메이린과의 친밀도 100',
       memory: '메이린 씨가 하루 종일 접시를 한 장도 안 깼다. 내가 모종을 옮기는 걸 보고 따라 했다고 한다. 찻잔은 접시가 아니다.',
       lines: [me('피니 씨, 들어 보십시오요! 오늘 접시를 한 장도 안 깼습니다요!'), f('우와~ 하루 종일요?'), me('하루 종일입니다요! 세바스찬 씨도 놀라셨습니다요.'), f('어떻게 한 거예요?'),
         me('피니 씨가 모종을 옮길 때 살살 잡으시잖습니까요. 그걸 따라 했습니다요.'), f('제 걸요? 헤헤, 저도 세바스찬 씨한테 배운 건데요.'), me('그럼 저희는 같은 걸 배운 겁니다요! ……아앗!'), f('방금 무슨 소리예요?'), me('차, 찻잔입니다요! 찻잔은 접시가 아니니까 괜찮습니다요!')] },
-    { id: 'tan20', arc: 'heart', title: '찻잔 하나 더', map: 'garden', who: ['tanaka'], when: s => rel(s, 'tanaka') >= 20, hint: '다나카와의 친밀도 20 · 뒤뜰',
+    { id: 'tan20', arc: 'heart', title: '찻잔 하나 더', map: 'garden', who: ['tanaka'], when: s => rel(s, 'tanaka') >= 20, hint: '다나카와의 친밀도 20',
       memory: '다나카 씨가 내 찻잔을 가져다 두셨다. 깨뜨릴까 봐 가장 두꺼운 것으로 고르셨다고 한다.',
       lines: [ta('호호호. 피니안 씨, 오늘은 찻잔을 두 개 가져왔습니다.'), f('두 개요? 누가 또 와요?'), ta('하나는 피니안 씨 것입니다. 일하다 목이 마르면 드세요.'), f('제 거예요? 깨뜨리면 어떡하죠…….'), ta('호호호. 그래서 제일 두꺼운 것으로 골랐습니다.')] },
-    { id: 'tan100', arc: 'heart', title: '선대의 열쇠', map: 'garden', who: ['tanaka'], need: ['tan20'], when: s => rel(s, 'tanaka') >= 100, hint: '다나카와의 친밀도 100 · 뒤뜰',
+    { id: 'tan100', arc: 'heart', title: '선대의 열쇠', map: 'garden', who: ['tanaka'], need: ['tan20'], when: s => rel(s, 'tanaka') >= 100, hint: '다나카와의 친밀도 100',
       memory: '선대 때 정원 창고의 열쇠를 받았다. 지금은 아무것도 열리지 않지만 정원사가 갖고 있는 거라고 하셨다.',
       lines: [ta('피니안 씨, 이것을 받으세요.'), f('열쇠예요? 엄청 오래된 것 같은데요.'), ta('예전 정원 창고의 열쇠입니다. 정원사가 바뀔 때마다 집사가 건네주던 것이지요.'), f('근데 창고는 새로 지었잖아요.'),
         ta('호호호. 맞습니다. 이제는 아무것도 열리지 않습니다. 그래도 정원사가 갖고 있는 물건입니다.'), f('……잘 간직할게요. 안 구부러지게요!'), ta('호호호. 부탁합니다.')] },
-    { id: 'ciel20', arc: 'heart', title: '창문 아래', map: 'garden', who: ['ciel'], when: s => rel(s, 'ciel') >= 20, hint: '시엘과의 친밀도 20 · 뒤뜰',
+    { id: 'ciel20', arc: 'heart', title: '창문 아래', map: 'garden', who: ['ciel'], when: s => rel(s, 'ciel') >= 20, hint: '시엘과의 친밀도 20',
       memory: '서재 창문 아래에서 콧노래를 부르다가 혼났다. 조용히 하라는 게 아니라 저쪽 화단에서 부르라고 하셨다.',
       lines: [ci('피니.'), f('도련님! 위에서 부르셨어요?'), ci('창문 밑에서 콧노래 부르지 마. 서류가 눈에 안 들어와.'), f('죄송해요! 조용히 할게요!'), ci('……조용히 하라는 게 아니야. 저쪽 화단에 가서 불러.')] },
-    { id: 'ciel100', arc: 'heart', title: '정원에 내려온 날', map: 'garden', who: ['ciel'], need: ['ciel20'], when: s => rel(s, 'ciel') >= 100, hint: '시엘과의 친밀도 100 · 뒤뜰',
+    { id: 'ciel100', arc: 'heart', title: '정원에 내려온 날', map: 'garden', who: ['ciel'], need: ['ciel20'], when: s => rel(s, 'ciel') >= 100, hint: '시엘과의 친밀도 100',
       memory: '도련님이 직접 밭에 내려오셨다. 내년에 필 구근을 보여 드렸다. 내년에는 울타리를 부수지 말라고 하셨다.',
       lines: [ci('피니. 밭 좀 보여 줘.'), f('도련님이 직접 내려오셨어요? 신발에 흙 묻어요!'), ci('묻으면 세바스찬이 닦겠지. 이건 순무고, 저건 뭐야?'), f('리크예요! 겨울에 달아져요. 이쪽은 내년에 필 구근이고요.'),
         ci('내년 것까지 심어 놨어?'), f('네! 저 여기 계속 있을 거니까요.'), ci('……그래. 그럼 내년에도 구근 캐다가 울타리 부수지 말고.'), f('네, 도련님! 아마도요!')] },
 
     /* ───────── 이듬해의 정원 ───────── */
     { id: 'under_warrant', arc: 'after', title: '인증서 아래', map: 'hall2', who: ['ciel', 'sebastian'],
-      when: s => ended(s) && s.day > ended(s), hint: '엔딩을 본 다음 날 이후 · 저택 2층',
+      when: s => ended(s) && s.day > ended(s), hint: '엔딩을 본 다음 날 이후',
       memory: '인증서가 걸리고 주문도 밤손님도 늘었다. 밭이 넓어진 것과 같다. 더 일찍 일어나면 된다.',
       lines: [
         ci('워런트를 걸고 나서 주문서가 세 배로 늘었어. 상회 쪽은 비명을 지르고 있지.'),
@@ -471,7 +472,7 @@
         ci('하. 그 계산법은 마음에 드네. 세바스찬, 정원 예산을 다시 짜.'),
         se('예, 도련님. 피니, 매주 들어오는 왕실 주문은 지금까지처럼 제가 전하겠습니다.')] },
     { id: 'letters', arc: 'after', title: '정원사의 글씨', map: 'hall2', who: ['ciel', 'sebastian'], need: ['under_warrant'],
-      when: s => seals(s) >= 1, hint: '왕실 주문을 1번 납품 · 저택 2층',
+      when: s => seals(s) >= 1, hint: '왕실 주문을 1번 납품',
       memory: '도련님께 글씨를 배우기 시작했다. 하루에 다섯 글자. 첫 글자는 내 이름이다.',
       lines: [
         ci('피니. 이 보고서는 누가 썼어.'),
@@ -487,7 +488,7 @@
         se('후후. 도련님께서 가르치는 쪽이 되시다니요.'),
         ci('시끄러워.')] },
     { id: 'second_spring', arc: 'after', title: '두 번째 봄', map: 'garden', who: ['meyrin', 'bard', 'tanaka', 'ciel', 'sebastian'], need: ['bulbs'],
-      when: s => season(s).year >= 2 && season(s).index === 0, hint: '「내년의 구근」을 본 뒤 · 2년째 봄의 뒤뜰',
+      when: s => season(s).year >= 2 && season(s).index === 0, hint: '「내년의 구근」을 본 뒤 · 2년째 봄',
       memory: '구근 서른 송이가 전부 피었다. 다 같이 꽃 앞에서 차를 마셨다. 내년은 진짜로 온다.',
       lines: [
         f('폈다……. 폈어요! 서른 송이 전부요!'),
@@ -501,7 +502,7 @@
         se('그럼 여러분, 자리에 앉으시죠. 오늘의 차는 정원사가 기른 꽃 앞에서 듭니다.'),
         f('(작년의 나한테 말해 주고 싶다. 내년은 진짜로 온다고.)')] },
     { id: 'name_label', arc: 'after', title: '라벨의 이름', map: 'hall2', who: ['ciel', 'sebastian'], need: ['letters'],
-      when: s => seals(s) >= 3, hint: '왕실 문장 3개 · 저택 2층', gold: 960,
+      when: s => seals(s) >= 3, hint: '왕실 문장 3개', gold: 960,
       memory: '상회의 견본 라벨에 재배자 이름이 들어간다. 번호가 아니라 이름으로. 내가 직접 썼다.',
       lines: [
         ci('왕실 문장이 세 번 찍혔어. 상회에서 견본 라벨을 새로 찍겠대.'),
@@ -523,7 +524,9 @@
   const ready = (s, x) => open(s, x) && !!x.when(s);
   const pack = (x, replay) => ({ id: x.id, title: x.title, npc: x.lines.find(l => l.speaker !== 'finnian').speaker, lines: x.lines, replay });
 
-  const here = (s, x) => Array.isArray(x.map) ? x.map.includes(s.mapId) : x.map === s.mapId;
+  // 장면은 주인공(who의 첫 사람)이 지금 있는 곳에서 열린다. 주인공이 없는 장면만 정해 둔 장소에서 열린다.
+  const leadHere = (s, id) => (F.MAPS[s.mapId]?.objects || []).some(o => o.kind === 'npc' && o.id === id) || (s.content?.social?.party || []).some(p => p.id === id && p.day === s.day);
+  const here = (s, x) => x.who?.length ? leadHere(s, x.who[0]) : Array.isArray(x.map) ? x.map.includes(s.mapId) : x.map === s.mapId;
   function poll(s) {
     const t = state(s);
     if (!s.flags?.introSeen && s.day < 2) return null;
@@ -535,7 +538,7 @@
   function finish(s, id) {
     const x = BY[id], t = state(s); if (!x || t.seen[id]) return '';
     t.seen[id] = s.day; t.lastDay = s.day;
-    for (const who of x.who) if (who in (s.relationships || {})) { G.relBonus?.(s, who, 2); s.relationships[who] = (+s.relationships[who] || 0) + 2; }   // 하트 이벤트 한 번 = 50점
+    for (const who of x.who) if (who in (s.relationships || {})) { G.relBonus?.(s, who, 1.5); s.relationships[who] = (+s.relationships[who] || 0) + 1.5; }   // 하트 이벤트 한 번 = 50점
     if (x.gold) s.gold += x.gold;
     const got = Object.entries(x.items || {}).filter(([id, n]) => F.ITEMS[id] && F.addItem(s, id, n)).map(([id, n]) => `${F.ITEMS[id].name} ${n}개`);
     remember(s, x.title, x.memory); F.save(s);
@@ -551,7 +554,7 @@
         const d = seen(s, x.id), can = open(s, x), here = can && ready(s, x);
         if (d) return `<article class="list-card story-chapter completed"><div class="row"><h3>${esc(x.title)}</h3><span class="tag complete">${d}일째</span></div><p>${esc(x.memory)}</p><button data-tale-replay="${x.id}">다시 보기</button></article>`;
         if (!can) return `<article class="list-card story-chapter"><div class="row"><h3>？？？</h3><span class="tag">앞 이야기 대기</span></div></article>`;
-        return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag ${here ? 'complete' : ''}">${here ? MAPS[[].concat(x.map)[0]] + '에서 열림' : '준비 중'}</span></div><p>${esc(x.hint)}</p></article>`;
+        return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag ${here ? 'complete' : ''}">${here ? (x.who?.length ? WHO[x.who[0]] + josaW(x.who[0]) + ' 있는 곳에서 열림' : MAPS[[].concat(x.map)[0]] + '에서 열림') : '준비 중'}</span></div><p>${esc(x.hint)}</p></article>`;
       }).join('');
       return `<section class="tale-arc"><div class="notice"><h3>${name} <small>${done} / ${list.length}</small></h3><p>${blurb}</p></div>${cards}</section>`;
     }).join('');
