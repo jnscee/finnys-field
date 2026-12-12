@@ -836,15 +836,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const glassDoor = () => MAPS.garden.objects.find(o => o.kind === 'greenhouse');
   MAPS.greenhouse = {
     id: 'greenhouse', name: '뒤뜰 온실', shortName: '온실', ground: 'stone', interior: true,
-    w: 17, h: 12, entry: { ...point(8.5, 9.1), face: 'up' },
-    beds: [[2, 5, 5, 3], [10, 5, 5, 3]], rooms: [], objects: [],
+    w: 23, h: 14, entry: { ...point(11.5, 11.1), face: 'up' },
+    beds: [[2, 5, 8, 5], [13, 5, 8, 5]], rooms: [], objects: [],
     solids: [
-      rect(0, 0, 17, 3.55, 'wall'), rect(0, 3.55, .8, 8.45, 'wall'), rect(16.2, 3.55, .8, 8.45, 'wall'),
-      rect(0, 10.8, 7.5, 1.2, 'wall'), rect(9.5, 10.8, 7.5, 1.2, 'wall'),
-      rect(.8, 3.55, 1.25, .72, 'planter'), rect(14.95, 3.55, 1.25, .72, 'planter'),
-      rect(.8, 9.35, 2, 1.45, 'planter'), rect(14.2, 9.35, 2, 1.45, 'planter')
+      rect(0, 0, 23, 3.55, 'wall'), rect(0, 3.55, .8, 10.45, 'wall'), rect(22.2, 3.55, .8, 10.45, 'wall'),
+      rect(0, 12.8, 10.5, 1.2, 'wall'), rect(12.5, 12.8, 10.5, 1.2, 'wall'),
+      rect(.8, 3.55, 1.25, .72, 'planter'), rect(20.95, 3.55, 1.25, .72, 'planter'),
+      rect(.8, 11.35, 2, 1.45, 'planter'), rect(20.2, 11.35, 2, 1.45, 'planter')
     ],
-    portals: [{ id: 'greenhouseExit', to: 'garden', label: '뒤뜰로 나가기', x: 7.5, y: 10.75, w: 2, h: .7,
+    portals: [{ id: 'greenhouseExit', to: 'garden', label: '뒤뜰로 나가기', x: 10.5, y: 12.75, w: 2, h: .7,
       get spawn() {
         const door = glassDoor();
         return { ...point(door.x, door.y + .35), face: 'down' };
@@ -860,6 +860,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return s.flags.greenhouseRestored && s.greenhousePlots ? s.plots.concat(s.greenhousePlots) : s.plots;
   }
   function plotWet(s, p) { return p.watered || (!p.greenhouse && s.weather === 'rain'); }
+  // Old plots stay beside the centre aisle. Their indices also identify
+  // fertilizer and sprinklers, so append new ground after both original beds.
+  const originalBeds = [...makePlots(5, 5, 5, 3), ...makePlots(13, 5, 5, 3)];
+  const greenhouseLayout = originalBeds.concat(
+    MAPS.greenhouse.beds.flatMap(b => makePlots(...b))
+      .filter(p => !originalBeds.some(q => q.x === p.x && q.y === p.y))
+  );
   function syncGreenhouse(s) {
     if (!s.flags.greenhouseRestored) {
       if (s.mapId === 'greenhouse') {
@@ -870,7 +877,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       return;
     }
     const old = Array.isArray(s.greenhousePlots) ? s.greenhousePlots : [];
-    s.greenhousePlots = MAPS.greenhouse.beds.flatMap(b => makePlots(...b)).map((p, i) => {
+    if (old.length === originalBeds.length && s.mapId === 'greenhouse') {
+      // Align the player with the wider room, including the relocated exit.
+      s.player.x += 3 * TILE;
+      if (s.player.y >= 8 * TILE) s.player.y += 2 * TILE;
+    }
+    s.greenhousePlots = greenhouseLayout.map((p, i) => {
       const saved = old[i], crop = Object.hasOwn(CROPS, saved?.crop) ? saved.crop : null;
       const tilled = !!(crop || saved?.tilled);
       return { ...p, greenhouse: true, tilled, crop, watered: tilled && !!saved?.watered,

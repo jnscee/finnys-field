@@ -49,8 +49,8 @@ test('잠긴 온실은 파종을 거절하고 기존 복구 저장은 야외 밭
   const outside=JSON.stringify(s.plots);
   F.normalize(s);
   assert.equal(JSON.stringify(s.plots),outside);
-  assert.equal(s.greenhousePlots.length,30);
-  assert.equal(new Set(s.greenhousePlots.map(p=>p.x+','+p.y)).size,30);
+  assert.equal(s.greenhousePlots.length,80);
+  assert.equal(new Set(s.greenhousePlots.map(p=>p.x+','+p.y)).size,80);
   const room=F.MAPS.greenhouse;
   assert.ok(F.canStand(room.id,room.entry.x,room.entry.y));
   for(const p of s.greenhousePlots)assert.ok(F.canStand(room.id,(p.x+.5)*F.TILE,(p.y+.5)*F.TILE));
@@ -126,4 +126,53 @@ test('겨울 시험 재배를 실내에서 저장하고 불러오면 시료 한 
   assert.equal(loaded.inventory.box_sample,1);
   assert.equal(loaded.flags.boxStage,2);
   assert.equal(loaded.inventory.box_seed,undefined);
+});
+
+test('30칸 저장을 확장해도 두 밭의 작물과 장비 위치, 출입구가 한 번만 이동한다',()=>{
+  const {F,s}=game();
+  restore(F,s);
+  s.greenhousePlots=Array.from({length:30},(_,i)=>({
+    x:(i<15?2:10)+i%5, y:5+Math.floor(i%15/5), greenhouse:true, tilled:i!==16,
+    crop:i===16?null:i===29?'white_strawberry':'tomato', boxTrial:i===29,
+    watered:i%2===1&&i!==16, growth:i%4, quality:i%2+1
+  }));
+  s.content.fert={'gh:4':1};
+  s.content.sprinklers={'gh:16':1};
+  s.player.x=8.5*F.TILE;s.player.y=9.1*F.TILE;
+  const before=JSON.parse(JSON.stringify(s.greenhousePlots));
+  F.normalize(s);
+  assert.equal(s.greenhousePlots.length,80);
+  assert.equal(s.player.x,11.5*F.TILE);
+  assert.equal(s.player.y,11.1*F.TILE);
+  for(const [i,old] of before.entries()){
+    const p=s.greenhousePlots[i];
+    assert.equal(p.x,old.x+3);
+    assert.equal(p.y,old.y);
+    for(const key of ['tilled','crop','watered','boxTrial'])assert.equal(p[key],old[key]);
+    if(old.crop)for(const key of ['growth','quality'])assert.equal(p[key],old[key]);
+  }
+  assert.ok(s.greenhousePlots.slice(30).every(p=>!p.tilled&&!p.crop&&!p.watered));
+  assert.equal(s.content.fert['gh:4'],1);
+  assert.equal(s.content.sprinklers['gh:16'],1);
+  ok(F.saveSlot(s,1));
+  const again=F.loadSlot(1);
+  assert.equal(JSON.stringify(again.greenhousePlots),JSON.stringify(s.greenhousePlots));
+  assert.equal(again.player.x,s.player.x);
+  assert.equal(again.player.y,s.player.y);
+  ok(F.farmAction(again,16,'hoe'));
+  assert.equal(again.inventory.sprinkler,1);
+  assert.equal(again.content.sprinklers['gh:16'],undefined);
+});
+
+test('확장한 좌우 끝에서 기력 없이 파종하고 저장해도 모두 유지된다',()=>{
+  const {F,s}=game();restore(F,s);
+  const edges=s.greenhousePlots.map((p,i)=>({p,i})).filter(({p})=>[2,9,13,20].includes(p.x)&&[5,9].includes(p.y));
+  assert.equal(edges.length,8);
+  for(const {i} of edges)ok(F.farmAction(s,i,'hoe'));
+  s.player.rp=0;s.inventory.turnip_seed=8;
+  for(const {i} of edges)ok(F.farmAction(s,i,'seed','turnip_seed'));
+  const saved=F.loadSlot('auto');
+  assert.equal(saved.player.rp,0);
+  assert.equal(saved.greenhousePlots.filter(p=>p.crop==='turnip').length,8);
+  assert.equal(saved.plots.some(p=>p.crop),false);
 });

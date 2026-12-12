@@ -1144,8 +1144,11 @@
       const plots=S.plots.filter(p=>!p.greenhouse&&p.x>=x&&p.x<x+w&&p.y>=y&&p.y<y+h);
       return plots.length?table(plots,w,label+' · '+plots.length+'칸'):'';
     }).join('');
-    const indoor=S.flags.greenhouseRestored ? F.MAPS.greenhouse.beds.map(([x,,w],i)=>
-      table(S.greenhousePlots.filter(p=>p.x>=x&&p.x<x+w),w,'온실 '+(i?'동쪽':'서쪽')+' · 15칸')).join('') : '';
+    const indoor=S.flags.greenhouseRestored ? F.MAPS.greenhouse.beds.map(([x,y,w,h],i)=>{
+      const plots=S.greenhousePlots.filter(p=>p.x>=x&&p.x<x+w&&p.y>=y&&p.y<y+h)
+        .sort((a,b)=>a.y-b.y||a.x-b.x);
+      return table(plots,w,'온실 '+(i?'동쪽':'서쪽')+' · '+plots.length+'칸');
+    }).join('') : '';
     return `<div class="crop-book"><div class="crop-keys">${['dry','wet','ready','bare'].map(s=>`<span class="${s}">${labels[s]} <b>${counts[s]}</b></span>`).join('')}</div>
       <div class="crop-spread"><div class="all-beds">${beds}${indoor}</div>
       <section class="crop-dates"><h3>수확 예정</h3>${harvest||'<p>갈아 둔 땅에 씨앗을 심으면 이곳에 수확일이 표시됩니다.</p>'}
