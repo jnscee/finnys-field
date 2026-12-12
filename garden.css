@@ -473,14 +473,9 @@ button.em-person:hover{background:#efe4c5}
 .taste-book .tb-chip.love{background:#fbd9e4;color:#8a2f52}.taste-book .tb-chip.like{background:#d9efd2;color:#2f6650}.taste-book .tb-chip.dislike{background:#e2e2e2;color:#555}
 .taste-book .tb-chip.unknown{padding:2px 8px;background:#f1ead9;color:#b3a283;font-weight:800}
 
-/* 장소 안내 */
-.area-banner{padding:14px 22px 14px;border-radius:26px;text-align:left;min-width:300px;max-width:min(92vw,460px);animation-duration:3.6s}
-.area-banner .ab-top{display:flex;align-items:center;gap:12px}
-.area-banner .ab-ico{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#e3f1e6;font-style:normal;font-size:28px;flex:none}
-.area-banner .ab-top span{font-size:11px;letter-spacing:.14em;color:#99805c}
-.area-banner .ab-top strong{display:block;margin-top:1px;font-size:24px;font-weight:400;color:#287d6c;white-space:nowrap}
-.area-banner .ab-chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
-.area-banner .ab-chips em{font-style:normal;font-size:12px;padding:3px 10px;border-radius:12px;background:#f5ead0;color:#6b5236;letter-spacing:0}
-.area-banner .ab-row{display:flex;gap:8px;align-items:baseline;padding-top:6px;margin-top:6px;border-top:1px dashed #e5d6b4}
-.area-banner .ab-row b{flex:none;font-size:11px;font-weight:400;color:#fff;background:#7fae8f;border-radius:8px;padding:1px 8px}
-.area-banner .ab-row p{margin:0;font-size:13px;line-height:1.45;color:#5d4a33}
+/* 장소 안내: 한 줄 띠 */
+.area-banner{display:flex;align-items:center;gap:8px;padding:7px 16px 7px 8px;border-radius:999px;text-align:left;min-width:0;max-width:min(92vw,420px);white-space:nowrap;animation-duration:2.3s}
+.area-banner .ab-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e3f1e6;font-style:normal;font-size:19px;flex:none}
+.area-banner .ab-floor{font-style:normal;font-size:12px;line-height:1;padding:5px 8px;border-radius:999px;background:#2f8572;color:#fff}
+.area-banner strong{display:inline;margin:0;font-size:20px;font-weight:400;color:#287d6c}
+.area-banner small{font-size:13px;color:#99805c;padding-left:8px;border-left:1px solid #e2d3b2}

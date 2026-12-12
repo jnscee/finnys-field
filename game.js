@@ -552,18 +552,13 @@
     const cancel=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay)window.GardenTale.defer(S);if(back)openJournal('tale');};
     closeModal();showDialogue(scene.npc,scene.lines,finish,[],{sceneTitle:scene.title,cancel});return true;
   }
-  // 장소 안내: 이름만이 아니라 층·시각·날씨·방(시설)·지금 있는 사람까지 한눈에.
-  const AREA_ICON={garden:'🌿',hall:'🏛️',hall2:'🏛️',hall3:'🏛️',woods:'🌲',camp:'⛺'};
+  // 장소 안내: 위치만 짧게. 아이콘 · 층 · 이름을 한 줄의 촘촘한 띠로.
+  const AREA_ICON={garden:'🌿',woods:'🌲',camp:'⛺',forecourt:'⛲'};
   function showArea(){
-    clearTimeout(mapBannerTimer);const banner=$('areaBanner'),m=map(),season=F.getSeason(S);
-    const hh=String(Math.floor(S.minutes/60)%24).padStart(2,'0'),mm=String(Math.floor(S.minutes%60)).padStart(2,'0');
-    const people=(m.objects||[]).filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)).map(o=>F.NPC_NAMES?.[o.id]||o.label||'').filter(Boolean);
-    const spots=m.interior?(m.rooms||[]).map(r=>r.name).filter(n=>n&&!/복도|계단/.test(n)):[...new Set((m.objects||[]).filter(o=>['ship','shop','workbench','stove','bed'].includes(o.kind)||o.fishing).map(o=>(o.label||'').split(' · ')[0]).filter(Boolean))];
-    banner.innerHTML=`<div class="ab-top"><i class="ab-ico">${AREA_ICON[m.id]||(m.interior?'🏛️':m.wild?'🌲':'📍')}</i><div><span>PHANTOMHIVE ESTATE${m.floor?` · ${m.floor}F`:''}</span><strong>${esc(m.shortName||m.name)}</strong></div></div>
-      <div class="ab-chips"><em>📅 ${season.name} ${season.day}일</em><em>🕰️ ${hh}:${mm}</em><em>${S.weather==='rain'?'☔ 비':'☀️ 맑음'}</em></div>
-      ${spots.length?`<div class="ab-row"><b>${m.interior?'방':'시설'}</b><p>${spots.slice(0,7).map(esc).join(' · ')}${spots.length>7?' …':''}</p></div>`:''}
-      ${people.length?`<div class="ab-row"><b>사람</b><p>${people.slice(0,6).map(esc).join(' · ')}${people.length>6?` 외 ${people.length-6}명`:''}</p></div>`:''}`;
-    banner.classList.remove('hidden');banner.style.animation='none';void banner.offsetWidth;banner.style.animation='';mapBannerTimer=setTimeout(()=>banner.classList.add('hidden'),4200);
+    clearTimeout(mapBannerTimer);const banner=$('areaBanner'),m=map();
+    const room=m.interior?F.getRoom?.(S)?.name:'';
+    banner.innerHTML=`<i class="ab-ico">${AREA_ICON[m.id]||(m.interior?'🏛️':m.wild?'🌲':'📍')}</i>${m.floor?`<em class="ab-floor">${m.floor}F</em>`:''}<strong>${esc(m.shortName||m.name)}</strong>${room&&room!==(m.shortName||m.name)?`<small>${esc(room)}</small>`:''}`;
+    banner.classList.remove('hidden');banner.style.animation='none';void banner.offsetWidth;banner.style.animation='';mapBannerTimer=setTimeout(()=>banner.classList.add('hidden'),2600);
   }
   async function switchMap(id,spawn){
     if(transition)return;sfx('door');const session=gameSession;transition=true;clearInput();$('fade').classList.add('show');await new Promise(r=>setTimeout(r,380));if(session!==gameSession)return;
