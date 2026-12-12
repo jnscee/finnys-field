@@ -1233,41 +1233,72 @@
     grid?.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-ship-one]');e.preventDefault();if(!b)return;const id=b.dataset.shipOne;if(availableToShip(id)<1)return;lastShipped=id;applyResult(F.ship(S,id,1),{sound:'coin'});openShipping();});
   }
   function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
-  // 요리: 분류 탭 · 지금 만들 수 있는 것 먼저 · 재료는 가진 수/필요한 수로 · 아직 못 배운 조리법은 누구에게 배우는지
-  const COOK_KIND=r=>{const it=F.ITEMS[r.id]||{},n=r.name||'';if(it.type==='goods')return 'keep';if(/생선|장어|송어|메기|피시|잉어|미꾸라지|케저리/.test(n))return 'meal';if(/차$|짜이|코디얼|장미수|라떼|주스/.test(n))return 'drink';if(/파이|타르트|케이크|스콘|셔벗|잼|콩포트|푸딩|쿠키|군밤|군고구마/.test(n))return 'sweet';return 'meal';};
-  const COOK_TABS=[['all','전체'],['can','지금 가능'],['meal','식사'],['sweet','간식·디저트'],['drink','차·음료'],['keep','저장식'],['locked','배울 조리법']];
+  // 요리: 제작창처럼 왼쪽 분류 · 가운데 그림 칸 · 오른쪽 자세히 보기.
+  // 아는 조리법은 그림으로, 못 배운 조리법은 같은 칸에 그림자로 둔다. 요리하면 시간이 흐른다.
+  const COOK_TABS=[['all','전체','🍽'],['can','지금 가능','✓'],['meal','식사','🍲'],['fish','생선 요리','🐟'],['sweet','빵·디저트','🥧'],['drink','차·음료','🍵'],['keep','저장식·가공품','🫙'],['locked','배울 조리법','?']];
+  const COOK_KIND=r=>{const it=F.ITEMS[r.id]||{},n=r.name||'',ing=Object.keys(r.ingredients||{});
+    if(it.type==='goods'||/잼$|피클|절임|소스|병조림|치즈$/.test(n))return 'keep';
+    if(ing.some(k=>F.ITEMS[k]?.type==='fish'))return 'fish';
+    if(/차$|짜이|코디얼|라떼|주스/.test(n))return 'drink';
+    if(/파이|타르트|케이크|스콘|셔벗|콩포트|푸딩|쿠키|군밤|군고구마|크럼블|트라이플|멜바|설탕절임|빵$|빵\b|포리지/.test(n))return 'sweet';
+    return 'meal';};
+  // 요리 시간: 재료 하나에 10분, 기본 10분, 최대 1시간(10분 단위).
+  const cookMinutes=r=>Math.min(60,10+10*Object.values(r.ingredients||{}).reduce((a,b)=>a+b,0));
+  const clockText=m=>{m=Math.max(0,Math.min(1440,m));const h=Math.floor(m/60),mm=String(m%60).padStart(2,'0');return `${h}:${mm}`;};
+  let cookSel='';
   function openCook(){
     const tab=COOK_TABS.some(t=>t[0]===modalTab)?modalTab:'all';
     const all=Object.values(F.RECIPES),known=all.filter(r=>F.recipeVisible(S,r)),locked=all.filter(r=>!F.recipeVisible(S,r)&&r.learn).sort((a,b)=>(a.learn.heart||0)-(b.learn.heart||0));
-    const can=r=>Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;
-    const chip=([k,n])=>{const have=S.inventory[k]||0;return `<span class="ck-ing ${have>=n?'ok':''}">${itemIcon(k)}<b>${esc(F.ITEMS[k]?.name||k)}</b><em>${Math.min(have,99)}/${n}</em></span>`;};
-    const eff=r=>{const it=F.ITEMS[r.id]||{};return [it.hp?`<span class="ck-eff hp">체력 +${it.hp}</span>`:'',it.rp?`<span class="ck-eff rp">기력 +${it.rp}</span>`:'',it.type==='goods'?'<span class="ck-eff gd">선물·출하</span>':''].join('');};
-    const card=r=>{const ok=can(r);return `<article class="ck-card ${ok?'ready':''}"><div class="ck-head">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><div class="ck-effs">${eff(r)}</div></div><span class="ck-cost">기력 ${r.rp}</span></div><div class="ck-ings">${Object.entries(r.ingredients).map(chip).join('')}</div><button class="small-btn ck-go" data-craft="${r.id}" ${ok?'':'disabled'}>${ok?'요리하기':'재료가 모자랍니다'}</button></article>`;};
-    // 배울 조리법: 누구에게 배우는지만 알려 주고, 그 사람과 충분히 친해지면 나머지 단서가 드러난다.
-    const TEACH={sebastian:'세바스찬',tanaka:'타나카',meyrin:'메이린',bard:'바르도'};
-    const lockHint=r=>{const L=r.learn||{},who=TEACH[L.teacher]||'누군가',close=(S.relationships?.[L.teacher]||0)>=(L.heart||0);
-      if(!close)return `${who}${/[가-힣]/.test(who)&&((who.charCodeAt(who.length-1)-0xac00)%28)?'과':'와'} 더 친해지면 알려 줄지도 모릅니다.`;
-      const rest=(L.hint||'').split(' · ').filter(x=>!/친밀도/.test(x)).join(' · ');return rest?`${who}의 단서 · ${rest}`:`${who}에게 말을 걸어 보세요.`;};
-    const lockCard=r=>`<article class="ck-card locked"><div class="ck-head"><span class="ck-q">?</span><div><h3>${(S.relationships?.[r.learn?.teacher]||0)>=(r.learn?.heart||0)?esc(r.name):'？？？'}</h3><small>${esc(lockHint(r))}</small></div></div></article>`;
-    let list=tab==='locked'?[]:known.filter(r=>tab==='all'||(tab==='can'?can(r):COOK_KIND(r)===tab));
-    list.sort((a,b)=>can(b)-can(a));
+    const lateFor=r=>S.minutes+cookMinutes(r)>=1440;
+    const has=r=>Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n);
+    const can=r=>has(r)&&S.player.rp>=r.rp&&!lateFor(r);
+    const inTab=r=>tab==='all'||(tab==='can'?can(r):COOK_KIND(r)===tab);
+    const list=tab==='locked'?[]:known.filter(inTab).sort((a,b)=>can(b)-can(a)||a.name.localeCompare(b.name,'ko'));
+    const shadows=tab==='locked'||tab==='all'?locked:[];
     const count=id=>id==='locked'?locked.length:id==='all'?known.length:id==='can'?known.filter(can).length:known.filter(r=>COOK_KIND(r)===id).length;
-    openModal('cook','요리',`<div class="ck-top"><div class="ck-rp"><b>기력 ${Math.floor(S.player.rp)} / ${S.player.maxRp}</b><i style="width:${Math.round(S.player.rp/S.player.maxRp*100)}%"></i></div><small>아는 조리법 ${known.length} · 지금 만들 수 있는 것 ${known.filter(can).length}</small></div>
-      <nav class="ck-tabs">${COOK_TABS.map(([id,name])=>`<button data-cooktab="${id}" aria-pressed="${id===tab}">${name}<em>${count(id)}</em></button>`).join('')}</nav>
-      <div class="ck-grid">${tab==='locked'?(locked.map(lockCard).join('')||'<p class="notice">배울 조리법이 남아 있지 않습니다.</p>'):(list.map(card).join('')||'<p class="notice">이 분류에 맞는 조리법이 없습니다.</p>')}</div>`);
+    if(!F.RECIPES[cookSel]||!(list.some(r=>r.id===cookSel)||shadows.some(r=>r.id===cookSel)))cookSel=(list.find(can)||list[0]||shadows[0])?.id||'';
+    const TEACH={sebastian:'세바스찬',tanaka:'타나카',meyrin:'메이린',bard:'바르도'};
+    const josaWa=w=>((w.charCodeAt(w.length-1)-0xac00)%28)?'과':'와';
+    const close=r=>(S.relationships?.[r.learn?.teacher]||0)>=(r.learn?.heart||0);
+    const tile=r=>{const k=F.recipeVisible(S,r);const st=!k?'shadow':can(r)?'ready':has(r)?'tired':'short';
+      return `<button class="cw-tile ${st} ${r.id===cookSel?'on':''}" data-cooksel="${r.id}" title="${k?esc(r.name):'？？？'}">${k?itemIcon(r.id):'<span class="cw-q">?</span>'}${st==='ready'?'<i class="cw-ok">✓</i>':''}<span class="cw-name">${k?esc(r.name):'？？？'}</span></button>`;};
+    const r=F.RECIPES[cookSel];
+    let detail='<div class="cw-empty">왼쪽에서 조리법을 고르세요.</div>';
+    if(r&&F.recipeVisible(S,r)){
+      const it=F.ITEMS[r.id]||{},mins=cookMinutes(r),late=lateFor(r);
+      const rows=Object.entries(r.ingredients).map(([k,n])=>{const have=S.inventory[k]||0,ok=have>=n;return `<li class="${ok?'ok':'no'}">${itemIcon(k)}<span>${esc(F.ITEMS[k]?.name||k)}</span><b>${Math.min(have,99)} / ${n}</b><i>${ok?'✓':'✗'}</i></li>`;}).join('');
+      const why=!has(r)?'재료가 모자랍니다':S.player.rp<r.rp?'기력이 모자랍니다':late?'오늘은 너무 늦었습니다':'';
+      detail=`<div class="cw-hero">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><p>${esc((it.description||'').replace(/^체력 \d+ · 기력 \d+ 회복\.\s*/,''))}</p></div></div>
+        <div class="cw-stats">${it.hp?`<span class="hp">체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">기력 −${r.rp}</span><span class="time">⏱ ${mins}분</span></div>
+        <h4>재료</h4><ul class="cw-ings">${rows}</ul>
+        <p class="cw-clock">지금 ${clockText(S.minutes)} → 다 되면 ${clockText(S.minutes+mins)}</p>
+        <button class="primary cw-go" data-craft="${r.id}" ${why?'disabled':''}>${why||`요리하기 · ${mins}분`}</button>`;
+    }else if(r){
+      const who=TEACH[r.learn?.teacher]||'누군가';
+      const rest=(r.learn?.hint||'').split(' · ').filter(x=>!/친밀도/.test(x)).join(' · ');
+      detail=`<div class="cw-hero"><span class="cw-q big">?</span><div><h3>${close(r)?esc(r.name):'？？？'}</h3><p>아직 배우지 않은 조리법입니다.</p></div></div>
+        <div class="cw-lock"><b>${who}</b><span>${close(r)?(rest?`단서 · ${esc(rest)}`:`${who}에게 말을 걸어 보세요.`):`${who}${josaWa(who)} 더 친해지면 알려 줄지도 모릅니다.`}</span></div>`;
+    }
+    openModal('cook','요리',`<div class="cw">
+      <div class="cw-top"><div class="ck-rp"><b>기력 ${Math.floor(S.player.rp)} / ${S.player.maxRp}</b><i style="width:${Math.round(S.player.rp/S.player.maxRp*100)}%"></i></div><span class="cw-now">⏱ ${clockText(S.minutes)}</span><small>아는 조리법 ${known.length} / ${all.length}</small></div>
+      <nav class="cw-cats">${COOK_TABS.map(([id,name,ic])=>`<button data-cooktab="${id}" aria-pressed="${id===tab}"><span class="cw-ic">${ic}</span><span>${name}</span><em>${count(id)}</em></button>`).join('')}</nav>
+      <div class="cw-grid">${list.map(tile).join('')}${shadows.map(tile).join('')}${!list.length&&!shadows.length?'<p class="cw-none">이 분류에 맞는 조리법이 없습니다.</p>':''}</div>
+      <aside class="cw-detail">${detail}</aside></div>`);
   }
   // 요리 연출: "요리 중…" 창과 지글지글 소리 → 완성 그림과 함께 결과를 보여 준다.
   let cooking=false;
   function cookingFx(id){
     const r=F.RECIPES[id];if(cooking||!r)return;
     const can=Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;
+    if(S.minutes+cookMinutes(r)>=1440){toast('오늘은 너무 늦었습니다. 내일 요리하세요.','error');return;}
     if(!can){applyResult(F.craft(S,id),{sound:'cook'});openCook();return;}
     cooking=true;const box=document.querySelector('#modal .modal-card')||$('modal');
     const el=document.createElement('div');el.className='cooking-fx';
-    el.innerHTML=`<div class="cf-card"><div class="cf-pot"><i></i><i></i><i></i><span class="cf-pan"></span></div><b class="cf-say">요리 중<em>.</em><em>.</em><em>.</em></b><small>${esc(r.name)}</small><div class="cf-bar"><i></i></div></div>`;
+    el.innerHTML=`<div class="cf-card"><div class="cf-pot"><i></i><i></i><i></i><span class="cf-pan"></span></div><b class="cf-say">요리 중<em>.</em><em>.</em><em>.</em></b><small>${esc(r.name)} · ${cookMinutes(r)}분</small><div class="cf-bar"><i></i></div></div>`;
     box.append(el);sfx('sizzle');
     setTimeout(()=>{
       const res=F.craft(S,id);
+      if(res?.ok){F.advanceMinutes(S,cookMinutes(r));updateHUD(true);}   // 요리한 만큼 시간이 흐른다
       if(res?.ok){const out=Object.keys(r.output||{})[0]||id;el.classList.add('done');el.querySelector('.cf-pot').innerHTML=`<span class="cf-dish">${itemIcon(out)}</span>`;el.querySelector('.cf-say').textContent='완성!';}
       applyResult(res,{sound:'cook',silent:!!res?.ok});if(res?.ok&&res.text)toast(res.text,'good');
       setTimeout(()=>{el.remove();cooking=false;if(modalType==='cook')openCook();},res?.ok?900:0);
@@ -2419,6 +2450,7 @@
     if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}
     if(d.ship){const[id,n]=d.ship.split(':');if(+n<=0||+n>availableToShip(id))return;lastShipped=id;applyResult(F.ship(S,id,+n),{sound:'coin'});openShipping();return;}
     if(d.cooktab){modalTab=d.cooktab;sfx('tab');openCook();return;}
+    if(d.cooksel){cookSel=d.cooksel;sfx('tab');openCook();return;}
     if(d.craft){cookingFx(d.craft);return;}
     if(d.upgrade){
       if(d.upgrade==='satchel'){
