@@ -95,12 +95,42 @@
     // 손님 부탁의 돈은 가져다준 물건의 출하가와 똑같다(손해도 이득도 없이, 친밀도와 이야기가 덤). 값이 바뀌어도 따라가도록 그때그때 계산한다.
     for (const rq of g.requests || []) if (rq.reward) { const extra = { ...(rq.reward.items || {}) }; Object.defineProperty(rq.reward, 'gold', { get: () => Math.max(0, worth(rq.want) - worth(extra)), enumerable: true, configurable: true }); }   // 덤 물건이 있으면 그 값만큼 돈을 빼서 합계를 출하가와 맞춘다
   }
-  /* 빠듯하게: 숲에서 재료가 많이 나오는 만큼 전체를 조인다.
-     씨앗값과 작물 출하가는 스타듀밸리 기준 그대로 두고, 섬유·목재·돌 출하가 절반, 적 체력·공격력 +15%, 도구 개량·건물 값 +20%.
-     (숲에서는 큰 바위를 치우고 그루터기를 뽑을 때만 기력이 든다: debris.js, chop.js) */
-  for (const id of ['fiber', 'timber', 'stone']) if (I[id]?.sell) I[id].sell = Math.max(1, Math.round(I[id].sell / 2));
+  /* 적은 조금 단단하게: 체력·공격력 +15%. (숲에서는 큰 바위를 치우고 그루터기를 뽑을 때만 기력이 든다: debris.js, chop.js) */
   for (const m of Object.values(F.MAPS)) for (const e of m.spawns || []) { e.hp = Math.round(e.hp * 1.15); e.attack = Math.round(e.attack * 1.15); }
-  for (const u of Object.values(F.UPGRADES || {})) if (u.id !== 'satchel') u.cost = Math.round(u.cost * 1.2 / 10) * 10;
-  for (const b of Object.values(G?.BUILDINGS || {})) if (b.price) b.price = Math.round(b.price * 1.2 / 10) * 10;
+
+  /* 경제는 스타듀밸리를 기준으로: 게임의 £1 = 스타듀밸리의 1골드.
+     씨앗값과 작물 출하가는 위(STARDEW)에서 이미 맞췄다. 아래는 그 밖의 값이다. */
+  const sv = (id, sell, price) => { if (!I[id]) return; if (sell != null) I[id].sell = sell; if (price != null) I[id].price = price; };
+  // 시작: £500, 순무 씨앗 15개(파스닙 자리)와 빵 3개. 다른 씨앗은 상점에서 산다.
+  { const newGame = F.newGame; F.newGame = (...a) => { const st = newGame(...a); st.gold = 500; st.inventory = { turnip_seed: 15, bread: 3 }; return st; }; }
+  // 재료: 섬유 1 · 목재 2 · 돌 2 · 철(철광석) 10
+  sv('fiber', 1); sv('timber', 2); sv('stone', 2); sv('iron', 10);
+  // 동물과 동물 산물: 닭 800 · 소 1500 · 양 8000 / 달걀 50 · 큰 달걀 95 · 우유 125 · 진한 우유 190 · 양털 340 · 치즈 230 · 숙성 치즈 345
+  for (const [id, price] of Object.entries({ hen: 800, cow: 1500, sheep: 8000 })) if (G?.ANIMALS?.[id]) G.ANIMALS[id].price = price;
+  sv('egg', 50); sv('large_egg', 95); sv('milk', 125); sv('large_milk', 190); sv('wool', 340); sv('cheese', 230); sv('aged_cheese', 345);
+  // 건물: 닭장 4000 + 목재 300 + 돌 100 · 외양간 6000 + 목재 350 + 돌 150
+  if (G?.BUILDINGS?.coop) Object.assign(G.BUILDINGS.coop, { price: 4000, cost: { timber: 300, stone: 100 } });
+  if (G?.BUILDINGS?.barn) Object.assign(G.BUILDINGS.barn, { price: 6000, cost: { timber: 350, stone: 150 } });
+  // 도구 개량(구리 단계): 2000 + 철 5, 두 번째는 두 배. 넓은 괭이·물뿌리개(금 단계) 10000 + 철 15. 가방: 2000(두 번째 4000) + 메이린의 재료.
+  for (const u of Object.values(F.UPGRADES || {})) {
+    if (u.id === 'satchel') { u.cost = 2000; continue; }
+    if (/^wide/.test(u.id)) { u.cost = 10000; u.materials = { iron: 15 }; continue; }
+    u.cost = 2000; u.materials = { ...u.materials, iron: 5 };
+  }
+  // 상점·음식: 빵 120(출하 60) · 채소 수프 220 · 허브차 100 · 도시락 300 · 퇴비 100 · 사과 묘목 4000 · 배 묘목 2000
+  sv('bread', 60, 120); sv('soup', null, 220); sv('tea', null, 100); sv('lunch', null, 300); sv('fertilizer', 2, 100);
+  sv('apple_sapling', null, 4000); sv('pear_sapling', null, 2000);
+  // 물고기: 붕어(도미) 45 · 잉어 30 · 비단잉어(철갑상어) 200 · 미꾸라지(처브) 50 · 송어(무지개송어) 65 · 퍼치 55 · 메기 200 · 뱀장어 85
+  for (const [id, v] of Object.entries({ crucian: 45, carp: 30, koi: 200, loach: 50, trout: 65, perch: 55, catfish: 200, eel: 85 })) sv(id, v);
+  // 채집물: 산나물(고추냉이) 50 · 제비꽃(스위트피) 50 · 산딸기(블랙베리) 20 · 박하(민들레) 40 · 밤(헤이즐넛) 90 · 표고(버섯) 40 · 호랑가시 80 · 솔방울 20
+  for (const [id, v] of Object.entries({ wild_greens: 50, violet: 50, raspberry: 20, mint: 40, chestnut: 90, mushroom: 40, holly: 80, pinecone: 20 })) sv(id, v);
+  // 재료 값이 바뀌었으니 요리·가공품 값도 다시 셈한다(재료 값의 1.12배 + 기력 값보다 싸지 않게, 가공품은 1.25배).
+  for (let pass = 0; pass < 3; pass++) for (const r of Object.values(R)) {
+    const out = Object.keys(r.output || {}); if (out.length !== 1 || !I[out[0]] || !r.ingredients) continue;
+    const item = I[out[0]], n = r.output[out[0]] || 1, cost = Object.entries(r.ingredients).reduce((a, [k, q]) => a + (I[k]?.sell || 0) * q, 0);
+    const floor = penny((cost * (item.type === 'goods' ? 1.25 : 1.12) + (r.rp || 0) * 2) / n);
+    if ((item.sell || 0) < floor) item.sell = floor;
+    if (item.price && item.price < item.sell * 1.5) item.price = penny(item.sell * 1.5);
+  }
   F.BALANCE = { eliteHpCap: 110, royalMarkup: 1.5 };
 })();
