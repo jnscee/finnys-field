@@ -362,13 +362,25 @@
     return changed;
   }
   // 들고 있는 물건을 방문객에게 바로 건넨다. 하루 한 번.
+  // 한 주에 세 번째 선물: 너무 많이 주는 거 아니냐며 사양한다.
+  const GIFT_NO = {
+    snake: '……너무 많이 받는 것 같아, 라고 에밀리가 말했어. 다음 주에 줘.',
+    lizzy: '피니, 이번 주에 너무 많이 줬잖아! 다음 주에 또 줘. 기다릴게!',
+    frances: '이번 주에는 충분히 받았다. 과한 선물은 예의가 아니다.',
+    soma: '너무 많이 주는 거 아니야? 이번엔 내가 뭐 줄 차례야!',
+    agni: '이번 주에는 이미 과분하게 받았습니다, 피니안 님. 마음만 감사히 받겠습니다.',
+    phipps: '……이번 주엔 충분하다. 다음 주에 받지.',
+    grey: '어? 또? 너무 많이 주는 거 아니야, 정원사 군? 다음 주에 줘~.',
+    nina: '어머, 이번 주에만 몇 번째야! 너무 많이 주는 거 아니야? 다음 주에 받을게!',
+    lau: '이런, 너무 많이 받는 것 같군. 장사꾼은 빚지는 걸 싫어하거든. 다음 주에 받겠네.'
+  };
   function guestGift(s, id, k) {
     const g = GUESTS[id], st = G.ensure(s).guests[id];
     if (!g || !st) return fail('건넬 수 없습니다.');
     if (!F.GIFT_TYPES.includes(I[k]?.type) || !(num(s.inventory[k]) > 0)) return fail('선물할 수 없는 물건입니다.');
     if (st.gift === s.day) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
     const wk = Math.floor((s.day - 1) / 7); if (st.giftWeek !== wk) { st.giftWeek = wk; st.giftN = 0; }
-    if (num(st.giftN) >= 2) return fail('이번 주에는 이미 두 번 선물했습니다.', { refuse: id === 'snake' ? '……너무 많이 받는 것 같아, 라고 에밀리가 말했어. 다음 주에 줘.' : `${g.name}: 이번 주에 너무 많이 받았어요. 마음만 받을게요!`.replace(/^[^:]+: /, '') });
+    if (num(st.giftN) >= 2) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다.', refuse: GIFT_NO[id] || '이번 주에는 충분히 받았어요. 다음 주에 받을게요.' };
     const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; st.rel = Math.round((st.rel + tier) * 100) / 100; F.save(s);
     return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도가 올랐습니다`, { dialogue: [g.thanks], liked: tier > 4 });
   }
