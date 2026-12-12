@@ -121,7 +121,8 @@ for (const [id,[days,start,end,...stops]] of Object.entries(visitors)) {
 }
 for(const m of maps.filter(m=>m.interior||m.id==='forecourt'))for(const p of m.portals) {
   assert(F.canStand(p.to,p.spawn.x,p.spawn.y),p.id);
-  assert(F.MAPS[p.to].portals.some(q=>q.to===m.id),p.id);
+  // 돌아오는 길: 문(portal)이거나, 온실처럼 조사해서 들어가는 물건(kind가 그 지도 id)이어도 된다.
+  assert(F.MAPS[p.to].portals.some(q=>q.to===m.id)||F.MAPS[p.to].objects?.some(o=>o.kind===m.id),p.id);
 }
 // Re-entering a map, changing slots and skipping time all use the same clock.
 s.content.guests.lizzy={rel:41,req:1};s.day=9;s.minutes=643.25;s.mapId='upperGallery';
