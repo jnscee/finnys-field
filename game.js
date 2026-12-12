@@ -206,6 +206,7 @@
     phipps: 'Suikoden Tierkreis OST - D2 - 11. Nation of Falamon.m4a'
   };
   const manorTracks = ['piano/'+manorMusicFile,'character/Suikoden Tierkreis OST - D1 - 15. The Fort Where the Stars Gather.m4a'];
+  const cookingTrack = 'Sandwich Making Theme Pokemon Scarlet & Violet MusicSoundtrackOST.m4a';
   const festivalTrack = 'character/Suikoden Tierkreis OST - D2 - 02. Shining Castle of Dying Wishes.m4a';
   let manorIndex = 0, manorDay = '';
   const unavailableScenes = new Set();
@@ -227,23 +228,24 @@
     }
     return 'piano/'+seasonalMusic(S);
   }
-  // Keep the area's player and playback position while a conversation is open.
-  const backgroundMusic = new Audio(), themeMusic = new Audio();
+  // Pause the active track for an overlay so it can resume at the same position.
+  const backgroundMusic = new Audio(), themeMusic = new Audio(), cookingMusic = new Audio();
+  const musicTracks = [backgroundMusic, themeMusic, cookingMusic];
   backgroundMusic.preload = 'auto';
-  themeMusic.preload = 'none';
-  themeMusic.loop = true;
+  themeMusic.preload = cookingMusic.preload = 'none';
+  themeMusic.loop = cookingMusic.loop = true;
   const MUSIC_VOLUME_KEY='finny-music-volume';
   const savedMusicVolume=()=>{try{const v=parseFloat(localStorage.getItem(MUSIC_VOLUME_KEY));return Number.isFinite(v)?Math.max(0,Math.min(1,v)):0.45;}catch{return 0.45;}};
-  backgroundMusic.volume = themeMusic.volume = savedMusicVolume();
+  for(const track of musicTracks)track.volume=savedMusicVolume();
   document.addEventListener('input',e=>{
     const el=e.target;if(!el||el.id!=='musicVolume')return;
     const v=Math.max(0,Math.min(1,el.value/100));
-    backgroundMusic.volume=themeMusic.volume=v;
+    for(const track of musicTracks)track.volume=v;
     try{localStorage.setItem(MUSIC_VOLUME_KEY,String(v));}catch{}
     const out=$('musicVolumeValue');if(out)out.textContent=Math.round(v*100)+'%';
   });
   const musicNotice = $('musicNotice');
-  let musicScene = '', themeScene = '', conversationMusic = null;
+  let musicScene = '', themeScene = '', conversationMusic = null, cookingMusicFailed = false;
   function startConversationMusic(npc){
     if(conversationMusic?.npc!==npc)conversationMusic={npc};
   }
@@ -260,8 +262,11 @@
     const url=track.src;
     track.play().catch(error=>{
       if(!musicAllowed()||track.src!==url||error.name==='AbortError')return;
-      if(track===themeMusic && themeScene && error.name!=='NotAllowedError')return themeFallback();
-      if(error.name==='NotAllowedError' && themeMusic.paused && backgroundMusic.paused)
+      if(error.name!=='NotAllowedError'){
+        if(track===themeMusic && themeScene)return themeFallback();
+        if(track===cookingMusic)return cookingFallback();
+      }
+      if(error.name==='NotAllowedError' && musicTracks.every(music=>music.paused))
         musicStatus('화면을 누르면 음악이 시작됩니다.');
     });
   }
@@ -272,7 +277,15 @@
     syncMusic();
   }
   themeMusic.addEventListener('error',()=>{if(themeMusic.error)themeFallback();});
-  for(const track of [backgroundMusic,themeMusic])track.addEventListener('playing',()=>musicStatus(''));
+  function cookingFallback(){
+    if(modalType!=='cook'||cookingMusicFailed)return;
+    cookingMusicFailed=true;
+    syncMusic();
+  }
+  cookingMusic.addEventListener('error',()=>{
+    if(cookingMusic.error)cookingFallback();
+  });
+  for(const track of musicTracks)track.addEventListener('playing',()=>musicStatus(''));
   backgroundMusic.addEventListener('ended',()=>{
     if(manorTracks.includes(musicScene)){
       manorIndex=(manorIndex+1)%manorTracks.length;
@@ -294,9 +307,21 @@
     const file=started && !$('endingCard') && !quietTutorial ? characterMusic[speaker] : null;
     const requested=file ? musicURL(file,'character/') : '';
     const theme=requested===(conversationMusic||dialogue)?.failedTheme ? '' : requested;
+    const cooking=started && modalType==='cook';
+    if(!cooking)cookingMusicFailed=false;
     if(!musicAllowed()){
-      themeMusic.pause();backgroundMusic.pause();musicStatus('');return;
+      for(const track of musicTracks)track.pause();
+      musicStatus('');return;
     }
+    if(cooking && !cookingMusicFailed){
+      themeMusic.pause();
+      backgroundMusic.pause();
+      if(!cookingMusic.src)cookingMusic.src=musicURL(cookingTrack);
+      else if(cookingMusic.error)cookingMusic.load();
+      playTrack(cookingMusic);
+      return;
+    }
+    cookingMusic.pause();
     const scene=musicPath();
     backgroundMusic.loop=!manorTracks.includes(scene)||manorTracks.some(t=>unavailableScenes.has(t));
     if(musicScene!==scene){
@@ -921,11 +946,11 @@
   }
   function openNPC(npc){if(modalType)closeModal();npcConversation(npc,true);
   }
-  function closeModal(){if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();
+  function closeModal(){const wasCooking=modalType==='cook';if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();if(wasCooking)syncMusic();
     // A panel may hand off to another NPC screen in the same action.
     if(conversationMusic)queueMicrotask(syncMusic);
   }
-  function openModal(type,title,content,tabs=[]){if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('closeModal').focus();}
+  function openModal(type,title,content,tabs=[]){const cookingChanged=type!==modalType&&(type==='cook'||modalType==='cook');if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('closeModal').focus();if(cookingChanged)syncMusic();}
   function contributionCard(place){
     const credit=F.estateCredit(S), flags=S.flags;
     let note='세바스찬에게 업무 두 건을 보고하면 주방에서 순찰 식량을 받을 수 있습니다.';
