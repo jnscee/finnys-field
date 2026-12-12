@@ -103,7 +103,8 @@
     ['honey', '야생 꿀', '🍯', '#e0a030', 180, null, '깊은 숲 고목의 벌집에서 얻은 꿀입니다.']]);
   ['bracken', 'blackberry', 'acorn', 'mistletoe'].forEach((id, i) => FORAGE[i].push(id));
   const FSPOTS = { g1: ['garden', 37.3, 22.6], g2: ['garden', 3.3, 19.6], w1: ['woods', 11.5, 18.3], w2: ['woods', 20.6, 6.5], w3: ['woods', 31.4, 17.6], w4: ['woods', 6.6, 20.6],
-    d1: ['deepwoods', 7.5, 9.5], d2: ['deepwoods', 15.5, 20.5], d3: ['deepwoods', 26.5, 18.5], d4: ['deepwoods', 34.5, 9.5], d5: ['deepwoods', 39.5, 22.5] };
+    d1: ['deepwoods', 7.5, 9.5], d2: ['deepwoods', 15.5, 20.5], d3: ['deepwoods', 26.5, 18.5], d4: ['deepwoods', 34.5, 9.5], d5: ['deepwoods', 39.5, 22.5],
+    r1: ['ruins', 10.5, 7.5], r2: ['ruins', 5.5, 14.5], r3: ['ruins', 24.5, 12.5] };
   function forageAct(s, id) {
     const c = ensure(s), sp = FSPOTS[id]; if (!sp) return fail('알 수 없는 곳입니다.');
     if (c.foraged[id] === s.day) return fail('오늘은 이미 살펴본 풀숲입니다.');
@@ -132,7 +133,10 @@
       { id: 'dw3', x: 29, y: 13, type: 'scout', hp: 120, attack: 14, speed: 70, name: '밀렵단 정찰꾼' }, { id: 'dw4', x: 36, y: 18, type: 'raider', hp: 150, attack: 16, speed: 54, name: '밀렵단 덫꾼' }, { id: 'dw5', x: 26, y: 23.5, type: 'scout', hp: 120, attack: 14, speed: 68, name: '밀렵단 망꾼' }] };
   F.MAPS.ruins = { id: 'ruins', name: '깊은 숲 · 숲속 폐허', shortName: '숲속 폐허', w: 30, h: 22, ground: 'forest', wild: true,
     trails: [[[[0, 11], [10, 11], [18, 10], [25, 10]], 1.6], [[[18, 10], [19, 16]], 1]],
-    solids: trees([[4, 5], [8, 16], [12, 4], [14, 17], [22, 4.5], [26, 15], [27, 6], [6, 9], [16, 6.5], [24, 18]]),
+    // Keep the first ten tree indices for saved stumps. Leave the west approach and the clearing open.
+    scenery: [[0,8,6,96],[1,16,9,135],[2,22,7,154],[3,24,14,63]],
+    solids: trees([[4, 5], [8, 16], [12, 4], [14, 17], [22, 4.5], [26, 15], [27, 6], [6, 9], [16, 6.5], [24, 18],
+      [2, 7.9], [8.7, 3.6], [18.8, 4.4], [2.7, 16.6], [6, 19], [11, 18.4], [17.6, 19], [21, 17.2]]),
     objects: [resource('ruStoneA', 13, 8, 'stone', 6), resource('ruStoneB', 21, 14, 'stone', 6), resource('ruIron', 9, 13.5, 'iron', 4),
       { id: 'ruChest', kind: 'chest', x: 25.5, y: 8.4, label: '밀렵단의 궤짝', requiredFlag: 'ruinsCleared', loot: { amber: 2, truffle: 2, old_coin: 4, white_strawberry_seed: 3 }, gold: 300 }],
     portals: [{ id: 'ruinsBack', x: .6, y: 9.7, w: 1.6, h: 2.6, to: 'deepwoods', spawn: point(40.3, 16), label: '깊은 숲으로 돌아가기' }],
@@ -206,7 +210,7 @@
       const out = [], c = s.content || {};
       if (map.id === 'woods' || map.id === 'ruins') {
         const woods = map.id === 'woods', im = H.img(woods ? 'deepwoods-sign.webp' : 'ruins-props.webp');
-        const props = woods ? [[0,31.8,4.6,60]] : [[0,8,6,96],[1,16,9,135],[2,22,7,154],[3,24,14,63]];
+        const props = woods ? [[0,31.8,4.6,60]] : map.scenery;
         if (im) for (const [i,x,y,h] of props) out.push({x:x*T,y:y*T,draw:g=>H.cell(g,im,woods?1:4,1,i,x*T,y*T,h,.95)});
       }
       for (const [id, [mapId, x, y]] of Object.entries(FSPOTS)) if (mapId === map.id && c.foraged?.[id] !== s.day) out.push({ x: x * T, y: y * T, draw: g => drawTuft(g, x * T, y * T, id, season(s).index) });

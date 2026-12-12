@@ -796,6 +796,31 @@
           this.gardenCourt(c,14*T-102,16.95*T,204,120);
         });
         this.drawInked(c,roof.img,p.x-w/2,p.y-76*p.scale,w,h,'prop');
+        // Foreground planting follows the facade, outside the walkable yard.
+        // Keep the central arch, landing and both door lamps in view.
+        const crowns=[0,1,2,3].map(i=>this.bFrame('crowns',i));
+        const hydrangea=this.bFrame('garden',2);
+        if(!crowns.every(Boolean)||!hydrangea)return;
+        const base=p.y-76*p.scale+h;
+        const leaf=(frame,side,offset,rise,size)=>{
+          const d=Math.round(size*w),height=Math.round(d*frame.h/frame.w);
+          const x=Math.round(p.x+side*w*offset-d/2),y=Math.round(base-h*rise);
+          if(x<this.width&&x+d>0&&y<this.height&&y+height>0)c.drawImage(frame.img,x,y,d,height);
+        };
+        for(const side of [-1,1]){
+          // Taller clumps turn the corners. Low flowering shrubs frame the steps.
+          for(let i=0;i<6;i++){
+            const offset=.52-i*.019, rise=[.64,.55,.44,.40,.34,.28][i];
+            leaf(crowns[(i+1)%4],side,offset,rise,.116+i*.004);
+          }
+          for(let i=0;i<8;i++){
+            const offset=.397-i*.043,n=noise(i,4);
+            leaf(crowns[i%4],side,offset,.105+.06*n+.13*offset,.117);
+          }
+          for(let i=0;i<4;i++){
+            leaf(hydrangea,side,.332-i*.076,.12+noise(i,11)*.035,.084);
+          }
+        }
       }
     }
     // Blend the actual ground edge into the continuous forest. Crowns

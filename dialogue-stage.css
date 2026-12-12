@@ -361,3 +361,19 @@ body[data-ciel-outfit="winter_cape"]   #dialogue .stage-cast .ciel {--fit:1;   -
 #dialogue[data-phase="choices"] #dialogueChoices button.pending:is(:hover,:focus-visible){color:#fffdf2;background:#7d6f58;border-color:#efe5d0;border-style:solid}
 #dialogue #dialogueChoices .choice-badge{flex:none;margin-right:.45em;padding:.12em .55em;border-radius:99px;background:#3f8f4a;color:#fff;font-style:normal;font-size:.62em;font-weight:800;letter-spacing:.02em;vertical-align:.15em}
 #dialogue #dialogueChoices button.ready:is(:hover,:focus-visible) .choice-badge{background:#ffd76a;color:#1d4a2a}
+
+#dialogue #dialogueTheme {
+  white-space:nowrap; font-size:clamp(13px,1.16vw,16px); line-height:1.25;
+  padding:.38em .8em; border-radius:1.4em; margin-left:auto;
+  min-height:32px; border:1px solid #96af80; box-shadow:none;
+  background:#e5efd5; color:#335d43;
+}
+#dialogue #dialogueTheme[aria-pressed=false] {background:#f8f0de;color:#785d3b;border-color:#cab88e}
+#dialogue #dialogueTheme[hidden] {display:none}
+@media(max-width:520px) {
+  #dialogue .dialogue-footer {gap:6px}
+  #dialogue #dialogueMeta {letter-spacing:0;font-size:12px}
+  #dialogue #dialogueTheme {font-size:12px;padding-inline:.55em}
+  #dialogue #dialogueNext {font-size:14px;padding-inline:.55em;white-space:nowrap}
+  #dialogue #dialogueNext kbd {display:none}
+}

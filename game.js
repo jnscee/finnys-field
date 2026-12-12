@@ -188,53 +188,139 @@
     musicDay={day,seed:musicSeed,file:tracks[index]};
     return musicDay.file;
   }
+  const royalTheme='Suikoden Tierkreis EXTRA OST - Disc 1 - 4 Intentions of the Imperial Family.m4a';
+  const characterMusic = {
+    soma: royalTheme, agni: royalTheme,
+    snake: 'Suikoden Tierkreis OST - D1 - 22. Village in the Mountains.m4a',
+    meyrin: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 2 Frontier Hamlet.m4a',
+    bard: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 3 Wandering Caravan(1).m4a',
+    tanaka: 'Suikoden Tierkreis OST - D3 - 02. Peaceful Sidro.m4a',
+    sebastian: 'Suikoden Tierkreis OST - D2 - 03. One Who Watches Over the Stars.m4a',
+    ciel: 'Suikoden Tierkreis OST - D3 - 17. Shrine Maiden of Popas.m4a',
+    lizzy: 'Suikoden Tierkreis OST - D1 - 25. The People of the Sea.m4a',
+    frances: "Suikoden Tierkreis OST - D1 - 24. Porpoise's Home.m4a",
+    edward: 'Suikoden Tierkreis OST - D3 - 03. Commerce and the Merchant.m4a',
+    lau: 'lau-shop.mp3',
+    grey: 'Suikoden Tierkreis OST - D2 - 10. Falamon Castle.m4a',
+    phipps: 'Suikoden Tierkreis OST - D2 - 11. Nation of Falamon.m4a'
+  };
+  const manorTracks = ['piano/'+manorMusicFile,'character/Suikoden Tierkreis OST - D1 - 15. The Fort Where the Stars Gather.m4a'];
+  const festivalTrack = 'character/Suikoden Tierkreis OST - D2 - 02. Shining Castle of Dying Wishes.m4a';
+  let manorIndex = 0, manorDay = '';
+  const unavailableScenes = new Set();
   function musicPath(){
     if(!started)return titleMusicFile;
     if($('endingCard'))return 'Wedding Celebration - ConcernedApe.mp3';
     const area=map();
-    if(area.interior)return 'piano/'+manorMusicFile;
     if(area.ground==='forest')return 'In the Deep Woods - ConcernedApe.mp3';
+    if(window.GardenContent?.festivalToday?.(S) && !unavailableScenes.has(festivalTrack))return festivalTrack;
+    if(area.interior){
+      const key=S.musicSeed+':'+S.day;
+      if(manorDay!==key){
+        manorDay=key;
+        manorIndex=Math.floor(Math.random()*manorTracks.length);
+        if(unavailableScenes.has(manorTracks[manorIndex]))manorIndex=1-manorIndex;
+      }
+      return manorTracks[manorIndex];
+    }
     return 'piano/'+seasonalMusic(S);
   }
-  const backgroundMusic = new Audio();
-  backgroundMusic.loop = true;
+  // Keep the area's player and playback position while a conversation is open.
+  const backgroundMusic = new Audio(), themeMusic = new Audio();
   backgroundMusic.preload = 'auto';
-  // 배경 음악 크기는 화면 설정에서 조절하고 이 기기에 기억해 둔다.
+  themeMusic.preload = 'none';
+  themeMusic.loop = true;
+  let themesOn=readSetting('phantomhive-themes')!=='off';
+  const themeButton=$('dialogueTheme');
   const MUSIC_VOLUME_KEY='finny-music-volume';
   const savedMusicVolume=()=>{try{const v=parseFloat(localStorage.getItem(MUSIC_VOLUME_KEY));return Number.isFinite(v)?Math.max(0,Math.min(1,v)):0.45;}catch{return 0.45;}};
-  backgroundMusic.volume = savedMusicVolume();
-  document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='musicVolume')return;const v=Math.max(0,Math.min(1,el.value/100));backgroundMusic.volume=v;try{localStorage.setItem(MUSIC_VOLUME_KEY,String(v));}catch{}const out=document.getElementById('musicVolumeValue');if(out)out.textContent=Math.round(v*100)+'%';});
+  backgroundMusic.volume = themeMusic.volume = savedMusicVolume();
+  document.addEventListener('input',e=>{
+    const el=e.target;if(!el||el.id!=='musicVolume')return;
+    const v=Math.max(0,Math.min(1,el.value/100));
+    backgroundMusic.volume=themeMusic.volume=v;
+    try{localStorage.setItem(MUSIC_VOLUME_KEY,String(v));}catch{}
+    const out=$('musicVolumeValue');if(out)out.textContent=Math.round(v*100)+'%';
+  });
   const musicNotice = $('musicNotice');
-  let musicScene = '';
+  let musicScene = '', themeScene = '';
   function musicStatus(message){
     musicNotice.textContent = message;
     musicNotice.hidden = !message;
   }
   function musicAllowed(){ return soundOn && musicOn && !document.hidden; }
-  backgroundMusic.addEventListener('playing', ()=>musicStatus(''));
-  backgroundMusic.addEventListener('error', ()=>{
-    if(musicAllowed()) musicStatus('음악을 불러오지 못했습니다. 화면을 누르면 다시 시도합니다.');
+  function musicURL(scene){return musicRoot+scene.split('/').map(encodeURIComponent).join('/');}
+  function playTrack(track){
+    if(!track.paused)return;
+    const url=track.src;
+    track.play().catch(error=>{
+      if(!musicAllowed()||track.src!==url||error.name==='AbortError')return;
+      if(track===themeMusic && themeScene && error.name!=='NotAllowedError')return themeFallback();
+      if(error.name==='NotAllowedError' && themeMusic.paused && backgroundMusic.paused)
+        musicStatus('화면을 누르면 음악이 시작됩니다.');
+    });
+  }
+  function themeFallback(){
+    if(!themeScene||!dialogue)return;
+    dialogue.failedTheme=themeScene;
+    syncMusic();
+  }
+  themeMusic.addEventListener('error',()=>{if(themeMusic.error)themeFallback();});
+  for(const track of [backgroundMusic,themeMusic])track.addEventListener('playing',()=>musicStatus(''));
+  backgroundMusic.addEventListener('ended',()=>{
+    if(manorTracks.includes(musicScene)){
+      manorIndex=(manorIndex+1)%manorTracks.length;
+      syncMusic();
+    }
+  });
+  backgroundMusic.addEventListener('error',()=>{
+    if(!backgroundMusic.error)return;
+    if(musicScene===festivalTrack || (manorTracks.includes(musicScene) && !unavailableScenes.has(manorTracks[1-manorIndex]))){
+      unavailableScenes.add(musicScene);
+      if(manorTracks.includes(musicScene))manorIndex=1-manorIndex;
+      syncMusic();
+    }else if(musicAllowed()&&!themeScene)musicStatus('음악을 불러오지 못했습니다. 화면을 누르면 다시 시도합니다.');
   });
   function syncMusic(event){
-    if(!musicAllowed()){
-      backgroundMusic.pause();
-      musicStatus('');
-      return;
+    const file=started&&!$('endingCard')&&characterMusic[dialogue?.cast];
+    themeButton.hidden=!(file&&soundOn&&musicOn);
+    const requested=file?'character/'+file:'';
+    const failed=!!requested&&dialogue.failedTheme===requested;
+    const theme=themesOn&&!failed?requested:'';
+    if(!themeButton.hidden){
+      const label=failed&&themesOn?'♪ 다시 듣기':themesOn?'♪ 테마 끄기':'♪ 테마 켜기';
+      if(themeButton.textContent!==label)themeButton.textContent=label;
+      themeButton.setAttribute('aria-pressed',String(!!theme));
     }
-    const scene = musicPath();
-    const url = musicRoot + scene.split('/').map(encodeURIComponent).join('/');
-    const changed = musicScene !== scene;
-    musicScene = scene;
-    if(backgroundMusic.src !== url) backgroundMusic.src = url;
-    else if(changed || (backgroundMusic.error && event?.isTrusted)) backgroundMusic.load();
-    if(changed) musicStatus('');
-    if(changed || backgroundMusic.paused){
-      backgroundMusic.play().catch(error=>{
-        if(musicAllowed() && musicScene === scene && backgroundMusic.paused && error.name === 'NotAllowedError')
-          musicStatus('화면을 누르면 음악이 시작됩니다.');
-      });
+    if(!musicAllowed()){
+      themeMusic.pause();backgroundMusic.pause();musicStatus('');return;
+    }
+    const scene=musicPath();
+    backgroundMusic.loop=!manorTracks.includes(scene)||manorTracks.some(t=>unavailableScenes.has(t));
+    if(musicScene!==scene){
+      musicScene=scene;
+      backgroundMusic.src=musicURL(scene);
+      musicStatus('');
+    }
+    if(theme){
+      backgroundMusic.pause();
+      if(theme!==themeScene){
+        themeScene=theme;
+        themeMusic.src=musicURL(theme);
+        musicStatus('');
+      }
+      playTrack(themeMusic);
+    }else{
+      if(themeScene){themeMusic.pause();themeScene='';musicStatus('');}
+      if(backgroundMusic.error&&event?.isTrusted)backgroundMusic.load();
+      playTrack(backgroundMusic);
     }
   }
+  themeButton.onclick=e=>{
+    e.stopPropagation();
+    if(dialogue?.failedTheme && themesOn){delete dialogue.failedTheme;syncMusic();}
+    else setSound('themes');
+  };
   document.addEventListener('garden-ending-changed', syncMusic);
   document.addEventListener('click', syncMusic, true);
   document.addEventListener('keydown', syncMusic, true);
@@ -503,6 +589,7 @@
   }
   function beginGame(state){
     if(!state)return;
+    unavailableScenes.clear();manorDay='';
     initMusicSeed(state);
     clearTimeout(nightTimer);nightPending=false;tutorialIdle=0;storyIdle=0;$('dayTransition')?.classList.remove('show');
     gameSession++;importReadToken++;pendingSaveAction=null;pendingImport=null;dialogue=null;transition=false;
@@ -569,7 +656,7 @@
   function showDialogue(npc,lines,done,choices=[],extra={}){
     dialogue={npc,cast:npc,lines:(Array.isArray(lines)?lines:[lines]).filter(Boolean),index:0,done,choices,...extra};
     $('dialogue').dataset.phase='line';
-    if(!dialogue.lines.length){dialogue=null;done?.();return;}
+    if(!dialogue.lines.length){dialogue=null;done?.();syncMusic();return;}
     clearInput();S.player.moving=false;
     // The world is paused through every line, choice and nested menu.
     // Replan only when simulation resumes, even after an Escape or a gift.
@@ -630,6 +717,7 @@
     const raw=lines[index],text=typeof raw==='string'?raw:String(raw.text||''),speaker=typeof raw==='object'?raw.speaker:text.startsWith('피니안|')?'finnian':npc;
     const left=speaker==='finnian',voice=left?'피니안':names[speaker]||window.GardenContent?.GUESTS?.[speaker]?.name||window.GardenContent?.FOES?.[speaker]?.name||'대화';
     if(!left)dialogue.cast=speaker;
+    syncMusic();
     $('dialoguePortrait').className='stage-right portrait '+dialogue.cast;
     $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
     $('dialogue').dataset.beat=$('dialogue').dataset.beat==='a'?'b':'a'; // 대사가 바뀔 때마다 말하는 사람이 한 번 폴짝
@@ -650,7 +738,7 @@
   function chooseReply(i){
     if(!dialogue?.picking)return;
     const {npc,choices,done}=dialogue,choice=choices[i];if(!choice)return;
-    if(choice.run){dialogue=null;$('dialogue').classList.add('hidden');choice.run();return;}
+    if(choice.run){dialogue=null;$('dialogue').classList.add('hidden');choice.run();syncMusic();return;}
     const r=window.Household.act(S,npc,choice.action);
     if(!r.ok){toast(r.text,'error');return;}
     updateHUD();miniDirty=true;sfx(r.sound||'talk');
@@ -670,7 +758,7 @@
     if(finishDialogueLine())return;
     if(dialogue.index===dialogue.lines.length-1 && dialogue.choices.length){presentChoices();return;}
     if(++dialogue.index<dialogue.lines.length){renderDialogue();return;}
-    const done=dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');done?.();
+    const done=dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');done?.();syncMusic();
     if(!modalType&&!dialogue)focusWorld();
   }
   function claimLines(r){
@@ -1254,7 +1342,7 @@
     openModal('settings','설정',`<div class="set-page">
       <section class="set-group"><h3>${M('volume_up')}소리</h3>
         <div class="set-volume">${M('music_note')}<span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${vol}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${vol}%</output></span></div>
-        <div class="set-grid">${tog('sound',soundOn?'volume_up':'volume_off','전체 소리','모든 소리를 켜고 끕니다',soundOn)}${tog('music','music_note','배경 음악','계절 음악',musicOn)}${tog('effects','graphic_eq','효과음','도구·발걸음 소리',effectsOn)}</div></section>
+        <div class="set-grid">${tog('sound',soundOn?'volume_up':'volume_off','전체 소리','모든 소리를 켜고 끕니다',soundOn)}${tog('music','music_note','배경 음악','장소 · 계절 · 축제 음악',musicOn)}${tog('themes','music_note','대화 테마','끄면 장소 음악을 이어서 재생',themesOn)}${tog('effects','graphic_eq','효과음','도구·발걸음 소리',effectsOn)}</div></section>
       <section class="set-group"><h3>${M('desktop_windows')}화면과 조작</h3>
         <div class="set-grid">${go('data-open="view"','tune','화면 설정','탑뷰 · 그림자 · 품질')}${tog('clickEffects','touch_app','클릭 효과','누른 자리에 물결',clickEffects)}${tog('markers','my_location','조작 대상 표시','바라보는 칸 표시',targetMarkers)}</div></section>
       <section class="set-group"><h3>${M('save')}저장</h3>
@@ -1403,7 +1491,7 @@
   async function sleepNow(forced=false){
     if(transition)return;
     const session=gameSession;clearTimeout(nightTimer);nightPending=false;
-    closeModal();dialogue=null;$('dialogue').classList.add('hidden');transition=true;
+    closeModal();dialogue=null;$('dialogue').classList.add('hidden');transition=true;syncMusic();
     sfx('sleep');$('fade').classList.add('show');
     await new Promise(r=>setTimeout(r,850));if(session!==gameSession)return;
     const r=F.sleep(S);syncMusic();resetRuntime();
@@ -2105,9 +2193,10 @@
   },true);
   function setSound(key='sound'){
     if(key==='music')musicOn=!musicOn;
+    else if(key==='themes')themesOn=!themesOn;
     else if(key==='effects')effectsOn=!effectsOn;
     else soundOn=!soundOn;
-    const enabled=key==='music'?musicOn:key==='effects'?effectsOn:soundOn;
+    const enabled=key==='themes'?themesOn:key==='music'?musicOn:key==='effects'?effectsOn:soundOn;
     storeSetting('phantomhive-'+key,enabled?'on':'off');
     if(soundOn)initAudio();
     mixAudio();sfx('click');updateHUD();
@@ -2317,10 +2406,11 @@
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','KeyW','KeyA','KeyS','KeyD','KeyC','KeyX','KeyE','KeyF'].includes(e.code)&&started&&!modalType&&!dialogue)e.preventDefault();
     if(e.code==='Escape'||e.code==='KeyE'){
       e.preventDefault();if(e.repeat)return;
-      if(dialogue){if(e.code==='Escape'){const done=dialogue.cancel||dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();if(!modalType)focusWorld();}return;}
+      if(dialogue){if(e.code==='Escape'){const done=dialogue.cancel||dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();syncMusic();if(!modalType)focusWorld();}return;}
       if(modalType)closeModal();else if(started)openBag();return;
     }
     if(dialogue){
+      if(e.target===themeButton && (e.code==='Enter'||e.code==='Space'))return;
       if(dialogue.picking && ['ArrowUp','ArrowDown','Tab','Space','Enter','KeyX','KeyC'].includes(e.code)){
         e.preventDefault();if(e.repeat)return;
         const list=Array.from($('dialogueChoices').children),i=Math.max(0,list.indexOf(document.activeElement));

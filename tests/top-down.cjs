@@ -50,7 +50,7 @@ const s=F.newGame(),g=GardenContent;
 g.ensure(s);
 for(const [k,hits] of [['weed',1],['stone',2],['branch',1],['log',3]]){
   const d={id:'test',k,v:2,x:12.5,y:19.5};
-  s.content.debris={seeded:1,wild:{woods:1,deepwoods:1},list:[d]};
+  s.content.debris={seeded:1,wild:{woods:1,deepwoods:1,ruins:1},list:[d]};
   const before=s.player.rp;
   for(let i=1;i<=hits;i++){
     const result=D.hit(s,d);
@@ -84,3 +84,40 @@ for(let i=0;i<5;i++)F.sleep(again);
 assert.equal(harvest(again,'deepwoods').length,156);
 for(const [map,limit] of [['woods',6],['deepwoods',7]])assert(harvest(again,map).filter(d=>d.k==='ore').length<=limit);
 console.log('OK · deep woods harvest, save, overnight replenishment and caps');
+
+// Load a slot which predates the ruins understory, with a felled original tree.
+const ruins=F.MAPS.ruins, old=F.newGame();
+g.ensure(old);
+old.mapId='ruins';old.flags.ruinsOpen=true;old.gold=741;
+old.content.chop={cut:{'ruins:tree2':old.day},hits:{}};
+old.content.debris={seeded:1,wild:{woods:1,deepwoods:1},list:[...deep]};
+const trees=ruins.solids.filter(o=>o.kind==='tree');
+assert.equal(trees.length,18);
+assert.deepEqual(trees.slice(0,10).map(t=>[t.x,t.y]),[[4,5],[8,16],[12,4],[14,17],[22,4.5],[26,15],[27,6],[6,9],[16,6.5],[24,18]]);
+Object.assign(old.player,pos(trees[10].x+.65,trees[10].y+.65));
+F.save(old);
+const res=F.load();
+assert.equal(res.gold,741);assert.equal(res.mapId,'ruins');
+assert(F.canStand('ruins',res.player.x,res.player.y));
+assert.equal(res.content.chop.cut['ruins:tree2'],old.day);
+D.facing(res,0,0);
+assert.equal(harvest(res,'ruins').length,54);
+assert.deepEqual(harvest(res,'deepwoods'),deep);
+const entry=pos(3,11);
+const places=D.spots('ruins');
+assert(places.length>=78);
+for(const [x,y] of [...places,...ruins.spawns.map(o=>[o.x,o.y]),...ruins.objects.map(o=>[o.x,o.y]),[1.4,11]]){
+  const goal=pos(x,y);
+  assert(F.canStand('ruins',goal.x,goal.y,10));
+  assert.deepEqual(F.outdoorPath('ruins',entry,goal).at(-1),goal);
+}
+const herb=harvest(res,'ruins').find(o=>D.KIND[o.k].hits===1);
+assert(D.hit(res,D.facing(res,herb.x*T,herb.y*T)).done);
+const saved=F.load();
+D.facing(saved,0,0);
+assert.equal(harvest(saved,'ruins').length,53);
+for(let i=0;i<5;i++)F.sleep(saved);
+const full=harvest(saved,'ruins');
+assert.equal(full.length,78);assert(full.filter(o=>o.k==='ore').length<=4);
+assert.equal(new Set(full.map(o=>o.x+','+o.y)).size,78);
+console.log('OK · ruins: 18 trees, old slot, 54 → 53 → 78, '+places.length+' accessible sites');
