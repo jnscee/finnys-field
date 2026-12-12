@@ -571,7 +571,7 @@
     const pool = FISH.filter(([, at, seasons, cond]) => at === spot && (!seasons || seasons.includes(season(s).index)) && (!cond || cond(s)));
     let roll = Math.random() * pool.reduce((n, f) => n + f[4], 0), pick = pool[0];
     for (const f of pool) { roll -= f[4]; if (roll <= 0) { pick = f; break; } }
-    s.player.rp -= 4; F.advanceMinutes(s, 10);
+    s.player.rp -= 4;
     return ok('', { fish: pick[0], difficulty: pick[5] });
   }
   function reel(s, fish, success) {
@@ -742,13 +742,13 @@
       if (!hungry.length) return fail('오늘은 모두 먹이를 먹었습니다.');
       const need = hungry.length;
       if (num(s.inventory.fiber) < need) return fail(`먹이로 쓸 식물 섬유가 ${need}개 필요합니다.`);
-      F.removeItem(s, 'fiber', need); hungry.forEach(a => { a.fedDay = s.day; }); F.advanceMinutes(s, 5); F.save(s);
+      F.removeItem(s, 'fiber', need); hungry.forEach(a => { a.fedDay = s.day; }); F.save(s);
       return ok(`${need}마리에게 먹이를 주었습니다. 식물 섬유 −${need}`);
     }
     if (key === 'pet') {
       const a = r.animals[num(arg)]; if (!a) return fail('동물을 찾을 수 없습니다.');
       if (a.pettedDay === s.day) return fail(`오늘은 이미 ‘${a.name}’${josa(a.name, '을', '를')} 쓰다듬었습니다.`);
-      a.pettedDay = s.day; a.love = Math.min(100, num(a.love) + 5); F.advanceMinutes(s, 2); F.save(s); hearts.push({ i: num(arg), t: performance.now() });
+      a.pettedDay = s.day; a.love = Math.min(100, num(a.love) + 5); F.save(s); hearts.push({ i: num(arg), t: performance.now() });
       return ok(`‘${a.name}’${josa(a.name, '이', '가')} 기분 좋아 보입니다. 애정 +5`);
     }
     return fail('알 수 없는 동작입니다.');

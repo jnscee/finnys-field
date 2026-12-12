@@ -1058,9 +1058,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       const more = sample ? 0 : Math.max(0, (c.yield || 1) - 1); for (let k = 0; k < more; k++) addItem(s, item);
       s.stats.harvested++; gainSkill(s, 'farming', 8);
       if (c.regrow) { p.growth = c.days - c.regrow; p.watered = s.weather === 'rain'; } else { p.crop = null; p.growth = 0; p.watered = s.weather === 'rain'; }
-      advanceMinutes(s, 2); save(s); return result(true, `${josa(c.name, '을', '를')} 수확했습니다!`, { item, amount: 1 + (sample ? 0 : Math.max(0, (c.yield || 1) - 1)), quality: p.quality, harvested: true });
+      save(s); return result(true, `${josa(c.name, '을', '를')} 수확했습니다!`, { item, amount: 1 + (sample ? 0 : Math.max(0, (c.yield || 1) - 1)), quality: p.quality, harvested: true });
     } else return result(false, '이 도구는 밭에서 사용할 수 없습니다.');
-    advanceMinutes(s, 2); save(s); return result(true, message, { plotIndex, tool });
+    save(s); return result(true, message, { plotIndex, tool });
   }
   function treeStatus(s, id) {
     const slot = s.orchard?.find(p => p.id === id);
@@ -1083,7 +1083,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const spec = TREES[treeId];
     if (!removeItem(s, spec.sapling, 1)) return result(false, `${ITEMS[spec.sapling].name}이 필요합니다.`);
     slot.tree = treeId; slot.plantedDay = s.day; slot.lastHarvestDay = 0;
-    advanceMinutes(s, 2); save(s);
+    save(s);
     return result(true, `${spec.name}를 심었습니다. ${spec.days}일 뒤부터 열매를 수확할 수 있습니다.`, { tree: treeId, orchardId: id });
   }
   function harvestTree(s, id) {
@@ -1094,7 +1094,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const spec = TREES[status.tree];
     if (!addItem(s, spec.fruit, spec.yield)) return bagFull();
     slot.lastHarvestDay = s.day; s.stats.harvested += spec.yield; gainSkill(s, 'farming', 8);
-    advanceMinutes(s, 2); save(s);
+    save(s);
     return result(true, `${ITEMS[spec.fruit].name} ${spec.yield}개를 수확했습니다. ${spec.regrow}일 뒤에 다시 열립니다.`,
       { item: spec.fruit, amount: spec.yield, harvested: true, orchardId: id });
   }
@@ -1132,7 +1132,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     spendItems(s, r.ingredients);
     for (const [item, n] of Object.entries(r.output)) addItem(s, item, n);
     s.stats.cooked++; gainSkill(s, 'cooking', 10);
-    advanceMinutes(s, 10); save(s);
+    save(s);
     return result(true, `${josa(r.name, '을', '를')} 만들었습니다!`, { item: id });
   }
   function upgrade(s, id) {
@@ -1220,7 +1220,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const key = mapId + ':' + objectId; if (s.gathered[key]) return result(false, '최근에 모은 곳입니다. 사흘마다 다시 쌓입니다.');
     if (roomFor(s, obj.resource) < obj.amount) return bagFull();
     // 쌓인 재료를 줍는 일에는 기력이 들지 않는다(스타듀밸리의 채집처럼).
-    s.gathered[key] = s.day; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6); advanceMinutes(s,4);
+    s.gathered[key] = s.day; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6);
     const clue=mapId==='woods' && objectId==='woodsWoodA' && s.flags.patrolPacked && !s.flags.seedLabel;
     if(clue)s.flags.seedLabel=true;
     save(s);

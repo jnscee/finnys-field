@@ -556,7 +556,7 @@
     finishDialogueLine();
     dialogue.picking=true;
     $('dialogue').dataset.phase='choices';
-    $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>`<button data-reply="${i}" class="${c.ready?'ready':c.pending?'pending':''}">${c.ready?'<i class="choice-badge">완료 가능</i>':''}${esc(c.text)}</button>`).join('');
+    $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>`<button data-reply="${i}" class="${c.ready?'ready':c.pending?'pending':''}">${c.ready?`<i class="choice-badge">${c.event?'새 이야기':'완료 가능'}</i>`:''}${esc(c.text)}</button>`).join('');
     $('dialogueChoices').scrollTop=0;$('dialogueChoices').firstElementChild?.focus();
   }
   function chooseReply(i){
@@ -647,7 +647,7 @@
         if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
         updateHUD(true);showDialogue(npc,row[2],()=>openNPC(npc),[],{sceneTitle:'흰 열매의 쓰임새'});
       }});
-    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,social:!!ev.social,run:()=>{
+    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,social:!!ev.social,event:!ev.social&&!REPEAT.test(ev.title),ready:!ev.social&&!REPEAT.test(ev.title),run:()=>{
       const r=ev.start();
       if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
       updateHUD(true);miniDirty=true;sfx('quest');playScene(npc,r);
@@ -673,7 +673,7 @@
     };
     choices.push(...actions.filter(b=>!gifts.includes(b)).map(asChoice));
     // 첫 메뉴는 세 가지로 줄인다: 이야기 나누기 / 의뢰(나머지 전부) / 대화 마치기.
-    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기'].includes(c.text)),social=choices.filter(c=>c.social),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)&&!c.social),top=[];
+    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기'].includes(c.text)),social=choices.filter(c=>c.social),events=choices.filter(c=>c.event),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)&&!c.social&&!c.event),top=[...events];   // 이야기 이벤트(낚싯대 빌리기 같은 것)는 첫 메뉴에 바로 보인다
     if(talk)top.push(talk);
     if(social.length)top.push({text:'함께하기',run:()=>{showDialogue(npc,hello,null,[...social,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
@@ -815,7 +815,7 @@
   let bagPos=-1;
   function bagTip(){
     const n=F.bagCapacity(S),lv=S.upgrades.satchel||0,u=F.UPGRADES.satchel;
-    return `<div class="expansion-tip">${artIcon('bag')}<div>${n===40?'가방 최대 확장 완료':`<b>메이린에게 부탁해 ${n+10}칸으로 확장</b><br>${coin(u.cost*(lv+1))} · 목재 ${u.materials.timber*(lv+1)} · 식물 섬유 ${u.materials.fiber*(lv+1)}`}</div></div>`;
+    return `<div class="expansion-tip">${artIcon('bag')}<div>${n===40?'가방 최대 확장 완료':`<b>메이린에게 부탁해 ${n+10}칸으로 확장</b><br>${coin(u.cost*(lv+1))} · ${Object.entries(u.materials).filter(([,n])=>n>0).map(([k,n])=>`${F.ITEMS[k]?.name||k} ${(S.inventory[k]||0)}/${n*(lv+1)}`).join(' · ')}`}</div></div>`;
   }
   function storageButtons(id){
     const here=modalTab==='storage',qty=(here?S.storage:S.inventory)?.[id]||0;
@@ -1011,7 +1011,7 @@
   function upgradeCard(u){
     const lv=S.upgrades[u.id]||0;
     const cost=u.cost*(lv+1),materials=Object.fromEntries(Object.entries(u.materials).map(([k,n])=>[k,n*(lv+1)]));
-    const can=lv<u.maxLevel&&S.gold>=cost&&Object.entries(materials).every(([k,n])=>(S.inventory[k]||0)>=n);
+    const can=lv<u.maxLevel&&(u.id==='satchel'||S.gold>=cost&&Object.entries(materials).every(([k,n])=>(S.inventory[k]||0)>=n));   // 가방은 모자라도 눌러서 메이린에게 필요한 재료를 듣는다
     return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${u.description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${coin(cost)} · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
   }
   function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${coin(S.gold)}</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
@@ -1088,7 +1088,7 @@
       ${first?`<ol class="help-steps" aria-label="첫 의뢰 순서"><li><b>1</b>밭 3칸 갈기</li><li><b>2</b>순무 씨앗 3개 심기</li><li><b>3</b>물 3번 주기</li><li><b>4</b>세바스찬에게 보고</li></ol>`:''}
       <div class="hk-hero">${hero.map(([k,title,desc])=>`<section><div class="hk-keys big">${keys(k)}</div><h3>${title}</h3><p>${desc}</p></section>`).join('')}</div>
       <div class="hk-grid">${groups.map(([ic,name,color,rows])=>`<section style="--hk:${color}"><h3><span>${ic}</span>${name}</h3><ul>${rows.map(([k,d])=>`<li><span class="hk-keys">${keys(k)}</span><span>${d}</span></li>`).join('')}</ul></section>`).join('')}</div>
-      <ul class="help-tips"><li>작물은 매일 물을 주어야 자랍니다. 비 오는 날은 쉬어도 됩니다.</li><li>게임 속 10분은 실제 7초입니다. 밤 12시가 되기 전에 침대로 가세요.</li><li>머리 위 <b class="hk-mark ok">!</b>는 보고·납품할 수 있는 사람, <b class="hk-mark">?</b>는 새 의뢰나 이야기가 있는 사람입니다.</li></ul>
+      <ul class="help-tips"><li>작물은 매일 물을 주어야 자랍니다. 비 오는 날은 쉬어도 됩니다.</li><li>게임 속 1분은 실제 1초입니다. 밤 12시가 되기 전에 침대로 가세요.</li><li>머리 위 <b class="hk-mark ok">!</b>는 보고·납품할 수 있는 사람, <b class="hk-mark">?</b>는 새 의뢰나 이야기가 있는 사람입니다.</li></ul>
     </div>`);
   }
   function updateWebFrame(){
@@ -1224,7 +1224,7 @@
   }
   function openRanch(){modalTab='';openModal('ranch','닭장과 외양간',window.GardenContent.ranchTab(S,itemIcon));}
   function openFishing(obj){
-    if(!window.GardenContent.ensure(S).rod){showDialogue('finnian',['피니안|연못에 물고기가 잔뜩 있어! 낚싯대만 있으면 좋을 텐데……. 타나카 씨라면 창고에 있는 걸 아실지도 몰라.']);return;}
+    if(!window.GardenContent.ensure(S).rod){showDialogue('finnian',['피니안|연못에 물고기가 잔뜩 있어! 낚싯대만 있으면 좋을 텐데…….',S.quests?.firstHarvest?'피니안|타나카 씨라면 창고에 있는 걸 아실지도 몰라. 말을 걸어 봐야지!':'피니안|타나카 씨라면 아실 텐데, 순무 납품부터 끝내고 여쭤봐야겠다.']);return;}
     S.player.face=obj.fishing==='woods'?'left':'right';
     modalTab='';openModal('fishing',obj.label,'<div class="fishing-game"></div>');
     const box=$('modalContent').firstElementChild;
@@ -1737,7 +1737,7 @@
     const reschedule = schedulePhase !== Math.floor(S.minutes/30);
     schedulePhase = Math.floor(S.minutes/30);
     const changed = reschedule && window.GardenContent?.schedule?.(S);
-    const crossed = window.GardenContent?.advanceArrivals?.(S,tick/.7);
+    const crossed = window.GardenContent?.advanceArrivals?.(S,tick);
     if (changed || crossed) {
       // 일과가 바뀌면 사람들이 걸어서 옮긴다: 같은 층에서는 길을 찾아 걷고, 다른 층·바깥으로 갈 때는 문이나 계단까지 걸어가서 나가며, 들어올 때는 문이나 계단에서 걸어 들어온다.
       const here=map().objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)),where={};
@@ -1835,7 +1835,7 @@
     if((keys.KeyX||interactHeld)&&interactionCooldown===0)interact(true);
     if(paused())return;
     updateEnemies(dt);updateNPCs(dt,time);buddyStep(dt);
-    tick+=dt;while(tick>=.7){F.advanceMinutes(S,1);tick-=.7;}/* 스타듀밸리와 같은 속도: 게임 속 10분 = 실제 7초 */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
+    tick+=dt;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}/* 실제 1초에 게임 속 1분 */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
     tutorialStep(dt);
     storyStep(dt);
     // Autosave during a pause in movement. Long continuous walks are still
@@ -1884,7 +1884,7 @@
       const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
-      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,minute:S.minutes+tick/.7,running:!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddies.length?[...npcs,...buddies]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
+      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,minute:S.minutes+tick,running:!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddies.length?[...npcs,...buddies]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}
@@ -2090,6 +2090,8 @@
     if(d.upgrade){
       if(d.upgrade==='satchel'){
         if(modalType!=='npc'||modalTab!=='meyrin')return;
+        {const u=F.UPGRADES.satchel,lv=S.upgrades.satchel||0,need=Object.entries(u.materials).filter(([,n])=>n>0).map(([k,n])=>[k,n*(lv+1)]);
+          if(lv<u.maxLevel&&(need.some(([k,n])=>(S.inventory[k]||0)<n)||S.gold<u.cost*(lv+1))){sfx('error');closeModal();showDialogue('meyrin',['피니 씨, 안주머니를 덧대려면 재료가 있어야 합니다요! '+need.map(([k,n])=>`${F.ITEMS[k].name} ${n}개`).join(', ')+'에 수선비 '+coin(u.cost*(lv+1))+'입니다요.','……지금 가진 걸로는 부족합니다요. 다 모아 오시면 바로 꿰매 드리겠습니다요!'],()=>openNPC('meyrin'));return;}}
         if(applyResult(F.upgrade(S,'satchel'),{sound:'quest'})){
           closeModal();
           showDialogue('meyrin',['자, 피니! 안주머니를 하나 더 달았습니다요. 이제 '+F.bagCapacity(S)+'칸입니다요!'],()=>openNPC('meyrin'));

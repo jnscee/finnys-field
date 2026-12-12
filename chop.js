@@ -36,11 +36,11 @@
   function hit(s, tree) {
     const st = state(s), id = tree.chopId;
     if (tree.garden && isDown(s, id)) {   // 그루터기 뽑기
-      if (!rec(st.pulled)) st.pulled = {}; st.pulled[id] = s.day; F.addItem(s, 'timber', 2); s.minutes += 5; F.save(s);
+      if (!rec(st.pulled)) st.pulled = {}; st.pulled[id] = s.day; F.addItem(s, 'timber', 2); F.save(s);
       return { ok: true, fell: true, text: '그루터기를 뽑았습니다! 목재 2개 · 이 자리는 깨끗해졌습니다.' };
     }
     if (num(s.player.rp) < 2) return { ok: false, text: '나무를 밀 기력이 부족합니다.' };
-    s.player.rp -= 2; s.minutes += 10;
+    s.player.rp -= 2;
     const n = (st.hits[id]?.day === s.day ? num(st.hits[id].n) : 0) + 1;
     if (n < HITS) { st.hits[id] = { day: s.day, n }; F.save(s); return { ok: true, text: n === 1 ? '나무를 힘껏 밀었습니다. 뿌리가 흔들립니다.' : '조금만 더 밀면 넘어갈 것 같습니다.' }; }
     delete st.hits[id]; st.cut[id] = s.day; sync(s);

@@ -112,7 +112,7 @@
     const n = 1 + (roll >>> 9) % 2;
     if (!I[item]) return fail('풀숲에서 아무것도 찾지 못했습니다.');
     if (!F.addItem(s, item, n)) return fail('가방이 가득 찼습니다.');
-    c.foraged[id] = s.day; F.gainSkill(s, 'foraging', 4); F.advanceMinutes(s, 5); F.save(s);
+    c.foraged[id] = s.day; F.gainSkill(s, 'foraging', 4); F.save(s);
     return ok(`풀숲에서 ${I[item].name} ${n}개를 찾았습니다.`);
   }
 

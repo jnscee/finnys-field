@@ -476,7 +476,7 @@
     if (a !== 'touch') return fail('알 수 없는 동작입니다.');
     if (cat.adopted) {
       if (cat.petDay === s.day) return fail(`오늘은 이미 ‘${cat.name}’${josa(cat.name, '을', '를')} 쓰다듬었습니다.`);
-      cat.petDay = s.day; catHearts.push(performance.now()); F.advanceMinutes(s, 2); F.save(s);
+      cat.petDay = s.day; catHearts.push(performance.now()); F.save(s);
       return ok(`‘${cat.name}’${josa(cat.name, '이', '가')} 가르랑거립니다.`);
     }
     if (cat.fed >= 3) return ok('', { panel: 'cat' });

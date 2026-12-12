@@ -80,7 +80,7 @@
     const st = fresh(s), d = st.list.find(x => x.id === target.id); if (!d) return { ok: false, text: '이미 치웠습니다.' };
     const k = KIND[d.k];
     if (num(s.player.rp) < k.rp) return { ok: false, text: '치울 기력이 부족합니다.' };
-    s.player.rp -= k.rp; s.minutes += k.min;
+    s.player.rp -= k.rp;
     d.n = num(d.n) + 1;
     if (d.n < k.hits) { F.save(s); return { ok: true, text: k.more || '조금 더!' }; }
     st.list = st.list.filter(x => x !== d);

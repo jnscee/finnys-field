@@ -16,7 +16,7 @@
     F.removeItem(s, pick, 1); const name = F.ITEMS[pick].name, first = v.day !== s.day;
     v.flower = pick; v.day = s.day;
     if (first) for (const n of HOUSE) s.relationships[n] = Math.round(((+s.relationships[n] || 0) + .2) * 100) / 100;
-    F.advanceMinutes?.(s, 5); F.save(s);
+    F.save(s);
     return ok(`응접실 꽃병에 ${name}${josa(name, '을', '를')} 꽂았습니다.${first ? ' 저택 사람들이 좋아합니다.' : ''}`);
   }
   // 탁자 위의 꽃병(물건 그림). 꽃이 없으면 빈 꽃병, 사흘이 지나면 시든다.

@@ -47,7 +47,9 @@
   /* 오래 가지고 노는 속도: 시설과 도구에 드는 재료와 돈을 두 배로. */
   if (G?.BUILDINGS?.coop) G.BUILDINGS.coop.cost = { timber: 120, stone: 60 };
   if (G?.BUILDINGS?.barn) G.BUILDINGS.barn.cost = { timber: 200, stone: 120, iron: 15 };
-  for (const u of Object.values(F.UPGRADES || {})) { u.cost = Math.round(u.cost * 5 / 10) * 10; for (const k of Object.keys(u.materials || {})) u.materials[k] *= 2; if (!u.materials.iron) u.materials.iron = 2; }   // 처음 값의 5배(=두 배에서 다시 2.5배), 모두 철이 든다
+  // 가방은 메이린이 꿰매 준다: 돈보다 재료(실이 될 식물 섬유, 버클용 철, 가죽 대신 덧댈 양털실)를 요구한다. 두 번째 확장은 두 배.
+  if (F.UPGRADES.satchel) Object.assign(F.UPGRADES.satchel, { cost: 120, materials: { fiber: 50, iron: 3 }, description: '메이린이 안주머니를 덧대 가방을 10칸씩, 최대 40칸까지 늘려 줍니다.' });
+  for (const u of Object.values(F.UPGRADES || {})) { if (u.id === 'satchel') continue; u.cost = Math.round(u.cost * 5 / 10) * 10; for (const k of Object.keys(u.materials || {})) u.materials[k] *= 2; if (!u.materials.iron) u.materials.iron = 2; }   // 처음 값의 5배(=두 배에서 다시 2.5배), 모두 철이 든다
   /* 스타듀밸리를 기준으로 맞춘 작물: [재배 일수, 다시 열리는 간격, 씨앗값, 판매가] */
   const STARDEW = {
     turnip: [4, 0, 20, 35], carrot: [3, 0, 20, 35], potato: [6, 0, 50, 80], herb: [4, 0, 20, 30],
