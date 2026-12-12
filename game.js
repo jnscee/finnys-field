@@ -2,6 +2,8 @@
   'use strict';
   const F = window.FarmModel, $ = id => document.getElementById(id), T = F.TILE;
   const names = F.NPC_NAMES;
+  // 손님 대화를 쓰는 사람: 사용인(Household)으로 옮긴 스네이크는 빠진다.
+  const guestOnly = npc => !!window.GardenContent?.GUESTS?.[npc] && !(window.Household?.ids?.() || []).includes(npc);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const iconPaths = {
     leaf:'<path d="M5 18C2 7 10 3 21 3c0 11-5 17-16 15Z"/><path d="m3 22 12-13"/>',
@@ -898,8 +900,17 @@
     if(skip)presentChoices();
   }
   function talkNPC(npc){
-    if(window.GardenContent?.GUESTS?.[npc])return openGuest(npc);
-    F.interactNPC(S,npc);updateHUD();npcConversation(npc);
+    if(guestOnly(npc))return openGuest(npc);
+    F.interactNPC(S,npc);updateHUD();
+    // 오늘 이 사람이 맡은 안내(바르도·타나카·스네이크)가 있으면 먼저 듣는다.
+    const lesson=window.GardenTutorial?.lessonFor?.(S,npc);
+    if(lesson){
+      if(lesson.id==='fishing'){const c=window.GardenContent?.ensure?.(S);if(c&&!c.rod){c.rod=S.day;toast('낚싯대를 받았습니다. 뒤뜰 연못과 숲 연못에서 X로 낚시할 수 있습니다.','good');}}
+      F.save(S);startConversationMusic(npc);
+      showDialogue(npc,lesson.lines,()=>{const f=window.Household?.favor?.(S,npc);if(f&&!f.active&&!f.done)systemNotice('연습 의뢰가 들어왔습니다',`${names[npc]} · ${f.title}`,`${f.label} 0/${f.n} · 말을 걸어 「의뢰」에서 맡을 수 있습니다.`);npcConversation(npc,true);},[],{sceneTitle:lesson.title,tutorialMusic:true});
+      return;
+    }
+    npcConversation(npc);
   }
   const boxScenes=[
     ['상자를 열어 보기','sebastian',['피니안|장작 밑에 정말 상자가 있었어요! 세바스찬 씨, 안에서 달그락거려요.','흔들지 마세요, 피니. ……다행히 봉투는 멀쩡하군요. 백딸기 씨앗입니다.','피니안|제가 찾아냈으니까 첫 열매도 제가 가져올게요. 어느 포기인지 팻말을 꽂아 둘래요!']],
@@ -1695,16 +1706,16 @@
   function slotInfo(index){
     const base=tools[index],id=index>=5?S.quickSlots[index-5]:index===4?S.selectedFood:null;
     if(index>=5||index===2||index===4){const item=index===2?S.selectedSeed:id,it=(S.inventory[item]||0)>0?F.ITEMS[item]:null;return {...base,item:it?item:null,name:it?it.name:'빈 칸',iconHTML:it?itemIcon(item):'',count:it?S.inventory[item]:null,empty:!it,desc:it?(it.type==='seed'?'좌클릭 / C · 씨앗 심기':it.type==='food'?'C · 먹기 · 인물 앞에서 X · 선물':'인물 앞에서 X · 선물'):'가방에서 씨앗, 음식, 선물할 물건을 등록하세요.'};}
-    return {...base,item:null,iconHTML:artIcon(base.id),count:null,empty:false};
+    return {...base,item:null,iconHTML:artIcon(base.id),count:base.id==='water'?(S.can??0):null,empty:false};
   }
-  const giftedToday=npc=>window.GardenContent?.GUESTS?.[npc]?window.GardenContent.ensure(S).guests?.[npc]?.gift===S.day:!!S.giftsToday?.[npc];
+  const giftedToday=npc=>guestOnly(npc)?window.GardenContent.ensure(S).guests?.[npc]?.gift===S.day:!!S.giftsToday?.[npc];
   const giftable=id=>F.GIFT_TYPES.includes(F.ITEMS[id]?.type),holdable=id=>F.ITEMS[id]?.type==='seed'||giftable(id);
   // 지금 손에 든 선물할 수 있는 물건(5번 음식 칸과 6~9번 퀵슬롯).
   const heldGift=()=>{if(selectedSlot<4)return null;const id=slotInfo(selectedSlot).item;return id&&giftable(id)?id:null;};
   // 선물하기: 가방에서 건넬 물건을 고른다. 좋아하는 것이 알려진 경우 표시한다.
   let giftTarget='';
   function openGiftPicker(npc){
-    const guest=window.GardenContent?.GUESTS?.[npc],name=guest?guest.name:F.NPC_NAMES[npc];
+    const guest=guestOnly(npc)&&window.GardenContent.GUESTS[npc],name=guest?guest.name:F.NPC_NAMES[npc];
     const known=window.GardenContent.knownTastes?.(S,npc)||{},TN=window.GardenContent.TIER_NAME||{},rank={love:0,like:1,neutral:2,dislike:3},likes=Object.keys(known).filter(k=>known[k]==='love'||known[k]==='like');   // 직접 건네 본 것만 안다
     const items=Object.entries(S.inventory).filter(([k,q])=>q>0&&giftable(k)).sort((a,b)=>((rank[known[a[0]]]??1.5)-(rank[known[b[0]]]??1.5))||F.ITEMS[a[0]].name.localeCompare(F.ITEMS[b[0]].name,'ko'));
     giftTarget=npc;
@@ -1718,11 +1729,11 @@
     const line=(who,title,need,ok)=>rows.push(`<div><b>${esc(who)} · ${esc(title)}</b><span class="${ok?'ok':''}">${ok?'✓ ':''}${esc(need)}</span></div>`);
     for(const q of Object.keys(F.QUESTS)){if(q===qid||S.quests[q])continue;const st=F.getQuestStatus(S,q);if(st.active&&st.progress&&F.QUESTS[q].costs)line(st.giver,st.title,st.progress,st.ready);}
     for(const id of window.Household?.ids?.()||[]){const f=window.Household.favor(S,id);if(f?.active&&!f.done)line(F.NPC_NAMES[id],f.title,`${f.label} ${f.qty}/${f.n}`,f.ready);}
-    for(const [id,g] of Object.entries(G?.GUESTS||{})){const st=G.ensure(S).guests?.[id],rq=st?.asked&&g.requests?.[st.req||0];if(!rq)continue;const parts=Object.entries(rq.want).map(([k,n])=>`${F.ITEMS[k]?.name||k} ${Math.min(n,inv(k))}/${n}`);line(g.name,rq.title,parts.join(' · '),Object.entries(rq.want).every(([k,n])=>inv(k)>=n));}
+    for(const [id,g] of Object.entries(G?.GUESTS||{})){if(!guestOnly(id))continue;const st=G.ensure(S).guests?.[id],rq=st?.asked&&g.requests?.[st.req||0];if(!rq)continue;const parts=Object.entries(rq.want).map(([k,n])=>`${F.ITEMS[k]?.name||k} ${Math.min(n,inv(k))}/${n}`);line(g.name,rq.title,parts.join(' · '),Object.entries(rq.want).every(([k,n])=>inv(k)>=n));}
     return rows.slice(0,5).join('');
   }
   function giveHeld(npc,id){
-    const guest=!!window.GardenContent?.GUESTS?.[npc];
+    const guest=guestOnly(npc);
     const r=guest?window.GardenContent.guestGift(S,npc,id):window.Household.act(S,npc,'gift:'+id);
     if(!r.ok){if(r.refuse){sfx('error');showDialogue(npc,[r.refuse],null,[]);return true;}if(/이미 선물/.test(r.text))return false;sfx('error');toast(r.text,'error');return true;}
     syncSelectedTool();updateHUD(true);miniDirty=true;sfx('gift');toast(r.text,'good');
@@ -1823,6 +1834,8 @@
     if(tool==='empty'){if(!repeat){sfx('error');toast('빈 퀵슬롯입니다. 가방에서 씨앗, 음식, 선물할 물건을 등록하세요.');}return false;}
     if(tool==='food'){const food=slotInfo(selectedSlot).item,r=F.consume(S,food);if(r.ok){hopFinny(.8);actionCooldown=.5;applyResult(r,{sound:'food'});}else if(!repeat)toast(r.text,'error');return r.ok;}
     const plot=activePlot();
+    // 물뿌리개를 물가(연못·물받이·세면대)에 대고 쓰면 물을 긷는다.
+    if(tool==='water'&&!plot&&F.nearWater){const d=DIR[S.player.face];if(F.nearWater(S,S.player.x+d.x*34,S.player.y+d.y*34)){if(repeat)return false;const r=F.refillCan(S);if(r.ok){hopFinny(.6);actionCooldown=.4;sfx('water');addEffect('water',S.player.x+d.x*34,S.player.y+d.y*34);toast(r.text,'good');updateHUD(true);}else toast(r.text);return r.ok;}}
     if(!plot&&!repeat&&frontWork())return true;
     if(!plot){if(!repeat){sfx('error');toast('바라보는 방향의 바로 앞 칸에 밭이 있어야 합니다.');}return false;}
     const r=F.farmAction(S,plot.index,tool,seed);
@@ -2152,7 +2165,8 @@
   function npcMark(id){
     const G=window.GardenContent,H=window.Household,inv=k=>S.inventory[k]||0,enough=w=>Object.entries(w||{}).every(([k,n])=>inv(k)>=n);
     if(!S.quests?.prepare)return '';
-    if(G?.GUESTS?.[id]){
+    if(window.GardenTutorial?.npcLessonDue?.(S,id))return '!';
+    if(guestOnly(id)){
       const g=G.GUESTS[id],st=G.ensure(S).guests?.[id]||{},rq=g.requests?.[st.req||0],b=g.bonds?.[st.bond||0];
       if(rq&&enough(rq.want))return '!';
       if((rq&&!st.asked)||(b&&(+st.rel||0)>=b.rel))return '?';

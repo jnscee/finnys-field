@@ -339,6 +339,7 @@
     return `${name} · ${e[3]}`;
   };
   G.SNAKE_DAY = SNAKE_DAY;
+  G.snakeMap = s => snakeSlot(s)[2][0];
   function present(s,id,minute=s.minutes,includeExit=false) {
     const g=GUESTS[id];
     if (!g || (!g.resident && !F.opened(s))) return null;
@@ -518,7 +519,7 @@
       return `<div class="list-card ${done ? 'completed' : ''}"><div class="row"><h3>${i + 2}장 · ${ch.title}</h3><span class="tag ${done ? 'complete' : ''}">${done ? '완료' : sagaReady(s, ch) ? '보고 가능' : '진행 중'}</span></div>
         <p>${done ? esc(ch.memory) : esc(ch.goal)}</p>${cur ? `<p class="progress-copy">${ch.from && s.day < ch.from ? `${sagaDate(ch.from)}부터 이어집니다<br>` : ''}${ch.hint ? `조건 · ${ch.hint} ${ch.need(s) ? '✓' : ''}<br>` : ''}${who}${g && !g.resident ? ` · 방문일 ${visitDays(g)} ${Math.floor(g.hours[0] / 60)}시~${Math.floor(g.hours[1] / 60)}시` : ''}${ch.primes ? `<br>특상품 ${Math.min(ch.primes, primeCount(s))}/${ch.primes}` : ''}</p>` : ''}</div>`;
     }).join('');
-    const people = Object.entries(GUESTS).map(([id, g]) => { const st = gstate(s, id), known = st.met;
+    const people = Object.entries(GUESTS).filter(([id]) => !F.NPC_NAMES[id]).map(([id, g]) => { const st = gstate(s, id), known = st.met;
       return `<div class="list-card"><div class="row"><h3>${known ? g.name : '？？？'} <small>${known ? g.role : ''}</small></h3><span class="tag">${g.resident ? '저택에 삶' : visitDays(g)}${id === 'lizzy' ? ' · 숙박' : ''}</span></div>
         ${known ? `<div class="relationship-bar"><i style="width:${Math.min(100, st.rel)}%"></i></div><small class="progress-copy">♥ ${st.rel} · 선물 취향: ${G.tasteLine?.(s, id) || ''}</small>` : '<small class="progress-copy">아직 만나지 않았습니다.</small>'}</div>`; }).join('');
     const keeps = Object.keys(c.owned).filter(k => G.DECO[k]).map(k => `<span class="keepsake">${G.ART[k] && icon ? icon(k) : ''}${G.DECO[k][0]}</span>`).join(' ');
@@ -531,7 +532,7 @@
     document.getElementById('endingCard')?.remove();
     const c = ensure(s), d = season(s), el = document.createElement('div'); el.id = 'endingCard';
     const rows = [['함께한 날', `${s.day}일 (${d.year}년째 ${d.name})`], ['출하 수입', `${coin(num(s.stats.earned))}`], ['도감 기록', `${count(s)}종`], ['납품 목록', `${Object.keys(c.bundles.done).length} / ${G.BUNDLES.length}`],
-      ['만난 사람', `${5 + Object.keys(GUESTS).filter(id => c.guests[id]?.met).length}명`], ['깊은 숲', s.flags.ruinsCleared ? '폐허 정리 완료' : '—']];
+      ['만난 사람', `${Object.keys(F.NPC_NAMES).length + Object.keys(GUESTS).filter(id => !F.NPC_NAMES[id] && c.guests[id]?.met).length}명`], ['깊은 숲', s.flags.ruinsCleared ? '폐허 정리 완료' : '—']];
     el.innerHTML = `<div class="ending-inner"><img class="ending-art" src="assets/ending.webp?v=2" alt="가든파티에 모인 팬텀하이브 저택 사람들"><p class="ending-kicker">놀러와요 피니의 밭</p><h2>로열 워런트 정원사</h2>
       <p class="ending-copy">팬텀하이브의 밭이 왕실 납품 인증을 받았습니다.<br>내일도 팬텀하이브의 정원사 피니안은 해가 뜨기 전에 물뿌리개를 듭니다.</p>
       <dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>
@@ -600,10 +601,28 @@
       for (const k of ['guests', 'outfits']) if (!rec(c[k])) c[k] = {};
       if (!rec(c.saga)) c.saga = { stage: 0 }; c.saga.stage = Math.max(0, Math.min(SAGA.length, num(c.saga.stage)));
       if (c.saga.stage >= 4) s.flags.ruinsOpen = true;
+      // 스네이크는 사용인이다: 친밀도는 사용인 쪽(relationships)과 예전 손님 기록 중 큰 값으로 맞춘다.
+      if (rec(s.relationships)) {
+        const g = rec(c.guests.snake) ? c.guests.snake : (c.guests.snake = {});
+        const v = Math.max(+s.relationships.snake || 0, +g.rel || 0);
+        s.relationships.snake = v; g.rel = v; if (!g.met) g.met = num(s.day) || 1;
+        // 사용인 일화(풋맨의 이름표)를 본 뒤에는 손님 일화의 첫 장을 건너뛴다.
+        if (s.household?.snake?.scene && num(g.bond) < 1) g.bond = 1;
+      }
     },
     scenes(s, npc) {
       const out = [], c = ensure(s), story = sagaScene(s, npc);
       if (story) out.push({ title: story.text, start: story.start });
+      if (npc === 'snake') {   // 사용인 메뉴에서도 예전 일화(뱀이 지키는 밭)를 이어서 볼 수 있다
+        const st = gstate(s, 'snake'), b = GUESTS.snake.bonds[num(st.bond)];
+        if (b && num(st.bond) >= 1 && num(s.relationships.snake) >= b.rel) out.push({ title: `일화 · ${b.title}`, start: () => {
+          if (b.need && !b.need(s)) return fail(`${b.title} · 조건: ${b.hint}`);
+          st.bond = num(st.bond) + 1; const got = [b.reward.gold || b.reward.items ? grant(s, b.reward) : ''];
+          if (b.guard) { c.snakeGuard = s.day; got.push('뱀들이 밭을 지켜 특상품이 조금 더 잘 나옵니다'); }
+          remember(s, `스네이크 · ${b.title}`, b.memory); F.save(s);
+          return ok(`일화 · ${b.title} · ${got.filter(Boolean).join(' · ')}`, { lines: cast(b.lines), sceneTitle: b.title });
+        } });
+      }
       if (npc === 'ciel') for (const [k, o] of Object.entries(OUTFITS)) if (c.outfits[k] === 'made') out.push({ title: `옷 선물하기 · ${o[0]}`, start: () => {
         c.outfits[k] = 'given'; c.cielOutfit = k; applyOutfit(s); s.relationships.ciel = num(s.relationships.ciel) + 10;
         remember(s, `도련님께 드린 옷 · ${o[0]}`, '니나 씨에게 맞춘 옷을 도련님께 드렸다.'); F.save(s);

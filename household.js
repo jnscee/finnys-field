@@ -136,6 +136,39 @@
       scene:['피니안, 두 번째 선반에 있는 병 좀 가져와 봐.','상표를 고르는 중이야. 네가 그린 딸기 그림이 다른 것보다 눈에 잘 띄더라.','……왜 그런 표정이야? 그래서 이걸로 정했다는 얘기야.'],
       memory:'도련님이 고른 견본에는 내가 그린 딸기가 붙어 있었다.',
       boost:'출하 장려금 10% → 20%'
+    },
+    snake:{
+      role:'풋맨',place:'3층 스네이크의 방',map:'hall3',likes:['egg','smoked_fish'],color:'#d7e3da',
+      like:'……이거 좋아해, 라고 오스카가 말했어. ……나도 좋아해.',
+      gift:'……고마워, 라고 에밀리가 말했어. ……나도 고마워.',
+      intro:s=>s.weather==='rain'?'비 와. 뱀들은 비를 좋아해, 라고 브론테가 말했어.':s.minutes>=1080?'……이제 뱀들 수를 셀 시간이야, 라고 에밀리가 말했어.':'……어서 와, 라고 에밀리가 말했어.',
+      topics:[
+        ['메이린이 또 계단에서 넘어질 뻔했어, 라고 에밀리가 말했어. ……어떻게 하면 좋을까.',
+          ['계단에 뱀들이 줄 서서 잡아 주면 어때요?','……메이린이 더 놀라서 굴러떨어질 거야, 라고 키츠가 말했어.',1],
+          ['안경을 닦아 드리면 덜 넘어질 거예요!','……좋은 생각이야, 라고 오스카가 말했어. 오스카가 안경닦이를 물어다 줄 거래.',3]],
+        ['바르도가 오늘 저녁에 또 화염방사기를 꺼냈어, 라고 단이 말했어.',
+          ['주방 근처엔 가지 말라고 뱀들한테 말해 줘요!','……이미 다 숨었어, 라고 워즈워스가 말했어. 괴테만 빼고. 괴테는 구경하고 싶대.',3],
+          ['저도 구경하러 갈래요!','……피니까지 가면 주방이 남아나지 않아, 라고 와일드가 말했어.',1]],
+        ['세바스찬이 뱀들 수를 셌어. 하나도 안 틀렸어, 라고 브론테가 말했어.',
+          ['세바스찬 씨는 뭐든지 다 아는 것 같아요.','……그래서 조금 무서워, 라고 와일드가 말했어. ……나도 그렇게 생각해.',3],
+          ['저도 뱀들 이름 다 외웠어요! 에밀리, 오스카……','……틀렸어. 그건 단이야, 라고 단이 말했어. ……그래도 고마워.',1]],
+        ['타나카 씨가 뱀들 몫으로 찻잔을 하나 더 놓아 줬어, 라고 괴테가 말했어.',
+          ['뱀들도 차를 마셔요?','……안 마셔. 그래도 자리는 좋대, 라고 괴테가 말했어.',1],
+          ['타나카 씨다워요. 다음엔 저도 같이 앉을래요!','……응. 같이 앉자. 뱀들까지 하면 열한 자리야, 라고 에밀리가 말했어.',3]],
+        ['스마일이 오늘 창문으로 정원을 오래 내려다봤어, 라고 에밀리가 말했어.',
+          ['장미가 예쁘게 피어서 그런가 봐요!','……그런 것 같아. 표정은 그대로였지만, 이라고 오스카가 말했어.',3],
+          ['잡초를 덜 뽑아서 화나셨나 봐요……','……아닐 거야. 그랬으면 세바스찬이 먼저 왔을 거래, 라고 키츠가 말했어.',1]]
+      ],
+      favors:[
+        ['뱀들의 잠자리','온실 구석에 뱀들이 잘 상자를 만들고 싶대. 식물 섬유 열두 개가 필요해, 라고 키츠가 말했어.','fiber',12,'……따뜻하다, 라고 모두가 말했어. 고마워, 피니.'],
+        ['달걀을 좋아하는 녀석','달걀이 먹고 싶대. ……여섯 개, 라고 오스카가 말했어.','egg',6,'한입에 삼켰어. ……맛있다, 라고 오스카가 말했어.'],
+        ['해 드는 돌','연못가에 뱀들이 몸 말릴 돌을 놓고 싶어. 돌 여덟 개면 돼, 라고 브론테가 말했어.','stone',8,'……따뜻해, 라고 브론테가 말했어. 벌써 셋이 올라가 있어.'],
+        ['뱀들 간식','붕어 두 마리만 낚아 줘, 라고 단이 말했어. ……통째로 먹을 거래.','crucian',2,'……벌써 없어, 라고 단이 말했어. 고마워, 피니.']
+      ],
+      help:'뱀들의 심부름',story:'풋맨의 이름표',
+      scene:['피니. 나도 오늘 이름표를 받았어. 풋맨, 스네이크…… 라고 키츠가 말했어.','……여기 사람들은 뱀이랑 같이 있어도 아무 말 안 해, 라고 에밀리가 말했어.','……식구. 좋은 말이다, 라고…… 에밀리가 말했어.'],
+      memory:'스네이크 씨가 세바스찬 씨에게 받은 이름표를 보여 줬다. 스네이크 씨도 뱀들도 팬텀하이브 식구다.',
+      boost:'뱀들의 심부름 식물 섬유 3 → 6 · 목재 2 → 4'
     }
   };
   const labels={tilled:'경작',planted:'파종',harvested:'수확',enemiesDefeated:'침입자 제압',gathered:'재료 채집',cooked:'요리'};
@@ -185,40 +218,60 @@
   function progress(s){
     let completed=0,active=0;
     for(const id of Object.keys(profile)){
-      const row=get(s,id);completed+=num(row.count);active+=favor(s,id).active?1:0;
+      const row=get(s,id);completed+=num(row.count);active+=favor(s,id)?.active?1:0;
     }
     return {completed,active};
   }
-  // 새 부탁은 사람마다 들쭉날쭉한 날에 들어온다(평균 한 주에 한 번쯤, 적어도 나흘 간격, 길어도 열흘 안).
-  // 날짜와 이름으로 정해지므로 저장을 불러와도 같다. 맡지 않은 부탁은 다음 부탁이 올 때까지 남는다.
+  // 새 부탁은 첫 주가 지난 뒤(8~14일째부터) 사람마다 들쭉날쭉한 날에 들어온다(적어도 이레 간격, 길어도 보름 남짓).
+  // 날짜와 이름으로 정해지므로 저장을 불러와도 같다. 맡지 않은 부탁은 나흘이 지나면 거둬 간다.
+  // 첫 주에는 튜토리얼에서 받은 연습 부탁만 있다.
   const roll=(...k)=>{let h=2166136261;for(const c of k.join('|')){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}h^=h>>>13;h=Math.imul(h,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
+  const OFFER_DAYS=4;
+  const TUTORIAL_FAVOR={
+    bard:['tools',['연습 · 개량 재료','작업대에서 농기구를 손보려면 목재가 있어야 해. 다섯 개만 가져와 줘.','timber',5,'좋아, 이 정도면 괭이 자루 하나는 새로 깎을 수 있겠어. 철까지 모이면 작업대로 가 봐.']],
+    tanaka:['fishing',['연습 · 첫 붕어','호호호. 연못에서 붕어 한 마리만 낚아 오시겠습니까? 손맛을 익히는 데에는 붕어가 제일이지요.','crucian',1,'호호호. 훌륭합니다. 첫 고기는 오래 기억에 남는 법이지요.']],
+    snake:['ranch',['연습 · 동물 잠자리','동물들 잠자리에 깔 식물 섬유 다섯 개만 모아 와 줘, 라고 에밀리가 말했어.','fiber',5,'푹신해졌어, 라고 오스카가 말했어. ……닭들도 좋아할 거래.']]
+  };
+  const favorList=id=>TUTORIAL_FAVOR[id]?[...profile[id].favors,TUTORIAL_FAVOR[id][1]]:profile[id].favors;
   const favorPlan={};
-  function favorTurn(id,day,len){   // 지금 차례의 번호와 그 차례에 고른 부탁
+  function favorTurn(id,day,len){   // 지금 차례의 번호와 그 차례에 고른 부탁. 첫 부탁 전이면 null.
     day=Math.max(1,num(day));
-    // 첫 부탁이 들어온 날을 사람마다 며칠씩 앞으로 당겨 두어, 다음 부탁들이 같은 날에 몰리지 않게 한다.
-    const plan=favorPlan[id]||(favorPlan[id]={days:[1-Math.floor(roll(id,'start')*7)],picks:[Math.floor(roll(id,'favor',1)*len)%len]});
+    const plan=favorPlan[id]||(favorPlan[id]={days:[8+Math.floor(roll(id,'first')*7)],picks:[Math.floor(roll(id,'favor',1)*len)%len]});
+    if(day<plan.days[0])return null;
     for(let d=plan.days.at(-1)+1;plan.days.at(-1)<day&&d<=day;d++){
       const gap=d-plan.days.at(-1);
-      if(gap<4||(gap<10&&roll(id,'arrive',d)>.22))continue;
+      if(gap<7||(gap<16&&roll(id,'arrive',d)>.15))continue;
       const last=plan.picks.at(-1),pick=len>1?(last+1+Math.floor(roll(id,'pick',d)*(len-1)))%len:0;
       plan.days.push(d);plan.picks.push(pick);
     }
     let i=plan.days.length-1;while(i>0&&plan.days[i]>day)i--;
-    return {slot:i,pick:plan.picks[i]};
+    return {slot:i,pick:plan.picks[i],since:plan.days[i]};
   }
+  // 지금 보여 줄 부탁. 없으면 null.
   function favor(s,id){
-    const d=get(s,id),all=profile[id].favors;
+    const d=get(s,id),all=favorList(id),base=profile[id].favors.length;
     const active=Number.isInteger(d.index)&&!!all[d.index];
-    const turn=favorTurn(id,s.day,all.length);
-    const done=num(d.paid)>0&&favorTurn(id,d.paid,all.length).slot===turn.slot;
-    const today=turn.pick;
-    const index=active?d.index:(done&&Number.isInteger(d.last)&&all[d.last]?d.last:today);
+    let index=null,done=false;
+    if(active)index=d.index;
+    else{
+      const tut=TUTORIAL_FAVOR[id];
+      if(tut&&!d.tutDone&&num(s.day)<=14&&window.GardenTutorial?.lessonSeen?.(s,tut[0]))index=base;   // 연습 부탁은 14일째까지만
+      else if(tut&&d.tutDone===s.day&&d.last===base){index=base;done=true;}
+      else{
+        const turn=favorTurn(id,s.day,base);
+        if(!turn)return null;
+        const paidHere=num(d.paid)>0&&d.paidSlot===turn.slot;
+        if(paidHere){if(d.paid!==s.day)return null;index=Number.isInteger(d.last)&&all[d.last]?d.last:turn.pick;done=true;}
+        else if(s.day-turn.since>=OFFER_DAYS)return null;
+        else index=turn.pick;
+      }
+    }
     const [title,desc,key,n,end]=all[index],it=F.ITEMS[key];
     const has=it?num(s.inventory[key]):active?Math.max(0,num(s.stats[key])-num(d.start)):0;
     const reward=it?it.sell*n+12:10+n*6;
     const label=it?it.name+' 전달':labels[key];
     const direct=!active&&!done&&!!it&&has>=n;   // 맡지 않았어도 물건이 다 있으면 바로 건넬 수 있다
-    return {title,desc,key,index,n,end,it,reward,active,done,label,today,direct,qty:done?n:Math.min(n,has),ready:(active||direct)&&has>=n};
+    return {title,desc,key,index,n,end,it,reward,active,done,label,today:index,direct,tutorial:index===base&&!!TUTORIAL_FAVOR[id],qty:done?n:Math.min(n,has),ready:(active||direct)&&has>=n};
   }
   function aid(s,id){
     const k=get(s,id).scene?2:1,p=s.player;
@@ -228,6 +281,13 @@
       return {label:`마른 작물 최대 ${4*k}칸에 물 주기`,block:!dry.length?'물이 필요한 작물이 없습니다.':'',use(){
         dry.forEach(q=>q.watered=true);s.stats.watered+=dry.length;
         return [`물 주기 ${dry.length}칸 완료`,'피니, 여기까지 해 두었습니다. 나머지를 살핀 뒤 물뿌리개는 제자리에 두세요.'];
+      }};
+    }
+    if(id==='snake'){
+      const f=3*k,t=2*k;
+      return {label:`식물 섬유 ${f} · 목재 ${t} 받기`,block:'',use(){
+        const r=F.receiveItems?F.receiveItems(s,{fiber:f,timber:t}):(F.addItem(s,'fiber',f),F.addItem(s,'timber',t),{});
+        return [`식물 섬유 ${f} · 목재 ${t}${r?.text?' · '+r.text:''}`,'뱀들이 뒤뜰에서 물어 왔어, 라고 오스카가 말했어. ……덩굴은 괴테가, 나뭇가지는 단이.'];
       }};
     }
     if(id==='tanaka'){
@@ -254,7 +314,7 @@
   const fail=text=>({ok:false,text});
   function act(s,id,action){
     // 일과표에 따라 다른 층에 가 있어도, 같은 곳에 있으면 말을 걸 수 있다.
-    const near=s.mapId===profile[id]?.map||(F.MAPS[s.mapId]?.objects||[]).some(o=>o.kind==='npc'&&o.id===id);
+    const near=s.mapId===profile[id]?.map||(F.MAPS[s.mapId]?.objects||[]).some(o=>o.kind==='npc'&&o.id===id)||(id==='snake'&&window.GardenContent?.snakeMap?.(s)===s.mapId);
     if(!Object.hasOwn(profile,id)||!near)return fail('직접 찾아가서 말을 걸어 보세요.');
     if(id==='sebastian'&&action==='work')return {ok:true,text:'',dialogue:workDialogue(s),sound:'talk'};
     const a=profile[id],d={...get(s,id)},q=favor(s,id),score=rel(s,id);
@@ -270,17 +330,18 @@
       return finish(`친밀도 +${gain}`,[`피니안|${topic(s,id)[choice][0]}`,response]);
     }
     if(action==='accept'){
-      if(q.done||q.active)return fail('부탁을 다시 확인하세요.');
-      d.since=s.day;d.index=q.today;const job=a.favors[d.index];
+      if(!q||q.done||q.active)return fail('부탁을 다시 확인하세요.');
+      d.since=s.day;d.index=q.today;const job=favorList(id)[d.index];
       d.start=num(s.stats[job[2]]);
       return finish(`부탁 수락 · ${job[0]}`,job[1],'confirm'); // 맡을 때 그 부탁의 대사를 들려준다
     }
     if(action==='finish'){
+      if(!q)return fail('지금은 맡은 부탁이 없습니다.');
       if(q.active&&!q.ready&&!q.done)return finish(`${q.label} ${q.qty}/${q.n}`,window.GardenContent?.SHORT?.[id]||'이걸로는 부족한데요?');
       if(!q.ready||q.done)return fail('부탁을 먼저 마쳐 주세요.');
       if(q.it&&!F.removeItem(s,q.key,q.n))return fail('건넬 물건이 부족합니다.');
       s.gold+=q.reward;s.relationships[id]=score+3;
-      d.last=q.index;d.index=null;d.paid=s.day;d.count=num(d.count)+1;
+      d.last=q.index;d.index=null;d.paid=s.day;d.count=num(d.count)+1;if(q.tutorial)d.tutDone=s.day;else d.paidSlot=favorTurn(id,s.day,a.favors.length)?.slot;
       return finish(`부탁 완료 · ${coin(q.reward)} · 친밀도 +4`,q.direct?[q.desc,'피니안|마침 딱 가지고 있어요!',q.end]:q.end,'quest');
     }
     if(action==='help'){
@@ -295,7 +356,7 @@
       d.scene=true;
       s.journal.unshift({day:s.day,title:`${F.NPC_NAMES[id]} · ${a.story}`,text:a.memory});
       s.journal=s.journal.slice(0,30);
-      const lines={sebastian:'이렇게요? 어, 이번엔 자루가 안 부러졌어요!',bard:'두 그릇이나요? 저 혼자 다 먹어도 돼요?',meyrin:'정말요? 그럼 지금 시험해 봐도 돼요?',tanaka:'제 이름을요? 여기 적으면 안 지워지잖아요.',ciel:'이쪽에 못생긴 딸기 그림이 제가 그린 건데요…'};
+      const lines={sebastian:'이렇게요? 어, 이번엔 자루가 안 부러졌어요!',bard:'두 그릇이나요? 저 혼자 다 먹어도 돼요?',meyrin:'정말요? 그럼 지금 시험해 봐도 돼요?',tanaka:'제 이름을요? 여기 적으면 안 지워지잖아요.',snake:'당연하죠. 스네이크도 에밀리도 저희 식구잖아요!',ciel:'이쪽에 못생긴 딸기 그림이 제가 그린 건데요…'};
       const scene=[...a.scene];scene.splice(id==='bard'?1:2,0,'피니안|'+lines[id]);return finish(a.boost,scene,'quest');
     }
     if(action.startsWith('gift:')){
@@ -322,6 +383,7 @@
   }
   function favorCard(s,id,full){
     const q=favor(s,id);
+    if(!q)return full?'':'<div class="hh-line"><span class="tag">부탁 없음</span></div>';
     const state=q.done?'완료':q.ready?'보고 가능':q.active?'진행 중':'새 부탁';
     const label=`${q.label} ${q.qty}/${q.n}`;
     if(!full)return `<div class="hh-line">${pill(state,q.done||q.ready)} <b>${q.title}</b> <span>${label}</span></div>`;
@@ -340,7 +402,7 @@
     const rows=[];
     if(reply.choices.length)rows.push(row('이야기',reply.text,reply.choices.map(c=>button(c.action,c.text)).join(''),'hh-talk'));
     for(const t of commissions(s,id))rows.push(row(`${t.title} ${pill(t.ready?'보고 가능':'저택 의뢰',t.ready)}`,`${t.progress} · ${t.reward}`,t.ready||t.costs?`<button data-commission="${t.id}">${t.costs?'납품하기':'완료 보고하기'}</button>`:'',t.ready?'hh-ready':''));
-    {
+    if(q){
       const state=q.done?'완료':q.ready?'보고 가능':q.active?'진행 중':'새 부탁';
       let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기'):q.direct?button('finish','바로 전달하기'):button('accept','맡기');
         rows.push(row(`${q.title} ${pill(state,q.done||q.ready)}`,`${q.done?q.end:q.desc}`,cmd,q.ready?'hh-ready':'',`<small class="hh-count">${q.label} ${q.qty}/${q.n} · ${coin(q.reward)} · 친밀도 +4</small>${meter(100*q.qty/q.n)}`));

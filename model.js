@@ -61,19 +61,19 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const UPGRADES = {
     satchel: { id: 'satchel', name: '가방 확장', cost: 180, materials: { timber: 3, fiber: 5 }, maxLevel: 2, description: '가방을 한 번에 10칸씩, 최대 40칸까지 늘립니다.' },
     hoe: { id: 'hoe', name: '튼튼한 괭이', cost: 180, materials: { timber: 6, iron: 2 }, maxLevel: 2, description: '경작 기력 소모가 줄어듭니다.' },
-    water: { id: 'water', name: '가벼운 물뿌리개', cost: 160, materials: { iron: 2, fiber: 5 }, maxLevel: 2, description: '물 주기 기력 소모가 줄어듭니다.' },
+    water: { id: 'water', name: '가벼운 물뿌리개', cost: 160, materials: { iron: 2, fiber: 5 }, maxLevel: 2, description: '물 주기 기력 소모가 줄고, 물뿌리개 용량이 15칸씩 늘어납니다.' },
     fists: { id: 'fists', name: '튼튼한 작업 장갑', cost: 240, materials: { fiber: 8, iron: 3 }, maxLevel: 2, description: '공격력 +5, 최대 체력 +10' },
     bag: { id: 'bag', name: '정원사의 작업복', cost: 220, materials: { fiber: 10, timber: 4 }, maxLevel: 2, description: '최대 기력 +20' }
   };
   const QUESTS = {
     prepare: { id: 'prepare', name: '밭 준비', title: '밭 준비', giver: '세바스찬', description: '땅 3칸을 갈고, 씨앗 3개를 심고, 물을 3번 주세요.', reward: '정원 예산 £60 · 순무 씨앗 6 · 장미 씨앗 4 · 빵 1', rewards: { gold: 60, items: { turnip_seed: 6, rose_seed: 4, bread: 1 } } },
     firstHarvest: { id: 'firstHarvest', name: '순무 납품', title: '순무 납품', giver: '세바스찬', prerequisite: 'prepare', costs: { turnip: 3 }, description: '순무 3개를 수확해 세바스찬에게 가져다주세요.', reward: '정원 예산 £216 · 새 씨앗 · 납품 이벤트', rewards: { gold: 216, items: { carrot_seed: 6, potato_seed: 4, herb_seed: 4 } } },
-    gardenExtension: { id: 'gardenExtension', name: '남쪽 채소밭 정비', title: '남쪽 채소밭 정비', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { timber: 6, stone: 4, fiber: 4 }, description: '목재 6 · 돌 4 · 식물 섬유 4를 모아 남쪽 채소밭을 정비하세요.', reward: '채소밭 56칸 · 정원 예산 £84 · 당근 씨앗 8 · 감자 씨앗 8', rewards: { gold: 84, items: { carrot_seed: 8, potato_seed: 8 } } },
-    receptionFlowers: { id: 'receptionFlowers', name: '응접실의 꽃', title: '응접실의 꽃', giver: '세바스찬', prerequisite: 'prepare', costs: { rose: 3 }, description: '저택 오른쪽 화단에서 장미 3송이를 길러 응접실 꽃꽂이에 납품하세요.', reward: '정원 예산 £108 · 장미 씨앗 6 · 온실 복구 의뢰', rewards: { gold: 108, items: { rose_seed: 6 } } },
-    pantryDelivery: { id: 'pantryDelivery', name: '주방 채소 납품', title: '주방 채소 납품', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { carrot: 3, potato: 3 }, description: '주방에서 쓸 당근 3개와 감자 3개를 세바스찬에게 납품하세요.', reward: '정원 예산 £180 · 허브 씨앗 6 · 딸기 씨앗 4 · 백딸기 씨앗 6', rewards: { gold: 180, items: { herb_seed: 6, strawberry_seed: 4, white_strawberry_seed: 6 } } },
+    gardenExtension: { id: 'gardenExtension', from: 5, name: '남쪽 채소밭 정비', title: '남쪽 채소밭 정비', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { timber: 6, stone: 4, fiber: 4 }, description: '목재 6 · 돌 4 · 식물 섬유 4를 모아 남쪽 채소밭을 정비하세요.', reward: '채소밭 56칸 · 정원 예산 £84 · 당근 씨앗 8 · 감자 씨앗 8', rewards: { gold: 84, items: { carrot_seed: 8, potato_seed: 8 } } },
+    receptionFlowers: { id: 'receptionFlowers', name: '응접실의 꽃', title: '응접실의 꽃', giver: '세바스찬', prerequisite: 'prepare', lesson: 'flowers', costs: { rose: 3 }, description: '저택 오른쪽 화단에서 장미 3송이를 길러 응접실 꽃꽂이에 납품하세요.', reward: '정원 예산 £108 · 장미 씨앗 6 · 온실 복구 의뢰', rewards: { gold: 108, items: { rose_seed: 6 } } },
+    pantryDelivery: { id: 'pantryDelivery', from: 6, name: '주방 채소 납품', title: '주방 채소 납품', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { carrot: 3, potato: 3 }, description: '주방에서 쓸 당근 3개와 감자 3개를 세바스찬에게 납품하세요.', reward: '정원 예산 £180 · 허브 씨앗 6 · 딸기 씨앗 4 · 백딸기 씨앗 6', rewards: { gold: 180, items: { herb_seed: 6, strawberry_seed: 4, white_strawberry_seed: 6 } } },
     rareTrial: { id: 'rareTrial', name: '희귀 품종 시험 재배', title: '희귀 품종 시험 재배', giver: '세바스찬', prerequisite: 'pantryDelivery', costs: { white_strawberry: 3 }, description: '채소밭이나 온실에서 백딸기를 길러 시험 재배용 열매 3개를 세바스찬에게 납품하세요.', reward: '시험 재배 완료 · 정원 예산 £216 · 백딸기 씨앗 4', rewards: { gold: 216, items: { white_strawberry_seed: 4 } } },
     orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남서쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 £144 · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 144, items: { apple_sapling: 2, pear_sapling: 2 } } },
-    patrol: { id: 'patrol', name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 £240 · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
+    patrol: { id: 'patrol', from: 8, name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 £240 · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
     camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: '정원 예산 £420 · 철 5 · 딸기 씨앗 6', rewards: { gold: 420, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
     greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '타나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 복구 · 정원 예산 £180 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
   };
@@ -806,7 +806,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   for(const m of Object.values(MAPS))for(const o of m.solids){
     if(o.furnitureBase && !['chair','diningChair','salonChair','sofa','emeraldSofa','giltSofa','bench','books','libraryCase','desk','musicDesk','displayHutch','tea','table'].includes(o.kind))o.facing='down';
   }
-  const NPC_NAMES = { sebastian: '세바스찬', ciel: '시엘', bard: '바르도', meyrin: '메이린', tanaka: '타나카' };
+  const NPC_NAMES = { sebastian: '세바스찬', ciel: '시엘', bard: '바르도', meyrin: '메이린', tanaka: '타나카', snake: '스네이크' };
   const DIALOGUE = {
     sebastian: [
       ['피니, 오늘부터 뒤뜰의 밭을 맡아 주세요.', '우선 땅을 세 칸 갈고 씨앗을 심으세요. 물 주는 것도 잊지 마시고요.', '순무가 자라면 세 개를 주방에 쓰겠습니다. 먼저 작은 밭부터 시작하지요.'],
@@ -943,9 +943,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       skills: { farming: 1, combat: 1, foraging: 1, cooking: 1 }, skillXP: { farming: 0, combat: 0, foraging: 0, cooking: 0 },
       quests: { prepare: false, firstHarvest: false, gardenExtension: false, receptionFlowers: false, pantryDelivery: false, rareTrial: false, orchardStart: false, patrol: false, camp: false, greenhouse: false },
       flags: { introSeen: false, campUnlocked: false, campCleared: false, gardenExpanded: false, greenhouseRestored: false, orchardUnlocked: false, firstMealSeen: false, benchRestDay: 0 },
-      relationships: { sebastian: 0, ciel: 0, bard: 0, meyrin: 0, tanaka: 0 },
+      relationships: { sebastian: 0, ciel: 0, bard: 0, meyrin: 0, tanaka: 0, snake: 0 },
       stats: { tilled: 0, planted: 0, watered: 0, harvested: 0, enemiesDefeated: 0, gathered: 0, cooked: 0, earned: 0, daysPlayed: 1 },
-      upgrades: { hoe: 0, water: 0, fists: 0, bag: 0, satchel: 0 }, shipping: {}, gathered: {}, openedChests: {}, talkedToday: {}, giftsToday: {}, defeated: {}, journal: [], savedAt: null
+      upgrades: { hoe: 0, water: 0, fists: 0, bag: 0, satchel: 0 }, can: 30, shipping: {}, gathered: {}, openedChests: {}, talkedToday: {}, giftsToday: {}, defeated: {}, journal: [], savedAt: null
     };
   }
   function normalize(s) {
@@ -981,6 +981,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     cleanHotbar(s);
     s.saveSlotId = validManualSlot(s.saveSlotId) ? s.saveSlotId : null;
     s.version = SAVE_VERSION; s.day = Math.max(1, Math.floor(num(s.day, 1))); s.minutes = Math.min(1440, Math.max(360, num(s.minutes, 390)));
+    s.can = Number.isFinite(+s.can) ? Math.max(0, Math.min(canCapacity(s), Math.floor(+s.can))) : canCapacity(s);
     s.gold = Math.max(0, Math.floor(num(s.gold, 0))); s.weather = s.weather === 'rain' ? 'rain' : 'sunny';
     s.mapId = MAPS[s.mapId] ? s.mapId : 'garden';
     s.player.hp = Math.max(1, Math.min(s.player.maxHp, num(s.player.hp, 120)));
@@ -1442,6 +1443,18 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     save(s);
     return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${coinJosa(income,'을','를')} 받았습니다.` : ''}`, { tastingReport, income, grew, irrigated, ready, day: s.day, weather: s.weather });
   }
+  // 물뿌리개: 한 번 채우면 몇 칸까지 줄 수 있다. 비면 연못·물받이·세면대에서 다시 긷는다. 개량하면 용량이 는다.
+  const WATER_SOURCES = ['pond', 'birdbath', 'basin'];
+  function canCapacity(s) { return 30 + 15 * Math.max(0, Math.floor(num(s?.upgrades?.water))); }
+  function nearWater(s, x, y, reach = 30) {
+    return (MAPS[s.mapId]?.solids || []).some(o => WATER_SOURCES.includes(o.kind) && x > o.x * TILE - reach && x < (o.x + o.w) * TILE + reach && y > o.y * TILE - reach && y < (o.y + o.h) * TILE + reach);
+  }
+  function refillCan(s) {
+    const cap = canCapacity(s);
+    if (num(s.can) >= cap) return result(false, `물뿌리개가 이미 가득 찼습니다. (${cap}/${cap})`);
+    s.can = cap; save(s);
+    return result(true, `물뿌리개에 물을 가득 길었습니다. (${cap}/${cap})`, { refill: true });
+  }
   function payRP(s, amount) { if (s.player.rp < amount) return false; s.player.rp = Math.max(0, s.player.rp - amount); return true; }
   function farmAction(s, plotIndex, tool, seedId) {
     const p = activePlots(s)[plotIndex]; if (!p) return result(false, '밭 위에서 농기구를 사용해 주세요.');
@@ -1454,8 +1467,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     } else if (tool === 'water') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
       if (p.watered) return result(false, '오늘은 물을 충분히 주었습니다.');
+      if (num(s.can) <= 0) return result(false, '물뿌리개가 비었습니다. 연못이나 물받이 앞에서 물뿌리개를 쓰면 물을 길을 수 있어요.', { emptyCan: true });
       if (!payRP(s, Math.max(1, 2 - s.upgrades.water))) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
-      p.watered = true; s.stats.watered++; gainSkill(s, 'farming', 1); message = '촉촉하게 물을 주었습니다.';
+      p.watered = true; s.can = num(s.can) - 1; s.stats.watered++; gainSkill(s, 'farming', 1); message = num(s.can) ? `촉촉하게 물을 주었습니다. (물 ${s.can}/${canCapacity(s)})` : '촉촉하게 물을 주었습니다. 물뿌리개가 비었어요.';
     } else if (tool === 'seed') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
       if (p.crop) return result(false, '이미 작물이 자라고 있습니다.');
@@ -1531,7 +1545,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       { item: spec.fruit, amount: spec.yield, harvested: true, orchardId: id });
   }
   function gardenBudget(s) {
-    const allocated = 180 + Object.values(QUESTS).reduce((total, q) => total + (s.quests[q.id] ? q.rewards.gold : 0), 0);
+    const allocated = 500 + Object.values(QUESTS).reduce((total, q) => total + (s.quests[q.id] ? q.rewards.gold : 0), 0);
     return { allocated, remaining: s.gold };
   }
   function itemUnlocked(s, id) {
@@ -1577,6 +1591,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (s.gold < cost || !hasItems(s, materials)) return result(false, `${coin(cost)} · ${inventoryText(materials)}가 필요합니다.`);
     s.gold -= cost; spendItems(s, materials);
     s.upgrades[id] = level + 1;
+    if (id === 'water') s.can = canCapacity(s);
     if (id === 'fists') { s.player.attack += 5; s.player.maxHp += 10; s.player.hp += 10; }
     if (id === 'bag') { s.player.maxRp += 20; s.player.rp += 20; }
     save(s);
@@ -1585,7 +1600,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getQuestStatus(s, id) {
     const q = QUESTS[id]; if (!q) return { id, active: false, complete: false, claimed: false, status: 'unknown', progress: '' };
-    const claimed = !!s.quests[id]; const active = !q.prerequisite || (q.prerequisite === 'firstHarvest' ? opened(s) : !!s.quests[q.prerequisite]); let complete = false, progress = '';
+    const claimed = !!s.quests[id]; const learning = s.tutorial?.enabled === true && !s.quests[id];   // 튜토리얼 중에는 안내를 들은 뒤, 정해 둔 날부터 하나씩 연다
+    const taught = !learning || ((!q.lesson || !!s.tutorial?.seen?.[q.lesson]) && (!q.from || num(s.day) >= q.from));
+    const active = taught && (!q.prerequisite || (q.prerequisite === 'firstHarvest' ? opened(s) : !!s.quests[q.prerequisite])); let complete = false, progress = '';
     if (q.costs) { complete = hasItems(s, q.costs); progress = Object.entries(q.costs).map(([item, quantity]) => `${ITEMS[item].name} ${Math.min(quantity, num(s.inventory[item]))}/${quantity}`).join(' · '); }
     if (id === 'prepare') { const a = Math.min(3,s.stats.tilled), b = Math.min(3,s.stats.planted), c = Math.min(3,s.stats.watered); complete = a >= 3 && b >= 3 && c >= 3; progress = `경작 ${a}/3 · 파종 ${b}/3 · 물 주기 ${c}/3`; }
     if (id === 'patrol') { const n = num(s.stats.enemiesDefeated); complete = n >= 3; progress = `침입자 제압 ${Math.min(3,n)}/3`; }
@@ -1623,7 +1640,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       { quest: id, event: events[id], dialogue: events[id].slice(1), speaker: events[id][0], stored: delivery.stored });
   }
   function interactNPC(s, id) {
-    if (!DIALOGUE[id]) return result(false, '지금은 대화할 수 없습니다.');
+    if (!DIALOGUE[id]) { if (NPC_NAMES[id] && !s.talkedToday[id]) { s.relationships[id] = Math.round(((+s.relationships[id] || 0) + .5) * 100) / 100; s.talkedToday[id] = true; save(s); } return result(false, '지금은 대화할 수 없습니다.'); }
     if (!s.talkedToday[id]) { s.relationships[id] = Math.round(((+s.relationships[id] || 0) + .5) * 100) / 100; s.talkedToday[id] = true; }   // 하루 첫 대화 +20점
     let index = (s.day - 1) % DIALOGUE[id].length;
     const gardenDuties = ['gardenExtension', 'receptionFlowers', 'pantryDelivery', 'rareTrial', 'orchardStart'];
@@ -1644,7 +1661,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (s.giftsToday[npcId]) return result(false, '오늘은 이미 선물을 건넸습니다.');
     if (!removeItem(s, itemId, 1)) return result(false, '이 물품을 가지고 있지 않습니다.');
     const favorites = { ciel: ['strawberry','jam'], sebastian: ['herb','tea'], bard: ['potato','carrot','lunch'], meyrin: ['rose','strawberry'], tanaka: ['tea','herb'] };
-    const liked = favorites[npcId].includes(itemId); const amount = liked ? 1.1 : .5; s.relationships[npcId] += amount; s.giftsToday[npcId] = true; save(s);
+    const liked = (favorites[npcId] || []).includes(itemId); const amount = liked ? 1.1 : .5; s.relationships[npcId] = (+s.relationships[npcId] || 0) + amount; s.giftsToday[npcId] = true; save(s);
     return result(true, `${NPC_NAMES[npcId]}에게 ${josa(ITEMS[itemId].name, '을', '를')} 건넸습니다. 친밀도 +${amount}`, { liked, amount });
   }
   function gather(s, objectId, mapId = s.mapId) {
@@ -1717,7 +1734,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

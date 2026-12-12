@@ -23,7 +23,7 @@
       '피니안|제가요? 꽃은 돌봐 봤지만, 먹을 걸 기르는 건 또 다르잖아요. 제가 잘할 수 있을까요?',
       '그럼요. 다만 할 수 있다는 것만으로는 곤란합니다. 잘 하셔야죠. 당신은 팬텀하이브의 정원사잖아요?',
       '피니안|네, 힘내 볼게요—!!',
-      '여기 £180입니다. 도련님께서 승인하신 정원 예산이지요. 다음에 어떤 씨앗을 살지는 피니에게 맡기겠습니다.',
+      '여기 £500입니다. 도련님께서 승인하신 정원 예산이지요. 다음에 어떤 씨앗을 살지는 피니에게 맡기겠습니다.',
       '자, 오늘은 순무부터 시작해 볼까요. ……피니, 울타리 끝까지 가실 것 없습니다. 딱 세 칸이면 됩니다.',
       '1번에 준비해 둔 괭이를 들어 보세요. 가까운 밭 세 칸을 하나씩 좌클릭해서 흙을 뒤집어 주시겠어요?'
     ],
@@ -65,14 +65,46 @@
     report: () => [],
     morning: s => [
       '좋은 아침입니다, 피니. 어제 심은 순무에 물부터 주세요. 물은 매일 줘야 자랍니다.',
+      '물뿌리개는 한 번 채우면 서른 칸까지 줄 수 있습니다. 물이 떨어지면 연못이나 물받이 앞에서 물뿌리개를 쓰세요. 그러면 다시 가득 채워집니다.',
       s.weather === 'rain' ? '오늘은 비가 와서 물을 줄 필요가 없군요. 뒤뜰로 나오시면 씨앗 사는 법을 알려 드리겠습니다.' : '물을 다 주셨으면 뒤뜰에서 씨앗 사는 법을 알려 드리겠습니다.'
     ],
     flowers: () => [
       '피니, 저택 오른쪽 화단은 장미 전용입니다. 스물네 칸을 따로 마련해 두었습니다.',
       '장미 씨앗은 이 화단에, 채소와 허브는 채소밭에 심으세요. 꽃이 피면 응접실에 쓸 세 송이를 가져와 주세요.',
-      '이제 기본은 다 알려 드렸습니다. 막히면 일지(F)의 할 일 안내를 보세요.'
+      '제가 알려 드릴 기본은 여기까지입니다. 내일부터는 다른 사람들이 하나씩 일을 알려 줄 겁니다.',
+      '내일은 바르도가 농기구 손보는 법을 알려 줄 테니 바르도를 찾아가 보세요. 막히면 일지(F)의 할 일 안내를 보시고요.'
+    ],
+    // 5일째부터는 사용인들이 저마다 맡은 일을 알려 준다. 그 사람에게 말을 걸면 듣는다.
+    tools: () => [
+      '어이, 피니. 잠깐 와 봐. 세바스찬이 너한테 농기구 손보는 법 좀 알려 주라고 해서.',
+      '피니안|농기구도 고칠 수 있어요?',
+      '그럼. 3층 사용인 작업대에서 괭이랑 물뿌리개를 개량할 수 있어. 목재랑 철, 식물 섬유가 들고, 돈도 좀 들어.',
+      '괭이를 개량하면 밭 갈 때 기력이 덜 들어. 물뿌리개를 개량하면 기력도 덜 들고, 물도 한 번에 더 많이 담겨.',
+      '목재는 뒤뜰 남서쪽, 식물 섬유는 연못 아래 풀밭에서 모으면 돼. 철은 뒷숲에서 구할 수 있어.',
+      '연습 삼아 목재 다섯 개만 가져와 볼래? 의뢰로 적어 둘게.',
+      '피니안|네! 금방 모아 올게요!',
+      '아, 그리고 내일은 타나카 씨가 낚시를 가르쳐 준대. 타나카 씨한테 가 봐.'
+    ],
+    fishing: s => [
+      '호호호. 피니안 씨, 마침 잘 오셨습니다. 오늘은 낚시를 가르쳐 드리지요.',
+      ...(s.content?.rod ? [] : ['창고를 정리하다가 선대 백작님 시절의 낚싯대를 찾았습니다. 오늘부터 피니안 씨가 쓰십시오.', '피니안|우와, 낚싯대다! 그런데 저, 낚시는 해 본 적이 없어요……!']),
+      '호호호. 어렵지 않습니다. 뒤뜰 연못가에서 물을 바라보고 X를 누르면 찌를 던집니다.',
+      '찌가 흔들리면 그때 한 번 누르십시오. 그다음에는 버튼을 누르고 있으면 초록 칸이 올라가고, 떼면 내려갑니다. 물고기를 초록 칸 안에 붙잡아 두시면 됩니다.',
+      '비 오는 날이나 밤에는 다른 물고기가 올라옵니다. 우선 붕어 한 마리를 낚아 보여 주시겠습니까? 의뢰로 적어 두지요.',
+      '호호호. 내일은 스네이크 군이 목장 일을 알려 줄 겁니다.'
+    ],
+    ranch: () => [
+      '피니. 목장 일을 알려 주래, 라고 세바스찬이 말했어…… 라고 오스카가 전해 줬어.',
+      '닭장이랑 외양간은 일지(F)의 목장 탭에서 지어. 지으면 뒤뜰 남동쪽 목장 터에 생겨, 라고 에밀리가 말했어.',
+      '목장 문 앞에서 X를 누르면 먹이를 줄 수 있어. 동물 곁에서 X를 누르면 쓰다듬고, 라고 괴테가 말했어.',
+      '날마다 먹이 주고 쓰다듬으면 애정이 올라. 애정이 높으면 좋은 달걀이랑 우유를 줘, 라고 워즈워스가 말했어.',
+      '피니안|동물들한테 이름 지어 줘도 돼요?',
+      '……응. 이름을 불러 주면 좋아해. 이건 내가 하는 말이야.',
+      '동물들 잠자리에 깔 식물 섬유 다섯 개만 모아 와 줘, 라고 에밀리가 말했어. ……의뢰로 적어 둘게.'
     ]
   };
+  const LESSON_NPC = { tools: 'bard', fishing: 'tanaka', ranch: 'snake' };
+  const LESSON_TITLE = { tools: '바르도의 농기구 손질', fishing: '타나카의 낚시 교실', ranch: '스네이크의 목장 일' };
 
   function start(s) {
     if (!s || typeof s !== 'object' || Object.hasOwn(s, 'tutorial')) return false;
@@ -83,7 +115,8 @@
   }
 
   // 이 날 이전에는 그 안내를 하지 않는다(그 사이 창을 열면 그냥 열린다).
-  const LESSON_DAY = { shop: 2, shipping: 3, flowers: 4, morning: 2 };
+  const LESSON_DAY = { shop: 2, shipping: 3, flowers: 4, morning: 2, tools: 5, fishing: 6, ranch: 7 };
+  const NPC_ORDER = ['tools', 'fishing', 'ranch'];
   const DAY_ORDER = ['shop', 'shipping', 'flowers'];
   function explain(s, id) {
     const tutorial = enabled(s);
@@ -127,13 +160,39 @@
     return null;
   }
 
+  // 사용인 안내: 세바스찬의 기본 안내를 모두 들은 뒤, 차례대로 하루에 하나씩. 그 사람에게 말을 걸면 듣는다.
+  function npcLessonId(s) {
+    const tutorial = enabled(s);
+    if (!tutorial || !s.quests?.prepare || !DAY_ORDER.every(k => hasSeen(tutorial, k))) return '';
+    return NPC_ORDER.find(k => !hasSeen(tutorial, k)) || '';
+  }
+  function npcLessonDue(s, npc) {
+    const id = npcLessonId(s), tutorial = enabled(s);
+    return !!id && LESSON_NPC[id] === npc && number(s.day) >= LESSON_DAY[id] && !lastDay(tutorial, s) ? id : '';
+  }
+  function lessonFor(s, npc) {
+    const id = npcLessonDue(s, npc); if (!id) return null;
+    const lines = explain(s, id); if (!lines) return null;
+    enabled(s).lessonDay = number(s.day);
+    return { id, lines, title: LESSON_TITLE[id] };
+  }
+  const lessonSeen = (s, id) => { const t = enabled(s); return !!t && hasSeen(t, id); };
+
   // 일지에 보여 줄 다음 안내: 오늘 받을 수 있으면 '오늘', 아니면 '내일'.
-  const TOPIC = { shop: '물품 창고에서 씨앗 사는 법', shipping: '출하 상자 쓰는 법', flowers: '장미 화단 쓰는 법' };
+  const TOPIC = { shop: '물품 창고에서 씨앗 사는 법', shipping: '출하 상자 쓰는 법', flowers: '장미 화단 쓰는 법',
+    tools: '농기구 개량하는 법', fishing: '낚시하는 법', ranch: '목장 일' };
+  const WHO = { tools: ['바르도'], fishing: ['타나카 씨'], ranch: ['스네이크'] };
   function upcoming(s) {
     const tutorial = enabled(s); if (!tutorial || !s.quests?.prepare) return '';
-    const id = DAY_ORDER.find(k => !hasSeen(tutorial, k)); if (!id) return '';
-    const today = number(s.day) >= LESSON_DAY[id] && !lastDay(tutorial, s);
-    return today ? `오늘은 세바스찬이 뒤뜰에서 ${TOPIC[id]}을 알려 줍니다.` : `내일은 세바스찬이 ${TOPIC[id]}을 알려 줍니다.`;
+    const id = DAY_ORDER.find(k => !hasSeen(tutorial, k));
+    if (id) {
+      const today = number(s.day) >= LESSON_DAY[id] && !lastDay(tutorial, s);
+      return today ? `오늘은 세바스찬이 뒤뜰에서 ${TOPIC[id]}을 알려 줍니다.` : `내일은 세바스찬이 ${TOPIC[id]}을 알려 줍니다.`;
+    }
+    const next = npcLessonId(s); if (!next) return '';
+    const [who] = WHO[next], subj = who + (who.endsWith('씨') ? '가' : (/[가-힣]$/.test(who) && (who.charCodeAt(who.length - 1) - 0xac00) % 28 ? '이' : '가'));
+    const today = number(s.day) >= LESSON_DAY[next] && !lastDay(tutorial, s);
+    return today ? `오늘은 ${subj} ${TOPIC[next]}을 알려 줍니다. 지도(M)에서 ${who}${/씨$/.test(who) ? '를' : (who.charCodeAt(who.length - 1) - 0xac00) % 28 ? '을' : '를'} 찾아 말을 걸어 보세요.` : `내일은 ${subj} ${TOPIC[next]}을 알려 줍니다.`;
   }
-  window.GardenTutorial = { start, intro, opening:()=>lessons.intro(), poll, explain, upcoming, NIGHT_LINE };
+  window.GardenTutorial = { start, intro, opening:()=>lessons.intro(), poll, explain, upcoming, lessonFor, npcLessonDue, lessonSeen, NIGHT_LINE };
 })();

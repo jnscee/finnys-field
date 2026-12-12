@@ -475,7 +475,8 @@
     ciel: { love: ['white_tart', 'apple_pie', 'carrot_cake'], like: ['strawberry', 'jam', 'pear_compote', 'blueberry_jam', 'blueberry', 'white_strawberry'], dislike: ['leek', 'spinach'] },
     bard: { love: ['winter_stew', 'fish_pie', 'corn'], like: ['potato', 'carrot', 'lunch', 'cheese', 'egg', 'mushroom'], dislike: ['violet'] },
     meyrin: { love: ['rosewater', 'carrot_cake', 'violet'], like: ['rose', 'strawberry', 'raspberry', 'jam', 'blueberry_jam'], dislike: ['eel'] },
-    tanaka: { love: ['dried_herb', 'rose_tea', 'roasted_chestnut'], like: ['tea', 'herb', 'baked_sweet_potato', 'pickles', 'koi'], dislike: [] }
+    tanaka: { love: ['dried_herb', 'rose_tea', 'roasted_chestnut'], like: ['tea', 'herb', 'baked_sweet_potato', 'pickles', 'koi'], dislike: [] },
+    snake: { love: ['egg', 'large_egg', 'smoked_fish'], like: ['crucian', 'loach', 'milk', 'baked_sweet_potato'], dislike: [] }
   };
   // 선물 취향 도감: 미리 알려 주지 않는다. 실제로 건넸을 때의 반응만 기록하고, 모으는 재미를 준다.
   const TIER_NAME = { love: '아주 좋아함', like: '좋아함', neutral: '보통', dislike: '싫어함' };
@@ -496,7 +497,7 @@
   }
   function tasteBookHtml(s) {
     const icon = window.itemIcon || (() => ''), G2 = window.GardenContent;
-    const people = [...Object.keys(TASTES).map(id => [id, F.NPC_NAMES[id]]), ...Object.entries(G2?.GUESTS || {}).filter(([id]) => (G2.ensure(s).guests?.[id]?.met)).map(([id, g]) => [id, g.name])];
+    const people = [...Object.keys(TASTES).map(id => [id, F.NPC_NAMES[id]]), ...Object.entries(G2?.GUESTS || {}).filter(([id]) => !TASTES[id] && (G2.ensure(s).guests?.[id]?.met)).map(([id, g]) => [id, g.name])];
     let found = 0, total = 0;
     const rows = people.map(([id, name]) => {
       const targets = tasteTargets(id), k = knownTastes(s, id), hit = targets.filter(x => k[x] && k[x] !== 'neutral');
@@ -525,7 +526,10 @@
       birthday: '피니 씨, 제 생일을 기억하셨습니까요? 오늘은 하루 종일 아무것도 안 떨어뜨릴 수 있을 것 같습니다요!' },
     tanaka: { love: '호호호. 이건 오늘 오후 차와 함께 하겠습니다. 고맙습니다, 피니안 씨.',
       dislike: '호호호. 마음 써 주셔서 고맙습니다.',
-      birthday: '호호호. 이 나이에 생일을 챙겨 받으니 쑥스럽군요. 고맙습니다, 피니안 씨.' }
+      birthday: '호호호. 이 나이에 생일을 챙겨 받으니 쑥스럽군요. 고맙습니다, 피니안 씨.' },
+    snake: { love: '……이거 제일 좋아해, 라고 오스카가 말했어. 오스카가 한입에 삼키기 전에 내가 고맙다고 할게.',
+      dislike: '……이건 뱀들이 안 먹어, 라고 에밀리가 말했어. ……그래도 마음은 고마워.',
+      birthday: '……생일 기억해 줬어, 라고 모두가 말했어. ……이건 내가 하는 말이야. 고마워, 피니.' }
   };
   // 한 주에 세 번째 선물을 건넸을 때: 너무 많이 주는 거 아니냐며 사양한다.
   const GIFT_NO = {
@@ -765,7 +769,7 @@
       F.save(s);
       return ok(`조리법 습득 · ${now.map(r => r.name).join(', ')}`, { lines: [LEARN_INTRO[npc], ...now.map(r => r.learn.line)], sceneTitle: '새 조리법' });
     } });
-    if (npc === 'tanaka' && !c.rod && F.opened(s)) out.push({ title: '낚싯대 빌리기', start: () => {
+    if (npc === 'tanaka' && !c.rod && F.opened(s) && !(s.tutorial?.enabled === true && !s.tutorial?.seen?.fishing)) out.push({ title: '낚싯대 빌리기', start: () => {
       c.rod = s.day; F.save(s);
       return ok('낚싯대를 받았습니다. 뒤뜰 연못과 뒷숲 연못에서 X로 낚시할 수 있습니다.', { sceneTitle: '연못의 낚싯대', lines: [
         '호호호. 피니안 씨, 연못을 자주 들여다보시더군요.',
