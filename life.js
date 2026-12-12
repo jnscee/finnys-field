@@ -121,7 +121,8 @@
   }
 
   /* ================= 2. 날씨 ================= */
-  const SKY = [[['rain', .26]], [['storm', .07], ['rain', .14]], [['storm', .05], ['rain', .22]], [['snow', .32], ['rain', .05]]];
+  // 바람(wind): 풀숲 채집물이 하나씩 더 · 안개(fog): 귀한 물고기가 잘 물린다
+  const SKY = [[['rain', .24], ['wind', .12]], [['storm', .07], ['rain', .14], ['fog', .04]], [['storm', .05], ['rain', .2], ['wind', .14], ['fog', .08]], [['snow', .32], ['rain', .05], ['fog', .1]]];
   function skyFor(day) {
     const d = F.getSeason({ day });
     if (d.day === 1 || G.FESTIVALS.some(f => f.season === d.index && f.day === d.day)) return 'clear';
@@ -134,7 +135,7 @@
   let skyEl = null, skyClass = '';
   function skyOverlay(s, map) {
     if (!skyEl) { const world = document.getElementById('world'); if (!world?.parentNode) return; skyEl = document.createElement('div'); skyEl.id = 'skyfx'; world.parentNode.insertBefore(skyEl, world.nextSibling); }
-    const sky = ensure(s).sky, cls = map.interior ? '' : sky === 'snow' ? 'snow' : sky === 'storm' ? 'storm' : '';
+    const sky = ensure(s).sky, cls = map.interior ? '' : ['snow', 'storm', 'wind', 'fog'].includes(sky) ? sky : '';
     if (cls !== skyClass) { skyClass = cls; skyEl.className = cls; }
   }
 
@@ -584,6 +585,8 @@
       if (was === 'storm') { const got = { timber: 3, fiber: 2 }; F.receiveItems(s, got); notes.push('간밤의 폭풍에 떨어진 가지와 덩굴을 주웠습니다 · 목재 3 · 식물 섬유 2.'); }
       if (sky === 'storm') notes.push('오늘은 폭풍이 붑니다. 비가 밭을 적시고, 연못에는 메기가 올라옵니다.');
       if (sky === 'snow') notes.push('눈이 내립니다. 눈은 밭에 물을 주지 못하니 물뿌리개를 챙기세요.');
+      if (sky === 'wind') notes.push('바람이 세게 붑니다. 풀숲마다 채집물이 하나씩 더 날려 와 있습니다.');
+      if (sky === 'fog') notes.push('안개가 짙게 꼈습니다. 물가에서 귀한 물고기가 더 잘 물립니다.');
       const ready = c.cellar.jobs.filter(j => j.ready <= s.day).length; if (ready) notes.push(`저장실에 맡긴 것 ${ready}개가 완성되었습니다.`);
       if (c.cat.adopted && hash('catgift', s.day) % 5 === 0) { const id = FORAGE[season(s).index][hash('catpick', s.day) % 2]; F.receiveItems(s, { [id]: 1 }); notes.push(`‘${c.cat.name}’${josa(c.cat.name, '이', '가')} 문 앞에 ${I[id].name}${josa(I[id].name, '을', '를')} 물어다 놓았습니다.`); }
       if (season(s).year > c.audit.year) notes.push('한 해가 지났습니다. 시엘에게 가서 연간 정원 감사 결과를 들어 보세요.');

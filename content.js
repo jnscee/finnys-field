@@ -799,7 +799,8 @@
     if (s.minutes > 1410) return fail('너무 늦었습니다. 침대로 돌아가 쉬세요.');
     if (s.player.rp < (G.growth ? G.growth.fishRp(s) : 4)) return fail('낚시할 기력이 부족합니다. 음식을 먹거나 쉬어 주세요.');
     const pool = FISH.filter(([, at, seasons, cond]) => at === spot && (!seasons || seasons.includes(season(s).index)) && (!cond || cond(s)));
-    const w = f => f[4] * (G.growth?.fishWeight?.(s, f[5]) || 1);   // 대어 감각: 어려운 물고기 가중치 ×2
+    const fog = F.hooks.sky?.(s.day, s) === 'fog';
+    const w = f => f[4] * (G.growth?.fishWeight?.(s, f[5]) || 1) * (fog && f[5] >= 3 ? 1.8 : 1);   // 대어 감각: 어려운 물고기 가중치 ×2
     let roll = Math.random() * pool.reduce((n, f) => n + w(f), 0), pick = pool[0];
     for (const f of pool) { roll -= w(f); if (roll <= 0) { pick = f; break; } }
     s.player.rp -= G.growth ? G.growth.fishRp(s) : 4;
@@ -1080,7 +1081,7 @@
   }
   // 달력: 오늘 카드 → 한 달 격자(점으로 표시) → 다가오는 일정 목록.
   function calendarTab(s) {
-    const d = season(s), skyName = { rain: '비', storm: '폭풍', snow: '눈', clear: '맑음' }, strip = h => String(h || '').replace(/<[^>]+>/g, '').trim();
+    const d = season(s), skyName = { rain: '비', storm: '폭풍', snow: '눈', wind: '바람', fog: '안개', clear: '맑음' }, skyNote = { rain: '밭에 물을 주지 않아도 됩니다', storm: '밭에 물을 주지 않아도 됩니다', snow: '물뿌리개를 챙기세요', wind: '채집물이 하나씩 더', fog: '귀한 물고기가 잘 물립니다' }, strip = h => String(h || '').replace(/<[^>]+>/g, '').trim();
     const eventsOn = day => {                      // day: 이번 계절의 1~28일
       const abs = s.day + day - d.day, list = [];
       const f = FESTIVALS.find(x => x.season === d.index && x.day === day);
@@ -1089,7 +1090,7 @@
       if (F.opened(s) && ((d.year - 1) * 112 + d.index * 28 + day) % 7 === 0) list.push({ kind: 'taste', title: '시식회', note: '주방의 바르도' });
       for (const x of EXT) { const t = strip(x.dayMarks?.(s, abs)); if (t) list.push({ kind: 'guest', title: `${t} 방문`, note: '저택에 손님이 옵니다' }); }
       const sky = day === d.day && F.hooks.sky ? F.hooks.sky(abs, s) : '';   // 19세기라 예보는 없다: 오늘 날씨만
-      if (sky && sky !== 'clear') list.push({ kind: 'rain', title: skyName[sky], note: '밭에 물을 주지 않아도 됩니다' });
+      if (sky && sky !== 'clear') list.push({ kind: 'rain', title: skyName[sky], note: skyNote[sky] || '' });
       return list;
     };
     const days = Array.from({ length: 28 }, (_, k) => ({ day: k + 1, events: eventsOn(k + 1) }));

@@ -671,3 +671,9 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 .wb-list p{margin:2px 0;font-size:13.5px;color:#77674d}.wb-list small{font-size:12.5px;color:#8a7a5a}
 .wb-list b.ok{color:#2f7a4a}.wb-list b.no{color:#c0573f}
 .animal-hearts{margin-left:8px;color:#e2596e;font-size:15px;letter-spacing:1px;vertical-align:middle}.animal-hearts i{font-style:normal;color:#e6d8bc}
+/* 바람: 나뭇잎이 비스듬히 날린다 · 안개: 하얀 막이 천천히 흐른다 */
+#skyfx.wind{display:block;background-image:radial-gradient(ellipse 9px 4px,#c9a14a 60%,transparent 72%),radial-gradient(ellipse 8px 3.5px,#8fb35a 60%,transparent 72%),radial-gradient(ellipse 7px 3px,#e0a04a 60%,transparent 72%),linear-gradient(170deg,transparent 48%,#ffffff2a 49%,#ffffff2a 50%,transparent 51%);background-size:190px 160px,250px 205px,310px 250px,420px 120px;animation:windblow 2.6s linear infinite}
+@keyframes windblow{to{background-position:-190px 80px,-250px 102px,-310px 125px,-420px 0}}
+#skyfx.fog{display:block;background:linear-gradient(90deg,#f4f1ea00,#f4f1ea66 30%,#f4f1ea33 55%,#f4f1ea70 80%,#f4f1ea00) 0 0/200% 100%,#eef0ee40;animation:fogdrift 26s linear infinite}
+@keyframes fogdrift{to{background-position:-200% 0,0 0}}
+@media (prefers-reduced-motion:reduce){#skyfx.wind,#skyfx.fog{animation:none}}

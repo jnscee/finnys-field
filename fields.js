@@ -115,7 +115,7 @@
     if (c.foraged[id] === s.day) return fail('오늘은 이미 살펴본 풀숲입니다.');
     const list = FORAGE[season(s).index], deep = sp[0] === 'deepwoods', roll = hash('forage', s.day, id);
     const item = deep && roll % 4 === 0 ? (season(s).index === 3 ? 'truffle' : roll % 8 === 0 ? 'truffle' : 'honey') : list[(roll >>> 4) % list.length];
-    const n = 1 + (roll >>> 9) % 2;
+    const n = 1 + (roll >>> 9) % 2 + (F.hooks.sky?.(s.day, s) === 'wind' ? 1 : 0);   // 바람 부는 날은 하나 더
     if (!I[item]) return fail('풀숲에서 아무것도 찾지 못했습니다.');
     if (!F.addItem(s, item, n)) return fail('가방이 가득 찼습니다.');
     c.foraged[id] = s.day; F.gainSkill(s, 'foraging', 4); F.save(s);
