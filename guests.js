@@ -504,7 +504,7 @@
       return ok(first ? `${g.name} 친밀도 +2` : '', { lines: [pick(g.chat, num(st.chat))] });
     } });
     const rq = g.requests[st.req];
-    if (rq) choices.push(st.asked ? { text: `부탁 · ${rq.title} (${costText(rq.want)})`, start: () => {
+    if (rq) choices.push(st.asked ? { text: `부탁 · ${rq.title} (${costText(rq.want)})`, ready: has(s, rq.want), pending: !has(s, rq.want), start: () => {
       if (!has(s, rq.want)) return ok(`필요: ${Object.entries(rq.want).map(([k, n]) => `${I[k]?.name || k} ${Math.min(n, num(s.inventory[k]))}/${n}`).join(' · ')}`, { lines: [G.SHORT?.[id] || '이걸로는 부족한데요?'], short: true });
       spend(s, rq.want); st.req++; st.asked = false; st.rel += 3; const got = grant(s, rq.reward);
       remember(s, `${g.name}의 부탁 · ${rq.title}`, `${costText(rq.want)}${josa(costText(rq.want), '을', '를')} 가져다주었다.`); F.save(s);

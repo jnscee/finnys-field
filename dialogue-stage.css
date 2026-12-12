@@ -350,3 +350,13 @@ body[data-ciel-outfit="winter_cape"]   #dialogue .stage-cast .ciel {--fit:1;   -
   #dialogue .dialogue-box {padding:24px clamp(26px,6vw,44px) max(12px,env(safe-area-inset-bottom))}
   #dialogue .dialogue-box p {line-height:1.5}
 }
+
+/* 의뢰: 완료할 수 있는 것은 초록, 아직 모자란 것은 흐리게 */
+#dialogue[data-phase="choices"] #dialogueChoices button.ready{color:#163f24;background:#d6f2c8;border-color:#5fae54;box-shadow:0 0 0 1px #5fae54 inset,0 2px 0 #00000030}
+#dialogue[data-phase="choices"] #dialogueChoices button.ready::before{background:#3f8f4a}
+#dialogue[data-phase="choices"] #dialogueChoices button.ready:is(:hover,:focus-visible){color:#fffdf2;background:#2f8a46;border-color:#e9ffd9}
+#dialogue[data-phase="choices"] #dialogueChoices button.pending{color:#85745c;background:#f0e9da;border-color:#d8cbb0;border-style:dashed}
+#dialogue[data-phase="choices"] #dialogueChoices button.pending::before{background:#cbbd9f}
+#dialogue[data-phase="choices"] #dialogueChoices button.pending:is(:hover,:focus-visible){color:#fffdf2;background:#7d6f58;border-color:#efe5d0;border-style:solid}
+#dialogue #dialogueChoices .choice-badge{flex:none;margin-right:.45em;padding:.12em .55em;border-radius:99px;background:#3f8f4a;color:#fff;font-style:normal;font-size:.62em;font-weight:800;letter-spacing:.02em;vertical-align:.15em}
+#dialogue #dialogueChoices button.ready:is(:hover,:focus-visible) .choice-badge{background:#ffd76a;color:#1d4a2a}

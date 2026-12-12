@@ -556,7 +556,7 @@
     finishDialogueLine();
     dialogue.picking=true;
     $('dialogue').dataset.phase='choices';
-    $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>`<button data-reply="${i}">${esc(c.text)}</button>`).join('');
+    $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>`<button data-reply="${i}" class="${c.ready?'ready':c.pending?'pending':''}">${c.ready?'<i class="choice-badge">완료 가능</i>':''}${esc(c.text)}</button>`).join('');
     $('dialogueChoices').scrollTop=0;$('dialogueChoices').firstElementChild?.focus();
   }
   function chooseReply(i){
@@ -600,7 +600,7 @@
   function openGuest(id,skip=false){
     if(modalType)closeModal();
     const g=window.GardenContent.guest(S,id);if(!g)return;
-    const wrap=c=>({text:c.text,run:()=>{
+    const wrap=c=>({text:c.text,ready:c.ready||(c.menu&&c.menu.some(m=>m.ready)),pending:c.pending,run:()=>{
       if(c.end)return focusWorld();
       if(c.gift)return openGiftPicker(id);
       if(c.menu){showDialogue(id,c.prompt,null,[...c.menu.map(wrap),{text:'뒤로가기',run:()=>openGuest(id,true)}]);presentChoices();return;}
@@ -662,7 +662,8 @@
       const title=b.closest('article')?.querySelector('h3')?.firstChild?.textContent.trim();
       const label=(key==='commission'||key==='tasting'||(key==='house'&&['accept','finish'].includes(value)))?
         (key==='tasting'?F.ITEMS[value].name:title||'부탁')+' · '+b.textContent.trim():b.textContent.trim();
-      return {text:label,run:()=>{
+      const ready=key==='commission'?!!F.getQuestStatus(S,value).ready:key==='house'&&value==='finish'?!!window.Household.favor(S,npc)?.ready:undefined;
+      return {text:label,ready:ready===true,pending:ready===false,run:()=>{
         // 인물 정보 창은 화면에 띄우지 않는다. 같은 버튼을 바로 실행하고, 아무 일도 없으면 메뉴로 돌아온다.
         openNPCDetails(npc);
         const live=Array.from($('modalContent').querySelectorAll('button:enabled')).find(el=>el.dataset[key]===value);
@@ -677,7 +678,7 @@
     if(social.length)top.push({text:'함께하기',run:()=>{showDialogue(npc,hello,null,[...social,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
     top.push({text:'선물하기',run:()=>openGiftPicker(npc)});
-    if(tasks.length)top.push({text:'의뢰',run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
+    if(tasks.length)top.push({text:'의뢰',ready:tasks.some(c=>c.ready),run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push({text:'대화 마치기',run:focusWorld});
     showDialogue(npc,hello,null,top);
     if(skipLine)presentChoices();
