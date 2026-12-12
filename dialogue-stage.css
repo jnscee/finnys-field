@@ -38,15 +38,17 @@
 #dialogue .stage-cast .portrait {
   background-image:url("assets/dialogue-portraits.webp?v=faces2");
   position:absolute;
-  bottom:-3%;
+  bottom:0;
   width:var(--figure);
   height:var(--figure);
   margin:0;
   transform-origin:center bottom;
   filter:drop-shadow(0 4px 6px #1f302b4a);
-  transition:filter .18s ease, transform .18s ease;
+  /* Scale the whole figure uniformly, then set the sight line independently.
+     Change both instantly when the same slot switches to another speaker. */
+  transform:translateY(var(--crop, 3%)) scale(var(--fit, 1));
+  transition:filter .18s ease;
 }
-#dialogue .stage-cast .portrait.finnian {transform:scale(0.82)}
 #dialogue .stage-left {right:50%}
 #dialogue .stage-right {left:50%}
 #dialogue[data-side="solo"] .stage-right {display:none}
@@ -177,7 +179,7 @@
   #dialogue .stage-cast {--figure:57vw}
   #dialogue .stage-left {right:47%}
   #dialogue .stage-right {left:47%}
-  #dialogue .stage-cast .portrait {bottom:-1.8vw}
+  #dialogue .stage-right:is(.bard,.soma) {left:42%}
   #dialogue[data-side="solo"] .stage-cast {--figure:min(86vw,53vh)}
   @supports (width:1cqh) {
     #dialogue .stage-cast {--figure:min(57cqw,100cqh)}
@@ -316,24 +318,30 @@
 #dialogue[data-phase="choices"] .stage-cast .portrait {animation:stageBreath 3.6s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce) {#dialogue .stage-cast .portrait {animation:none!important}}
 
-/* 메이린의 그림은 얼굴이 크게 그려져 있어 피니안과 머리 크기를 맞춘다 */
-#dialogue .stage-cast .portrait.meyrin {transform:scale(0.82)}
+/* Compare crown to chin without hats, hair ornaments or stray strands.
+   On a 285px square, Sebastian is ~94px and Ciel ~89px. Cropping the
+   lower torso keeps the height differences without scaling heads again. */
+#dialogue .stage-cast .sebastian {--fit:1.02; --crop:2%}
+#dialogue .stage-cast .ciel      {--fit:1;    --crop:17%}
+#dialogue .stage-cast .finnian   {--fit:.795; --crop:1%}
+#dialogue .stage-cast .meyrin    {--fit:.97;  --crop:11%}
+#dialogue .stage-cast .bard      {--fit:1.19; --crop:13%}
+#dialogue .stage-cast .tanaka    {--fit:.975; --crop:11%}
+#dialogue .stage-cast .snake     {--fit:1.12; --crop:22%}
+#dialogue .stage-cast .lizzy     {--fit:1.02; --crop:12%}
+#dialogue .stage-cast .frances   {--fit:1;    --crop:7%}
+#dialogue .stage-cast .soma      {--fit:1.11; --crop:19%}
+#dialogue .stage-cast .agni      {--fit:1.08; --crop:19%}
+#dialogue .stage-cast .phipps    {--fit:1.14; --crop:27%}
+#dialogue .stage-cast .grey      {--fit:1.035;--crop:24%}
+#dialogue .stage-cast .nina      {--fit:1.07; --crop:19%}
+#dialogue .stage-cast .lau       {--fit:1.025;--crop:21%}
 
-/* 대화 화면의 초상: 세바스찬의 얼굴 크기를 기준으로 다른 사람들을 맞춘다 */
-#dialogue .stage-cast .portrait.finnian {transform:scale(0.82);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.bard {transform:scale(1.1);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.meyrin {transform:scale(0.82);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.tanaka {transform:scale(0.96);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.ciel {transform:scale(0.92);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.snake {transform:scale(1.05);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.lizzy {transform:scale(0.95);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.frances {transform:scale(0.9);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.soma {transform:scale(1.0);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.agni {transform:scale(1.05);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.lau {transform:scale(1.0);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.nina {transform:scale(0.95);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.grey {transform:scale(1.0);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.phipps {transform:scale(1.05);transform-origin:50% 100%}
+/* Each seasonal outfit has its own framing, including the hat. */
+body[data-ciel-outfit="spring_coat"]   #dialogue .stage-cast .ciel {--fit:.98; --crop:18%}
+body[data-ciel-outfit="summer_sailor"] #dialogue .stage-cast .ciel {--fit:1.04;--crop:22%}
+body[data-ciel-outfit="autumn_tweed"]  #dialogue .stage-cast .ciel {--fit:1.02;--crop:23%}
+body[data-ciel-outfit="winter_cape"]   #dialogue .stage-cast .ciel {--fit:1;   --crop:21%}
 
 /* 대화창 안쪽 여백: 둥근 모서리에 글자가 붙지 않도록 넉넉히 */
 #dialogue .dialogue-box {padding:clamp(36px,5vh,48px) clamp(44px,8vw,112px) 20px}
