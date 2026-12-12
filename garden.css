@@ -22,7 +22,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;padding:1px 6px;border
 .loading::before{content:"";width:22px;height:22px;border-radius:100% 15%;background:#5bba7d}
 #game .fade{background:#394e42}
 /* Title landscape and custom letterpress wordmark */
-.start-screen{position:absolute;inset:0;z-index:20;overflow:hidden;background:#a0e5e1 url("assets/title-meadow.webp") 31% 47%/cover no-repeat}
+.start-screen{position:absolute;inset:0;z-index:20;overflow:hidden;background:#fbf5ec}
 .start-content{position:absolute;left:clamp(24%,26vw,30%);top:47%;width:min(46vw,70vh,730px);transform:translate(-50%,-50%);background:none;box-shadow:none;text-align:center}
 .start-content h1{margin:0;font:400 1em var(--round)}
 .garden-logo{width:100%;display:block;overflow:visible;filter:drop-shadow(0 6px 0 #78462029)}

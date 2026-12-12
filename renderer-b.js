@@ -90,18 +90,18 @@
   };
   class GardenRendererB extends Base {
     constructor(target, model) {
-      super(target, model, { loadLegacyMaps: false });
+      super(target, model);
       this.presentation = { edgeBlur:'off', perspective: false, lighting: true, quality: 'standard', atmosphere: 'garden' };
       this.bGroundCache = new Map(); this.bSceneCache = new Map(); this.bShadowCache=new Map(); this.bCropCache=new Map(); this.bFrames = new Map();
       this.bArt = {}; this.bView = null; this.bOutdoor = false; this.bLabels = []; this.focusMarks=[];
       this.measurePerformance=false; this.frameTimings=null;
       const files = {
-        shelters:'camp-shelters.webp',campGear:'camp-gear.webp',timber:'timber-trees.webp', rear:'estate-rear.webp', terrace:'garden-terrace.webp', manor: 'estate-manor.webp', pavilions:'garden-buildings.webp', heraldry:'court-heraldry.webp', annex:'estate-annex.webp', crowns:'forest-crowns.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
+        shelters:'camp-shelters.webp',campGear:'camp-gear.webp',timber:'timber-trees.webp', fittings:'estate-fittings.webp', terrace:'garden-terrace.webp', manor: 'estate-manor.webp', pavilions:'garden-buildings.webp', heraldry:'court-heraldry.webp', annex:'estate-annex.webp', crowns:'forest-crowns.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
         garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
       };
       const loading = Object.entries(files).map(([key, file]) => new Promise(resolve => {
         const img = new Image(); img.onload = () => { this.bArt[key] = img; resolve(true); }; img.onerror = () => resolve(false);
-        img.src = 'assets/' + file + '?v=9';
+        img.src = 'assets/' + file + '?v=10';
       }));
       const originalReady = this.ready;
       this.ready = Promise.all([originalReady, ...loading]).then(() => {
@@ -328,9 +328,10 @@
           for(let j=0;j<42;j++)fill(c,x+(noise(j,15)-.5)*o.w*T*1.17,y+(noise(j,9)-.5)*o.h*T,5+j%10,3,j%3?'#66402d66':'#c5965b92');
         }
         oval(c,18*T,12.5*T,102,75,'#98694a75');oval(c,18*T,12.5*T,61,46,'#6d483d7d');
-        const roll=this.bFrame('campGear',2);
+        const roll=this.bFrame('fittings',2);
         if(roll)for(const [x,y] of [[8.4,7.5],[6.7,7.5],[20.2,18.1],[18.3,18.1]]){
-          c.save();c.translate(x*T,y*T);c.drawImage(roll.img,-40,-39,80,78);c.restore();
+          const h=95, w=Math.round(h*roll.w/roll.h);
+          this.drawInked(c,roll.img,x*T-w/2,y*T-h/2,w,h,'prop');
         }
       } else if(map.trails){
         for(const t of map.trails)path(t[0],t[1]);
@@ -787,14 +788,14 @@
       }
     }
     forecourtRoof(c) {
-      const p=project(this.bView,14*T,16.95*T),roof=this.bArt.rear;
+      const p=project(this.bView,14*T,16.95*T),roof=this.bFrame('manor');
       if(roof&&p.y<this.height+100){
-        const w=Math.round(this.model.HOUSE_WIDTH*T*p.scale),h=Math.round(w*roof.naturalHeight/roof.naturalWidth);
+        const w=Math.round(this.model.HOUSE_WIDTH*T*p.scale),h=Math.round(w*roof.h/roof.w);
         // The arched landing continues under the recessed centre of the roof.
         this.billboard(c,14*T,16.95*T,()=>{
           this.gardenCourt(c,14*T-102,16.95*T,204,120);
         });
-        c.drawImage(roof,Math.round(p.x-w/2),Math.round(p.y-76*p.scale),w,h);
+        this.drawInked(c,roof.img,p.x-w/2,p.y-76*p.scale,w,h,'prop');
       }
     }
     // Blend the actual ground edge into the continuous forest. Crowns
@@ -828,7 +829,7 @@
       }
     }
     forestApron(c,map){
-      const y0=map.h*T+(map.id==='forecourt'?245:map.id==='woods'?-18:map.id==='camp'?0:56);
+      const y0=map.h*T+(map.id==='forecourt'?371:map.id==='woods'?-18:map.id==='camp'?0:56);
       const crowns=[0,1,2,3].map(i=>this.bFrame('crowns',i));
       if(!crowns[0])return;
       for(let j=0;j<4;j++){
@@ -1027,10 +1028,12 @@
       if (map.id === 'garden') {
         for (const side of [-1,1]) {
           for(const offset of [3.8,5.05,11.8,13.1])add('shrub',20.7+offset*side,8.15,73,49,2);
-          estate('heraldry',1,'ornament',20.7+side*2.08,8.08,52,'griffin');
-          if(this.bArt.terrace)estate('terrace',3,'pot',20.6+8.7*side,8.39,127,'roses',side>0);
+          const axis=this.model.HOUSE_AXIS;
+          estate('heraldry',1,'ornament',axis+side*2.08,8.08,52,'griffin');
+          if(this.bArt.terrace)for(const distance of [4.93,8.05,11.85])
+            estate('terrace',3,'pot',axis+distance*side,8.29,distance===8.05?115:128,'roses',side>0);
           else for(const offset of [8.3,9.6])add('shrub',20.6+offset*side,8.42,68,46,2);
-          for (const offset of [2.99,6.3,10.86]) estate('court',2,'pot',20.6+offset*side,8.38,46);
+          for (const offset of [3.22,6.60,10.06,13.67]) estate('court',2,'pot',axis+offset*side,8.31,49);
         }
         for (const [x, y] of [[18.4, 10.5], [22.7, 10.5], [29.75, 12.55], [35.6, 12.55], [9.5, 21.45], [18.55, 21.45], [8.95, 23.2]]) estate('court',3,'pot',x,y,41);
         for (const [x, y] of [[4.6, 14.4], [5.4, 15.7], [9.6, 25.1], [18.6, 25.1], [36.8, 20.4]]) add('shrub', x, y, 72, 54, 2);
