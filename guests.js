@@ -368,7 +368,7 @@
     if (!F.GIFT_TYPES.includes(I[k]?.type) || !(num(s.inventory[k]) > 0)) return fail('선물할 수 없는 물건입니다.');
     if (st.gift === s.day) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
     const wk = Math.floor((s.day - 1) / 7); if (st.giftWeek !== wk) { st.giftWeek = wk; st.giftN = 0; }
-    if (num(st.giftN) >= 2) return fail('이번 주에는 이미 두 번 선물했습니다.', { already: true });
+    if (num(st.giftN) >= 2) return fail('이번 주에는 이미 두 번 선물했습니다.', { refuse: id === 'snake' ? '……너무 많이 받는 것 같아, 라고 에밀리가 말했어. 다음 주에 줘.' : `${g.name}: 이번 주에 너무 많이 받았어요. 마음만 받을게요!`.replace(/^[^:]+: /, '') });
     const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; st.rel = Math.round((st.rel + tier) * 100) / 100; F.save(s);
     return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도가 올랐습니다`, { dialogue: [g.thanks], liked: tier > 4 });
   }

@@ -1054,9 +1054,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       const item = sample?'box_sample':p.crop;
       if (!addItem(s, item)) return bagFull();
       if(sample){s.flags.boxStage=2;p.boxTrial=false;}
+      const more = sample ? 0 : Math.max(0, (c.yield || 1) - 1); for (let k = 0; k < more; k++) addItem(s, item);
       s.stats.harvested++; gainSkill(s, 'farming', 8);
       if (c.regrow) { p.growth = c.days - c.regrow; p.watered = s.weather === 'rain'; } else { p.crop = null; p.growth = 0; p.watered = s.weather === 'rain'; }
-      advanceMinutes(s, 2); save(s); return result(true, `${josa(c.name, '을', '를')} 수확했습니다!`, { item, amount: 1, quality: p.quality, harvested: true });
+      advanceMinutes(s, 2); save(s); return result(true, `${josa(c.name, '을', '를')} 수확했습니다!`, { item, amount: 1 + (sample ? 0 : Math.max(0, (c.yield || 1) - 1)), quality: p.quality, harvested: true });
     } else return result(false, '이 도구는 밭에서 사용할 수 없습니다.');
     advanceMinutes(s, 2); save(s); return result(true, message, { plotIndex, tool });
   }

@@ -1181,7 +1181,7 @@
   function giveHeld(npc,id){
     const guest=!!window.GardenContent?.GUESTS?.[npc];
     const r=guest?window.GardenContent.guestGift(S,npc,id):window.Household.act(S,npc,'gift:'+id);
-    if(!r.ok){if(/이미 선물/.test(r.text))return false;sfx('error');toast(r.text,'error');return true;}
+    if(!r.ok){if(r.refuse){sfx('error');showDialogue(npc,[r.refuse],null,[]);return true;}if(/이미 선물/.test(r.text))return false;sfx('error');toast(r.text,'error');return true;}
     syncSelectedTool();updateHUD(true);miniDirty=true;sfx('gift');toast(r.text,'good');
     showDialogue(npc,r.dialogue||[],null,[]);
     return true;

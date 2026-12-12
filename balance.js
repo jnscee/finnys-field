@@ -61,6 +61,15 @@
     if (seed) { seed.price = price; crop.price = price; seed.sell = Math.floor(price / 2); seed.description = (seed.description || '').replace(/\d+일 재배합니다/, days + '일 재배합니다').replace(/수확 후 \d+일마다/, '수확 후 ' + regrow + '일마다'); }
     if (I[id + '_prime']) I[id + '_prime'].sell = Math.round(sell * 1.25);   // 스타듀밸리의 은별 품질
   }
+  /* 스타듀밸리와 같은 철·수확량: 딸기는 봄(백딸기는 이야기에 쓰이므로 봄~가을), 옥수수는 여름·가을, 블루베리는 한 번에 3개, 해바라기 씨앗은 £125. */
+  if (C.strawberry) C.strawberry.seasons = [0];
+  if (C.white_strawberry) C.white_strawberry.seasons = [0, 1, 2];
+  if (C.corn) C.corn.seasons = [1, 2];
+  if (C.blueberry) C.blueberry.yield = 3;
+  if (I.sunflower_seed) { I.sunflower_seed.price = 125; if (C.sunflower) C.sunflower.price = 125; }
+  for (const id of ['strawberry', 'white_strawberry', 'corn', 'blueberry']) { const seed = I[id + '_seed'], cr = C[id]; if (!seed || !cr) continue;
+    const when = cr.seasons ? cr.seasons.map(i => ['봄', '여름', '가을', '겨울'][i]).join('·') + '에 ' : '';
+    seed.description = `${when}바깥 밭에서 물을 주고 ${cr.days}일 재배합니다.${cr.regrow ? ` 수확 후 ${cr.regrow}일마다 다시 자랍니다.` : ''}${cr.yield > 1 ? ` 한 번에 ${cr.yield}개씩 거둡니다.` : ''} 복구한 온실 밭에서는 계절과 상관없이 자랍니다.`; }
   /* 보상: 호감도 장면에서는 돈을 주지 않고(스타듀밸리의 하트 이벤트처럼), 손님 부탁의 돈은 절반으로. */
   for (const g of Object.values(G?.GUESTS || {})) {
     for (const bd of g.bonds || []) if (bd.reward?.gold) { delete bd.reward.gold; if (!bd.reward.items) bd.reward.items = { fertilizer: 2 }; }

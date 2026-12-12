@@ -157,14 +157,21 @@
   }
   const partyOf = s => { const so = social(s); if (rec(so.buddy)) { so.party = [...(Array.isArray(so.party) ? so.party : []), { ...so.buddy }]; so.buddy = null; } if (!Array.isArray(so.party)) so.party = []; return so.party.filter(p => rec(p) && p.day === s.day).map(p => p.id); };
   const buddyOf = s => partyOf(s)[0] || '';
+  // 같이 못 갈 때: 다들 바쁘다는 핑계를 댄다.
+  const BUSY = {
+    meyrin: ['죄, 죄송합니다요! 지금 빨래를 널다 말아서…… 다음에 꼭 같이 가겠습니다요!', '아앗, 오늘은 은식기를 닦아야 합니다요. 안 닦으면 세바스찬 씨가…… 죄송합니다요!'],
+    bard: ['미안, 지금 불 앞이라 자리를 못 비워. ……탄 냄새 나기 전에 가 봐야 돼.', '오늘은 바빠. 저녁 재료 다듬어야 하거든. 다음에 같이 가자.'],
+    tanaka: ['호호호. 오늘은 차를 끓이던 참이라서요. 다음에 함께 걷지요.', '호호호. 이 늙은이는 오늘 할 일이 조금 남았습니다.'],
+    sebastian: ['죄송하지만 도련님의 일정이 빽빽합니다. 피니 혼자서도 충분하겠죠.', '지금은 손님 맞을 준비 중입니다. 다음에 시간을 내 보죠.']
+  };
+  const busy = (s, npc) => { const l = BUSY[npc] || ['지금은 바빠서 못 가겠어.']; return ok('', { lines: [P + '같이 가요!', l[hash(s.day, npc, 'busy') % l.length]], sceneTitle: '동행' }); };
   function party(s, npc) {
     const k = BUDDY[npc];
     return { social: true, title: '같이 가요 (동행)', start: () => {
       const so = social(s), now = partyOf(s);
       if (now.length >= 2) return fail('두 명까지 함께 다닐 수 있습니다.');
       if (so.rested?.[npc] === s.day) return fail(`${NAME[npc]}${josa(NAME[npc], '은', '는')} 오늘 다쳐서 쉬고 있습니다.`);
-      if (+s.relationships?.[npc] < k.min) return fail(`${NAME[npc]}${josa(NAME[npc], '과', '와')}의 친밀도가 ${k.min}이 되면 함께 갈 수 있습니다.`);
-      if (s.minutes >= 1140) return fail('오늘은 시간이 늦었습니다.');
+      if (+s.relationships?.[npc] < k.min || s.minutes >= 1140) { const r = busy(s, npc); r.text = +s.relationships?.[npc] < k.min ? `친밀도 ${k.min}부터 함께 갈 수 있습니다.` : ''; return r; }
       so.party = [...so.party.filter(p => p.day === s.day), { id: npc, day: s.day, hp: buddyStat(s, npc).hp }]; so.count = num(so.count) + 1; rel(s, npc); F.save(s);
       return ok(`${NAME[npc]}${josa(NAME[npc], '이', '가')} 함께 갑니다 (Lv.${buddyStat(s, npc).level} · 체력 ${buddyStat(s, npc).hp}). 바라보고 말을 걸면 돌려보낼 수 있습니다. 저녁 8시에는 저택으로 돌아갑니다.`, { lines: [P + '같이 가요!', k.join], sceneTitle: '동행' });
     } };

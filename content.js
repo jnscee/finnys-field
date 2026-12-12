@@ -293,13 +293,22 @@
       dislike: '호호호. 마음 써 주셔서 고맙습니다.',
       birthday: '호호호. 이 나이에 생일을 챙겨 받으니 쑥스럽군요. 고맙습니다, 피니안 씨.' }
   };
+  // 한 주에 세 번째 선물을 건넸을 때: 너무 많이 주는 거 아니냐며 사양한다.
+  const GIFT_NO = {
+    sebastian: ['피니, 이번 주에만 몇 번째입니까. 마음은 감사히 받겠습니다만, 정원 예산이 걱정되는군요.', '또요? 피니, 저보다 밭에 쓰세요. 그쪽이 저도 더 기쁩니다.'],
+    bard: ['야, 이번 주에 벌써 몇 개째야. 너무 많이 주는 거 아니냐? 넌 네 밥이나 챙겨.', '또 가져왔어? 고맙긴 한데…… 이러다 내가 갚을 게 없어지겠다.'],
+    meyrin: ['피, 피니 씨! 이번 주에만 벌써…… 너무 많이 주시는 거 아닙니까요? 저 둘 데가 없습니다요!', '이러시면 제가 받기만 하는 것 같습니다요……. 다음 주에 받겠습니다요!'],
+    tanaka: ['호호호. 이번 주에는 이미 넉넉히 받았습니다. 다음 주를 기다리지요.', '호호호. 이렇게 자꾸 주시면 이 늙은이가 찬장을 하나 더 들여야겠습니다.'],
+    ciel: ['……또? 너무 많이 주는 거 아니야? 다음 주에 가져와.', '이번 주엔 충분히 받았어. 그 시간에 물이나 줘.'],
+    snake: ['……너무 많이 받는 것 같아, 라고 에밀리가 말했어. 다음 주에 줘.', '고마워. 그런데 이번 주는 이걸로 충분해…… 라고 오스카가 말했어.']
+  };
   const birthdayToday = (s, npc) => { const b = BIRTHDAYS[npc], d = season(s); return !!b && b[0] === d.index && b[1] === d.day; };
   const gift = F.gift;
   F.gift = (s, npc, item) => {
     const before = +s.relationships[npc] || 0;
     // 스타듀밸리처럼 한 사람에게 한 주에 두 번까지만 선물할 수 있다(생일은 예외).
     const wk = Math.floor((s.day - 1) / 7), cw = ensure(s); if (!rec(cw.giftWeek) || cw.giftWeek.week !== wk) cw.giftWeek = { week: wk, n: {} };
-    if (num(cw.giftWeek.n[npc]) >= 2 && !birthdayToday(s, npc)) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다. 다음 주에 다시 건네 보세요.' };
+    if (num(cw.giftWeek.n[npc]) >= 2 && !birthdayToday(s, npc)) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다.', refuse: (GIFT_NO[npc] || GIFT_NO.sebastian)[s.day % 2] };
     const r = gift(s, npc, item);
     if (!r.ok) return r;
     const t = TASTES[npc] || { love: [], like: [], dislike: [] };
