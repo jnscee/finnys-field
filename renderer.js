@@ -435,7 +435,17 @@
       let hop=p.moving?Math.pow(Math.sin(phase*Math.PI),1.4)*amp*m.blend:0;
       if(isPlayer&&p.attackT>0&&['hoe','water','seed','harvest'].includes(p.actionKind))hop=Math.max(hop,Math.sin(Math.min(1,p.attackT/.26)*Math.PI)*5);
       // 도구를 쓰거나 낚싯대를 던질 때: 스타듀밸리처럼 깡총 뛴다.
-      let jump=0;if(isPlayer){const h=(performance.now()-(window.FinnyHop||-1e9))/300;if(h>=0&&h<1){jump=Math.sin(h*Math.PI);hop=Math.max(hop,jump*14);}}
+      // 행동할 때만 통통: 웅크렸다(앞 15%) 튀어 오르고, 내려앉으며 한 번 더 작게 눌린다.
+      let jump=0,squash=0;
+      if(isPlayer){
+        if(p.moving)hop=0;   // 걸을 때는 위아래로 튀지 않는다(멀미 방지)
+        const h=(performance.now()-(window.FinnyHop||-1e9))/340,pw=window.FinnyHopPower||1;
+        if(h>=0&&h<1){
+          if(h<.15)squash=Math.sin(h/.15*Math.PI)*.6;
+          else if(h<.8){jump=Math.sin((h-.15)/.65*Math.PI);hop=Math.max(hop,jump*16*pw);}
+          else squash=Math.sin((h-.8)/.2*Math.PI)*.45;
+        }
+      }
       const side=p.face==='left'?-1:p.face==='right'?1:0;
       // 옆모습은 가는 쪽으로 조금 기울고(달리면 더), 앞뒤 모습은 걸음마다 좌우로 체중이 옮겨 간다.
       let rot=side?side*(p.running?.075:.04)*m.blend+side*Math.sin(phase*Math.PI*2)*.012*m.blend:(beat<2?-1:1)*Math.sin(phase*Math.PI)*.05*m.blend;
@@ -446,16 +456,26 @@
       const turnK=Math.max(0,1-(time-m.turn)/150);
       let sx=(1-hop*.005+land*.03+settleS*.5-breath*.5)*(1-Math.sin(turnK*Math.PI)*.12),sy=1+hop*.009-land*.035-settleS+breath;
       if(p.flinch>0){const f=p.flinch/.3;rot+=Math.sin(time*.09)*.09*f;sx*=1+.06*f;sy*=1-.07*f;}   // 맞았을 때 움찔
-      if(jump>0){sx*=1-jump*.06;sy*=1+jump*.08;}
-      if(calm){hop=p.moving&&step?1:0;rot=0;sx=1;sy=1;}
+      if(jump>0){sx*=1-jump*.07;sy*=1+jump*.1;}
+      if(squash>0){sx*=1+squash*.14;sy*=1-squash*.13;}
+      if(calm){hop=jump>0?jump*6:(p.moving&&step&&!isPlayer?1:0);rot=0;sx=1;sy=1;}
       // In the orthographic view the planted foot stays at the world anchor.
       const topDown=this.presentation?.perspective===false;
       if(topDown)hop=0;
-      const ground=(rx,ry)=>{
+      let ground=(rx,ry)=>{
         if(!topDown){shadow(c,p.x,p.y,rx*(1-hop*.035),ry*(1-hop*.035));return;}
         ellipse(c,p.x,p.y-1,rx*.81,ry*.72,'#211b3257');
         ellipse(c,p.x,p.y,rx*.53,ry*.40,'#19172786');
       };
+      // 행동 점프: 피니안의 모든 그림(작업 자세·걷기 시트)을 발밑 기준으로 들어 올리고 눌러 준다. 그림자는 땅에 남아 작아진다.
+      const jy=isPlayer?jump*(calm?6:16)*(window.FinnyHopPower||1):0,qx=calm?1:1+squash*.14-jump*.07,qy=calm?1:1-squash*.13+jump*.1;
+      let lifted=false;
+      if(isPlayer&&(jy>.2||Math.abs(qx-1)>.005)){
+        const base=c.getTransform(),flat=ground;
+        ground=(rx,ry)=>{c.save();c.setTransform(base);flat(rx*(1-jump*.3),ry*(1-jump*.3));c.restore();};
+        c.save();lifted=true;c.translate(p.x,p.y-jy);c.scale(qx,qy);c.translate(-p.x,-p.y);
+      }
+      try{
       const fishing=isPlayer&&window.GardenContent?.fishFrame?.();
       if(fishing?.image){
         // finnian-fishing.webp는 보행 시트와 칸 크기·발밑이 같지만 인물이 작게 그려져 있다(머리~발 236px). 보행과 같은 74px 키로 맞춘다.
@@ -508,6 +528,7 @@
         this.drawInked(c,pose,-pose.width*sc/2,-pose.foot*sc,pose.width*sc,ch*sc);c.restore();return true;
       }
       return false;
+      }finally{if(lifted)c.restore();}
     }
 
     solid(c,o,map,state) {

@@ -1363,7 +1363,7 @@
   function openRanch(){modalTab='';openModal('ranch','닭장과 외양간',window.GardenContent.ranchTab(S,itemIcon));}
   function openFishing(obj){
     if(!window.GardenContent.ensure(S).rod){showDialogue('finnian',['피니안|연못에 물고기가 잔뜩 있어! 낚싯대만 있으면 좋을 텐데…….',F.opened(S)?'피니안|타나카 씨라면 창고에 있는 걸 아실지도 몰라. 말을 걸어 봐야지!':'피니안|타나카 씨라면 아실 텐데, 순무 납품부터 끝내고 여쭤봐야겠다.']);return;}
-    S.player.face=obj.fishing==='woods'?'left':'right';window.FinnyHop=performance.now();
+    S.player.face=obj.fishing==='woods'?'left':'right';hopFinny(1.1);
     modalTab='';openModal('fishing',obj.label,'<div class="fishing-game"></div>');
     const box=$('modalContent').firstElementChild;
     const done=r=>{
@@ -1525,7 +1525,9 @@
   function interactionHintTarget(){const target=interactionTarget();return field?.pointing&&target?.kind==='plot'?null:target;}
   function interactionKey(target){return target?`${S.mapId}:${target.kind}:${target.id??target.index}:${target.action||''}`:'';}
   function toolTargetKey(){const p=activePlot();return `${S.mapId}:${selectedSlot}:${tool}:${tool==='seed'?seed:slotInfo(selectedSlot).item||''}:${p?p.index:S.player.face}`;}
-  function startWork(kind){window.FinnyHop=performance.now();
+  // 행동할 때 피니안이 통통 튄다(스타듀밸리처럼). 걸을 때는 튀지 않는다.
+  function hopFinny(power=1){window.FinnyHop=performance.now();window.FinnyHopPower=power;}
+  function startWork(kind){hopFinny(1);
     const p=S.player;
     p.actionKind=kind;p.actionFace=p.face;p.attackT=.34;
   }
@@ -1547,7 +1549,7 @@
     if(tool==='gift'){if(!repeat)toast('선물은 인물에게 말을 걸어 「선물하기」에서 건넵니다.');return false;}
     lastToolTarget=targetKey;
     if(tool==='empty'){if(!repeat){sfx('error');toast('빈 퀵슬롯입니다. 가방에서 씨앗, 음식, 선물할 물건을 등록하세요.');}return false;}
-    if(tool==='food'){const food=slotInfo(selectedSlot).item,r=F.consume(S,food);if(r.ok){actionCooldown=.5;applyResult(r,{sound:'food'});}else if(!repeat)toast(r.text,'error');return r.ok;}
+    if(tool==='food'){const food=slotInfo(selectedSlot).item,r=F.consume(S,food);if(r.ok){hopFinny(.8);actionCooldown=.5;applyResult(r,{sound:'food'});}else if(!repeat)toast(r.text,'error');return r.ok;}
     const plot=activePlot();
     if(!plot&&!repeat&&frontWork())return true;
     if(!plot){if(!repeat){sfx('error');toast('바라보는 방향의 바로 앞 칸에 밭이 있어야 합니다.');}return false;}
@@ -1594,6 +1596,7 @@
     if(dialogue){if(!repeat)nextDialogue();return;}if(paused())return;
     field?.updateFacing?.();
     const obj=interactionTarget(),targetKey=interactionKey(obj);
+    if(obj&&!repeat)hopFinny(.6);
     {const near=!obj&&!repeat&&buddyFacing();if(near){talkBuddy(near);return;}}
     if(!obj&&!repeat&&frontWork())return;
 
@@ -1631,7 +1634,7 @@
   function attack(heavy=false){
     if(paused()||cooldown>0||(heavy&&heavyCooldown>0))return;
     if(heavy&&S.player.rp<10){toast('괴력 충격에는 기력 10이 필요합니다.','error');return;}
-    cooldown=heavy?.85:.34;S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=10;heavyCooldown=4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
+    cooldown=heavy?.85:.34;hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=10;heavyCooldown=4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
     const d=DIR[S.player.face];let hits=0;
     enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158:84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0))*(heavy?1.8:1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
     if(hits)shake=heavy?8:3;
