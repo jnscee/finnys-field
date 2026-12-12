@@ -120,10 +120,10 @@ kbd{display:inline-grid;place-items:center;min-width:22px;padding:1px 6px;border
 #questToggle svg{width:19px;height:19px;stroke-width:3}
 #questToggle[aria-expanded=false] svg{rotate:180deg}
 #questDetails{margin:5px 4px 4px 1px}
-#questDesc{margin:0 0 10px;font:500 14px/1.55 var(--sans);word-break:keep-all;color:#675e48}
+#questDesc{margin:0 0 8px;font-size:12.5px;line-height:1.45;word-break:keep-all;color:#675e48}
 .quest-track{height:7px;overflow:hidden;border-radius:6px;background:#eae0c6}
 .quest-track i{display:block;height:100%;background:#6dca9a;transition:width .24s;border-radius:inherit}
-.quest-count{margin-top:7px;font-size:14px;color:#337964;line-height:1.45;word-break:keep-all}
+.quest-count{margin-top:6px;font-size:12.5px;color:#337964;line-height:1.4;word-break:keep-all}
 .minimap-frame{right:var(--edge);bottom:var(--base);padding:6px;width:176px;border-radius:26px;box-shadow:var(--shelf)}
 .minimap-frame canvas{width:100%;height:auto;display:block;border-radius:20px;background:#bcd7a2}
 .minimap-frame>span{position:absolute;bottom:-3px;left:-4px;background:#356654;color:#fff7e2;padding:4px 8px;border-radius:100%;font-size:14px;border:2px solid #fff9ed}
@@ -190,7 +190,7 @@ body:has(#dialogue:not(.hidden)) #hud .bottom-hud,body:has(#dialogue:not(.hidden
  .menu-rail button[data-key]:after{display:none}
  .quest-panel{width:201px;padding:6px 8px 6px 12px;top:calc(var(--top) + 117px)}
  #questOpen{font-size:16px}
- #questDesc{font-size:13px}.quest-count{font-size:13px}
+ #questDesc{font-size:12px}.quest-count{font-size:12px}
  .extra-info{top:calc(var(--top) + 74px);left:var(--edge)}
  .place-panel{max-width:calc(100% - 430px)}
  .bottom-hud{gap:8px;width:min(95vw,555px)}
@@ -440,7 +440,9 @@ button.em-person:hover{background:#efe4c5}
 /* 오른쪽 패널: 맡은 부탁 */
 .quest-extra{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #b8a37f88}
 .quest-extra:empty{display:none}
-.quest-extra div{display:grid;gap:2px;font-size:12.5px;line-height:1.35}
+.quest-extra div{display:grid;gap:1px;font-size:11.5px;line-height:1.35}
 .quest-extra b{font-weight:700;color:#4a3b28}
 .quest-extra span{color:#6b5a42}
 .quest-extra .ok{color:#3d7f3a;font-weight:700}
+
+.menu-rail button svg.rail-gear{width:25px;height:25px;translate:0;stroke:none}

@@ -927,12 +927,13 @@
     const inSeason=id=>{const c=shopCropOf(id);return !c?.seasons||c.seasons.includes(season);};
     const pick=k=>all.filter(id=>k==='now'?shopKind(id)==='seed'&&inSeason(id):shopKind(id)===k);
     const badge=(cls,text)=>`<span class="sh-tag ${cls}">${text}</span>`;
-    const card=id=>{const it=F.ITEMS[id],c=shopCropOf(id),own=S.inventory[id]||0,tags=[];
-      if(c){tags.push(c.seasons?badge('season s'+c.seasons[0],c.seasons.map(i=>SEASON_NAMES[i]).join('·')):badge('season all','사계절'));tags.push(badge('',`재배 ${c.days}일`));if(c.regrow)tags.push(badge('',`다시 ${c.regrow}일`));if(c.yield>1)tags.push(badge('',`한 번에 ${c.yield}개`));const crop=F.ITEMS[c.item||id.replace(/_seed$/,'')];if(crop?.sell)tags.push(badge('sell',`출하 ${coin(crop.sell)}`));}
-      if(it.hp)tags.push(badge('hp',`체력 +${it.hp}`));if(it.rp)tags.push(badge('rp',`기력 +${it.rp}`));
-      const off=c&&!inSeason(id);
-      const buy=n=>`<button class="small-btn" data-buy="${id}:${n}" ${S.gold<it.price*n?'disabled':''}>${n}개 · ${coin(it.price*n)}</button>`;
-      return `<article class="sh-card ${off?'off':''}"><div class="sh-head">${itemIcon(id)}<div><h3>${esc(it.name)}</h3><div class="sh-tags">${tags.join('')}</div></div><span class="sh-own">${own?`가진 수 ${own}`:''}</span></div>${off?'<small class="sh-note">지금은 바깥 밭에 심을 수 없습니다. 온실에서는 자랍니다.</small>':''}<div class="sh-buy">${buy(1)}${it.type==='seed'||it.type==='food'?buy(5):''}</div></article>`;};
+    const card=id=>{const it=F.ITEMS[id],c=shopCropOf(id),own=S.inventory[id]||0,crop=c&&F.ITEMS[c.item||id.replace(/_seed$/,'')];
+      const off=c&&!inSeason(id),sc=c?(c.seasons?'s'+c.seasons[0]:'all'):(it.type==='food'?'food':'tool');
+      const stat=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
+      const stats=c?[stat('재배',`${c.days}일`),stat(c.regrow?'다시':'수확',c.regrow?`${c.regrow}일`:`${c.yield>1?c.yield+'개':'1번'}`),crop?.sell?stat('출하',coin(crop.sell)):'']:[it.hp?stat('체력',`+${it.hp}`):'',it.rp?stat('기력',`+${it.rp}`):'',!it.hp&&!it.rp?`<p class="sh-desc">${esc(it.description||'')}</p>`:''];
+      const when=c?(c.seasons?c.seasons.map(i=>SEASON_NAMES[i]).join('·'):'사계절'):it.type==='food'?'음식':it.type==='sapling'?'묘목':'도구';
+      const buy=n=>`<button class="sh-btn" data-buy="${id}:${n}" ${S.gold<it.price*n?'disabled':''}>${n===1?coin(it.price):`×${n}`}</button>`;
+      return `<article class="sh-tile ${sc} ${off?'off':''}" title="${esc(it.description||'')}"><span class="sh-when">${when}</span>${own?`<span class="sh-own">${own}</span>`:''}<div class="sh-icon">${itemIcon(id)}</div><h3>${esc(it.name.replace(/ 씨앗$/,''))}</h3><dl class="sh-stats">${stats.join('')}</dl>${off?'<small class="sh-note">온실 전용</small>':''}<div class="sh-buy">${buy(1)}${it.type==='seed'||it.type==='food'?buy(5):''}</div></article>`;};
     let body='';
     if(tab==='seed'){
       const groups=[...SEASON_NAMES.map((n,i)=>[n,id=>shopCropOf(id)?.seasons?.[0]===i]),['사계절',id=>!shopCropOf(id)?.seasons]];
@@ -1864,6 +1865,7 @@
   $('continueBtn').onclick=()=>openSaveMenu('load');$('startHelpBtn').onclick=openHelp;$('closeModal').onclick=closeModal;$('dialogueNext').onclick=e=>{e?.stopPropagation?.();nextDialogue();};$('bagBtn').onclick=()=>routeOpen('bag');$('journalBtn').onclick=()=>routeOpen('journal');$('questOpen').onclick=()=>routeOpen('journal');$('mapBtn').onclick=()=>routeOpen('map');$('pauseBtn').onclick=()=>routeOpen('settings');$('saveBtn').onclick=()=>openSaveMenu('save');$('soundBtn').onclick=()=>setSound();$('seedPicker').onclick=()=>{if(!transition)openSeeds();};
   if($('viewBtn'))$('viewBtn').onclick=()=>routeOpen('view');
   if($('startViewBtn'))$('startViewBtn').onclick=()=>openSettings();
+  if($('startGear')&&window.MS_ICONS?.settings)$('startGear').setAttribute('d',window.MS_ICONS.settings);
   $('toolbar').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)selectTool(b.dataset.tool);};
   $('modalTabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;sfx('tab');const tab=t.dataset.tab;if(modalType==='bag')openBag(tab);else if(modalType==='journal')openJournal(tab);else if(modalType==='shop')openShop(tab);};
   $('modalContent').onclick=e=>{
@@ -2081,7 +2083,7 @@
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';}};renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});
+    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';}};renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');requestAnimationFrame(frame);
   }
