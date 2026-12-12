@@ -17,6 +17,15 @@ function walk(room,...stops) {
    for(let i=0;i<=n;i++)assert(F.canStand(room,x+(u-x)*i/n,y+(v-y)*i/n,11),room+' blocked at '+[x+(u-x)*i/n,y+(v-y)*i/n]);
  }
 }
+// Check both edges of the two service doors as well as the approach from the rear hall.
+for(const offset of [-20,0,20]){
+  walk('hall',[334+offset,550],[334+offset,774]);
+  walk('hall',[1194+offset,550],[1194+offset,774]);
+}
+walk('hall',[724,974],[724,550],[334,550],[334,800]);
+walk('hall',[724,830],[481,830]);
+walk('hall',[724,830],[962,830]);
+walk('hall',[125,830],[270,830]);
 walk('hall3',[789,378],[789,550],[1294,550],[1294,919],[1200,919]);
 walk('upperGallery',[724,920],[724,566],[943,566],[943,820]);
 const bench=F.MAPS.hall3.objects.find(o=>o.id==='room_tools');
