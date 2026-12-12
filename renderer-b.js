@@ -81,6 +81,13 @@
     return { x: view.x + (x - view.ox) / (view.zoom * k), y: view.y + dy };
   }
 
+  // Authored sheet rectangles, in source pixels. Decorative finials and the
+  // greenhouse cornice extend beyond the nominal quadrant boundaries.
+  const estateCells = {
+    pavilions: [[0,0,625,630], [640,0,614,630], [0,637,646,617], [650,660,604,594]],
+    grounds: [[0,0,580,633], [602,0,652,630], [0,665,600,589], [611,636,643,618]],
+    court: [[0,0,656,580], [666,0,588,580], [0,593,620,661], [650,582,604,672]]
+  };
   class GardenRendererB extends Base {
     constructor(target, model) {
       super(target, model, { loadLegacyMaps: false });
@@ -88,14 +95,21 @@
       this.bGroundCache = new Map(); this.bSceneCache = new Map(); this.bShadowCache=new Map(); this.bCropCache=new Map(); this.bFrames = new Map();
       this.bArt = {}; this.bView = null; this.bOutdoor = false; this.bLabels = []; this.focusMarks=[];
       this.measurePerformance=false; this.frameTimings=null;
-      const files = { manor: 'b-manor.webp', garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp', ornaments: 'v8-garden-atlas.webp' };
+      const files = {
+        manor: 'estate-manor.webp', pavilions: 'estate-pavilions.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
+        garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
+      };
       const loading = Object.entries(files).map(([key, file]) => new Promise(resolve => {
         const img = new Image(); img.onload = () => { this.bArt[key] = img; resolve(true); }; img.onerror = () => resolve(false);
         img.src = 'assets/' + file + '?v=8';
       }));
       const originalReady = this.ready;
       this.ready = Promise.all([originalReady, ...loading]).then(() => {
-        this.bFrame('manor', 0); for (let i = 0; i < 4; i++) { this.bFrame('garden', i); this.bFrame('buildings', i); this.bFrame('ornaments', i); }
+        this.bFrame('manor');
+        for (const key of ['garden', ...Object.keys(estateCells)]) {
+          for (let i=0; i<4; i++) this.bFrame(key, i);
+        }
+        this.bFrame('buildings', 3); // gas lamp
       });
     }
     getPresentation() { return { ...this.presentation }; }
@@ -140,10 +154,11 @@
       const id = key + ':' + index;
       if (this.bFrames.has(id)) return this.bFrames.get(id);
       const src = this.bArt[key]; if (!src) return null;
-      const cols = key === 'manor' ? 1 : 2, rows = cols;
-      const sw = Math.floor(src.naturalWidth / cols), sh = Math.floor(src.naturalHeight / rows);
+      const size = key === 'manor' ? 1 : 2;
+      const w = Math.floor(src.naturalWidth / size), h = Math.floor(src.naturalHeight / size);
+      const [sx,sy,sw,sh] = estateCells[key]?.[index] || [index % size * w, Math.floor(index / size) * h, w, h];
       const tmp = canvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
-      c.drawImage(src, (index % cols) * sw, Math.floor(index / cols) * sh, sw, sh, 0, 0, sw, sh);
+      c.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
       const rgba = c.getImageData(0, 0, sw, sh).data;
       let x0 = sw, y0 = sh, x1 = 0, y1 = 0;
       for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (rgba[(y * sw + x) * 4 + 3] > 80) {
@@ -151,14 +166,49 @@
       }
       if (x0 > x1) return null;
       const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-      const max = key === 'manor' ? 560 : ['garden', 'ornaments'].includes(key) ? 180 : 270;
+      const max = key === 'manor' ? 984 : key === 'pavilions' && index === 2 ? 300 : key === 'garden' ? 180 : 222;
       const ratio = Math.min(1, max / Math.max(cw, ch));
       const img = canvas(Math.max(1, Math.round(cw * ratio)), Math.max(1, Math.round(ch * ratio)));
-      const d = img.getContext('2d'); d.imageSmoothingEnabled = false;
+      const d = img.getContext('2d');
+      // Sample fine masonry once, then keep the cached pixel edges crisp as the camera moves.
+      d.imageSmoothingEnabled = key === 'manor' || !!estateCells[key];
+      d.imageSmoothingQuality = 'high';
+      if (key==='manor') {
+        // The wings project past the recessed door. Bake the raised terrace
+        // into the same sprite so its seams stay aligned at every camera pitch.
+        const u=img.width/2, bottom=img.height;
+        d.save(); d.translate(u,bottom);
+        this.gardenCourt(d,-275,-108,550,93);
+        for (const side of [-1,1]) {
+          d.save(); d.scale(side,1);
+          fill(d,81,-20,196,18,'#755443');
+          fill(d,81,-18,196,11,'#b68e6c');
+          for(let i=84;i<276;i+=31) fill(d,i,-15,2,9,'#845d46');
+          fill(d,81,-22,196,5,'#efd1a4');
+          fill(d,81,-22,196,2,'#fff1cc');
+          d.restore();
+        }
+        for(let i=0;i<6;i++) {
+          const half=69+i*4, y=-32+i*6;
+          fill(d,-half,y,half*2,6,'#73513c');
+          fill(d,-half+2,y,half*2-4,4,'#c7a27e');
+          fill(d,-half+2,y,half*2-4,2,'#ffe4b4');
+        }
+        d.restore();
+      }
       d.drawImage(tmp, x0, y0, cw, ch, 0, 0, img.width, img.height);
       const silhouette = canvas(img.width, img.height), s = silhouette.getContext('2d');
       s.drawImage(img, 0, 0); s.globalCompositeOperation = 'source-in'; fill(s, 0, 0, img.width, img.height, '#142525');
       const value = { img, shadow: silhouette, w: img.width, h: img.height };
+      // Reuse the source alpha already read for trimming. Empty space around
+      // a roof, through an arch or below a bench must not hide the whole prop.
+      if (estateCells[key] || key==='manor') {
+        const mask = value.mask = new Uint8Array(64*64);
+        for (let row=0; row<64; row++) for (let col=0; col<64; col++) {
+          const x=x0+Math.floor((col+.5)*cw/64), y=y0+Math.floor((row+.5)*ch/64);
+          mask[row*64+col]=rgba[(y*sw+x)*4+3];
+        }
+      }
       this.bFrames.set(id, value); return value;
     }
     background(map) {
@@ -232,11 +282,13 @@
           this.retaining(c, o.x * T, o.y * T + 16, o.w * T, 4, frost);
         }
         for (const o of map.solids) if (['mansion', 'shed', 'greenhouse'].includes(o.kind)) {
-          fill(c, o.x * T, o.y * T, o.w * T, o.h * T, frost ? '#b4cdc8' : '#789783');
+          this.gardenCourt(c, o.x*T, o.y*T, o.w*T, o.h*T);
           this.retaining(c, o.x * T, (o.y + o.h) * T - 12, o.w * T, 1, frost);
-          const xx = (o.x + o.w / 2) * T, yy = (o.y + o.h) * T;
+          const entry = o.kind==='greenhouse' ? 5.9 : o.kind==='shed' && o.x>20 ? 33.1 : o.x+o.w/2;
+          const xx = entry*T, yy = (o.y + o.h) * T;
+          if(o.kind==='mansion')continue;
           for (let j = 0; j < 3; j++) {
-            const ww = (o.kind === 'mansion' ? 116 : 56) + j * 8;
+            const ww = 56 + j * 8;
             fill(c, xx - ww / 2, yy + j * 7, ww, 8, '#766554');
             fill(c, xx - ww / 2, yy + j * 7, ww, 5, '#bea88b');
             fill(c, xx - ww / 2, yy + j * 7, ww, 2, '#e9d4ac');
@@ -280,13 +332,17 @@
     gardenCourt(c, x, y, w, h) {
       fill(c, x - 4, y - 4, w + 8, h + 8, '#658a77');
       fill(c, x - 2, y - 2, w + 4, h + 4, '#d2cbb0');
-      fill(c, x, y, w, h, '#b5b6a1');
+      fill(c, x, y, w, h, '#958871');
       // Large quiet paving blocks, baked once rather than detailed texture.
       for (let yy = y + 3, row = 0; yy < y + h - 3; yy += 29, row++) {
         for (let xx = x + 3; xx < x + w - 3; xx += 43) {
           const ww = Math.min(40, x + w - 3 - xx), hh = Math.min(26, y + h - 3 - yy);
-          fill(c, xx, yy, ww, hh, (row + Math.round((xx - x) / 43)) % 2 ? '#d8d3b9' : '#c9c8b2');
-          fill(c, xx, yy, ww, 2, '#e7dfc5');
+          fill(c, xx, yy, ww, hh, (row + Math.round((xx - x) / 43)) % 2 ? '#e0d3b7' : '#d3c4a5');
+          fill(c, xx, yy, ww, 2, '#f8e9c7');
+          if(xx>x+3 && yy>y+3) {
+            fill(c,xx-5,yy-3,8,4,'#425c58');fill(c,xx-3,yy-5,4,8,'#425c58');
+            fill(c,xx-2,yy-2,2,2,'#edc373');
+          }
         }
       }
     }
@@ -766,16 +822,33 @@
     scene(map) {
       if (this.bSceneCache.has(map.id)) return this.bSceneCache.get(map.id);
       const items = [], add = (kind, x, y, w, h, frame = 0, feature = null) => items.push({ kind, x: x * T, y: y * T, w, h, frame, feature });
+      // Front edges and walkable footprints are independent of roof overhang.
+      // Mirrored views share the same texture and shadow silhouette.
+      const estate = (atlas, index, kind, x, y, width, feature, flip = false) => {
+        const art = this.bFrame(atlas,index);
+        const h = art ? width * art.h / art.w : width;
+        items.push({kind,atlas,frame:index,x:x*T,y:y*T,w:width,h,feature,flip});
+      };
       for (const solid of map.solids || []) {
         const o = solid.outdoorBase || solid;
-        if (o.kind === 'mansion') add('manor', o.x + o.w / 2, o.y + o.h, o.w * T, 440);
-        else if (o.kind === 'greenhouse') add('building', o.x + o.w / 2, o.y + o.h, o.w * T, 240, 1, 'greenhouse');
-        else if (o.kind === 'shed') add('building', o.x + o.w / 2, o.y + o.h, o.w * T, o.w * T * .95, o.x < 10 ? 0 : 2);
-        else if (o.kind === 'gardenBench') add('ornament', o.x + o.w / 2, o.y + o.h, 118, 65, 0);
-        else if (o.kind === 'birdbath') add('ornament', o.x + o.w / 2, o.y + o.h, 66, 97, 1);
-        else if (o.kind === 'teaTable') add('ornament', o.x + o.w / 2, o.y + o.h, 154, 100, 3);
+        const cx = o.x + o.w/2, base = o.y + o.h;
+        if (o.kind === 'mansion') add('manor', cx, base, o.w * T, 440);
+        else if (o.kind === 'greenhouse') {
+          // The door sits 3/4 across the glasshouse. Keep its stoop in reach of the old interaction point.
+          estate('pavilions',2,'building',cx-.83,base,281,'greenhouse');
+          estate('court',2,'pot',7.85,base-.18,43);
+        } else if (o.kind === 'shed') {
+          const west=o.x<10;
+          estate('pavilions',west?0:1,'building',cx,base,o.w*T,west?'seedShop':'workbench');
+        } else if (o.kind === 'ranch') {
+          const coop=o.ranch==='coop';
+          estate('grounds',coop?0:1,'building',cx+(coop?-.46:.47),base,coop?149:222,o.ranch);
+        } else if (o.kind === 'gardenBench') {
+          estate('grounds',2,'ornament',cx,base,112,'bench',cx>map.w/2);
+        } else if (o.kind === 'birdbath') estate('court',1,'ornament',cx,base,77,'fountain');
+        else if (o.kind === 'teaTable') estate('pavilions',3,'ornament',cx,base,164,'tea');
         else if (o.kind === 'orchardTree') add('tree', o.x + o.w / 2, o.y + o.h, 119, 152, 0);
-        else if (o.kind === 'archPost' || o.kind === 'ranch') continue; // Arch posts share one arch; ranch buildings are drawn by content.js.
+        else if (o.kind === 'archPost') continue; // Both posts share one rose walk.
         else if (o.kind === 'tree') {
           if (o.w < 2 && o.h < 2) add('tree', o.x + o.w / 2, o.y + o.h * .8, 146, 184, 0);
           else {
@@ -811,22 +884,26 @@
         southForest(map.h);
       }
       if (map.id === 'forecourt') {
-        add('ornament',14,16.8,175,155,2);
+        estate('court',0,'ornament',14,16.95,204,'gate');
         for (const x of [12,16]) {
-          for (const y of [6,9.5,16.5]) add('lamp',x,y,28,114,3);
-          add('pot',x,14.6,45,61,3);
+          for (const y of [6,9.5]) add('lamp',x,y,28,114,3);
+          estate('court',3,'pot',x,14.25,53);
+          for (const y of [4.3,11.2]) estate('court',2,'pot',x===12?6.4:21.6,y,48);
         }
         for (const x of [7.4,8.9,10.4,17.6,19.1,20.6]) {
           for (const y of [4.3,11.2]) add('shrub',x,y,79,56,2);
         }
       }
       if (map.id === 'garden') {
-        for (const [a, b] of [[9.8, 18.3], [23.0, 31]]) for (let x = a; x <= b; x += 1.7) add('shrub', x, 8.42, 79, 56, 2);
-        for (const [x, y] of [[18.4, 10.5], [22.7, 10.5], [29.75, 12.55], [35.6, 12.55], [9.5, 21.45], [18.55, 21.45], [8.95, 23.2]]) add('pot', x, y, 35, 48, 3);
+        for (const side of [-1,1]) {
+          for (const offset of [3.7,5.05,8.3,9.6]) add('shrub',20.6+offset*side,8.42,68,46,2);
+          for (const offset of [2.5,6.3,10.86]) estate('court',2,'pot',20.6+offset*side,8.38,46);
+        }
+        for (const [x, y] of [[18.4, 10.5], [22.7, 10.5], [29.75, 12.55], [35.6, 12.55], [9.5, 21.45], [18.55, 21.45], [8.95, 23.2]]) estate('court',3,'pot',x,y,41);
         for (const [x, y] of [[5.8, 10.1], [18.5, 17.5], [22.2, 19], [7.4, 24.3], [30, 19.4]]) add('lamp', x, y, 28, 114, 3);
         for (const [x, y] of [[4.6, 14.4], [5.4, 15.7], [9.6, 25.1], [18.6, 25.1], [36.8, 20.4]]) add('shrub', x, y, 72, 54, 2);
         for (const [x, y] of [[1.5, 26.7], [14.5, 27], [16, 26.6], [24, 27], [26, 26.8], [37, 26.7], [38.5, 26.6]]) add('tree', x, y, 153, 201, 0);
-        if (map.solids.some(o => o.kind === 'archPost')) add('ornament', 20.7, 25.1, 164, 154, 2);
+        if (map.solids.some(o => o.kind === 'archPost')) estate('grounds',3,'ornament',20.7,25.1,184,'roseWalk');
         for(const [x,y] of [[1.6,40.3],[4.1,40.6],[17.9,40.4],[36.8,40.5],[38.4,40.3]])add('tree',x,y,150,196,0);
         sideForest(-1,[[17.2,39.6]]);sideForest(1,[[.8,6.6],[19.6,39.6]]);
         southForest(map.h);
@@ -838,7 +915,8 @@
       this.bSceneCache.set(map.id, items); return items;
     }
     spriteAtlasKey(item) {
-      return item.kind === 'manor' ? 'manor' : item.kind === 'ornament' ? 'ornaments' : ['tree', 'shrub', 'pot'].includes(item.kind) ? 'garden' : 'buildings';
+      if (item.atlas) return item.atlas;
+      return item.kind === 'manor' ? 'manor' : ['tree', 'shrub', 'pot'].includes(item.kind) ? 'garden' : 'buildings';
     }
     sceneShadows(map,scene){
       if(this.bShadowCache.has(map.id))return this.bShadowCache.get(map.id);
@@ -894,18 +972,34 @@
       }
       const alpha = !covered ? 1 : building ? .25 : .4;
       c.save(); c.globalAlpha = alpha; c.imageSmoothingEnabled = false;
+      if (item.flip) { c.translate(2*p.x,0); c.scale(-1,1); }
       c.drawImage(frame.img, Math.round(p.x - width / 2), Math.round(p.y - height), Math.round(width), Math.round(height));
       if (item.feature === 'greenhouse' && !state.flags?.greenhouseRestored) c.drawImage(this.greenhouseDamage(item), Math.round(p.x - width / 2), Math.round(p.y - height), Math.round(width), Math.round(height));
       c.restore();
-      if (item.kind === 'lamp' && this.presentation.lighting) {
-        const night = state.minutes >= 1050 || state.minutes < 400;
-        if (night) (this.bLamps || (this.bLamps = [])).push({ x: p.x, y: p.y - height * .8, s: p.scale });   // 불빛은 밤의 어두움을 덮은 뒤에 그린다
-      }
+      if (covered || !this.presentation.lighting || (state.minutes>=400 && state.minutes<1050)) return;
+      const lamp = (dx,up,size) => (this.bLamps ||= []).push({x:p.x+dx*width,y:p.y-height*up,s:p.scale*size});
+      if (item.feature==='gate') { lamp(-.39,.81,.82); lamp(.39,.81,.82); }
+      if (item.kind==='manor') { lamp(-.058,.345,.66); lamp(.058,.345,.66); }
+      if (item.feature==='seedShop') lamp(-.012,.41,.52);
+      if (item.kind==='lamp') lamp(0,.80,1);
     }
     coversPlayer(item, anchor, width, height, player) {
       if (item.y <= player.y) return false;
       const p = project(this.bView, player.x, player.y);
-      return Math.abs(p.x - anchor.x) < width / 2 + 13 * p.scale && p.y > anchor.y - height - 3;
+      if (Math.abs(p.x-anchor.x) >= width/2+13*p.scale || p.y <= anchor.y-height-3) return false;
+      if (!item.atlas && item.kind!=='manor') return true;
+      const mask=this.bFrame(this.spriteAtlasKey(item),item.frame)?.mask;
+      if (!mask) return true;
+      // Check feet, body and head against the same facing used for drawing.
+      for (const z of [8,32,56]) {
+        const row=Math.floor(64*(1+(p.y-z*p.scale-anchor.y)/height));
+        if (row<0 || row>=64) continue;
+        for (const offset of [0,-11,11]) {
+          const col=Math.floor(64*(.5+(p.x+offset*p.scale-anchor.x)/width));
+          if (col>=0 && col<64 && mask[row*64+(item.flip?63-col:col)]>100) return true;
+        }
+      }
+      return false;
     }
     orchardTree(c,spot,state){
       const stored=(state.orchard||[]).find(t=>t.id===spot.id);
@@ -969,16 +1063,15 @@
       const image = canvas(Math.round(item.w / 2), Math.round(item.h / 2)), c = image.getContext('2d');
       const w = image.width, h = image.height;
       const shape = (pts, color) => polygon(c, pts.map(([x, y]) => ({ x: Math.round(x * w), y: Math.round(y * h) })), color);
-      shape([[.17, .56], [.25, .55], [.25, .66], [.21, .62], [.17, .68]], '#3e6367');
-      shape([[.75, .32], [.83, .37], [.83, .46], [.79, .41], [.75, .47]], '#426b72');
-      const board = pts => {
-        shape(pts, '#694f43');
-        const inset = pts.map(([x, y]) => [x + (x < .5 ? .007 : -.007), y + (y < .75 ? .006 : -.006)]);
-        shape(inset, '#aa815d');
-      };
-      board([[.355, .625], [.39, .59], [.65, .85], [.615, .885]]);
-      board([[.355, .85], [.615, .59], [.65, .625], [.39, .885]]);
-      for (const [x, y] of [[.39, .645], [.61, .835], [.39, .835], [.61, .645]]) fill(c, x * w, y * h, 2, 2, '#534c44');
+      // Chipped panes on the left and cross-bracing over the actual double door.
+      shape([[.13,.52],[.17,.49],[.17,.60],[.153,.57],[.13,.62]],'#224549');
+      shape([[.35,.54],[.401,.54],[.40,.62],[.38,.60],[.35,.66]],'#274852');
+      for(const [x1,y1,x2,y2] of [[.64,.68,.86,.87],[.64,.90,.86,.62]]){
+        for(const [thick,color] of [[.048,'#553728'],[.035,'#b07a48']]){
+          c.lineWidth=h*thick;c.strokeStyle=color;c.beginPath();c.moveTo(w*x1,h*y1);c.lineTo(w*x2,h*y2);c.stroke();
+        }
+        for(const t of [.08,.92])fill(c,(x1+(x2-x1)*t)*w-1,(y1+(y2-y1)*t)*h-1,2,2,'#3a3430');
+      }
       this.bGreenhouseDamage = image; return image;
     }
     fallback(c, item, state) {
@@ -988,7 +1081,7 @@
       else if (item.kind === 'shrub' || item.kind === 'pot') { this.bush(c, x, y, w / 60, true); if (item.kind === 'pot') fill(c, x - 12, y - 6, 24, 16, '#ac6f58'); }
       else if (item.kind === 'lamp') { fill(c, x - 3, y - h, 6, h, '#344e56'); fill(c, x - 10, y - h, 20, 23, '#ead6a7'); }
       else if (item.kind === 'ornament') {
-        if (item.frame === 0) {
+        if (item.feature === 'bench') {
           for (const xx of [-w * .4, w * .4]) fill(c, x + xx, y - 28, 5, 28, '#3c5351');
           fill(c, x - w / 2, y - 50, w, 27, '#cad2b6'); fill(c, x - w / 2 + 3, y - 46, w - 6, 3, '#e9e5cb');
           fill(c, x - w / 2, y - 24, w, 10, '#a6b49a'); fill(c, x - w / 2, y - 24, w, 3, '#dddac0');
@@ -996,7 +1089,7 @@
           fill(c, x - 10, y - h + 22, 20, h - 25, '#c6c5b0'); fill(c, x - 6, y - h + 23, 8, h - 26, '#e6dfc5');
           oval(c, x, y - 4, 26, 6, '#b3b5a1'); oval(c, x, y - h + 24, w * .48, 12, '#dfd8bd'); oval(c, x, y - h + 21, w * .38, 7, '#7ca1a0');
           oval(c, x, y - h + 5, 15, 5, '#dcd5bc');
-        } else if (item.frame === 2) {
+        } else if (item.feature === 'gate' || item.feature === 'roseWalk') {
           for (const xx of [-w * .41, w * .41]) { fill(c, x + xx - 5, y - h + 25, 10, h - 25, '#a98b72'); fill(c, x + xx - 3, y - h + 25, 3, h - 25, '#d7bd97'); }
           fill(c, x - w * .44, y - h + 20, w * .88, 12, '#76947b'); fill(c, x - w * .32, y - h + 8, w * .64, 14, '#90ab86');
           for (let i = 0; i < 6; i++) { const xx = x - w * .34 + i * w * .136; fill(c, xx, y - h + 13 + (i % 2) * 8, 8, 6, i % 2 ? '#e3b1b4' : '#c88e9b'); }
@@ -1008,7 +1101,7 @@
           for (const xx of [-22, 18]) { oval(c, x + xx, y - 46, 7, 3, '#a2b3ac'); fill(c, x + xx - 4, y - 52, 8, 6, '#f5ebd2'); }
         }
       }
-      else if (item.frame === 1) this.greenhouse(c, x - w / 2, y - h, w, h, !!state.flags?.greenhouseRestored);
+      else if (item.feature === 'greenhouse') this.greenhouse(c, x - w / 2, y - h, w, h, !!state.flags?.greenhouseRestored);
       else this.shed(c, x - w / 2, y - h + 45, w, h - 45);
     }
     fenceShade(c, item, dx, dy) {
@@ -1082,24 +1175,37 @@
       if (item.kind === 'fence') { this.fenceShade(c, item, dx, dy); return; }
       if (item.kind === 'solid') return;
       const key = this.spriteAtlasKey(item);
-      const frame = item.shadowFrame || this.bFrame(key, item.frame); if (!frame) return;
+      const frame = this.bFrame(key, item.frame); if (!frame) return;
       const h = item.kind === 'manor' ? item.w * frame.h / frame.w : item.h;
       const building = item.kind === 'manor' || item.kind === 'building';
       if (building) { dx *= .48; dy *= .48; }
-      const a = project(this.bView, item.x - item.w / 2 + h * dx, item.y + h * dy);
-      const b = project(this.bView, item.x + item.w / 2 + h * dx, item.y + h * dy);
-      const d = project(this.bView, item.x - item.w / 2, item.y);
+      // A three-quarter building's nearest foot is lower than its far
+      // corners. Start the cast shadow *under* the footprint, not below it.
+      const inset = !item.atlas ? 0 : building ? .16 : item.feature==='bench' || item.feature==='tea' ? .17 : .035;
+      const groundY = item.y - h*inset;
+      const a = project(this.bView, item.x - item.w / 2 + h * dx, groundY + h * dy);
+      const b = project(this.bView, item.x + item.w / 2 + h * dx, groundY + h * dy);
+      const d = project(this.bView, item.x - item.w / 2, groundY);
       if (a.y < -50 || d.y > this.height + 100 || Math.max(a.x, b.x) < -100 || Math.min(a.x, b.x) > this.width + 100) return;
       const pivot = project(this.bView, item.x, item.y);
       c.save();
-      if (building) {
-        const span = item.w * pivot.scale;
-        fill(c, pivot.x - span / 2, pivot.y - 3, span, 10 * pivot.scale, '#101c1d66');
+      const span=item.w*pivot.scale;
+      if ((item.atlas || building) && this.coversPlayer(item,pivot,span,h*pivot.scale,this.lastState.player)) c.globalAlpha*=.4;
+      if (building && item.atlas) {
+        const left=item.feature==='workbench'||item.feature==='barn';
+        c.save();c.translate(pivot.x,pivot.y);c.scale(left?-span:span,h*pivot.scale);
+        c.beginPath();c.moveTo(-.49,-.27);c.lineTo(.48,-.24);c.lineTo(.48,-.06);
+        c.lineTo(.08,.02);c.lineTo(-.48,-.13);c.closePath();c.fillStyle='#14211f91';c.fill();c.restore();
+      } else if (building) {
+        fill(c, pivot.x - span / 2, pivot.y - 3, span, 7 * pivot.scale, '#101c1d50');
+      } else if(item.feature==='gate' || item.feature==='roseWalk'){
+        for(const side of [-1,1]) oval(c,pivot.x+side*.37*span,pivot.y,span*.11,6*pivot.scale,'#0d1d1877');
       } else {
-        oval(c, pivot.x, pivot.y, item.w * pivot.scale * .35, 8 * pivot.scale, '#0d1d1888');
+        oval(c, pivot.x, pivot.y-inset*h*pivot.scale*.42, span*.35, (inset>.1?13:6)*pivot.scale, '#0d1d1877');
       }
       c.globalAlpha *= window.FinnyDesktop ? (item.kind==='manor' ? .5 : .66) : (item.kind==='manor' ? .6 : .8);
       c.transform((b.x - a.x) / frame.w, (b.y - a.y) / frame.w, (d.x - a.x) / frame.h, (d.y - a.y) / frame.h, a.x, a.y);
+      if (item.flip) { c.translate(frame.w,0); c.scale(-1,1); }
       c.drawImage(frame.shadow, 0, 0); c.restore();
     }
     fenceB(c, item) {
@@ -1108,26 +1214,50 @@
       const x0 = item.x, y0 = vertical ? item.y - item.h / 2 : item.y;
       const screenY = project(this.bView, x0, y0).y;
       if (screenY < -65 || screenY > this.height + 75) return;
+      const estate=this.lastMap==='garden'||this.lastMap==='forecourt';
       const a=project(this.bView,x0,y0),b=project(this.bView,x0+(vertical?0:length),y0+(vertical?length:0));
       if(Math.max(a.x,b.x)<-16||Math.min(a.x,b.x)>this.width+16)return;
       // A continuous rail has straight projected edges. Its posts retain their
       // own depth layers, so a long horizontal span needs only six polygons.
       for (const z of [10, 27]) {
         const rail = (top, height, color) => polygon(c, [{ x: a.x, y: a.y - top * a.scale }, { x: b.x, y: b.y - top * b.scale }, { x: b.x, y: b.y - (top - height) * b.scale }, { x: a.x, y: a.y - (top - height) * a.scale }], color);
-        rail(z, 7, '#54392e'); rail(z, 5, z === 27 ? '#a76d48' : '#875036');
-        rail(z + 1, 1.5, '#eaba78');
+        rail(z, estate?5:7, estate?'#182f2e':'#54392e');
+        rail(z, estate?3:5, estate?'#476653':z === 27 ? '#a76d48' : '#875036');
+        rail(z + 1, 1.5, estate?(z===27?'#c6b679':'#7f9978'):'#eaba78');
       }
       if (item.part === 'rail') return;
       const count = Math.max(1, Math.round(length / 28));
       for (let i = 0; i <= count; i++) {
-        const t = i / count; this.fencePostB(c, x0 + (vertical ? 0 : length * t), y0 + (vertical ? length * t : 0));
+        const t = i / count; this.fencePostB(c, x0 + (vertical ? 0 : length * t), y0 + (vertical ? length * t : 0), estate && (i===0||i===count));
       }
     }
-    fencePostB(c, x, y) {
+    fencePostB(c, x, y, pier=false) {
       const p = project(this.bView, x, y), s = p.scale;
       if (p.x < -16 || p.x > this.width + 16 || p.y < -10 || p.y > this.height + 80) return;
-      const frost=this.presentation.atmosphere==='frost',key=frost?'frost':'garden';
+      const frost=this.presentation.atmosphere==='frost';
+      const estate=this.lastMap==='garden'||this.lastMap==='forecourt';
+      const key=(frost?'frost':'warm')+(estate?(pier?'pier':'iron'):'wood');
       this.bFencePosts??={};
+      if(estate && !this.bFencePosts[key]) {
+        const img=canvas(18,48),d=img.getContext('2d');
+        const stamp=(x,y,w,h,col)=>fill(d,9+x,44+y,w,h,col);
+        const ink='#202d2b', brass='#bf8848', bright=frost?'#f2faf5':'#ffe39d';
+        if(pier){
+          stamp(-7,-34,14,35,'#644c3a');stamp(-6,-33,12,32,'#b18865');
+          stamp(-6,-33,8,31,'#e0c095');stamp(-5,-29,2,21,'#ffe2af');
+          for(const y of [-35,-5]){stamp(-9,y,18,6,'#684f39');stamp(-8,y,16,4,'#cfa777');stamp(-8,y,15,2,bright);}
+          stamp(-5,-39,10,4,ink);stamp(-3,-42,6,4,brass);stamp(-2,-42,3,2,bright);
+        }else{
+          stamp(-2,-32,5,33,ink);stamp(-1,-31,2,29,'#60816a');stamp(-4,-4,9,5,ink);
+          stamp(-3,-5,7,2,'#7b8b6a');stamp(-4,-32,9,4,ink);stamp(-3,-32,7,2,brass);
+          stamp(-2,-37,5,5,ink);stamp(-1,-39,3,6,brass);stamp(-1,-38,2,3,bright);
+          stamp(-3,-20,7,6,ink);stamp(-5,-18,11,2,ink);stamp(-1,-19,3,4,brass);stamp(-1,-19,2,2,bright);
+        }
+        this.bFencePosts[key]=img;
+      }
+      if(estate){
+        c.drawImage(this.bFencePosts[key],Math.round(p.x-9*s),Math.round(p.y-44*s),Math.round(18*s),Math.round(48*s));return;
+      }
       if(!this.bFencePosts[key]){
         const img=canvas(14,48),d=img.getContext('2d');
         const wood=(dx,dy,w,h,col)=>fill(d,dx+7,dy+42,w,h,col);
@@ -1364,6 +1494,8 @@
         ])layers.push({y:y*T,draw:()=>this.gardenSign(c,x,y,text,kind,muted)});
       }
       for (const o of map.objects || []) {
+        // The workshop's counter is in its perspective sprite. Preserve its X prompt.
+        if (map.id==='garden' && o.kind==='workbench' && this.bArt.pavilions) continue;
         if (o.kind === 'npc' || o.kind === 'shop' || o.kind === 'greenhouse' || o.kind === 'inspect' || o.kind === 'orchard') continue;
         if (o.kind === 'gather' && (state.gathered?.[map.id + ':' + o.id] || state.gathered?.[o.id] || state.flags?.['gather_' + o.id] === state.day)) continue;
         if(!this.visible(o.x*T,o.y*T))continue;
@@ -1398,7 +1530,7 @@
         }, false);
       }
       for (const e of visual.effects || []) if (!['warning', 'shockwave'].includes(e.kind)) this.billboard(c, e.x || 0, e.y || 0, () => super.effect(c, e, time));
-      if (this.interactionTarget && ['shop', 'greenhouse', 'inspect', 'orchard'].includes(this.interactionTarget.kind)) {
+      if (this.interactionTarget && (['shop', 'greenhouse', 'inspect', 'orchard'].includes(this.interactionTarget.kind) || (map.id==='garden' && this.bArt.pavilions && this.interactionTarget.kind==='workbench'))) {
         const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.label(c, t.x, t.y - 65, 'X · ' + (t.label || ''), '#fff0c4'));
       }
       c.restore();
