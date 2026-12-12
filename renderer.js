@@ -60,7 +60,7 @@
           const img = new Image();
           img.onload = () => { this.art[key]=img; this.cache.delete(key); resolve(true); };
           img.onerror = () => resolve(false);
-          img.src = 'assets/'+file+'?v=6';
+          img.src = 'assets/'+file+'?v=7';
         });
       }
       this.ready = Promise.all(Object.values(this.artLoads)).then(() => {

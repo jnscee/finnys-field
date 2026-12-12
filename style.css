@@ -18,7 +18,7 @@ button svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;st
 .glass,.place-panel,.start-content,.modal-card,.dialogue-box,.area-banner{border:8px solid transparent;border-image:var(--pixel-frame) 8 stretch;border-radius:0;background:var(--paper);background-clip:padding-box;box-shadow:none;backdrop-filter:none}
 .portrait{background-image:url('assets/portraits.webp?v=11');background-size:300% 200%;background-repeat:no-repeat}
 .portrait.finnian{background-position:0 0}.portrait.sebastian{background-position:50% 0}.portrait.ciel{background-position:100% 0}.portrait.meyrin{background-position:0 100%}.portrait.bard{background-position:50% 100%}.portrait.tanaka{background-position:100% 100%}
-.item-art{display:inline-block;width:36px;height:36px;background-image:url('assets/tools-items.webp?v=6');background-size:400% 300%;background-repeat:no-repeat;flex:none}
+.item-art{display:inline-block;width:36px;height:36px;background-image:url('assets/tools-items.webp?v=7');background-size:400% 300%;background-repeat:no-repeat;flex:none}
 .primary{padding:11px 22px;border:3px solid #45603e;border-top-color:#b5c58a;border-left-color:#9eb477;border-bottom-width:5px;background:#748d55;color:#fff9e1;font-size:16px;font-weight:800;min-width:170px}
 .primary:hover{background:#859e63}.primary:active{border-top-color:#45603e;border-left-color:#45603e;border-bottom-color:#b5c58a;background:#667f4b}
 .dialogue{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(1000px,calc(100% - 44px));z-index:35;display:flex;align-items:flex-end;pointer-events:auto}
