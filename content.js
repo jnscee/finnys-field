@@ -640,7 +640,7 @@
     ['loach', 'woods', null, null, 35, 1], ['trout', 'woods', [0, 2, 3], null, 30, 2], ['perch', 'woods', [1], null, 30, 1],
     ['catfish', 'woods', null, s => s.weather === 'rain', 18, 3], ['eel', 'woods', null, s => s.minutes >= 1080, 14, 3]
   ];
-  F.MAPS.garden.objects.push({ id: 'pondFishing', kind: 'inspect', fishing: 'garden', x: 27.15, y: 15.9, label: '연못 · 낚시' });
+  F.MAPS.garden.objects.push({ id: 'pondFishing', kind: 'inspect', fishing: 'garden', x: 27.1, y: 16.7, label: '연못 · 낚시' });
   F.MAPS.woods.objects.push({ id: 'woodsFishing', kind: 'inspect', fishing: 'woods', x: 8.05, y: 8.6, label: '숲 연못 · 낚시' });
   function cast(s, spot) {
     const c = ensure(s);

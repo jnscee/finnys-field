@@ -156,7 +156,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const MAPS = {
     garden: {
       id: 'garden', name: '팬텀하이브 저택 · 뒤뜰', shortName: '뒤뜰 정원', w: 40, h: 42, ground: 'grass',
-      greenhouseBed: {x:22,y:11,w:5,h:6},
+      // 온실은 연못 옆, 온실 밭(서른 칸)은 예전 온실 자리인 서쪽 잔디에 둔다.
+      greenhouseBed: {x:1,y:16,w:5,h:6},
       solids: [
         lamp(5.8,10.1), lamp(18.5,17.5), lamp(22.2,19), lamp(7.4,24.3), lamp(30,19.4),
         // Close the house and both planted wings all the way up to the map edge.
@@ -165,7 +166,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         rect(HOUSE_AXIS+HOUSE_WIDTH/2,0,40-HOUSE_AXIS-HOUSE_WIDTH/2,7.82,'tree'),
         outdoorProp(1.72,4.8,3.85,3.46,'shed',.28,1.15),
         rect(28.4, 13.0, 7.8, 5.7, 'pond'), rect(27.5, 14.0, 9.0, 3.8, 'pond'),
-        outdoorProp(2.0, 16.5, 6.8, 5.1, 'greenhouse', .55, 1.25), outdoorProp(31.4, 19.7, 4.6, 3.5, 'shed', .48, 1.15),
+        outdoorProp(21.75, 10.3, 5.7, 5.1, 'greenhouse', .45, 1.25), outdoorProp(31.4, 19.7, 4.6, 3.5, 'shed', .48, 1.15),
         rect(8.3, 11.2, .15, 4.8, 'fence'), rect(17.35, 11.2, .15, 4.8, 'fence'),
         rect(8.5, 10.65, 3.1, .15, 'fence'), rect(14.1, 10.65, 3.25, .15, 'fence'),
         rect(8.5, 16.1, 3.1, .15, 'fence'), rect(14.1, 16.1, 3.25, .15, 'fence'),
@@ -188,7 +189,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         { id: 'seedShop', kind: 'shop', x: 3.65, y: 8.94, label: '씨앗과 물품', color: '#bc9258' },
         { id: 'shipping', kind: 'ship', x: 18.1, y: 12.3, label: '출하 상자' },
         { id: 'workbench', kind: 'workbench', x: 33.1, y: 23.7, label: '농기구 작업대' },
-        { id: 'greenhouse', kind: 'greenhouse', x: 5.3, y: 22.15, label: '오래된 온실' },
+        { id: 'greenhouse', kind: 'greenhouse', x: 24.6, y: 16.05, label: '오래된 온실' },
         { id: 'pondBench', kind: 'inspect', x: 32.7, y: 12.75, rest:true, label: '연못 벤치 · 낮 휴식' },
         ...ORCHARD_SPOTS.map(p => ({ ...p, kind: 'orchard', label: '과수원' })),
         resource('gardenWood', 29.5, 23.7, 'timber', 3), resource('gardenStone', 26.2, 20.6, 'stone', 3), resource('gardenFiber', 23.5, 18.0, 'fiber', 3)

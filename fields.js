@@ -102,7 +102,7 @@
     ['acorn', '도토리', '🌰', '#9a7040', 25, null, '가을 숲 바닥에 떨어진 도토리입니다.'], ['mistletoe', '겨우살이', '🌿', '#8fb080', 60, null, '겨울 나뭇가지에 붙어 자라는 겨우살이입니다.'],
     ['honey', '야생 꿀', '🍯', '#e0a030', 180, null, '깊은 숲 고목의 벌집에서 얻은 꿀입니다.']]);
   ['bracken', 'blackberry', 'acorn', 'mistletoe'].forEach((id, i) => FORAGE[i].push(id));
-  const FSPOTS = { g1: ['garden', 37.3, 22.6], g2: ['garden', 3.3, 19.6], w1: ['woods', 11.5, 18.3], w2: ['woods', 20.6, 6.5], w3: ['woods', 31.4, 17.6], w4: ['woods', 6.6, 20.6],
+  const FSPOTS = { g1: ['garden', 37.3, 22.6], g2: ['garden', 4.2, 23.6], w1: ['woods', 11.5, 18.3], w2: ['woods', 20.6, 6.5], w3: ['woods', 31.4, 17.6], w4: ['woods', 6.6, 20.6],
     d1: ['deepwoods', 7.5, 9.5], d2: ['deepwoods', 15.5, 20.5], d3: ['deepwoods', 26.5, 18.5], d4: ['deepwoods', 34.5, 9.5], d5: ['deepwoods', 39.5, 22.5],
     r1: ['ruins', 10.5, 7.5], r2: ['ruins', 5.5, 14.5], r3: ['ruins', 24.5, 12.5] };
   function forageAct(s, id) {

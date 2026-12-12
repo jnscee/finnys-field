@@ -55,7 +55,44 @@
     }
     if (keepScale) draft[id].actorScale = keepScale;
     map.edited = true; store(); refresh(true); fillTargets(); status();
+    const t = new Date(); savedAt = `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
   }
+  let savedAt = '';
+
+  /* ---------- 되돌리기 ---------- */
+  // 고치기 직전의 지도 상태를 지도마다 쌓아 둔다(Ctrl+Z 되돌리기, Ctrl+Y·Ctrl+Shift+Z 다시 하기).
+  const history = {}, hist = id => history[id] || (history[id] = { undo: [], redo: [] });
+  const deep = v => JSON.parse(JSON.stringify(v));
+  function stateOf(id) {
+    const m = F.MAPS[id];
+    if (isOut(id)) return { solids: m.solids.map(plain), objects: (m.objects || []).map(o => [o.x, o.y]), bed: m.greenhouseBed ? [m.greenhouseBed.x, m.greenhouseBed.y] : null };
+    const d = D.decorate(id);
+    return { furn: m.solids.filter(o => o.furnitureBase).map(plain), props: deep(d.props), art: deep(d.art) };
+  }
+  function restore(id, st) {
+    const m = F.MAPS[id];
+    if (isOut(id)) {
+      m.solids = deep(st.solids); (m.objects || []).forEach((o, i) => { if (st.objects[i]) [o.x, o.y] = st.objects[i]; });
+      if (st.bed && m.greenhouseBed) { [m.greenhouseBed.x, m.greenhouseBed.y] = st.bed; F.syncGardenPlots(S); }
+    } else {
+      m.solids = m.solids.filter(o => !o.furnitureBase).concat(deep(st.furn));
+      const d = D.decorate(id); d.props.splice(0, d.props.length, ...deep(st.props)); d.art.splice(0, d.art.length, ...deep(st.art));
+    }
+  }
+  let lastMark = { kind: '', at: 0 };
+  function remember(kind = '') {   // 고치기 직전에 부른다. 방향키처럼 잇달아 누르는 것은 한 번으로 묶는다.
+    const now = performance.now();
+    if (kind && kind === lastMark.kind && now - lastMark.at < 900) { lastMark.at = now; return; }
+    lastMark = { kind, at: now };
+    const h = hist(cur); h.undo.push(stateOf(cur)); if (h.undo.length > 80) h.undo.shift(); h.redo.length = 0; undoButtons();
+  }
+  function undo(back = true) {
+    const h = hist(cur), from = back ? h.undo : h.redo, to = back ? h.redo : h.undo;
+    if (!from.length) return say(back ? '되돌릴 것이 없습니다.' : '다시 할 것이 없습니다.');
+    to.push(stateOf(cur)); restore(cur, from.pop()); sel = null; lastMark = { kind: '', at: 0 };
+    save(); dirtyGround = isOut(cur); undoButtons(); say(back ? '되돌렸습니다.' : '다시 했습니다.');
+  }
+  function undoButtons() { const h = hist(cur); $('undo').disabled = !h.undo.length; $('redo').disabled = !h.redo.length; }
 
   /* ---------- 그리기 준비 ---------- */
   const canvas = $('world'), over = $('over'), stage = $('stage');
@@ -82,20 +119,67 @@
   const editable = () => Object.entries(F.MAPS).filter(([id, m]) => m.interior || OUTDOOR.includes(id));
   $('map').innerHTML = `<optgroup label="저택 안">${editable().filter(([, m]) => m.interior).map(([id, m]) => `<option value="${id}">${m.shortName || m.name}</option>`).join('')}</optgroup>` +
     `<optgroup label="바깥">${OUTDOOR.filter(id => F.MAPS[id]).map(id => `<option value="${id}">${F.MAPS[id].shortName || F.MAPS[id].name}</option>`).join('')}</optgroup>`;
-  function fillPalette() {
-    if (isOut(cur)) { $('pal').innerHTML = `<optgroup label="바깥 물건">${OUT_PALETTE.filter(k => template(k)).map(k => `<option value="o:${k}">${name(k)}</option>`).join('')}</optgroup>`; return; }
-    const kinds = [...new Set(editable().filter(([, m]) => m.interior).flatMap(([, m]) => m.solids.filter(o => o.furnitureBase).map(o => o.kind)))].sort((a, b) => name(a).localeCompare(name(b), 'ko'));
-    $('pal').innerHTML = `<optgroup label="가구">${kinds.map(k => `<option value="f:${k}">${name(k)}</option>`).join('')}</optgroup>` +
-      `<optgroup label="도트 소품">${(D?.PROP_CELLS || []).map(k => `<option value="p:${k}">${name(k)}</option>`).join('')}</optgroup>` +
-      `<optgroup label="벽 장식">${Object.entries(ART).map(([i, n]) => `<option value="a:${i}">${n}</option>`).join('')}</optgroup>`;
+  /* ---------- 놓을 물건 목록: 그림·검색·분류 ---------- */
+  const OUT_ICON = { lamp: '🏮', tree: '🌳', orchardTree: '🍎', gardenBench: '🪑', birdbath: '⛲', teaTable: '☕', griffin: '🦅', pennant: '🚩', fence: '🚧' };
+  const furnThumb = {};   // 가구 종류 → 게임 속 그림
+  function learnFurniture() {
+    for (const [, m] of editable()) if (m.interior) {
+      let scene = []; try { scene = R.interiorScene(m); } catch (_) {}
+      for (const it of scene) {
+        const k = it.src?.kind; if (!k || !it.src.furnitureBase || furnThumb[k] && !furnThumb[k].side) continue;
+        const f = it.frame != null ? R.iFrame(it.frame) : null, img = f?.img || it.img; if (!img) continue;
+        furnThumb[k] = { img, side: !!(it.mirror || it.src.facing && it.src.facing !== 'down') };
+      }
+    }
   }
+  function thumbOf(key) {
+    const [t, v] = key.split(':');
+    if (t === 'f') return furnThumb[v]?.img || null;
+    if (t === 'p') return D.propCell?.(v) || null;
+    if (t === 'a') return +v < 10 ? D.cell('manor-wall-art', 2, +v % 4) : D.cell('manor-wall-art2', 2, +v - 10);
+    return null;
+  }
+  let palCat = '';
+  function paletteEntries() {
+    if (isOut(cur)) return OUT_PALETTE.filter(k => template(k)).map(k => ({ key: 'o:' + k, label: name(k), cat: '바깥' }));
+    const kinds = [...new Set(editable().filter(([, m]) => m.interior).flatMap(([, m]) => m.solids.filter(o => o.furnitureBase).map(o => o.kind)))].sort((a, b) => name(a).localeCompare(name(b), 'ko'));
+    return [...kinds.map(k => ({ key: 'f:' + k, label: name(k), cat: '가구' })),
+      ...(D?.PROP_CELLS || []).map(k => ({ key: 'p:' + k, label: name(k), cat: '소품' })),
+      ...Object.entries(ART).map(([i, n]) => ({ key: 'a:' + i, label: n, cat: '벽 장식' }))];
+  }
+  function fillPalette() {
+    learnFurniture();
+    const all = paletteEntries(), cats = [...new Set(all.map(e => e.cat))];
+    if (!cats.includes(palCat)) palCat = cats[0];
+    $('palTabs').innerHTML = cats.length > 1 ? cats.map(c => `<button data-cat="${c}" class="${c === palCat ? 'on' : ''}">${c}</button>`).join('') : '';
+    const q = $('palSearch').value.trim();
+    const list = all.filter(e => q ? e.label.includes(q) : e.cat === palCat);
+    let missing = false;
+    $('palGrid').replaceChildren(...list.map(e => {
+      const b = document.createElement('button'); b.className = 'tile' + (placing === e.key ? ' on' : ''); b.dataset.key = e.key; b.title = e.label;
+      const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      const im = thumbOf(e.key);
+      if (im) { const w = im.width || im.naturalWidth, h = im.height || im.naturalHeight, k = Math.min(44 / w, 44 / h); g.drawImage(im, (48 - w * k) / 2, (48 - h * k) / 2, w * k, h * k); }
+      else { if (e.key[0] !== 'o') missing = true; g.font = '28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(OUT_ICON[e.key.slice(2)] || '▫', 24, 26); }
+      const s = document.createElement('span'); s.textContent = e.label; b.append(c, s); return b;
+    }));
+    if (!list.length) $('palGrid').innerHTML = '<small>찾는 물건이 없습니다.</small>';
+    if (missing) setTimeout(() => { if (!placing) fillPalette(); }, 1200);   // 그림이 늦게 불러와지면 다시 그린다
+  }
+  function startPlacing(key) {
+    placing = placing === key ? null : key;
+    stage.classList.toggle('put', !!placing);
+    for (const b of $('palGrid').querySelectorAll('.tile')) b.classList.toggle('on', b.dataset.key === placing);
+    if (placing) { sel = null; status(); say('지도를 클릭하면 놓입니다. 여러 번 놓을 수 있고, Esc나 오른쪽 클릭으로 그만 놓습니다.'); } else say('');
+  }
+  function stopPlacing() { if (placing) startPlacing(placing); }
 
   function go(id) {
-    cur = id; sel = null; unreachable = []; placing = null; $('put').classList.remove('on');
+    cur = id; sel = null; unreachable = []; placing = null; stage.classList.remove('put'); $('palSearch').value = '';
     S.mapId = id; const m = F.MAPS[id], sp = m.entry || m.spawn || m.spawns?.[0] || { x: m.w / 2, y: m.h / 2 };
     const px = sp.x > m.w ? sp.x : sp.x * T, py = sp.y > m.h ? sp.y : sp.y * T;   // 칸 또는 화소 좌표 모두 받는다
     Object.assign(S.player, { x: px, y: py, face: 'down', moving: false });
-    fillPalette(); fit(); fillTargets(); status();
+    fillPalette(); fit(); fillTargets(); status(); undoButtons();
   }
   function fit() {
     const m = F.MAPS[cur]; R.resize();
@@ -119,7 +203,7 @@
   function status() {
     const m = F.MAPS[cur], out = isOut(cur);
     $('mapInfo').textContent = `${draft[cur]?.solids || draft[cur]?.furniture ? '고친 지도입니다.' : draft[cur]?.original ? '처음 배치로 되돌린 지도입니다.' : '아직 고치지 않았습니다.'}${out ? ' 온실·창고·작업대를 선택해 옮길 수 있습니다.' : ''}`;
-    $('count').textContent = `고친 지도 ${Object.values(draft).filter(v => v && !v.original).length}개 · 이 브라우저에 자동 저장`;
+    $('count').textContent = `고친 지도 ${Object.values(draft).filter(v => v && !v.original).length}개 · 이 브라우저에 자동 저장${savedAt ? ' · ✓ ' + savedAt + ' 저장됨' : ''}`;
     // 인물 크기는 저택 안에서만 쓴다
     for (const k of ['actorHead', 'actorRow', 'actorNote']) $(k).style.display = out ? 'none' : '';
     const as = Math.round((m.actorScale || 1) * 100); $('actor').value = as; $('actorNum').value = as;
@@ -167,11 +251,22 @@
     return list.concat(m.solids.filter(o => o.furnitureBase).map(ref => ({ type: 'furn', ref, y: (ref.furnitureBase.y + ref.furnitureBase.h) * T })),
       d.props.map(ref => ({ type: 'prop', ref, y: ref.y })), d.art.map(ref => ({ type: 'art', ref, y: ref.wy || ref.y })));
   }
-  function pick(wx, wy) {
+  function hitsAt(wx, wy) {
     const hits = items().filter(it => { const b = boxOf(it); return wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= b.y + b.h; });
     const priority=it=>it.type==='art'&&sconce(it.ref)?1:0;
-    hits.sort((a,b)=>priority(b)-priority(a)||b.y-a.y); return hits[0] || null;
+    return hits.sort((a,b)=>priority(b)-priority(a)||b.y-a.y);
   }
+  // 같은 자리를 다시 클릭하면 그 아래에 겹친 물건을 차례로 고른다.
+  let lastClick = null;
+  function pick(wx, wy, sx, sy) {
+    const hits = hitsAt(wx, wy);
+    const again = lastClick && Math.hypot(sx - lastClick.x, sy - lastClick.y) < 5 && sel;
+    lastClick = { x: sx, y: sy };
+    if (again && hits.length > 1) { const i = hits.findIndex(h => h.ref === sel.ref); if (i >= 0) return hits[(i + 1) % hits.length]; }
+    return hits[0] || null;
+  }
+  const label = it => !it ? '' : it.type === 'furn' ? name(it.ref.kind) : it.type === 'art' ? artName(it.ref.v) : it.type === 'prop' ? name(it.ref.kind) :
+    it.type === 'player' ? '피니안 (비교용)' : it.type === 'bed' ? '온실 정원 밭' : it.type === 'obj' ? (it.ref.label || name(it.ref.kind)) : fixtureLabel(it.ref);
   function move(it, dx, dy) {   // 칸 단위
     const r = it.ref;
     if (it.type === 'furn') { r.x += dx; r.y += dy; r.furnitureBase.x += dx; r.furnitureBase.y += dy; }
@@ -202,15 +297,16 @@
   /* ---------- 크기 ---------- */
   // 가구의 크기는 처음 크기(_w0)와 비교한 비율로 보여 준다.
   function sizeOf(it) { if (it.type === 'prop') return it.ref.s || 1; const b = it.ref.furnitureBase; if (!it.ref._w0) it.ref._w0 = b.w; return b.w / it.ref._w0; }
-  function scaleBy(k) {
+  function scaleBy(k, kind = 'size') {
     if (!sel || !['furn', 'prop'].includes(sel.type)) return;
+    remember(kind);
     if (sel.type === 'prop') { sel.ref.s = Math.max(.4, Math.min(2, (sel.ref.s || 1) * k)); return save(); }
     const o = sel.ref, b = o.furnitureBase; sizeOf(sel);
     const ax = b.x + b.w / 2, ay = b.y + b.h, fx = (o.x - ax) / b.w, fy = (o.y - ay) / b.h, fw = o.w / b.w, fh = o.h / b.h;
     b.w *= k; b.h *= k; b.x = ax - b.w / 2; b.y = ay - b.h; o.x = ax + fx * b.w; o.y = ay + fy * b.h; o.w = fw * b.w; o.h = fh * b.h;
     save();
   }
-  function setSize(pct) { if (!sel || !['furn', 'prop'].includes(sel.type)) return; const now = sizeOf(sel), want = Math.max(.4, Math.min(2, pct / 100)); if (Math.abs(want - now) > .001) scaleBy(want / now); }
+  function setSize(pct) { if (!sel || !['furn', 'prop'].includes(sel.type)) return; const now = sizeOf(sel), want = Math.max(.4, Math.min(2, pct / 100)); if (Math.abs(want - now) > .001) scaleBy(want / now, 'slider'); }
   function setActor(pct) {
     const v = Math.max(.6, Math.min(1.6, pct / 100)), m = F.MAPS[cur];
     m.actorScale = v; draft[cur] = { ...(draft[cur] || {}), actorScale: v };
@@ -219,9 +315,10 @@
   }
 
   /* ---------- 동작 ---------- */
-  function rotate() { if (sel?.type !== 'furn') return; const o = sel.ref; o.facing = FACINGS[(FACINGS.indexOf(o.facing || 'down') + 1) % 4]; save(); say(`${name(o.kind)}의 방향을 ${FACE_KO[o.facing]}으로 바꿨습니다. 그 방향 그림이 없는 가구는 정면으로 보입니다.`); }
+  function rotate() { if (sel?.type !== 'furn') return; remember(); const o = sel.ref; o.facing = FACINGS[(FACINGS.indexOf(o.facing || 'down') + 1) % 4]; save(); say(`${name(o.kind)}의 방향을 ${FACE_KO[o.facing]}으로 바꿨습니다. 그 방향 그림이 없는 가구는 정면으로 보입니다.`); }
   function duplicate() {
     if (protectedItem(sel)) return;
+    remember();
     if (sel.type === 'furn') { const c = plain(sel.ref); c.x += .6; c.furnitureBase.x += .6; F.MAPS[cur].solids.push(c); sel = { type: 'furn', ref: c }; }
     else if(sel.type==='bed')$('selInfo').innerHTML='<b>온실 정원 밭</b><small>'+r.x+', '+r.y+'칸 · 5×6</small>';
     else if (sel.type === 'solid') { const c = plain(sel.ref); c.x += 1; F.MAPS[cur].solids.push(c); sel = { type: 'solid', ref: c }; }
@@ -230,12 +327,13 @@
   }
   function remove() {
     if (protectedItem(sel)) return;
+    remember();
     if (sel.type === 'furn' || sel.type === 'solid') { const s = F.MAPS[cur].solids; s.splice(s.indexOf(sel.ref), 1); }
     else { const list = sel.type === 'prop' ? D.decorate(cur).props : D.decorate(cur).art; list.splice(list.indexOf(sel.ref), 1); }
     sel = null; save(); say('지웠습니다.');
   }
   function toggleSolid() {
-    if (sel?.type !== 'furn') return; const o = sel.ref;
+    if (sel?.type !== 'furn') return; remember(); const o = sel.ref;
     if (o.w || o.h) { o._foot = [o.x, o.y, o.w, o.h]; o.w = 0; o.h = 0; say('부딪힘을 껐습니다. 지나갈 수 있습니다.'); }
     else { const b = o.furnitureBase, f = o._foot || [b.x + b.w * .07, b.y + b.h * .15, b.w * .86, b.h * .8]; [o.x, o.y, o.w, o.h] = f; say('부딪힘을 켰습니다.'); }
     save();
@@ -251,8 +349,9 @@
     }
     return best?.o;
   }
-  function place(wx, wy) {
-    const [t, v] = placing.split(':');
+  function place(wx, wy, key = placing) {
+    const [t, v] = key.split(':');
+    remember();
     if (t === 'f' || t === 'o') {
       const src = template(v); if (!src) return say('본뜰 물건이 없습니다.');
       const c = plain(src);
@@ -262,6 +361,19 @@
     } else if (t === 'p') { const p = { kind: v, v: 0, x: wx, y: wy, s: 1 }; D.decorate(cur).props.push(p); sel = { type: 'prop', ref: p }; }
     else { const a = { x: wx, y: wy, wy: wy + 60, v: +v }; if(sconce(a)){a.manual=true;a.wy=wy;} D.decorate(cur).art.push(a); sel = { type: 'art', ref: a }; }
     save(); say(`${josa(t === 'a' ? artName(+v) : name(v), '을', '를')} 놓았습니다.`);
+  }
+  // 복사(Ctrl+C)한 물건을 마우스가 있는 자리에 붙여 넣는다(Ctrl+V).
+  let clip = null;
+  function copy() { if (protectedItem(sel) || sel.type === 'bed') return; clip = { type: sel.type, ref: JSON.parse(JSON.stringify(plain(sel.ref))) }; say(`${josa(label(sel), '을', '를')} 복사했습니다. Ctrl+V로 마우스 자리에 붙여 넣습니다.`); }
+  function paste() {
+    if (!clip || !mouse) return; remember();
+    const c = JSON.parse(JSON.stringify(clip.ref)), wx = mouse.x, wy = mouse.y;
+    if (clip.type === 'furn') { const b = c.furnitureBase, dx = wx / T - (b.x + b.w / 2), dy = wy / T - (b.y + b.h); c.x += dx; c.y += dy; b.x += dx; b.y += dy; F.MAPS[cur].solids.push(c); }
+    else if (clip.type === 'solid') { if (isOut(cur) === false) return; c.x = snap(wx / T - c.w / 2); c.y = snap(wy / T - c.h); F.MAPS[cur].solids.push(c); }
+    else if (clip.type === 'prop') { if (isOut(cur)) return; const dy = wy - c.y; c.x = wx; c.y = wy; if (c.sortY != null) c.sortY += dy; D.decorate(cur).props.push(c); }
+    else if (clip.type === 'art') { if (isOut(cur)) return; const dy = wy - c.y; c.x = wx; c.y = wy; c.wy = (c.wy || wy) + dy; D.decorate(cur).art.push(c); }
+    else return;
+    sel = { type: clip.type, ref: c }; save(); say('붙여 넣었습니다.');
   }
   // 동선 검사: 문과 계단(바깥은 출입구와 시작 지점)에서 반 칸 단위로 걸어서 닿는 땅을 찾고, 닿지 못하는 곳을 빨갛게 표시한다.
   function checkRoutes() {
@@ -302,21 +414,27 @@
   /* ---------- 입력 ---------- */
   const world = e => R.screenToWorld(e.clientX, e.clientY);
   stage.addEventListener('contextmenu', e => e.preventDefault());
+  let mouse = null, hover = null;
   stage.addEventListener('pointerdown', e => {
-    stage.setPointerCapture(e.pointerId);
+    stage.setPointerCapture(e.pointerId); stage.focus();
+    if (e.button === 2 && placing) { stopPlacing(); return; }
     if (e.button === 1 || e.button === 2 || space) { pan = { x: e.clientX, y: e.clientY }; return; }
     const w = world(e);
-    if (placing) { place(w.x, w.y); placing = null; $('put').classList.remove('on'); stage.classList.remove('put'); return; }
-    sel = pick(w.x, w.y); status();
+    if (placing) { place(w.x, w.y); return; }
+    sel = pick(w.x, w.y, e.clientX, e.clientY); status(); fillTargets();
     if (sel) drag = { x: w.x, y: w.y, moved: false }; else pan = { x: e.clientX, y: e.clientY };
   });
   stage.addEventListener('pointermove', e => {
+    mouse = world(e);
     if (pan) { cam.x -= (e.clientX - pan.x) / cam.z; cam.y -= (e.clientY - pan.y) / cam.z; pan = { x: e.clientX, y: e.clientY }; return; }
-    if (!drag || !sel) return;
-    const w=world(e), snapMove=sel.type==='bed'?Math.round:snap, dx=snapMove((w.x-drag.x)/T),dy=snapMove((w.y-drag.y)/T);
+    if (!drag || !sel) { hover = placing ? null : hitsAt(mouse.x, mouse.y)[0] || null; return; }
+    hover = null;
+    const w=mouse, snapMove=sel.type==='bed'?Math.round:snap, dx=snapMove((w.x-drag.x)/T),dy=snapMove((w.y-drag.y)/T);
     if (!dx && !dy) return;
+    if (!drag.moved && sel.type !== 'player') remember();
     if(move(sel,dx,dy)===false)return; drag.x += dx * T; drag.y += dy * T; drag.moved = true; dirtyGround = isOut(cur); refresh(false); status();
   });
+  stage.addEventListener('pointerleave', () => { hover = null; mouse = null; });
   stage.addEventListener('pointerup', () => {
     pan = null;
     if (drag) { if (drag.moved && sel.type !== 'player') save(); drag = null; }
@@ -333,15 +451,22 @@
   window.addEventListener('keydown', e => {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return;
     if (e.code === 'Space') { space = true; stage.classList.add('pan'); e.preventDefault(); return; }
-    if (!sel) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && e.code === 'KeyZ') { e.preventDefault(); return undo(!e.shiftKey); }
+    if (ctrl && e.code === 'KeyY') { e.preventDefault(); return undo(false); }
+    if (ctrl && e.code === 'KeyV') { e.preventDefault(); return paste(); }
+    if (ctrl && e.code === 'KeyC') { e.preventDefault(); return copy(); }
+    if (e.code === 'Escape' && placing) { stopPlacing(); return; }
+    if (e.code === 'KeyF' && !ctrl) { fit(); return; }
+    if (!sel || ctrl) return;
     const step = sel.type==='bed'?1:e.shiftKey?.5:.1, arrows = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     let used = true;
-    if (arrows[e.code]) { if(move(sel,...arrows[e.code])===false){e.preventDefault();return;} if (sel.type !== 'player') save(); else status(); }
+    if (arrows[e.code]) { if (sel.type !== 'player') remember('key'); if(move(sel,...arrows[e.code])===false){e.preventDefault();return;} if (sel.type !== 'player') save(); else status(); }
     else if (e.code === 'Delete' || e.code === 'Backspace') remove();
     else if (e.code === 'KeyR') rotate();
     else if (e.code === 'KeyD') duplicate();
-    else if (e.code === 'BracketLeft') scaleBy(.95);
-    else if (e.code === 'BracketRight') scaleBy(1.05);
+    else if (e.code === 'BracketLeft') scaleBy(.95, 'key-size');
+    else if (e.code === 'BracketRight') scaleBy(1.05, 'key-size');
     else if (e.code === 'Escape') { sel = null; status(); }
     else used = false;
     if (used) e.preventDefault();
@@ -349,12 +474,16 @@
 
   $('map').onchange = e => { go(e.target.value); location.hash = e.target.value; };
   $('rot').onclick = rotate; $('dup').onclick = duplicate; $('del').onclick = remove; $('solid').onclick = toggleSolid;
-  $('size').oninput = e => { $('sizeNum').value = e.target.value; setSize(+e.target.value); };
+  $('size').onpointerdown = () => remember('slider');
+  $('size').oninput = e => { $('sizeNum').value = e.target.value; lastMark.at = performance.now(); setSize(+e.target.value); };
   $('sizeNum').onchange = e => setSize(+e.target.value);
   $('actor').oninput = e => { $('actorNum').value = e.target.value; setActor(+e.target.value); };
   $('actorNum').onchange = e => setActor(+e.target.value);
   $('actorReset').onclick = () => setActor(100);
-  $('put').onclick = () => { placing = $('pal').value; $('put').classList.add('on'); stage.classList.add('put'); say('지도를 클릭하면 놓입니다.'); };
+  $('palGrid').onclick = e => { const b = e.target.closest('.tile'); if (b) startPlacing(b.dataset.key); };
+  $('palTabs').onclick = e => { const b = e.target.closest('button'); if (b) { palCat = b.dataset.cat; $('palSearch').value = ''; fillPalette(); } };
+  $('palSearch').oninput = () => fillPalette();
+  $('undo').onclick = () => undo(true); $('redo').onclick = () => undo(false);
   $('fit').onclick = fit;
   $('foot').onclick = () => { showFoot = !showFoot; $('foot').classList.toggle('on', showFoot); };
   $('route').onclick = checkRoutes; $('exp').onclick = exportLayout; $('imp').onclick = importLayout; $('reset').onclick = resetMap;
@@ -385,6 +514,22 @@
       g.strokeText(t, s.x, s.y - 11); g.fillStyle = '#4a3720'; g.fillText(t, s.x, s.y - 11);
     }
     for (const [x, y] of unreachable) { const s = R.worldToScreen(x, y); g.fillStyle = 'rgba(220,40,40,.75)'; g.beginPath(); g.arc(s.x, s.y, 4, 0, Math.PI * 2); g.fill(); }
+    const tag = (text, x, y) => { g.font = '700 12px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; const w = g.measureText(text).width + 12;
+      g.fillStyle = 'rgba(40,30,20,.82)'; g.beginPath(); g.roundRect(x - w / 2, y - 20, w, 18, 6); g.fill(); g.fillStyle = '#fff8e6'; g.fillText(text, x, y - 7); };
+    if (hover && hover.ref !== sel?.ref) { const bx = boxOf(hover); quad(bx.x, bx.y, bx.w, bx.h, 'rgba(255,255,255,.85)', 'rgba(255,255,255,.08)', [3, 3]); const p = R.worldToScreen(bx.x + bx.w / 2, bx.y); tag(label(hover), p.x, p.y - 2); }
+    if (placing && mouse) {   // 놓을 자리 미리 보기
+      const [t, v] = placing.split(':'), im = thumbOf(placing), at = R.worldToScreen(mouse.x, mouse.y), z = cam.z;
+      g.save(); g.globalAlpha = .65; g.imageSmoothingEnabled = false;
+      if (im) {
+        const iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight;
+        let w = 48 * z, h = w * ih / iw, ay = 1;
+        if (t === 'f') { const b = template(v)?.furnitureBase; w = (b ? b.w * T : 48) * z; h = w * ih / iw; }
+        else if (t === 'p') { h = (D.HEIGHT[v] || 40) * z; w = h * iw / ih; }
+        else if (t === 'a') { h = ART_H(+v) * z; w = h * iw / ih; ay = .5; }
+        g.drawImage(im, at.x - w / 2, at.y - h * ay, w, h);
+      } else { g.fillStyle = 'rgba(255,248,230,.9)'; g.beginPath(); g.arc(at.x, at.y, 10, 0, Math.PI * 2); g.fill(); }
+      g.restore(); tag(name(v) !== v ? name(v) : artName(+v), at.x, at.y + 26);
+    }
     if (sel) {
       const bx = boxOf(sel); quad(bx.x, bx.y, bx.w, bx.h, '#f2b632', null, [6, 4]);
       const o = sel.ref; if ((sel.type === 'furn' || sel.type === 'solid') && (o.w || o.h)) quad(o.x * T, o.y * T, o.w * T, o.h * T, '#2f8572', 'rgba(47,133,114,.25)');
@@ -396,5 +541,5 @@
   go($('map').value);
   say('지도에서 물건을 클릭해 보세요.');
   requestAnimationFrame(frame);
-  window.MapEditor = { renderer: R, go, state: () => ({ map: cur, sel }), draft };   // 확인용
+  window.MapEditor = { renderer: R, go, state: () => ({ map: cur, sel, placing }), draft, undo };   // 확인용
 })();

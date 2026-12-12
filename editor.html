@@ -30,6 +30,17 @@
   #stage.pan { cursor: grab; }
   #stage.put { cursor: crosshair; }
   #loading { position: absolute; inset: 0; display: grid; place-items: center; color: #f6ead0; font-size: 16px; }
+  #palTabs { display: flex; gap: 4px; margin: 6px 0 4px; }
+  #palTabs button { flex: 1; padding: 3px 4px; }
+  #palSearch { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid #b9a57c; border-radius: 8px; padding: 4px 9px; background: #fff; }
+  #palGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; max-height: 300px; overflow: auto; padding: 2px; margin: 4px 0; }
+  #palGrid .tile { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px 3px; border-radius: 9px; background: #f6ecd6; min-width: 0; }
+  #palGrid .tile canvas { width: 48px; height: 48px; image-rendering: pixelated; }
+  #palGrid .tile span { font-size: 10.5px; line-height: 1.2; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+  #palGrid .tile.on { background: #2f8572; color: #fff; outline: 2px solid #f2b632; }
+  .undo-row button { flex: 1; }
+  details.keys { margin-top: 10px; } details.keys summary { cursor: pointer; color: #6d5130; font-weight: 700; }
+  details.keys table { border-collapse: collapse; width: 100%; font-size: 12px; } details.keys td { padding: 2px 4px; border-bottom: 1px dotted #e3d2ad; vertical-align: top; }
   kbd { background: #efe3c6; border: 1px solid #c8b083; border-radius: 4px; padding: 0 4px; font-size: 11px; }
 </style>
 </head>
@@ -40,6 +51,7 @@
     <small>저택 안과 정원의 배치를 고칩니다. 고친 내용은 이 브라우저에 바로 저장됩니다.</small>
     <div class="row"><select id="map"></select><a href="index.html" target="_blank"><button>게임 열기</button></a></div>
     <small id="mapInfo"></small>
+    <div class="row undo-row"><button id="undo" title="Ctrl+Z">↶ 되돌리기</button><button id="redo" title="Ctrl+Y">↷ 다시 하기</button></div>
 
     <h2>고른 것</h2>
     <div class="row"><select id="moveTarget" aria-label="배치 대상"></select></div><div class="sel" id="selInfo"></div>
@@ -48,13 +60,16 @@
     <div class="row" id="sizeRow"><span>크기</span><input type="range" id="size" min="40" max="200" step="1"><input type="number" id="sizeNum" class="val" min="40" max="200">%</div>
     <small>끌어서 옮기고, 방향키로 0.1칸(Shift는 0.5칸)씩 움직입니다. <kbd>[</kbd> <kbd>]</kbd>로 크기를 바꿉니다.</small>
 
+    <h2>새로 놓기</h2>
+    <input id="palSearch" type="search" placeholder="이름으로 찾기 (예: 의자, 촛대)">
+    <div id="palTabs"></div>
+    <div id="palGrid"></div>
+    <small>그림을 누른 뒤 지도를 클릭하면 놓입니다. 여러 번 놓을 수 있고, Esc나 오른쪽 클릭으로 그만 놓습니다.</small>
+
     <h2 id="actorHead">인물 크기 (이 층)</h2>
     <div class="row" id="actorRow"><input type="range" id="actor" min="60" max="160" step="1"><input type="number" id="actorNum" class="val" min="60" max="160">%<button id="actorReset">기본</button></div>
     <small id="actorNote">피니안·사용인·손님의 그림 크기입니다. 걷는 길과 부딪힘은 그대로입니다. 비교용 피니안도 끌어서 옮길 수 있습니다.</small>
 
-    <h2>새로 놓기</h2>
-    <div class="row"><select id="pal"></select><button id="put">놓기</button></div>
-    <small>목록에서 고르고 '놓기'를 누른 뒤 지도를 클릭하세요.</small>
 
     <h2>보기와 검사</h2>
     <div class="row"><button id="fit">전체 보기</button><button id="foot">부딪힘 영역</button><button id="route">동선 검사</button></div>
@@ -65,6 +80,16 @@
     <small>'내보내기'로 받은 manor-layout.js를 저장소의 같은 파일과 바꾸면 모두에게 적용됩니다.</small>
     <div class="msg" id="msg"></div>
     <small id="count"></small>
+    <details class="keys"><summary>단축키</summary><table>
+      <tr><td>클릭·끌기</td><td>고르기·옮기기 (같은 자리를 다시 클릭하면 아래에 겹친 물건)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>되돌리기 / 다시 하기</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>복사 / 마우스 자리에 붙여 넣기</td></tr>
+      <tr><td><kbd>D</kbd> · <kbd>R</kbd> · <kbd>Del</kbd></td><td>복제 · 돌리기 · 지우기</td></tr>
+      <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>작게 · 크게</td></tr>
+      <tr><td>방향키</td><td>0.1칸씩 (Shift는 0.5칸)</td></tr>
+      <tr><td>휠 · 빈 곳 끌기</td><td>확대·축소 · 화면 옮기기</td></tr>
+      <tr><td><kbd>F</kbd> · <kbd>Esc</kbd></td><td>전체 보기 · 고르기/놓기 그만</td></tr>
+    </table></details>
   </aside>
   <main id="stage" tabindex="-1"><canvas id="world"></canvas><canvas id="over"></canvas><div id="loading">편집기를 준비하고 있습니다…</div></main>
 </div>

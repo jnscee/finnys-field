@@ -223,7 +223,8 @@
         if(workbench)path([[20.7,18],[workbench.x,18],[workbench.x,workbench.y]],1.55);
         path([[7.1,18],[7.1,22.6],[20.7,22.6]],1.4);
         const greenhouse=map.objects.find(o=>o.id==='greenhouse');
-        if(greenhouse)path([[7.1,22.6],[greenhouse.x,22.6],[greenhouse.x,greenhouse.y]],1.05);
+        // 온실이 중앙 길 동쪽(연못 옆)에 있으면 아래쪽 가로길에서 문 앞까지 짧은 길을 낸다.
+        if(greenhouse)path(greenhouse.x>20.7?[[greenhouse.x,greenhouse.y],[greenhouse.x,18]]:[[7.1,22.6],[greenhouse.x,22.6],[greenhouse.x,greenhouse.y]],1.05);
         path([[17.7, 12.3], [20.7, 12.3]], 1.05);
         // Small destinations sit beside the working routes, leaving crop cells
         // and the future expansion entirely available to the player.
