@@ -15,6 +15,14 @@
   const roomOf = (map, b) => { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; return (map.rooms || []).find(r => cx >= r.x && cx < r.x + r.w && cy >= r.y && cy < r.y + r.h); };
   const gap = (a, b) => Math.hypot(Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)), Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)));
   const log = (window.ManorPolish = { moved: [], removed: [], cleared: [], resized: [] });
+  // 맵 편집기에서 고친 층: 저장된 배치(브라우저 초안 → manor-layout.js 순서)를 그대로 쓰고, 아래의 자동 정리는 하지 않는다.
+  let draft = null; try { draft = JSON.parse(localStorage.getItem('finny-manor-layout') || 'null'); } catch (_) {}
+  const LAYOUT = window.ManorLayoutActive = { ...(window.MANOR_LAYOUT || {}), ...(draft || {}) };
+  for (const [id, saved] of Object.entries(LAYOUT)) {
+    const map = F.MAPS[id]; if (!map?.interior || !Array.isArray(saved?.furniture)) continue;
+    map.solids = map.solids.filter(o => !o.furnitureBase).concat(saved.furniture.map(o => ({ ...o, furnitureBase: { ...o.furnitureBase } })));
+    map.edited = true;
+  }
 
   function furniture(map) { return (map.solids || []).filter(o => o.furnitureBase); }
   function wallGap(map, base) { let g = 99; for (const w of map.solids) if (w.kind === 'wall') g = Math.min(g, gap(base, w)); return g; }
@@ -70,7 +78,7 @@
   const VARIES = new Set(['bed', 'shelf', 'trunk', 'formalTable', 'counter', 'tub', 'stairs']);   // 원래 크기가 여러 가지인 가구
   const orient = o => (o.facing === 'left' || o.facing === 'right') ? 'side' : 'front';
   const all = [];
-  for (const m of Object.values(F.MAPS)) if (m.interior) for (const o of m.solids || []) if (o.furnitureBase && !VARIES.has(o.kind)) all.push([m, o]);
+  for (const m of Object.values(F.MAPS)) if (m.interior && !m.edited) for (const o of m.solids || []) if (o.furnitureBase && !VARIES.has(o.kind)) all.push([m, o]);
   const target = {};
   for (const [m, o] of all) {
     const k = o.kind + ':' + orient(o), w = o.furnitureBase.w, t = target[k] || (target[k] = { north: 0, any: 0 });
@@ -93,7 +101,7 @@
   }
 
   for (const map of Object.values(F.MAPS)) {
-    if (!map.interior) continue;
+    if (!map.interior || map.edited) continue;
     // 1) 겹침
     for (let pass = 0; pass < 3; pass++) {
       const list = furniture(map);
@@ -131,7 +139,7 @@
   const T = F.TILE;
   log.doors = {};
   for (const map of Object.values(F.MAPS)) {
-    if (!map.interior) continue;
+    if (!map.interior || map.edited) continue;
     const zones = doorZones(map); log.doors[map.id] = zones;
     for (const piece of furniture(map)) {
       const z = zones.find(z => hit(piece.furnitureBase, z, .12)); if (!z) continue;
@@ -156,7 +164,7 @@
   const TABLES = new Set(['tea', 'marbleTea', 'table']), SIDE = new Set(['chair', 'salonChair', 'diningChair']);
   const SEAT = /Sofa$|Seat$|^sofa$|^divan$|^chaise$/;
   for (const map of Object.values(F.MAPS)) {
-    if (!map.interior) continue;
+    if (!map.interior || map.edited) continue;
     const zones = log.doors[map.id] || [], tabs = furniture(map).filter(o => TABLES.has(o.kind));
     const tryMove = (piece, dx, dy, ignore) => {
       const b = piece.furnitureBase, nb = { x: b.x + dx, y: b.y + dy, w: b.w, h: b.h }, nf = { x: piece.x + dx, y: piece.y + dy, w: piece.w, h: piece.h };

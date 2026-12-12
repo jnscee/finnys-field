@@ -2448,7 +2448,7 @@
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';}};renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
+    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},renderer,state:()=>S,map:()=>S?.mapId,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||{...m.spawn});}};renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');requestAnimationFrame(frame);
   }

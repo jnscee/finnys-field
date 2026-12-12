@@ -74,6 +74,9 @@
   function decorate(mapId) {
     if (placed[mapId]) return placed[mapId];
     const map = F.MAPS[mapId], out = { props: [], art: [], solids: 0 };
+    // 맵 편집기에서 고친 층은 저장된 소품·액자를 그대로 쓴다(가구 그림을 빌린 소품은 가구 목록에 이미 들어 있다).
+    const saved = window.ManorLayoutActive?.[mapId];
+    if (map.edited && saved) { out.props = (saved.props || []).map(p => ({ ...p })); out.art = (saved.art || []).map(a => ({ ...a })); return (placed[mapId] = out); }
     const furn = (map.solids || []).filter(o => o.furnitureBase).map(o => o.furnitureBase);
     const walls = (map.solids || []).filter(o => o.kind === 'wall');
     const taken = [];
@@ -155,5 +158,5 @@
       return out;
     }
   });
-  window.ManorDecor = { decorate, count: id => { const d = decorate(id); return d.props.length + d.art.length; } };
+  window.ManorDecor = { PROP_CELLS, HEIGHT, cell, drawProp, wallArt, decorate, count: id => { const d = decorate(id); return d.props.length + d.art.length; } };
 })();
