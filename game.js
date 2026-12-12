@@ -40,6 +40,7 @@
   const artIcon = id => {const extra=window.GardenContent?.ART?.[id];if(extra)return `<span class="item-art content-art" aria-hidden="true" style="background-image:url('assets/${extra.file}?v=1');background-size:${extra.size||(extra.sheet?'200% 200%':'100% 100%')};background-position:${extra.pos||'0 0'}"></span>`;if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
   // 특상품은 원래 아이콘에 별을 얹는다.
   const itemIcon = id => id.endsWith('_prime') && F.ITEMS[id] ? `<span class="prime-wrap">${itemIconBase(id.slice(0,-6))}<b class="prime-star" aria-label="특상품">${artIcon("prime_star")}</b></span>` : itemIconBase(id);
+  window.itemIcon = id => itemIcon(id);
   const itemIconBase = id => ['white_strawberry','white_strawberry_seed'].includes(id) ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') && window.GardenContent?.ART?.[id] ? artIcon(id) : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
   const tools = [
     {id:'hoe',name:'괭이',key:'1',icon:'hoe',desc:'좌클릭 / C · 빈 밭 경작'},
@@ -852,7 +853,24 @@
     openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}<div class="notice">내일 받을 출하 대금 <b class="balance">${coin(income)}</b><br>${S.quests.firstHarvest?'':'납품할 순무 3개는 자동으로 남깁니다. '}출하한 물건은 되돌릴 수 없습니다.</div><div class="inventory-grid">${rows.join('')}</div>${ids.length?'':'<p class="empty-state">수확한 작물이나 모은 재료를 가져와 보세요.</p>'}`);
   }
   function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
-  function openCook(){modalTab='';openModal('cook','요리',`<div class="notice">요리에 필요한 재료와 기력을 확인하세요. 현재 기력 ${Math.floor(S.player.rp)} / ${S.player.maxRp}</div>${Object.values(F.RECIPES).filter(r=>F.recipeVisible(S,r)).map(r=>{const can=Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;return `<div class="list-card"><div class="row"><h3>${r.name}</h3><span class="tag">기력 ${r.rp}</span></div><p>${r.description}</p><div class="recipe-cost">${costText(r.ingredients)}</div><button class="small-btn" data-craft="${r.id}" ${can?'':'disabled'}>요리하기</button></div>`;}).join('')}`);}
+  // 요리: 분류 탭 · 지금 만들 수 있는 것 먼저 · 재료는 가진 수/필요한 수로 · 아직 못 배운 조리법은 누구에게 배우는지
+  const COOK_KIND=r=>{const it=F.ITEMS[r.id]||{},n=r.name||'';if(it.type==='goods')return 'keep';if(/차$|짜이|코디얼|장미수|라떼|주스/.test(n))return 'drink';if(/파이|타르트|케이크|스콘|셔벗|잼|콩포트|푸딩|쿠키|군밤|군고구마/.test(n))return 'sweet';return 'meal';};
+  const COOK_TABS=[['all','전체'],['can','지금 가능'],['meal','식사'],['sweet','간식·디저트'],['drink','차·음료'],['keep','저장식'],['locked','배울 조리법']];
+  function openCook(){
+    const tab=COOK_TABS.some(t=>t[0]===modalTab)?modalTab:'all';
+    const all=Object.values(F.RECIPES),known=all.filter(r=>F.recipeVisible(S,r)),locked=all.filter(r=>!F.recipeVisible(S,r)&&r.learn).sort((a,b)=>(a.learn.heart||0)-(b.learn.heart||0));
+    const can=r=>Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;
+    const chip=([k,n])=>{const have=S.inventory[k]||0;return `<span class="ck-ing ${have>=n?'ok':''}">${itemIcon(k)}<b>${esc(F.ITEMS[k]?.name||k)}</b><em>${Math.min(have,99)}/${n}</em></span>`;};
+    const eff=r=>{const it=F.ITEMS[r.id]||{};return [it.hp?`<span class="ck-eff hp">체력 +${it.hp}</span>`:'',it.rp?`<span class="ck-eff rp">기력 +${it.rp}</span>`:'',it.type==='goods'?'<span class="ck-eff gd">선물·출하</span>':''].join('');};
+    const card=r=>{const ok=can(r);return `<article class="ck-card ${ok?'ready':''}"><div class="ck-head">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><div class="ck-effs">${eff(r)}</div></div><span class="ck-cost">기력 ${r.rp}</span></div><div class="ck-ings">${Object.entries(r.ingredients).map(chip).join('')}</div><button class="small-btn ck-go" data-craft="${r.id}" ${ok?'':'disabled'}>${ok?'요리하기':'재료가 모자랍니다'}</button></article>`;};
+    const lockCard=r=>`<article class="ck-card locked"><div class="ck-head"><span class="ck-q">?</span><div><h3>${esc(r.name)}</h3><small>${esc(r.learn.hint||'')}</small></div></div></article>`;
+    let list=tab==='locked'?[]:known.filter(r=>tab==='all'||(tab==='can'?can(r):COOK_KIND(r)===tab));
+    list.sort((a,b)=>can(b)-can(a));
+    const count=id=>id==='locked'?locked.length:id==='all'?known.length:id==='can'?known.filter(can).length:known.filter(r=>COOK_KIND(r)===id).length;
+    openModal('cook','요리',`<div class="ck-top"><div class="ck-rp"><b>기력 ${Math.floor(S.player.rp)} / ${S.player.maxRp}</b><i style="width:${Math.round(S.player.rp/S.player.maxRp*100)}%"></i></div><small>아는 조리법 ${known.length} · 지금 만들 수 있는 것 ${known.filter(can).length}</small></div>
+      <nav class="ck-tabs">${COOK_TABS.map(([id,name])=>`<button data-cooktab="${id}" aria-pressed="${id===tab}">${name}<em>${count(id)}</em></button>`).join('')}</nav>
+      <div class="ck-grid">${tab==='locked'?(locked.map(lockCard).join('')||'<p class="notice">배울 조리법이 남아 있지 않습니다.</p>'):(list.map(card).join('')||'<p class="notice">이 분류에 맞는 조리법이 없습니다.</p>')}</div>`);
+  }
   function openOrchard(id){
     if(S.mapId!=='garden')return;
     const location=F.MAPS.garden.objects.find(o=>o.id===id&&o.kind==='orchard');
@@ -1824,6 +1842,7 @@
     if(d.eat){applyResult(F.consume(S,d.eat),{sound:'food'});openBag(modalTab);return;}
     if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}
     if(d.ship){const[id,n]=d.ship.split(':');if(+n<=0||+n>availableToShip(id))return;applyResult(F.ship(S,id,+n),{sound:'coin'});openShipping();return;}
+    if(d.cooktab){modalTab=d.cooktab;sfx('tab');openCook();return;}
     if(d.craft){applyResult(F.craft(S,d.craft),{sound:'cook'});openCook();return;}
     if(d.upgrade){
       if(d.upgrade==='satchel'){
