@@ -120,6 +120,8 @@
   // 상점·음식: 빵 120(출하 60) · 채소 수프 220 · 허브차 100 · 도시락 300 · 퇴비 100 · 사과 묘목 4000 · 배 묘목 2000
   sv('bread', 60, 120); sv('soup', null, 220); sv('tea', null, 100); sv('lunch', null, 300); sv('fertilizer', 2, 100);
   sv('apple_sapling', null, 4000); sv('pear_sapling', null, 2000);
+  // 1.8 과일나무 묘목: 체리 3400 · 살구 2000 · 복숭아 6000(스타듀밸리) · 자두 2500 · 무화과 4500
+  sv('cherry_sapling', null, 3400); sv('apricot_sapling', null, 2000); sv('peach_sapling', null, 6000); sv('plum_sapling', null, 2500); sv('fig_sapling', null, 4500);
   // 물고기: 붕어(도미) 45 · 잉어 30 · 비단잉어(철갑상어) 200 · 미꾸라지(처브) 50 · 송어(무지개송어) 65 · 퍼치 55 · 메기 200 · 뱀장어 85
   for (const [id, v] of Object.entries({ crucian: 45, carp: 30, koi: 200, loach: 50, trout: 65, perch: 55, catfish: 200, eel: 85 })) sv(id, v);
   // 채집물: 산나물(고추냉이) 50 · 제비꽃(스위트피) 50 · 산딸기(블랙베리) 20 · 박하(민들레) 40 · 밤(헤이즐넛) 90 · 표고(버섯) 40 · 호랑가시 80 · 솔방울 20

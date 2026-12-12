@@ -74,6 +74,8 @@ console.log('OK · seasonal trees, timber, stump clearance and save slots');
 const fs=require('node:fs'),path=require('node:path');
 const asset=name=>assert(fs.existsSync(path.join(__dirname,'../assets',name)),name);
 for(const id of Object.keys(F.CROPS)){
+  // 그림 시트를 아직 받지 못한 1.8 작물은 이모지와 기본 작물 그림을 쓴다.
+  if(F.CROPS[id].artPending&&!G.ART[id])continue;
   const icon=G.ART[id],seed=G.ART[id+'_seed'];
   assert(icon?.sheet && seed?.sheet,id+' sheet');
   assert.equal(icon.file,seed.file);

@@ -34,7 +34,18 @@
     ['sweet_potato', '고구마', 2, 5, 0, 35, 96, '#b5546a', '#5b8a44', 'ground', '🍠', '흙 속에서 달게 여무는 가을 고구마입니다.'],
     ['spinach', '시금치', 3, 3, 0, 18, 46, '#3f7f3c', '#3f7f3c', 'leafy', '🥬', '추위에 강한 겨울 잎채소. 사흘이면 자랍니다.'],
     ['leek', '대파', 3, 5, 0, 30, 84, '#e6ecd2', '#5f9448', 'tall', '🧅', '눈 밑에서 단맛이 드는 겨울 대파입니다.'],
-    ['sprouts', '방울양배추', 3, 7, 3, 50, 44, '#7fa74b', '#4f7f3d', 'tall', '🥦', '줄기에 줄줄이 달리는 겨울 양배추. 사흘마다 다시 땁니다.']
+    ['sprouts', '방울양배추', 3, 7, 3, 50, 44, '#7fa74b', '#4f7f3d', 'tall', '🥦', '줄기에 줄줄이 달리는 겨울 양배추. 사흘마다 다시 땁니다.'],
+    // 1.8: 봄·여름·가을 작물 10종(스타듀밸리 값 기준, 오이·아스파라거스는 빅토리아 시대 정원 작물로 따로 정함)
+    ['parsnip', '파스닙', 0, 4, 0, 20, 35, '#efe2b8', '#6b9a48', 'ground', '🥕', '빨리 자라는 봄 뿌리채소. 구우면 단맛이 납니다.'],
+    ['kale', '케일', 0, 6, 0, 70, 110, '#4f7f4a', '#4f7f4a', 'leafy', '🥬', '잎이 두툼한 봄 케일. 수프에 넣으면 든든합니다.'],
+    ['green_bean', '강낭콩', 0, 10, 3, 60, 40, '#7fb050', '#5b8f45', 'vine', '🫘', '지지대를 타고 오르는 봄 콩. 사흘마다 다시 열립니다.'],
+    ['asparagus', '아스파라거스', 0, 9, 0, 80, 160, '#8fb35a', '#6b9a48', 'tall', '🌱', '빅토리아 시대 정원의 귀한 봄 채소. 도련님 식탁에 자주 오릅니다.'],
+    ['radish', '래디시', 1, 6, 0, 40, 90, '#d8475a', '#6b9a48', 'ground', '🔴', '아삭하고 매콤한 여름 무입니다.'],
+    ['red_cabbage', '적양배추', 1, 9, 0, 100, 260, '#7a3a6a', '#5a6a8a', 'leafy', '🥬', '보랏빛이 도는 여름 양배추. 오래 걸리지만 값이 좋습니다.'],
+    ['summer_squash', '주키니', 1, 6, 3, 40, 45, '#5f9a45', '#4f8a3e', 'bush', '🥒', '여름 내내 열리는 애호박. 사흘마다 다시 땁니다.'],
+    ['cucumber', '오이', 1, 5, 3, 30, 50, '#5f9a4a', '#4f8a3e', 'vine', '🥒', '오후 차 시간 샌드위치의 주인공. 사흘마다 다시 열립니다.'],
+    ['artichoke', '아티초크', 2, 8, 0, 30, 160, '#7f9a6a', '#5f7f55', 'tall', '🌿', '가시 돋친 꽃봉오리를 먹는 가을 채소입니다.'],
+    ['broccoli', '브로콜리', 2, 8, 4, 40, 70, '#3f7f3c', '#3f7f3c', 'leafy', '🥦', '가을에 나흘마다 다시 수확하는 브로콜리입니다.']
   ];
   for (const [id, name, season, days, regrow, price, sell, color, leaf, look, icon, description] of NEW_CROPS) {
     C[id] = { id, name, days, ...(regrow ? { regrow } : {}), price, sell, color, leaf, icon, seasons: [season], look, description };
@@ -43,6 +54,21 @@
       description: `${SEASONS[season]}에 바깥 밭에서 물을 주고 ${days}일 재배합니다.${regrow ? ` 수확 후 ${regrow}일마다 다시 자랍니다.` : ''} 복구한 온실 밭에서는 계절과 상관없이 자랍니다.` };
   }
 
+  /* ---------------- 과일나무 ---------------- */
+  // 1.8: 사과·배에 더해 다섯 종. 모두 과수원 자리에 심고 물 없이 자란다(7일 뒤부터 열매).
+  const TR = F.TREES;
+  for (const [id, name, fruitName, icon, sell, fruitColors, description] of [
+    ['cherry', '체리나무', '체리', '🍒', 80, ['#5e1a24', '#c0263a', '#ff9aa5'], '알알이 붉은 체리. 파이로 구우면 도련님이 좋아하십니다.'],
+    ['apricot', '살구나무', '살구', '🍑', 50, ['#8a4f22', '#f0a040', '#ffe0a0'], '볕 잘 드는 담장 아래에서 익는 살구입니다.'],
+    ['peach', '복숭아나무', '복숭아', '🍑', 140, ['#9a4f42', '#f4a283', '#ffe2cf'], '온실 담장을 따라 기르는 귀한 복숭아입니다.'],
+    ['plum', '자두나무', '자두', '🫐', 70, ['#3e2350', '#7a3f8e', '#c99ad8'], '새콤달콤한 영국 자두. 푸딩에 넣습니다.'],
+    ['fig', '무화과나무', '무화과', '🟣', 110, ['#3f2a3a', '#6d4660', '#b48aa6'], '말랑하고 단 무화과. 크리스마스 푸딩의 재료입니다.']
+  ]) {
+    TR[id] = { id, name, fruit: id, sapling: id + '_sapling', days: 7, regrow: 3, yield: 2, icon, fruitColors };
+    I[id] = { id, name: fruitName, icon, color: fruitColors[1], type: 'crop', sell, description: `과수원에서 수확한 ${fruitName}. ${description}` };
+    I[id + '_sapling'] = { id: id + '_sapling', name: name + ' 묘목', icon: '🌱', color: fruitColors[1], type: 'sapling', tree: id, price: 100, sell: 0,
+      description: `과수원 자리에 심습니다. 7일 후부터 사흘마다 ${fruitName} 두 개를 수확합니다.` };
+  }
   /* ---------------- 새 아이템 ---------------- */
   const add = (type, list) => { for (const [id, name, icon, color, sell, extra, description] of list) I[id] = { id, name, icon, color, type, sell, ...(extra || {}), description }; };
   add('forage', [
@@ -119,7 +145,43 @@
     food('smoked_trout', '훈제 송어', '🐟', '#b06a3a', 220, 60, 40, '허브 연기에 하룻밤 걸어 둔 송어입니다.'),
     food('catfish_fry', '메기 튀김', '🍤', '#d6a04a', 320, 110, 70, '소금으로 문질러 손질한 메기를 바삭하게 튀겼습니다.'),
     food('jellied_eel', '장어 젤리', '🍮', '#9aa07a', 260, 70, 50, '이스트엔드 명물. 식으면 저절로 굳습니다.'),
-    food('eel_pie', '장어 파이', '🥧', '#c98a4a', 360, 120, 80, '토막 낸 장어를 넣어 구운 든든한 파이입니다.')
+    food('eel_pie', '장어 파이', '🥧', '#c98a4a', 360, 120, 80, '토막 낸 장어를 넣어 구운 든든한 파이입니다.'),
+    // 1.8: 남던 재료와 새 작물·과일을 쓰는 요리
+    food('ratatouille', '가지 라타투이', '🍆', '#8a4a6a', 260, 60, 70, '가지와 토마토, 주키니를 올리브유 없이 버터로 뭉근히 익혔습니다.'),
+    food('buttered_sprouts', '방울양배추 버터구이', '🥦', '#7fa74b', 160, 35, 50, '반으로 갈라 버터에 노릇하게 구웠습니다.'),
+    food('spring_salad', '봄꽃 샐러드', '🌷', '#e8869a', 230, 25, 70, '케일 위에 튤립 꽃잎을 얹은 봄 샐러드입니다.'),
+    food('wheat_porridge', '밀 포리지', '🥣', '#e2c46a', 110, 40, 45, '밀을 우유에 푹 끓인 아침 죽입니다.'),
+    food('roasted_seeds', '해바라기씨 볶음', '🌻', '#a07a3a', 130, 15, 40, '해바라기씨를 소금에 볶은 간식입니다.'),
+    food('hop_bread', '홉 효모빵', '🍞', '#c9a060', 160, 40, 45, '홉을 달인 물로 띄운 효모로 구운 빵입니다.'),
+    food('cranberry_sauce', '크랜베리 소스', '🫙', '#b5263a', 330, 20, 60, '꿀과 함께 졸인 새콤한 소스. 고기 요리에 곁들입니다.'),
+    food('potted_shrimp', '포티드 슈림프', '🦐', '#e8a06a', 200, 45, 55, '민물새우를 버터에 재워 작은 단지에 굳혔습니다.'),
+    food('grilled_sweetfish', '은어 소금구이', '🐟', '#a8b8a0', 140, 50, 45, '꼬챙이에 꿰어 소금을 뿌려 구운 은어입니다.'),
+    food('salmon_steak', '연어 허브 버터구이', '🍣', '#f08a6a', 330, 95, 70, '연어에 허브 버터를 얹어 구웠습니다.'),
+    food('fried_smelt', '빙어 튀김', '🍤', '#d8c890', 160, 50, 45, '밀가루를 살짝 묻혀 통째로 튀겼습니다.'),
+    food('crayfish_bisque', '가재 비스크', '🥣', '#d8603a', 360, 80, 85, '가재 껍데기를 우려 우유와 토마토로 끓였습니다.'),
+    food('char_meuniere', '산천어 버터구이', '🐟', '#c08a5a', 260, 75, 60, '산천어를 버터에 노릇하게 구웠습니다.'),
+    food('violet_sugar', '제비꽃 설탕절임', '🪻', '#8a6cc0', 180, 10, 70, '제비꽃을 꿀에 절여 말린 장식 과자입니다.'),
+    food('raspberry_trifle', '산딸기 트라이플', '🍨', '#c83b4f', 220, 35, 80, '빵과 우유 크림, 산딸기를 켜켜이 쌓았습니다.'),
+    food('mint_tea', '박하차', '🍵', '#6fbf8a', 110, 10, 55, '숲에서 딴 박하로 우린 상쾌한 차입니다.'),
+    food('truffle_omelet', '송로버섯 오믈렛', '🍳', '#6a5a4a', 620, 70, 110, '송로버섯을 얇게 저며 넣은 귀한 오믈렛입니다.'),
+    food('bracken_saute', '고사리 마늘볶음', '🌿', '#7a9a52', 140, 40, 45, '데친 고사리를 마늘과 볶았습니다.'),
+    food('blackberry_crumble', '블랙베리 크럼블', '🥧', '#3b2f4a', 230, 40, 75, '블랙베리 위에 버터 크럼을 얹어 구웠습니다.'),
+    food('honey_cake', '꿀 케이크', '🍯', '#e0a840', 340, 45, 90, '야생 꿀을 듬뿍 넣어 촉촉하게 구운 케이크입니다.'),
+    food('roast_parsnip', '파스닙 꿀구이', '🥕', '#e8c27a', 280, 40, 65, '파스닙에 꿀을 발라 오븐에 구웠습니다.'),
+    food('kale_soup', '케일 감자 수프', '🥣', '#5f8f4a', 240, 60, 60, '케일과 감자를 넣고 끓인 시골풍 수프입니다.'),
+    food('green_bean_saute', '강낭콩 마늘볶음', '🫘', '#7fb050', 150, 35, 45, '강낭콩 꼬투리째 마늘과 볶았습니다.'),
+    food('radish_butter', '래디시와 버터빵', '🥖', '#d8475a', 260, 35, 55, '래디시에 버터와 소금만 곁들인 프랑스식 간식입니다.'),
+    food('red_cabbage_braise', '적양배추 사과조림', '🥬', '#7a3a6a', 420, 50, 70, '적양배추를 사과와 함께 새콤달콤하게 조렸습니다.'),
+    food('squash_fritters', '주키니 튀김', '🥒', '#7fae5a', 190, 40, 55, '채 썬 주키니를 반죽에 버무려 부쳤습니다.'),
+    food('artichoke_dip', '아티초크 딥', '🧀', '#a8b87a', 420, 40, 75, '아티초크와 치즈, 마늘을 곱게 으깼습니다.'),
+    food('broccoli_soup', '브로콜리 치즈 수프', '🥣', '#5f9a4a', 380, 60, 75, '브로콜리를 치즈와 우유에 녹여 끓였습니다.'),
+    food('cucumber_sandwich', '오이 샌드위치', '🥪', '#bfe0a0', 200, 25, 60, '얇게 썬 오이와 버터. 오후 차 시간의 정석입니다.'),
+    food('asparagus_soup', '아스파라거스 크림수프', '🥣', '#a8c87a', 420, 55, 80, '아스파라거스를 우유에 갈아 끓인 연둣빛 수프입니다.'),
+    food('cherry_pie', '체리 파이', '🥧', '#c0263a', 360, 45, 90, '체리 씨를 하나하나 빼고 구운 파이입니다.'),
+    food('apricot_jam', '살구 잼', '🫙', '#f0a040', 200, 20, 50, '여름 살구를 졸인 잼입니다.'),
+    food('peach_melba', '피치 멜바', '🍑', '#f4a283', 420, 30, 100, '복숭아에 산딸기 소스와 크림을 곁들인 디저트입니다.'),
+    food('plum_pudding', '자두 푸딩', '🍮', '#7a3f8e', 330, 60, 80, '자두를 넣어 쪄낸 영국식 푸딩입니다.'),
+    food('fig_pudding', '무화과 푸딩', '🍮', '#6d4660', 380, 55, 90, '무화과를 우유와 달걀로 부드럽게 굳힌 푸딩입니다.')
   ]);
 
   /* ---------------- 조리법 ----------------
@@ -214,7 +276,78 @@
     ['jellied_eel', { eel: 1, herb: 1 }, 3, 'meyrin', ['eel'], null, '뱀장어 낚시',
       '이스트엔드 명물 장어 젤리입니다요! 식으면 저절로 탱글해집니다요. ……세바스찬 씨 표정이 조금 변하셨습니다요.'],
     ['eel_pie', { eel: 1, flour: 1, egg: 1 }, 5, 'bard', ['eel', 'flour'], null, '뱀장어 낚시 · 밀가루 만들기',
-      '장어는 토막 내서 파이에 넣어. 런던 일꾼들 든든한 한 끼야. 이번엔 진짜 안 태운다.']
+      '장어는 토막 내서 파이에 넣어. 런던 일꾼들 든든한 한 끼야. 이번엔 진짜 안 태운다.'],
+    // 1.8: 쓰이지 않던 재료(가지·밀·홉·채집물·물고기)와 새 작물·과일을 쓰는 조리법
+    ['ratatouille', { eggplant: 1, tomato: 1, summer_squash: 1 }, 4, 'sebastian', ['eggplant', 'summer_squash'], null, '가지·주키니 수확',
+      '채소는 같은 두께로 써세요, 피니. 익는 시간이 같아야 한 접시가 됩니다.'],
+    ['buttered_sprouts', { sprouts: 2, butter: 1 }, 2, 'bard', ['sprouts', 'butter'], null, '방울양배추 수확 · 버터 만들기',
+      '방울양배추는 반으로 갈라서 자른 면부터 굽는 거야. 겉이 갈색이 되면 그게 맛이지. 까만색은 말고.'],
+    ['spring_salad', { kale: 1, tulip: 1 }, 2, 'meyrin', ['kale', 'tulip'], null, '케일·튤립 수확',
+      '튤립 꽃잎도 먹을 수 있습니다요! 꽃밥만 떼어 내면 됩니다요. 접시에 올리면 정말 예쁩니다요.'],
+    ['wheat_porridge', { wheat: 2, milk: 1 }, 2, 'tanaka', ['wheat', 'milk'], null, '밀 수확 · 우유 수확',
+      '호호호. 밀은 하룻밤 물에 불려 두십시오. 아침에 우유를 붓고 약한 불에 두면 저절로 됩니다.'],
+    ['roasted_seeds', { sunflower: 1 }, 1, 'bard', ['sunflower'], null, '해바라기 수확',
+      '해바라기 씨는 소금물에 한 번 담갔다가 볶아. 순찰 갈 때 주머니에 넣어 가면 딱이야.'],
+    ['hop_bread', { hops: 2, flour: 1 }, 3, 'tanaka', ['hops', 'flour'], null, '홉 수확 · 밀가루 만들기',
+      '호호호. 옛날에는 홉 달인 물로 효모를 띄웠습니다. 빵이 살짝 쌉쌀해서 어른들 입맛에 맞지요.'],
+    ['cranberry_sauce', { cranberry: 2, honey: 1 }, 2, 'sebastian', ['cranberry', 'honey'], null, '크랜베리 수확 · 야생 꿀 채집',
+      '크랜베리가 톡톡 터지는 소리가 나면 불을 줄이세요. 그 소리가 다 되었다는 신호입니다.'],
+    ['potted_shrimp', { shrimp: 2, butter: 1 }, 3, 'sebastian', ['shrimp', 'butter'], null, '민물새우 낚시 · 버터 만들기',
+      '포티드 슈림프는 도련님의 아침 토스트에 올립니다. 버터가 굳을 때까지 단지를 흔들지 마세요.'],
+    ['grilled_sweetfish', { sweetfish: 1, herb: 1 }, 2, 'tanaka', ['sweetfish'], null, '은어 낚시',
+      '호호호. 은어는 수박 향이 난다고들 하지요. 소금만 뿌려 구워야 그 향이 남습니다.'],
+    ['salmon_steak', { salmon: 1, butter: 1, herb: 1 }, 4, 'sebastian', ['salmon', 'butter'], null, '연어 낚시 · 버터 만들기',
+      '연어는 껍질 쪽부터 구우세요. 뒤집는 것은 한 번뿐입니다, 피니. 두 번 뒤집으면 부서집니다.'],
+    ['fried_smelt', { smelt: 2, flour: 1 }, 2, 'bard', ['smelt', 'flour'], null, '빙어 낚시 · 밀가루 만들기',
+      '빙어는 통째로 튀겨. 머리부터 꼬리까지 다 먹는 거야. 겨울 간식으로 이만한 게 없지.'],
+    ['crayfish_bisque', { crayfish: 2, milk: 1, tomato: 1 }, 5, 'sebastian', ['crayfish', 'milk'], null, '가재 낚시 · 우유 수확',
+      '비스크의 맛은 껍데기에서 나옵니다. 버리지 말고 볶아서 우려내세요.'],
+    ['char_meuniere', { char: 1, butter: 1 }, 3, 'tanaka', ['char', 'butter'], null, '산천어 낚시 · 버터 만들기',
+      '호호호. 산천어는 계곡물처럼 맑은 맛이 납니다. 버터는 조금만, 생선 맛을 덮지 않게요.'],
+    ['violet_sugar', { violet: 2, honey: 1 }, 2, 'meyrin', ['violet', 'honey'], null, '제비꽃 채집 · 야생 꿀 채집',
+      '제비꽃에 꿀을 바르고 하룻밤 말리면 반짝반짝해집니다요! 케이크 위에 올리면 귀부인 케이크가 됩니다요.'],
+    ['raspberry_trifle', { raspberry: 2, milk: 1, bread: 1 }, 3, 'meyrin', ['raspberry', 'milk'], null, '산딸기 채집 · 우유 수확',
+      '빵, 크림, 산딸기, 다시 빵이요! 유리그릇에 담아야 층이 보입니다요. 그릇은…… 피니 씨가 들어 주세요.'],
+    ['mint_tea', { mint: 2 }, 1, 'tanaka', ['mint'], null, '야생 박하 채집',
+      '호호호. 박하는 손바닥으로 한 번 두드린 다음 우리십시오. 향이 훨씬 잘 나옵니다.'],
+    ['truffle_omelet', { truffle: 1, egg: 2 }, 5, 'sebastian', ['truffle', 'egg'], null, '송로버섯 채집 · 달걀 수확',
+      '송로버섯을 달걀과 같은 단지에 하룻밤 넣어 두세요. 껍데기를 넘어 향이 배어듭니다. 아무것도 낭비하지 않는 것이 팬텀하이브의 방식입니다.'],
+    ['bracken_saute', { bracken: 2, garlic: 1 }, 2, 'bard', ['bracken', 'garlic'], null, '고사리 채집 · 마늘 수확',
+      '고사리는 꼭 데쳐서 하룻밤 물에 담가 둬. 그냥 볶으면 써서 못 먹어. 그다음에 마늘이랑 볶으면 끝.'],
+    ['blackberry_crumble', { blackberry: 2, flour: 1, butter: 1 }, 3, 'meyrin', ['blackberry', 'butter'], null, '블랙베리 채집 · 버터 만들기',
+      '버터를 손가락으로 비벼서 보슬보슬하게 만드는 겁니다요! 피니 씨는…… 살살 비비셔야 합니다요.'],
+    ['honey_cake', { honey: 1, flour: 1, egg: 1 }, 4, 'tanaka', ['honey', 'flour'], null, '야생 꿀 채집 · 밀가루 만들기',
+      '호호호. 꿀 케이크는 하루 지나야 맛이 듭니다. 굽고 나서 천에 싸 두십시오.'],
+    ['roast_parsnip', { parsnip: 2, honey: 1 }, 3, 'bard', ['parsnip', 'honey'], null, '파스닙 수확 · 야생 꿀 채집',
+      '파스닙은 길쭉하게 잘라서 꿀을 발라 굽는 거야. 일요일 구이 옆에 꼭 있어야 하는 놈이지.'],
+    ['kale_soup', { kale: 1, potato: 1 }, 2, 'tanaka', ['kale'], null, '케일 수확',
+      '호호호. 케일은 줄기를 훑어 내고 잎만 쓰십시오. 감자가 부서질 때까지 끓이면 됩니다.'],
+    ['green_bean_saute', { green_bean: 2, garlic: 1 }, 2, 'bard', ['green_bean'], null, '강낭콩 수확',
+      '강낭콩은 꼭지만 따고 통째로 볶아. 아삭할 때 꺼내는 게 요령이야.'],
+    ['radish_butter', { radish: 2, butter: 1, bread: 1 }, 2, 'sebastian', ['radish', 'butter'], null, '래디시 수확 · 버터 만들기',
+      '프랑스에서는 래디시에 버터와 소금만 곁들입니다. 단순할수록 재료가 좋아야 하지요.'],
+    ['red_cabbage_braise', { red_cabbage: 1, apple: 1 }, 3, 'tanaka', ['red_cabbage', 'apple'], null, '적양배추·사과 수확',
+      '호호호. 적양배추는 사과와 함께 조려야 색이 고와집니다. 식초를 한 방울 떨어뜨리면 보랏빛이 선명해지지요.'],
+    ['squash_fritters', { summer_squash: 2, flour: 1, egg: 1 }, 3, 'meyrin', ['summer_squash', 'egg'], null, '주키니 수확 · 달걀 수확',
+      '주키니는 소금을 뿌려서 물기를 꼭 짜야 합니다요! 안 짜면 질척해집니다요.'],
+    ['artichoke_dip', { artichoke: 1, cheese: 1, garlic: 1 }, 3, 'sebastian', ['artichoke', 'cheese'], null, '아티초크 수확 · 치즈 만들기',
+      '아티초크는 가시를 조심하세요, 피니. 장갑을 끼고…… 아니, 피니는 손보다 아티초크가 걱정이군요.'],
+    ['broccoli_soup', { broccoli: 1, cheese: 1, milk: 1 }, 3, 'bard', ['broccoli', 'cheese'], null, '브로콜리 수확 · 치즈 만들기',
+      '치즈는 불을 끄고 넣어. 끓이면서 넣으면 실처럼 늘어져서 냄비에 다 붙어.'],
+    ['cucumber_sandwich', { cucumber: 1, bread: 1, butter: 1 }, 2, 'sebastian', ['cucumber', 'butter'], null, '오이 수확 · 버터 만들기',
+      '오후 차 시간의 오이 샌드위치는 종이처럼 얇게 썰어야 합니다. 빵 가장자리는 잘라 내세요. 그것이 영국 신사의 식탁입니다.'],
+    ['asparagus_soup', { asparagus: 2, milk: 1 }, 4, 'sebastian', ['asparagus'], null, '아스파라거스 수확',
+      '아스파라거스는 밑동을 구부려 보세요. 저절로 부러지는 곳까지가 먹는 부분입니다.'],
+    ['cherry_pie', { cherry: 3, flour: 1, egg: 1 }, 4, 'meyrin', ['cherry', 'flour'], null, '체리 수확 · 밀가루 만들기',
+      '체리 씨는 하나하나 빼야 합니다요. 하나라도 남으면 도련님이 깨무십니다요! 그러면…… 세바스찬 씨가 무섭습니다요.'],
+    ['apricot_jam', { apricot: 3 }, 3, 'tanaka', ['apricot'], null, '살구 수확',
+      '호호호. 살구 씨를 몇 알 깨서 같이 졸이면 아몬드 향이 납니다. 선대 마님께서 좋아하시던 맛이지요.'],
+    ['peach_melba', { peach: 1, raspberry: 1, milk: 1 }, 4, 'sebastian', ['peach', 'raspberry'], null, '복숭아 수확 · 산딸기 채집',
+      '런던의 한 셰프가 오페라 가수를 위해 만든 디저트입니다. 복숭아는 껍질을 벗기고, 산딸기는 체에 내리세요.'],
+    ['plum_pudding', { plum: 2, flour: 1, egg: 1 }, 4, 'bard', ['plum', 'flour'], null, '자두 수확 · 밀가루 만들기',
+      '푸딩은 천에 싸서 몇 시간이고 쪄야 해. 불 앞에서 기다리는 건 내 특기지. ……태우는 거 말고.'],
+    ['fig_pudding', { fig: 2, milk: 1, egg: 1 }, 4, 'tanaka', ['fig', 'milk'], null, '무화과 수확 · 우유 수확',
+      '호호호. 크리스마스에는 무화과 푸딩이지요. 노래에도 나오지 않습니까, 무화과 푸딩을 가져오라고요.']
   ];
   const FISH_DISHES = new Set(['fish_soup', 'fish_cake', 'carp_stew', 'loach_soup', 'fish_and_chips', 'fish_chowder', 'kedgeree', 'trout_meuniere', 'smoked_trout', 'catfish_fry', 'jellied_eel', 'eel_pie']);
   const TEACHERS = { sebastian: '세바스찬', tanaka: '타나카', meyrin: '메이린', bard: '바르도' };
@@ -223,8 +356,14 @@
   const LATE = new Set(['wheat_bread', 'garlic_bread', 'cauliflower_gratin', 'grape_tart', 'cranberry_scone', 'beet_soup', 'melon_sorbet', 'rhubarb_pie', 'pepper_stew', 'fried_chips']);
   const TEACH_N = {}, HEART = {};
   // 생선 요리는 기존 조리법의 친밀도 순서를 바꾸지 않도록 맨 뒤에 배운다.
-  const phase = id => FISH_DISHES.has(id) ? 2 : LATE.has(id) ? 1 : 0;
+  const NEW18 = new Set(['ratatouille', 'buttered_sprouts', 'spring_salad', 'wheat_porridge', 'roasted_seeds', 'hop_bread', 'cranberry_sauce', 'potted_shrimp', 'grilled_sweetfish', 'salmon_steak',
+    'fried_smelt', 'crayfish_bisque', 'char_meuniere', 'violet_sugar', 'raspberry_trifle', 'mint_tea', 'truffle_omelet', 'bracken_saute', 'blackberry_crumble', 'honey_cake', 'roast_parsnip',
+    'kale_soup', 'green_bean_saute', 'radish_butter', 'red_cabbage_braise', 'squash_fritters', 'artichoke_dip', 'broccoli_soup', 'cucumber_sandwich', 'asparagus_soup', 'cherry_pie',
+    'apricot_jam', 'peach_melba', 'plum_pudding', 'fig_pudding']);
+  const phase = id => NEW18.has(id) ? 3 : FISH_DISHES.has(id) ? 2 : LATE.has(id) ? 1 : 0;
   for (const ph of [0, 1, 2]) for (const [id, , , teacher] of RECIPES) if (phase(id) === ph) { const nth = TEACH_N[teacher] = (TEACH_N[teacher] ?? -1) + 1; HEART[id] = Math.min(60, 5 + nth * 5); }
+  // 1.8에 더한 조리법은 기존 순서와 따로 센다: 사람마다 친밀도 10부터 6씩 올라 최대 50. 재료를 한 번 얻는 것이 먼저다.
+  { const n = {}; for (const [id, , , teacher] of RECIPES) if (phase(id) === 3) { n[teacher] = (n[teacher] ?? -1) + 1; HEART[id] = Math.min(50, 10 + n[teacher] * 6); } }
   for (let [id, ingredients, rp, teacher, need, when, hint, line] of RECIPES) {
     const old = /친밀도 (\d+)/.exec(hint || ''), heart = Math.max(HEART[id], old ? +old[1] : 0);
     hint = (hint || '').split(' · ').filter(x => !/친밀도 \d+/.test(x)).join(' · ');
@@ -262,6 +401,14 @@
   }
   registerSheet('garden-goods.webp', 6, 'acorn aged_cheese amber apple_cordial blackberry bracken butter chai char crayfish curry_bun curry dried_mushroom fertilizer forest_lord funtom_rabbit goldfish honey iron_pan lace_curtain large_wool mistletoe old_coin pond_lord prime_star salmon shrimp silver_shears smelt smoked_fish sprinkler sweetfish tea_set truffle wool yarn');
   registerSheet('kitchen-goods.webp', 5, 'wheat_bread garlic_bread fried_chips pepper_stew beet_soup cauliflower_gratin rhubarb_pie grape_tart cranberry_scone melon_sorbet flour pepper_sauce sunflower_oil beet_pickle cranberry_jam rhubarb_jam melon_preserve ale wine guard_vest fine_gloves box_seed box_sample');
+  // 1.8에 더한 그림은 파일이 올라와 있을 때만 등록한다. 그 전에는 이모지 아이콘과 기본 작물 그림을 쓴다.
+  const whenArt = (file, apply) => { if (typeof Image === 'undefined') return; const im = new Image(); im.onload = () => { if (im.naturalWidth) apply(); }; im.src = 'assets/' + file + '?v=1'; };
+  for (const id of ['parsnip', 'kale', 'green_bean', 'asparagus', 'radish', 'red_cabbage', 'summer_squash', 'cucumber', 'artichoke', 'broccoli']) {
+    const file = 'crop-' + id + '.webp'; delete ART[id]; delete ART[id + '_seed']; C[id].artPending = true;   // 그림이 올라오기 전 표시(테스트가 건너뛴다)
+    whenArt(file, () => { ART[id] = { file, sheet: true, pos: '0% 0%' }; ART[id + '_seed'] = { file, sheet: true, pos: '100% 0%' }; delete C[id].artPending; });
+  }
+  whenArt('kitchen-goods-2.webp', () => registerSheet('kitchen-goods-2.webp', 6, 'ratatouille buttered_sprouts spring_salad wheat_porridge roasted_seeds hop_bread cranberry_sauce potted_shrimp grilled_sweetfish salmon_steak fried_smelt crayfish_bisque char_meuniere violet_sugar raspberry_trifle mint_tea truffle_omelet bracken_saute blackberry_crumble honey_cake roast_parsnip kale_soup green_bean_saute radish_butter red_cabbage_braise squash_fritters artichoke_dip broccoli_soup cucumber_sandwich asparagus_soup cherry_pie apricot_jam peach_melba plum_pudding fig_pudding'));
+  whenArt('orchard-goods-2.webp', () => registerSheet('orchard-goods-2.webp', 4, 'cherry apricot peach plum fig cherry_sapling apricot_sapling peach_sapling plum_sapling fig_sapling'));
   const IMG = {};
   const img = name => { if (!IMG[name]) { const im = new Image(); im.src = `assets/${name}?v=1`; IMG[name] = im; } return IMG[name].complete && IMG[name].naturalWidth ? IMG[name] : null; };
   ['sheep.webp','cat.webp','field-sprinkler.webp','forage-tuft.webp','deepwoods-sign.webp','ruins-props.webp','hen.webp', 'cow.webp', 'bobber.webp', 'ripple.webp', 'finnian-fishing.webp', 'festival-vase.webp', 'festival-fruit.webp', 'festival-table.webp', 'festival-candelabrum.webp'].forEach(img);

@@ -1383,7 +1383,12 @@
       c.save();c.globalAlpha=covered?.4:1;
       for(const [dx,dy] of [[-.26,-.62],[.20,-.68],[.02,-.45],[-.26,-.37],[.29,-.37]]){
         const xx=Math.round(p.x+dx*item.w*s),yy=Math.round(p.y+dy*item.h*s),unit=Math.max(1,Math.round(s*2));
-        if(species==='pear'){
+        const fc=this.model.TREES?.[species]?.fruitColors;
+        if(fc){   // 1.8 과일나무: 나무마다 정한 세 가지 색으로 열매를 찍는다
+          fill(c,xx-unit*2,yy-unit,unit*4,unit*4,fc[0]);
+          fill(c,xx-unit,yy-unit,unit*3,unit*3,fc[1]);
+          fill(c,xx-unit,yy-unit,unit,unit,fc[2]);
+        }else if(species==='pear'){
           fill(c,xx-unit,yy-unit*3,unit*2,unit*2,'#93812f');
           fill(c,xx-unit*2,yy-unit,unit*4,unit*4,'#93812f');
           fill(c,xx-unit,yy-unit,unit*3,unit*3,'#dfc65a');
@@ -2045,7 +2050,7 @@
         for (const p of state.plots) fill(c, p.x * T * sc, p.y * T * sc, T * sc, T * sc, p.crop ? p.zone==='flowers'?'#da9bb1':'#7fa55a' : p.tilled ? '#95664c' : p.zone==='flowers'?'#cdb49d':'#c59c76');
         for(const tree of state.orchard||[]){
           const x=tree.x*T*sc,y=tree.y*T*sc;
-          if(tree.tree){oval(c,x,y,2.5,2.8,'#537b51');oval(c,x,y-1.1,1.8,1.5,tree.tree==='pear'?'#dfc766':'#d78867');}
+          if(tree.tree){oval(c,x,y,2.5,2.8,'#537b51');oval(c,x,y-1.1,1.8,1.5,this.model.TREES?.[tree.tree]?.fruitColors?.[1]||(tree.tree==='pear'?'#dfc766':'#d78867'));}
           else fill(c,x-1,y-1,2,2,'#a98e62');
         }
       }
