@@ -91,12 +91,19 @@
 
   function outdoors(F,S,m) {
     const meadow=m.id==='garden',woods=m.id==='woods';
-    const gardenLanes=meadow ? F.gardenPaths(m).routes.map(([points]) => 'M'+points.map(([x,y]) => x+' '+y).join('L')).join(' ') : '';
-    const d=m.id==='forecourt'?`M0 ${m.coachStop.roadY}H28 M14 -1V18 M5 8.8H23`:meadow?gardenLanes:
+    const garden=meadow ? F.gardenPaths(m) : null;
+    const d=m.id==='forecourt'?`M0 ${m.coachStop.roadY}H28 M14 -1V18 M5 8.8H23`:meadow?'':
       m.trails?m.trails.map(([pts])=>'M'+pts.map(([x,y])=>x+' '+y).join('L')).join(' '):
       woods?'M-1 14Q8 14 12 15T24 14T41 11.6M19 15Q23 20 29 22':'M-1 12.4Q8 12 13 13T24 12M16 13V8M19 13L24 18';
     let out=rect(-2,-2,m.w+4,m.h+4,meadow?'#b6d990':'#97c88b')+rect(-2,-2,m.w+4,m.h+4,'url(#estate-meadow)')+
-      line(d,'#b4b979',2.14)+line(d,'#f3daa0',1.88)+`<path d="${d}" stroke="#fff4c1" stroke-width=".14" stroke-dasharray=".32 .76" fill="none"/>`;
+      (garden ? garden.routes.map(([points,width]) => {
+        const lane='M'+points.map(([x,y]) => x+' '+y).join('L');
+        return line(lane,'#a4a87f',width+.25)+line(lane,'#e1d2a5',width);
+      }).join('') : line(d,'#b4b979',2.14)+line(d,'#f3daa0',1.88)+`<path d="${d}" stroke="#fff4c1" stroke-width=".14" stroke-dasharray=".32 .76" fill="none"/>`);
+    if(garden?.plaza){
+      const {x,y,right,bottom}=garden.plaza;
+      out+=rect(x,y,right-x,bottom-y,'#d4caac',.14);
+    }
     if(m.id==='camp')out+=circle(18,12.5,1.17,'#694434')+circle(18,12.5,.84,'#e48339')+circle(18,12.5,.41,'#ffe098');
     if (m.coachStop) {
       for(const x of [.5,15.65]){

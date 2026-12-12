@@ -216,49 +216,19 @@
       const routes = [], path = (points, width) => routes.push([points, width]);
       const pave = () => this.paths(c, routes, out.width, out.height, forest, frost);
       if (map.id === 'garden') {
-        const garden = this.model.gardenPaths(map), { plaza } = garden;
-        routes.push(...garden.routes);
+        const { routes: gardenRoutes, plaza } = this.model.gardenPaths(map);
+        routes.push(...gardenRoutes);
         pave();
-        if(plaza)this.gardenCourt(c,plaza.x0*T,20.05*T,(plaza.x1-plaza.x0)*T,1.85*T);
+        if (plaza) this.gardenCourt(c, plaza.x * T, plaza.y * T, (plaza.right - plaza.x) * T, (plaza.bottom - plaza.y) * T);
+        // Independent terraces and planting beds within the lawn.
         this.gardenCourt(c, 29.8 * T, 10.95 * T, 5.8 * T, 1.95 * T);
-        this.gardenCourt(c, 9.6 * T, 19.05 * T, 8.8 * T, 2.7 * T);
-        this.flowerBorder(c, 9.45 * T, 10.22 * T, 9.0 * T, .36 * T, 'rose');
-        this.flowerBorder(c, 22.7 * T, 10.22 * T, 8.9 * T, .36 * T, 'rose');
-        this.flowerBorder(c, 9.65 * T, 18.85 * T, 3.5 * T, .32 * T, 'white');
-        this.flowerBorder(c, 16.3 * T, 18.85 * T, 2.05 * T, .32 * T, 'white');
-        this.flowerBorder(c, 9.65 * T, 21.65 * T, 8.7 * T, .32 * T, 'rose');
-        this.flowerBorder(c, 29.9 * T, 12.65 * T, 5.55 * T, .28 * T, 'white');
-        this.flowerBorder(c, 29.9 * T, 10.9 * T, 1.35 * T, .3 * T, 'rose');
-        this.flowerBorder(c, 34.6 * T, 10.9 * T, .85 * T, .3 * T, 'rose');
-        this.flowerBorder(c, 8.0 * T, 23.3 * T, 1.15 * T, 2.0 * T, 'herb');
-        this.flowerBorder(c, 10.0 * T, 24.0 * T, 3.4 * T, 1.0 * T, 'rose');
-        this.flowerBorder(c, 15.05 * T, 24.0 * T, 3.4 * T, 1.0 * T, 'white');
-        if(plaza){
-          // 가운데 길을 사이에 두고 서쪽 화단과 똑같이 마주 보게 한다.
-          this.flowerBorder(c, 32.25 * T, 23.3 * T, 1.15 * T, 2.0 * T, 'herb');
-          this.flowerBorder(c, 28.0 * T, 24.0 * T, 3.4 * T, 1.0 * T, 'rose');
-          this.flowerBorder(c, 22.95 * T, 24.0 * T, 3.4 * T, 1.0 * T, 'white');
-          for (const [y, color] of [[19.15, 'white'], [20.55, 'herb'], [21.55, 'rose']]) {
-            this.flowerBorder(c, 24.0 * T, y * T, 2.35 * T, .46 * T, color);
-          }
-          // 서쪽 잔디: 허브 밭 세 줄과 장미로 둘러싼 쉼터
-          for(const y of [11.3,13.1,14.9])this.flowerBorder(c, 1.7 * T, y * T, 4.2 * T, .62 * T, 'herb');
-          this.gardenCourt(c, 1.55 * T, 18.25 * T, 4.5 * T, 2.2 * T);
-          this.flowerBorder(c, 1.6 * T, 17.75 * T, 4.4 * T, .36 * T, 'rose');
-          this.flowerBorder(c, 1.6 * T, 20.6 * T, 4.4 * T, .36 * T, 'white');
-        } else this.flowerBorder(c, 2.2 * T, 22.25 * T, 2.2 * T, .52 * T, 'herb');
-        // Underplant the tree lanes and enclosure edges, leaving the work paths clear.
-        for (const [x, y, w, h] of [
-          [1.6, 23, 3.6, 1.5], [2.85, 25.35, 2.0, .75], [1.05, 35.3, 4.65, 1.25],
-          [1.8, 37.55, 3.55, 1.65], [8.25, 38.25, 2.9, 1.2], [13.1, 38.35, 3.2, .95],
-          [17.28, 30.2, 1.8, 5.45], [21.95, 30.35, .85, 3.15], [36.15, 35.45, 1.2, 2.8]
-        ]) this.meadow(c, x * T, y * T, w * T, h * T);
+        this.gardenCourt(c, 9.9 * T, 19.15 * T, 7.8 * T, 2.8 * T);
         for (const [x, y, w, h, color] of [
-          [1.8, 10.65, 3.6, .40, 'white'], [1.8, 16.0, 3.6, .40, 'rose'],
-          [8.75, 26.08, 2.18, .46, 'rose'], [13.15, 26.08, 3.25, .46, 'white'],
-          [23.75, 26.08, 2.24, .46, 'white'], [28.05, 26.08, 2.24, .46, 'rose'],
-          [2.2, 34.92, 3.7, .40, 'herb'], [31.95, 33.62, 4.8, .32, 'white'],
-          [24.4, 39.75, 8.8, .35, 'herb']
+          [9.45, 10.19, 8.0, .39, 'rose'], [29.9, 12.66, 5.55, .30, 'white'],
+          [9.9, 18.67, 3.2, .38, 'white'], [15.13, 18.67, 2.57, .38, 'white'],
+          [1.85, 11.3, 3.6, .46, 'herb'], [1.85, 13.1, 3.6, .46, 'herb'], [1.85, 14.9, 3.6, .46, 'herb'],
+          [2.15, 34.95, 3.9, .43, 'herb'], [31.95, 33.74, 4.8, .36, 'white'],
+          [24.3, 39.69, 9.2, .44, 'white']
         ]) this.flowerBorder(c, x * T, y * T, w * T, h * T, color);
         // 장식 과일나무 밑동의 흙자리: 나무가 있는 자리에만 그린다(편집기에서 옮기면 따라간다).
         for (const t of map.solids.filter(o => o.kind === 'orchardTree')) {
@@ -464,24 +434,6 @@
       }
       for(let yy=y+26;yy<y+h-5;yy+=34){
         fill(c,x+2,yy,4,2,'#98947f');fill(c,x+w-6,yy,4,2,'#98947f');
-      }
-    }
-    // 테두리 없는 꽃밭: 잔디 위에 여러 색 꽃무더기를 촘촘히 흩뿌린다(스타듀밸리 농장의 빈터 채우기).
-    meadow(c, x, y, w, h) {
-      const frost = this.presentation.atmosphere === 'frost';
-      const sets = [['#b7415c','#f18389','#ffe4cc'],['#d5ad71','#fff4d1','#fffcf4'],['#c98a1e','#f2c94c','#fff0b0'],['#5a62a8','#8f9be0','#e3e6ff'],['#9b4f9e','#cf8fd6','#f6e1f8']];
-      // 같은 색끼리 덩어리지게(가로 띠) 심어, 멀리서도 꽃밭으로 읽히게 한다.
-      for (let yy = y + 6, row = 0; yy < y + h - 4; yy += 11, row++) {
-        const band = sets[Math.floor(noise(Math.floor((yy - y) / 44), x) * sets.length) % sets.length];
-        for (let xx = x + 6 + (row % 2) * 7; xx < x + w - 6; xx += 13) {
-          const n = noise(xx, yy); if (n < .06) continue;
-          const col = n > .86 ? sets[Math.floor(n * 97) % sets.length] : band;
-          const xx2 = 2 * Math.round((xx + (n - .5) * 6) / 2), yy2 = 2 * Math.round(yy / 2);
-          fill(c, xx2 - 8, yy2 - 1, 16, 7, frost ? '#4f6d60' : '#3f6a45');
-          fill(c, xx2 - 6, yy2 - 5, 12, 8, frost ? '#86b1a0' : '#6a974c');
-          fill(c, xx2 - 6, yy2 - 8, 6, 6, col[0]); fill(c, xx2, yy2 - 7, 6, 6, col[1]);
-          fill(c, xx2 - 3, yy2 - 10, 5, 4, col[1]); if (n > .4) fill(c, xx2 - 2, yy2 - 9, 3, 3, col[2]);
-        }
       }
     }
     flowerBorder(c, x, y, w, h, kind = 'rose') {
@@ -1240,14 +1192,13 @@
           for (const offset of [3.22,6.60,10.06,13.67]) estate('court',2,'pot',axis+offset*side,8.31,49);
         }
         const eastShop=['seedShop','workbench'].some(id=>(map.objects.find(o=>o.id===id)?.x||0)>22);
-        for (const [x, y] of [[18.4, 10.5], [22.7, 10.5], [29.75, 12.55], [35.6, 12.55], [9.5, 21.45], [18.55, 21.45], [8.95, 23.2],
-          ...(eastShop?[[32.45, 23.2], [1.95, 19.75], [5.65, 19.75]]:[])]) estate('court',3,'pot',x,y,41);
-        for (const [x, y] of [...(eastShop?[]:[[4.6, 14.4], [5.4, 15.7]]), [9.6, 25.1], [18.6, 25.1], [36.8, 20.4], ...(eastShop?[[22.8, 25.1], [31.8, 25.1]]:[])]) add('shrub', x, y, 72, 54, 2);
-        if (this.bArt.kitchenGarden) {
-          for (const [x, y] of [[5.4, 16.33], [9.44, 26.05], [15.65, 26.05], [24.35, 26.05], [29.55, 26.05]]) {
-            estate('kitchenGarden', 2, 'ornament', x, y, 61, 'planter');
-          }
-          if (eastShop) estate('kitchenGarden', 3, 'ornament', 4.9, 11.38, 67, 'pottingBench');
+        for (const [x, y] of [[18.5, 10.45], [29.75, 12.55], [35.6, 12.55], [9.8, 21.6], [17.8, 21.6]]) {
+          estate('court', 3, 'pot', x, y, 41);
+        }
+        for (const [x, y] of [[8.2, 18.65], [36.8, 20.4], [2.35, 20.2], [6.15, 20.2]]) add('shrub', x, y, 72, 54, 2);
+        if (eastShop && this.bArt.kitchenGarden) {
+          estate('kitchenGarden', 2, 'ornament', 5.4, 16.33, 61, 'planter');
+          estate('kitchenGarden', 3, 'ornament', 4.9, 11.38, 67, 'pottingBench');
         }
         for(const tree of window.GardenChop?.gardenTrees?.()||[])timberTree(...tree.deco,tree.chopId);
         if (map.solids.some(o => o.kind === 'archPost')) estate('grounds',3,'ornament',20.7,25.1,184,'roseWalk');
