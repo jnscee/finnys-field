@@ -71,7 +71,7 @@
       bonds: [{ rel: 40, title: '한 잔의 짜이', reward: { recipe: 'chai' }, memory: '아그니 씨에게 짜이 끓이는 법을 배웠다. 우유를 먼저 끓이고, 찻잎은 불을 줄인 뒤에 넣는다.', lines: [
         'agni|피니안 님, 우유와 찻잎이 있으시다면 짜이를 끓여 드리겠습니다.', '피니안|짜이요? 달콤하고 매운 냄새가 나요!',
         'agni|우유를 먼저 끓이고, 찻잎은 불을 줄인 뒤에 넣습니다. 서두르면 쓴맛이 납니다.', 'agni|밭일로 지친 날에 드십시오. 만드는 법은 여기에 적어 두었습니다.'] }] },
-    phipps: { name: '찰스 핍스', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['hall', 'foyer'], rain: ['hall', 'foyer'], gate: s => saga(s).stage >= 3,
+    phipps: { name: '찰스 핍스', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['hall', 'foyer'], rain: ['hall', 'foyer'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
       style: { skin: '#ead6c6', hair: '#e9e9e4', hairLight: '#f7f7f3', coat: '#f1f1ec', coatLight: '#ffffff', pants: '#e2e2dc', height: 54 },
       hello: ['……여왕 폐하의 집사, 찰스 핍스다.', '울타리 못이 하나 헐거웠다. 고쳐 두었다.', '……실례한다.'],
       chat: ['그레이가 주방을 비웠다면 미리 사과해 두지.', '폐하께서는 정원 산책을 즐기신다. 꽃 이름을 모두 외우고 계시지.', '작업복 소매가 터졌더군. ……꿰매 두었다. 병아리 자수는 덤이다.'],
@@ -80,7 +80,7 @@
       bonds: [{ rel: 40, title: '병아리 자수', reward: { gold: 300 }, memory: '핍스 씨가 해진 장갑에 가죽을 덧대 주셨다. 손등에는 병아리 자수가 있다.', lines: [
         'phipps|정원사. 장갑을 내놓아라.', '피니안|네? 아, 손가락 끝이 다 해졌어요. 힘 조절을 못 해서…….',
         'phipps|……가죽을 덧대고 두 번 박았다. 네 힘으로도 한 철은 버틸 것이다.', '피니안|와, 손등에 병아리가 있어요! 감사합니다, 핍스 씨!', 'phipps|……병아리는 눈에 잘 띄어서 잃어버리기는 힘들 거다.'] }] },
-    grey: { name: '찰스 그레이', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['hall', 'dining'], rain: ['hall', 'dining'], gate: s => saga(s).stage >= 3,
+    grey: { name: '찰스 그레이', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['hall', 'dining'], rain: ['hall', 'dining'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
       style: { skin: '#edd8c8', hair: '#dcdcd6', hairLight: '#f2f2ee', coat: '#ececE6', coatLight: '#ffffff', pants: '#dedede', height: 44 },
       hello: ['아~ 배고파. 정원사 군, 뭐 먹을 거 없어?', '여기 밭에서 난 건 다 맛있단 말이지. 오늘은 뭐가 익었어?', '핍스가 또 뭘 고치고 있어. 지루해 죽겠네~.'],
       chat: ['여왕 폐하의 집사는 배가 든든해야 검이 잘 나가는 법이라고.', '이 저택 주방은 가끔 폭발하던데, 맛은 괜찮단 말이지.', '백딸기? 그거 맛있더라. 한 바구니 더 없어?'],
@@ -162,58 +162,165 @@
     if (HEADS[id]) { const [c, r, cx, cy, size] = HEADS[id]; return ['assets/dialogue-portraits.webp?v=faces2', 2304, 1536, (c + cx) * 768, (r + cy) * 768, size * 1.22 * 768]; }
     return null;
   }
-  // Elapsed game minutes. Repeat a time at a threshold so changing maps
-  // never interpolates across two different coordinate systems.
-  function waypoint(minute, map, x, y) {
-    const pos = map === 'forecourt' ? {x,y} : F.hallAt(x,y);
-    return {minute,map,...pos};
+  // Paths share a trunk from the coach stop. Between two rooms walk back
+  // only as far as the last common junction. Never interpolate map IDs.
+  const stop = F.MAPS.forecourt.coachStop;
+  const point = (map,x,y) => ({map,...(F.MAPS[map].interior ? F.hallAt(x,y) : {x,y})});
+  function crossing(from,to) {
+    const threshold = (map,dest) => {
+      const p = F.MAPS[map].portals.find(v=>v.to===dest);
+      return {map, x:p.x+p.w/2, y:p.y+p.h/2, portal:p.id};
+    };
+    return [threshold(from,to), threshold(to,from)];
   }
-  const entranceWalk = [
-    waypoint(0,'forecourt',14,1.5), waypoint(15,'forecourt',14,16.5),
-    waypoint(15,'grandHall',724,110), waypoint(33,'grandHall',724,969),
-    waypoint(33,'hall',724,80), waypoint(40,'hall',724,355)
-  ];
-  const roseWalk = [...entranceWalk,
-    waypoint(42,'hall',654,355), waypoint(43,'hall',654,339),
-    waypoint(43,'hall2',655,350), waypoint(45,'hall2',724,350),
-    waypoint(52,'hall2',724,80), waypoint(52,'upperGallery',724,969),
-    waypoint(61,'upperGallery',724,570), waypoint(72,'upperGallery',1249,570),
-    waypoint(78,'upperGallery',1249,834), waypoint(90,'upperGallery',1249,834)
-  ];
-  function arriving(id, elapsed) {
-    const path = id === 'lizzy' ? roseWalk : entranceWalk;
-    if (elapsed < 0 || elapsed >= path.at(-1).minute) return null;
-    const i = path.findIndex(node=>node.minute>elapsed);
-    const a = path[i-1], b = path[i], t = (elapsed-a.minute)/(b.minute-a.minute);
-    const dx=b.x-a.x, dy=b.y-a.y;
-    // Companions arriving together use opposite sides of the drive.
-    const lane = ['frances','agni','grey'].includes(id) ? (a.map === "hall" ? .48 : .65) : 0;
-    const face = dx ? (dx>0?'right':'left') : (dy<0?'up':'down');
-    return [a.map, a.x+dx*t+lane, a.y+dy*t, {face,moving:!!(dx||dy)}];
+  const ground = (x,y) => point('hall',x,y), second = (x,y) => point('hall2',x,y);
+  const drive = [point('forecourt',stop.x,stop.y), point('forecourt',14,5),
+    ...crossing('forecourt','grandHall'), ...crossing('grandHall','hall'), ground(724,362)];
+  const west = [...drive,ground(655,362)];
+  const landing = [...west,...crossing('hall','hall2'), second(655,358)];
+  const centre = [...landing,second(724,358)];
+  const corridor = [...centre, ...crossing('hall2','upperGallery'), point('upperGallery',724,564)];
+  const south = [...drive,ground(724,801)];
+  const outdoors = [...south,...crossing('hall','garden'),point('garden',20.7,15.3)];
+  const paths = {
+    reception:[...drive,ground(856,380),ground(1039,377)],
+    foyer:[...drive,ground(781,493)],
+    kitchen:[...west,ground(590,386),ground(485,390)],
+    dining:[...south,ground(575,817),ground(474,817)],
+    musicRoom:[...south,ground(859,785),ground(969,773)],
+    privateLounge:[...centre,second(724,546),second(330,546),second(330,790)],
+    study:[...landing,second(490,355)],
+    linenRoom:[...centre,second(790,358),...crossing('hall2','hall3'),
+      point('hall3',724,377),point('hall3',724,550),point('hall3',152,550),
+      point('hall3',152,754),point('hall3',219,784)]
+  };
+  const roomPaths = {};
+  for (const id of Object.keys(ROUTES)) {
+    const roomId = id==='lizzy' ? 'roseGuestRoom' : id+'Room';
+    const r = F.MAPS.upperGallery.rooms.find(room=>room.id===roomId);
+    const x = r.x + r.w/2, y = r.y + r.h*.55;
+    // The bench in front of Lau's door leaves a gap on the west side.
+    const turn = id==='lau' ? F.hallAt(918,0).x : x;
+    roomPaths[id] = [...corridor, {map:'upperGallery',x:turn,y:corridor.at(-1).y},
+      ...(id==='lau' ? [point('upperGallery',918,654),point('upperGallery',943,686)] : []),
+      {map:'upperGallery',x,y}];
   }
-  function present(s, id) {
-    const g = GUESTS[id]; if ((!g.resident && !s.quests?.firstHarvest) || (g.gate && !g.gate(s))) return null;   // 저택에 사는 스네이크는 첫날부터 있다
+  function destination(id,[map,room,y]) {
+    if (map==='garden') return [...outdoors, point(map,room,y)];
+    if (room==='kitchen' && id==='soma') return [...paths.kitchen,ground(369,391)];
+    if (room==='dining' && id==='agni') return [...paths.dining,ground(411,768)];
+    return paths[room];
+  }
+  const walkSpeed=1.28, messengerSpeed=1.78; // tiles per game minute
+  function leg(from,to) {
+    let shared=0;
+    while (shared<Math.min(from.length,to.length) && from[shared]===to[shared]) shared++;
+    const nodes=[...from.slice(shared-1).reverse(),...to.slice(shared)];
+    const steps=[];
+    for (let i=1;i<nodes.length;i++) {
+      const a=nodes[i-1], b=nodes[i], dx=b.x-a.x, dy=b.y-a.y;
+      if (a.map!==b.map) {
+        // Short pause on the actual stair/door threshold, then step out on
+        // the reciprocal threshold, in its own local coordinate system.
+        const stairs=F.MAPS[a.map].floor && F.MAPS[b.map].floor && F.MAPS[a.map].floor!==F.MAPS[b.map].floor;
+        steps.push({a,b:a,duration:stairs?1.2:.36,face:stairs?'up':a.y>F.MAPS[a.map].h/2?'down':'up'});
+      } else {
+        const length=Math.hypot(dx,dy);
+        if (length>0) steps.push({a,b,duration:length/walkSpeed,
+          face:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'});
+      }
+    }
+    return steps;
+  }
+  const duration = steps => steps.reduce((n,v)=>n+v.duration,0);
+  const dock = drive.slice(0,1);
+  const following = new Set(['frances','agni','grey']);
+  const wait = (at,minutes) => ({a:at,b:at,duration:minutes,face:'down'});
+  const homeward = leg(roomPaths.lizzy,dock);
+  const pickup = 540 + duration(homeward);
+  function itinerary(id,route) {
+    const [start,end]=GUESTS[id].hours, overnight=id==='lizzy', room=roomPaths[id];
+    const first=following.has(id) ? point('forecourt',stop.x-.86,stop.y) : dock[0];
+    const initial=[wait(first,following.has(id)?2.3:.55)];
+    if (first!==dock[0]) initial.push(...leg([first],[first,drive[1]]));
+    const origin=first===dock[0]?dock:drive.slice(0,2);
+    if (overnight) initial.push(...leg(origin,room),wait(room.at(-1),12));
+    const activities=route.map(v=>destination(id,v));
+    const walks=activities.map((p,i)=>leg(i?activities[i-1]:overnight?room:origin,p));
+    const last=leg(activities.at(-1),room);
+    if (!overnight) {
+      last.push(wait(room.at(-1),30),...leg(room,origin));
+      // The second passenger boards just before the coach leaves.
+      if (following.has(id)) last.push(...leg([first,drive[1]],[first]),wait(first,2));
+    }
+    // The royal messengers have only three hours. Match their pace on
+    // the shared drive and keep it below the player's normal run speed.
+    if (end-start<=180) {
+      for (const step of [...initial,...walks.flat(),...last]) {
+        if (step.a!==step.b) step.duration*=walkSpeed/messengerSpeed;
+      }
+    }
+    // Share the remaining time among the original sunny/rainy activities.
+    const stay=(end-start-duration(initial)-duration(walks.flat())-duration(last))/activities.length;
+    const steps=[...initial];
+    // Agni sets the table ahead of Soma. Keep them apart at the kitchen
+    // door and give each a separate place at dinner on rainy days.
+    const offsets=id==='agni' ? [-9,12,-3] : [];
+    walks.forEach((walk,i)=>steps.push(...walk,wait(activities[i].at(-1),stay+(offsets[i]||0))));
+    steps.push(...last);
+    return steps;
+  }
+  const visits = Object.fromEntries(Object.entries(ROUTES).map(([id,routes])=>
+    [id,routes.map(route=>itinerary(id,route))]));
+  function sample(steps,elapsed,departing=false) {
+    for (const {a,b,duration,face} of steps) {
+      if (elapsed<duration) {
+        const t=elapsed/duration;
+        return [a.map,a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,{face,moving:a!==b,departing}];
+      }
+      elapsed-=duration;
+    }
+    return null;
+  }
+  const rose = roomPaths.lizzy.at(-1);
+  const overnightPose = [rose.map,rose.x,rose.y,{face:'down',moving:false}];
+  function present(s,id,minute=s.minutes,includeExit=false) {
+    const g=GUESTS[id];
+    if (!g || (!g.resident && !s.quests?.firstHarvest)) return null;
     if (g.resident) {
       const m = s.minutes;
       return m < 540 ? ['hall3', 'snakeRoom'] : m < 720 ? ['garden', 7.3, 24.7] : m < 780 ? ['hall', 'dining'] : m < 1020 ? ['garden', 7.3, 24.7] : m < 1200 ? ['hall', F.hallAt(440, 350).x, F.hallAt(440, 350).y] : ['hall3', 'snakeRoom'];
     }
-    if (id === 'lizzy') {
-      const staysTonight = g.when.includes(s.day % 14) && s.minutes >= g.hours[1];
-      const stayedLastNight = g.when.includes((s.day - 1) % 14) && s.minutes < 540;
-      if (staysTonight || stayedLastNight) return ['upperGallery', 'roseGuestRoom'];
+    if (id==='lizzy' && g.when.includes((s.day-1)%14)) {
+      if (minute<540) return overnightPose;
+      return includeExit && minute<pickup ? sample(homeward,minute-540,true) : null;
     }
-    if (!g.when.includes(s.day % 14) || s.minutes < g.hours[0] || s.minutes >= g.hours[1]) return null;
-    const entry = arriving(id, s.minutes-g.hours[0]);
-    if (entry) return entry;
-    const roomId = id + 'Room';
-    if (id !== 'lizzy' && s.minutes >= g.hours[1] - 30 && F.MAPS.upperGallery.rooms.some(r=>r.id===roomId)) {
-      return ['upperGallery', roomId];
-    }
-    // 머무는 동안 동선을 따라 저택 안팎을 옮겨 다닌다. 머무는 시간을 동선의 칸 수로 똑같이 나눈다.
-    const route = ROUTES[id]?.[s.weather === 'rain' ? 1 : 0];
-    if (route) return route[Math.min(route.length - 1, Math.floor((s.minutes - g.hours[0]) / (g.hours[1] - g.hours[0]) * route.length))];
-    return s.weather === 'rain' ? g.rain : g.at;
+    if (!g.when.includes(s.day%14) || minute<g.hours[0] || (g.gate && !g.gate(s))) return null;
+    if (minute>=g.hours[1]) return id==='lizzy'?overnightPose:null;
+    return sample(visits[id][s.weather==='rain'?1:0],minute-g.hours[0]);
   }
+  // The carriage is shared by guests travelling together. It approaches
+  // from the west, stops at the kerb, then continues east on the drive.
+  G.coachAt = (s,minute=s.minutes) => {
+    if (!s.quests?.firstHarvest) return null;
+    const run = (arrive,leave) => {
+      const approach=(arrive-minute)/12, exit=(minute-leave)/12;
+      if (approach>1 || exit>1) return null;
+      const t=Math.max(0,approach,exit), distance=t*t*(2-t);
+      return {x:stop.x+(approach>0?-1:1)*(stop.x+5)*distance, y:stop.roadY, open:t===0};
+    };
+    if (GUESTS.lizzy.when.includes((s.day-1)%14)) {
+      const pickupCoach=run(pickup-6,pickup+1);
+      if (pickupCoach) return pickupCoach;
+    }
+    for (const g of Object.values(GUESTS)) {
+      if (g.resident || !g.when.includes(s.day%14) || (g.gate && !g.gate(s))) continue;
+      const [start,end]=g.hours;
+      const coach=run(start,start+5) || (g!==GUESTS.lizzy && run(end-6,end+1));
+      if (coach) return coach;
+    }
+    return null;
+  };
   const objects = {}, spots = {};
   function place(mapId, where, order) {
     let x, y;
@@ -223,17 +330,34 @@
     for (let r = 0; r < 6; r += .25) for (let a = 0; a < 16; a++) { const px = x + Math.cos(a * Math.PI / 8) * r, py = y + Math.sin(a * Math.PI / 8) * r; if (F.canStand(mapId, px * T, py * T, 10) && open(px, py)) return (spots[key] = { x: px, y: py }); }
     return (spots[key] = { x, y });
   }
-  function placeGuests(s) {
-    let changed = false;
-    Object.keys(GUESTS).forEach((id, order) => {
-      const w = present(s, id), o = (objects[id] ||= { id, kind: 'npc', guest: true, style: GUESTS[id].style, label: GUESTS[id].name, x: 0, y: 0 });
-      const cur = Object.keys(F.MAPS).find(m => F.MAPS[m].objects.includes(o));
-      if (!w) { o.arrival = null; if (cur) { F.MAPS[cur].objects.splice(F.MAPS[cur].objects.indexOf(o), 1); changed = true; } return; }
-      o.arrival = w[3] || null;
-      const p = o.arrival ? {x:w[1],y:w[2]} : place(w[0], w, order);
-      if (cur === w[0] && Math.abs(o.x - p.x) < .01 && Math.abs(o.y - p.y) < .01) return;
-      if (cur) F.MAPS[cur].objects.splice(F.MAPS[cur].objects.indexOf(o), 1);
-      o.x = p.x; o.y = p.y; F.MAPS[w[0]].objects.push(o); changed = true;
+  const locations = {};
+  function placeGuests(s,minute=s.minutes,visitorsOnly=false) {
+    let changed=false;
+    Object.keys(GUESTS).forEach((id,order)=>{
+      if (visitorsOnly && GUESTS[id].resident) return;
+      const w=present(s,id,minute,true), cur=locations[id];
+      if (!w && !cur) return;
+      const o = (objects[id] ||= { id, kind:'npc', guest:true, style:GUESTS[id].style, label:GUESTS[id].name });
+      if (cur!==w?.[0]) {
+        if (cur) {
+          const list=F.MAPS[cur].objects, i=list.indexOf(o);
+          if (i>=0) list.splice(i,1);
+        }
+        locations[id]=w?.[0];
+        if (w) F.MAPS[w[0]].objects.push(o);
+        changed=true;
+      }
+      if (!w) return;
+      if (w[3]) {
+        o.x=w[1]; o.y=w[2];
+        // Shared with the renderer's local NPC. Rebuild the list only on
+        // map transitions, not on each stride or every clock tick.
+        Object.assign(o.arrival ||= {},w[3],{x:o.x*T,y:o.y*T});
+      } else {
+        const p=place(w[0],w,order);
+        if (o.x!==p.x || o.y!==p.y) changed=true;
+        Object.assign(o,p);
+      }
     });
     return changed;
   }
@@ -248,22 +372,8 @@
     const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; st.rel = Math.round((st.rel + tier) * 100) / 100; F.save(s);
     return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도가 올랐습니다`, { dialogue: [g.thanks], liked: tier > 4 });
   }
-  G.arrivalPose = (s,id,fraction) => {
-    const guest = GUESTS[id];
-    return arriving(id,s.minutes+fraction-guest.hours[0]);
-  };
-  let lastArrivalMinute;
-  G.advanceArrivals = s => {
-    if (lastArrivalMinute === s.minutes) return false;
-    lastArrivalMinute = s.minutes;
-    for (const [id,o] of Object.entries(objects)) {
-      if (!o.arrival) continue;
-      const step = arriving(id,s.minutes-GUESTS[id].hours[0]);
-      if (!step || !F.MAPS[step[0]].objects.includes(o)) return placeGuests(s);
-      o.x=step[1]; o.y=step[2]; o.arrival=step[3];
-    }
-    return false;
-  };
+  G.arrivalPose = (s,id,fraction=0) => GUESTS[id]?.resident ? null : present(s,id,s.minutes+fraction,true);
+  G.advanceArrivals = (s,fraction=0) => placeGuests(s,s.minutes+fraction,true);
   const baseSchedule = G.schedule;
   G.schedule = s => { const a = baseSchedule(s), b = placeGuests(s); return a || b; };
 

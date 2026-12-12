@@ -484,9 +484,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     spawn:{...point(14,14.9),face:'up'}, label:'정문 · 앞마당', sign:'정문 ↑'});
   MAPS.forecourt = {
     id:'forecourt', name:'팬텀하이브 저택 · 앞마당', shortName:'앞마당', ground:'grass',
+    coachStop:{x:14,y:3.05,roadY:2.15},
     w:28, h:18, entry:{...point(14,14.9),face:'up'}, spawns:[], objects:[],
     solids:[
-      rect(0,0,1,18,'tree'), rect(27,0,1,18,'tree'),
+      ...[0,27].flatMap(x=>[rect(x,0,1,1.3,'tree'),rect(x,3,1,15,'tree')]),
       rect(1,1,11.5,.3,'fence'), rect(15.5,1,11.5,.3,'fence'),
       rect(1,16.8,11.4,.3,'fence'), rect(15.6,16.8,11.4,.3,'fence'),
       ...[5,23].flatMap(x=>[rect(x-.7,3,1.4,1.4,'tree'),rect(x-.7,12,1.4,1.4,'tree'),
