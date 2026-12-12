@@ -46,7 +46,7 @@
   filter:drop-shadow(0 4px 6px #1f302b4a);
   transition:filter .18s ease, transform .18s ease;
 }
-#dialogue .stage-cast .portrait.finnian {transform:scale(.78)}
+#dialogue .stage-cast .portrait.finnian {transform:scale(0.82)}
 #dialogue .stage-left {right:50%}
 #dialogue .stage-right {left:50%}
 #dialogue[data-side="solo"] .stage-right {display:none}
@@ -317,15 +317,15 @@
 @media(prefers-reduced-motion:reduce) {#dialogue .stage-cast .portrait {animation:none!important}}
 
 /* 메이린의 그림은 얼굴이 크게 그려져 있어 피니안과 머리 크기를 맞춘다 */
-#dialogue .stage-cast .portrait.meyrin {transform:scale(.82)}
+#dialogue .stage-cast .portrait.meyrin {transform:scale(1.0)}
 
 /* 대화 화면의 초상: 세바스찬의 얼굴 크기를 기준으로 다른 사람들을 맞춘다 */
 #dialogue .stage-cast .portrait.finnian {transform:scale(0.82);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.bard {transform:scale(1.15);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.meyrin {transform:scale(1.09);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.tanaka {transform:scale(1.2);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.ciel {transform:scale(1.06);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.snake {transform:scale(1.24);transform-origin:50% 100%}
+#dialogue .stage-cast .portrait.bard {transform:scale(0.98);transform-origin:50% 100%}
+#dialogue .stage-cast .portrait.meyrin {transform:scale(1.0);transform-origin:50% 100%}
+#dialogue .stage-cast .portrait.tanaka {transform:scale(0.96);transform-origin:50% 100%}
+#dialogue .stage-cast .portrait.ciel {transform:scale(0.92);transform-origin:50% 100%}
+#dialogue .stage-cast .portrait.snake {transform:scale(1.15);transform-origin:50% 100%}
 #dialogue .stage-cast .portrait.lizzy {transform:scale(1.02);transform-origin:50% 100%}
 #dialogue .stage-cast .portrait.frances {transform:scale(1.38);transform-origin:50% 100%}
 #dialogue .stage-cast .portrait.soma {transform:scale(1.24);transform-origin:50% 100%}
