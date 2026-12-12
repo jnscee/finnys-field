@@ -14,6 +14,17 @@
   const polygon = (c, pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.fill(); };
   const canvas = (w, h) => { const e = document.createElement('canvas'); e.width = w; e.height = h; return e; };
 
+  // Open pockets between trees and buildings, in map tiles.
+  const daylightClearings = {
+    garden: [[16.9,9.6,158,87],[21.4,14.6,165,82],[9.4,20.6,141,78],
+      [27.5,17.5,141,65],[31.7,13.4,118,70],[25.1,30.8,144,87]],
+    forecourt: [[14.8,7.3,135,73],[9.5,11.2,100,62],[17.3,13.7,116,67]],
+    woods: [[18.5,10.6,143,74],[26,17.6,137,77]],
+    deepwoods: [[16,12.3,140,72],[31,14,151,77]],
+    camp: [[5.8,12.1,110,58],[16.1,10.9,139,65],[21,13,118,57]],
+    ruins: [[10,10.8,145,64],[23,10.2,155,78]]
+  };
+
   // Painted in world pixels so the coach shares the actors' depth and
   // perspective. The wheel and trot phases follow distance, even on pause.
   function drawCoach(c,pose) {
@@ -929,40 +940,67 @@
       }
     }
     clearingLight(c, map, state) {
-      if (!this.presentation.lighting || this.presentation.quality === 'low' ||
-          state.weather === 'rain' || this.presentation.atmosphere === 'frost') return;
-      const presence = clamp((state.minutes - 360) / 90, 0, 1) *
-        clamp((1080 - state.minutes) / 140, 0, 1);
-      if (!presence) return;
-      const pools = {
-        garden: [[20.4,15,134,75],[9,21,96,63],[31,14.8,103,62]],
-        forecourt: [[14,8.2,108,68],[14,12.3,104,63]],
-        woods: [[18.5,10.6,110,73],[26,17.6,103,77]],
-        deepwoods: [[16,12.3,112,74],[31,14,125,73]],
-        camp: [[5.8,12.1,83,52],[16.1,10.9,123,65],[21,13,95,56]],
-        ruins: [[10,10.8,103,60],[23,10.2,121,77]]
-      }[map.id];
+      if (!this.presentation.lighting || this.presentation.quality === 'low' || state.weather === 'rain') return;
+      const rise = clamp((state.minutes - 360) / 90, 0, 1);
+      const set = clamp((1080 - state.minutes) / 100, 0, 1);
+      const strength = rise * set * (this.presentation.atmosphere === 'frost' ? .64 : 1);
+      if (!strength) return;
+      const pools = daylightClearings[map.id];
       if (!pools) return;
       if (!this.clearingGlow) {
-        const glow = canvas(64, 64), g = glow.getContext('2d');
-        const falloff = g.createRadialGradient(32,32,0,32,32,32);
-        falloff.addColorStop(0,'#ffdf8b28');
-        falloff.addColorStop(.45,'#ffe8a514');
-        falloff.addColorStop(1,'#ffe8a500');
-        fill(g,0,0,64,64,falloff);
-        this.clearingGlow = glow;
+        // Two cached textures keep the extra pass small on a phone.
+        const glow = canvas(128, 128), g = glow.getContext('2d');
+        const halo = g.createRadialGradient(64,64,0,64,64,64);
+        halo.addColorStop(0,'#fff0b849');
+        halo.addColorStop(.43,'#ffe39a36');
+        halo.addColorStop(.76,'#ffdc8a17');
+        halo.addColorStop(1,'#ffdc8a00');
+        fill(g,0,0,128,128,halo);
+
+        const beam = canvas(128, 64), b = beam.getContext('2d');
+        const cross = b.createLinearGradient(0,0,0,64);
+        cross.addColorStop(0,'#ffe8a700');
+        cross.addColorStop(.18,'#ffe8a72f');
+        cross.addColorStop(.34,'#fff3c846');
+        cross.addColorStop(.51,'#ffe8aa1c');
+        cross.addColorStop(.71,'#ffeeb745');
+        cross.addColorStop(.86,'#ffe9a621');
+        cross.addColorStop(1,'#ffe9a600');
+        fill(b,0,0,128,64,cross);
+        const taper = b.createLinearGradient(0,0,128,0);
+        taper.addColorStop(0,'#fff0');
+        taper.addColorStop(.22,'#ffff');
+        taper.addColorStop(.58,'#fffd');
+        taper.addColorStop(1,'#fff0');
+        b.globalCompositeOperation = 'destination-in';
+        fill(b,0,0,128,64,taper);
+        this.clearingGlow = { glow, beam };
       }
+      const { dx,dy } = this.sunBearing(state);
+      const angle = Math.atan2(dy,dx);
       c.save();
       c.globalCompositeOperation = 'screen';
-      c.globalAlpha = presence;
+      c.globalAlpha = strength;
       c.imageSmoothingEnabled = true;
-      for (const [x,y,w,h] of pools) {
+      for (const [x,y,width,height] of pools) {
         const p = project(this.bView,x*T,y*T);
-        const rx=w*p.scale, ry=h*p.scale*this.bView.pitch;
-        if (rx<=0 || ry<=0 || p.x+rx<0 || p.y+ry<0 || p.x-rx>this.width || p.y-ry>this.height) continue;
-        c.drawImage(this.clearingGlow,p.x-rx,p.y-ry,rx*2,ry*2);
+        const pad = Math.max(width,height) * p.scale;
+        if (pad<=0 || p.x+pad<0 || p.y+pad<0 || p.x-pad>this.width || p.y-pad>this.height) continue;
+        c.save();
+        c.translate(p.x,p.y);
+        c.scale(p.scale,p.scale*this.bView.pitch);
+        c.rotate(angle);
+        c.drawImage(this.clearingGlow.glow,-width,-height*.84,width*2,height*1.68);
+        c.drawImage(this.clearingGlow.beam,-width*.96,-height*.58,width*1.92,height*1.16);
+        c.restore();
       }
       c.restore();
+    }
+    sunBearing(state) {
+      const sun = clamp((state.minutes - 390) / 690, 0, 1);
+      const dusk = this.model.duskLight(state) * (window.FinnyDesktop ? 1 : .58);
+      const dx = .89 - sun*1.62 - 1.52*dusk;
+      return { dx, dy:.28 + Math.abs(dx)*.2 + .40*dusk, dusk };
     }
     updatePlotGround(map, state) {
       if (map.id !== 'garden') return this.ground(map);
@@ -1806,10 +1844,9 @@
       const shadows=this.sceneShadows(map,scene);
       for(const item of shadows)this.gardenFoot(c,item);
       if (this.presentation.quality !== 'low' && this.presentation.lighting) {
-        const sun = clamp((state.minutes - 390) / 690, 0, 1);
-        const dusk = window.FarmModel.duskLight(state)*(window.FinnyDesktop?1:.58);
-        const length=this.presentation.perspective?1:.29+.14*dusk;
-        const dx=(.89-sun*1.62-1.52*dusk)*length, dy=(.28+Math.abs(dx)*.2+.40*dusk)*length;
+        const {dx: horizontal,dy: vertical,dusk} = this.sunBearing(state);
+        const length = this.presentation.perspective ? 1 : .36 + .14*dusk;
+        const dx = horizontal*length, dy = vertical*length;
         c.save();
         // Projected shadows end at the retaining wall, even when a low
         // camera sees beyond the map edge.
@@ -1820,7 +1857,7 @@
         }
         c.closePath(); c.clip();
         if (state.weather === 'rain' || state.minutes >= 1080) c.globalAlpha = .48 + .52*dusk;
-        if(!this.presentation.perspective)c.globalAlpha*=.45;
+        if(!this.presentation.perspective)c.globalAlpha*=.59;
         for (const item of shadows) this.shadow(c, item, dx, dy);
         for (const item of window.GardenContent?.worldShadows?.(state, map) || []) item.actor ? this.actorShade(c, item, dx, dy) : this.shadow(c, item, dx, dy);
         this.actorShade(c, state.player, dx, dy);

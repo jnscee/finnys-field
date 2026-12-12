@@ -284,10 +284,13 @@
     for (let i = 0; i < n; i++) {
       const x = wall.x - w/2 + (i + .5) * w / n;
       pool(c, x + 25, y + 96, 152, 218, '#ffdf8d3d');
-      if (glow) {
+      if (glow && phase !== 'rain') {
         c.save();
         c.globalCompositeOperation = 'screen';
-        pool(c, x + 16, y + 86, 73, 110, '#ffe7b22a');
+        c.translate(x, y);
+        c.transform(1, 0, .25, 1, 0, 0);
+        pool(c, -12, 95, 76, 92, '#fff0b64d');
+        pool(c, -10, 149, 88, 104, '#ffd98822');
         c.restore();
       }
       c.save(); c.translate(x, y); c.transform(1, 0, .25, 1, 0, 0);
@@ -623,7 +626,8 @@
             for (let i = 0; i < count; i++) scene.push({ type: 'cutWall', x, y: y + (i + 1) * d / count, w, d: d / count, h: d > w ? 38 : 24, src: o, cap });
           }
         } else if (o.kind === 'stairs') {
-          const landing=map.portals.find(p=>/Stairs/.test(p.id)&&Math.abs(p.x-o.x)<.1);
+          const landing=map.portals.find(p=>/Stairs/.test(p.id) &&
+            p.x+p.w/2>=o.x && p.x+p.w/2<=o.x+o.w);
           const down=landing && this.model.MAPS[landing.to].floor<map.floor;
           scene.push({type:'stairs',x:x+w/2,y:y+d,w:w+4,h:d,d,src:o,
             flight:this.iFrame(down?152:151),down:!!down});

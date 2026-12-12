@@ -129,8 +129,13 @@ for (const [low,high,x] of [['hall','hall2',588],['hall2','hall3',860]]) {
   const down=F.MAPS[high].portals.find(o=>o.to===low);
   for(const key of ['x','y','w','h'])assert.equal(up[key],down[key]);
   for(const [id,door] of [[low,up],[high,down]]){
-    const flight=F.MAPS[id].solids.find(o=>o.kind==='stairs'&&o.x===door.x);
-    assert(flight&&flight.w===door.w&&Math.abs(flight.y+flight.h-door.y)<1e-6);
+    const solids=F.MAPS[id].solids, near=(a,b)=>Math.abs(a-b)<1e-6;
+    const flight=solids.find(o=>o.kind==='stairs'&&o.x<=door.x&&o.x+o.w>=door.x+door.w-1e-6);
+    assert(flight&&near(flight.y+flight.h,door.y));
+    assert(solids.some(w=>w.kind==='wall'&&w.y<=flight.y&&w.y+w.h>=flight.y+flight.h-1e-6 &&
+      (x===588?near(w.x+w.w,flight.x):near(w.x,flight.x+flight.w))),id+' stair side meets wall');
+    assert(solids.some(w=>w.kind==='wall'&&near(w.y+w.h,flight.y) &&
+      w.x<=flight.x+1e-6&&w.x+w.w>=flight.x+flight.w-1e-6),id+' stair back meets wall');
     assert(F.canStand(door.to,door.spawn.x,door.spawn.y));
     walk(id,[724,355],[x,355],[x,300]);
   }

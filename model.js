@@ -142,11 +142,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   // Stacked stair bays on either side of the through passage. A single
   // footprint defines the flight, threshold and safe landing on both floors.
-  const stairs = cx => ({
-    flight:hallRect(cx-70,145,140,136,'stairs'),
+  const stairs = (cx, wallEdge) => ({
+    // Span the stair bay all the way to the side wall. Door and landing
+    // coordinates still line up with the floors above and below.
+    flight:hallRect(wallEdge,145,168,136,'stairs'),
     door:hallRect(cx-70,281,140,38), landing:hallSpawn(cx,355)
   });
-  const westFlight=stairs(588),eastFlight=stairs(860);
+  const westFlight=stairs(588,516),eastFlight=stairs(860,764);
   const landingWalls = () => [
     hallRect(516,70,174,75,'wall'),hallRect(758,70,174,75,'wall'),
     ...[488,932].flatMap(x=>[hallRect(x,66,28,250,'wall'),hallRect(x,414,28,86,'wall')])
