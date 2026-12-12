@@ -1027,8 +1027,9 @@
       const { dx,dy } = this.sunBearing(state);
       const angle = Math.atan2(dy,dx);
       c.save();
-      c.globalCompositeOperation = 'screen';
-      c.globalAlpha = strength;
+      // 햇빛 웅덩이·빛줄기: overlay로 바탕 색을 살려 밝힌다(screen은 뿌옇게 떠서 바꿨다).
+      c.globalCompositeOperation = 'overlay';
+      c.globalAlpha = Math.min(1, strength * 1.25);
       c.imageSmoothingEnabled = true;
       for (const [x,y,width,height] of pools) {
         const p = project(this.bView,x*T,y*T);

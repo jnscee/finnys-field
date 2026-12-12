@@ -407,6 +407,11 @@
   }
   registerSheet('kitchen-goods-2.webp', 6, 'ratatouille buttered_sprouts spring_salad wheat_porridge roasted_seeds hop_bread cranberry_sauce potted_shrimp grilled_sweetfish salmon_steak fried_smelt crayfish_bisque char_meuniere violet_sugar raspberry_trifle mint_tea truffle_omelet bracken_saute blackberry_crumble honey_cake roast_parsnip kale_soup green_bean_saute radish_butter red_cabbage_braise squash_fritters artichoke_dip broccoli_soup cucumber_sandwich asparagus_soup cherry_pie apricot_jam peach_melba plum_pudding fig_pudding');
   registerSheet('orchard-goods-2.webp', 4, 'cherry apricot peach plum fig cherry_sapling apricot_sapling peach_sapling plum_sapling fig_sapling');
+  // 1.9 그림: 파일이 올라와 있을 때만 쓴다. 그 전에는 도트 대체 아이콘을 쓴다.
+  if (typeof Image !== 'undefined') for (const [file, n, ids] of [
+    ['fish-2.webp', 4, 'tench bream pike grayling minnow sea_trout sturgeon rainbow_trout burbot chub'],
+    ['ranch-goods-2.webp', 4, 'duck_egg duck_feather rabbit_wool rabbit_foot goat_milk large_goat_milk goat_cheese snail mussel fish_trap'],
+    ['weapons.webp', 3, 'w_rake w_club w_spade w_pestle w_cane']]) { const im = new Image(); im.onload = () => { if (im.naturalWidth) registerSheet(file, n, ids); }; im.src = 'assets/' + file + '?v=1'; }
   // 생선 요리 12개(32×32 도트 시트). 파일이 올라와 있을 때만 쓰고, 그 전에는 도트 대체 아이콘을 쓴다.
   if (typeof Image !== 'undefined') { const im = new Image(); im.onload = () => { if (im.naturalWidth) registerSheet('kitchen-goods-3.webp', 4, 'fish_soup fish_cake carp_stew loach_soup fish_and_chips fish_chowder kedgeree trout_meuniere smoked_trout catfish_fry jellied_eel eel_pie'); }; im.src = 'assets/kitchen-goods-3.webp?v=1'; }
   // 그림 시트가 아직 없는 아이템과 화면 아이콘은 도트 아이콘 시트(tools/pixel_icons.py로 생성)를 쓴다.
@@ -592,6 +597,9 @@
         '좋습니다. 바르도에게 스튜에 넣으라고 전하겠습니다. 피니, 오늘은 피니의 자리도 있습니다. 늦지 마세요.'] }
   ];
   const DECOR = { flowerShow: 'festival-vase.webp', summerTasting: 'festival-fruit.webp', harvestThanks: 'festival-table.webp', winterFeast: 'festival-candelabrum.webp' };
+  // 1.9 축제 장식: 파일이 있을 때만 정원에 놓는다.
+  if (typeof Image !== 'undefined') for (const [id, file] of [['eggRoll', 'festival-eggs.webp'], ['pondDerby', 'festival-trophy.webp'], ['grapeStomp', 'festival-cask.webp'], ['snowman', 'festival-snowman.webp']]) {
+    const im = new Image(); im.onload = () => { if (im.naturalWidth) DECOR[id] = file; }; im.src = 'assets/' + file + '?v=1'; }
   const festivalToday = s => { const d = season(s); return FESTIVALS.find(f => f.season === d.index && f.day === d.day) || null; };
   const festivalKey = (s, f) => f.id + ':' + season(s).year;
 
