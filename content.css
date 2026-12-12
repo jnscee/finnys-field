@@ -679,3 +679,21 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 @media (prefers-reduced-motion:reduce){#skyfx.wind,#skyfx.fog{animation:none}}
 .book-bar{height:8px;border-radius:99px;background:#efe3c4;margin:4px 0 6px;overflow:hidden}.book-bar i{display:block;height:100%;background:#3dba9d;border-radius:99px}
 .book-set{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#8a7a5a;margin-bottom:8px}.book-set.ready{color:#2f7a4a;font-weight:700}.book-set.done{color:#3dba9d}
+/* 정원 꾸미기 */
+#decoBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;width:min(900px,calc(100% - 24px));background:#fffaf0;border-radius:22px;box-shadow:0 6px 0 #dfcfac,0 14px 30px #0003;padding:12px 14px}
+#decoBar .db-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#decoBar .db-head b{color:var(--pine);font-size:17px}#decoBar .db-head span{flex:1;color:#77674d;font-size:14px}
+#decoBar button{border:0;border-radius:99px;padding:7px 14px;font:inherit;font-size:14px;background:#f3ebd4;color:#5c4a32;cursor:pointer;box-shadow:0 3px #e0d2ae}
+#decoBar button.primary{background:#1f8a6f;color:#fffef5;box-shadow:0 3px #116154}
+#decoBar button[aria-pressed=true]{background:#ffdf80;box-shadow:0 3px #d1ac50}
+#decoBar button:disabled{opacity:.5;cursor:default}
+#decoBar .db-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px}
+#decoBar .db-item{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:16px;background:#f6eedb}
+#decoBar .db-item.on{background:#dff1e6;box-shadow:0 0 0 2px #3dba9d}
+#decoBar .db-pick{display:flex;flex-direction:column;align-items:flex-start;border-radius:12px;background:#fffaf0;box-shadow:none;padding:6px 10px}
+#decoBar .db-pick b{font-size:14px;color:#4a3f2e}#decoBar .db-pick small{font-size:12px;color:#8a7a5a}
+#decoBar .db-buy{font-size:12.5px;padding:5px 10px}
+#decoGhost{position:absolute;pointer-events:none;z-index:5;overflow:visible}
+#decoGhost polygon.good{fill:#3dba9d55;stroke:#1f8a6f;stroke-width:2}#decoGhost polygon.bad{fill:#e0574e55;stroke:#b83a32;stroke-width:2}
+#decoGhost text{font:700 14px var(--round,sans-serif);text-anchor:middle;paint-order:stroke;stroke:#fffaf0;stroke-width:4px}#decoGhost text.good{fill:#1f6a55}#decoGhost text.bad{fill:#b83a32}
+body.decorating #mobileControls,body.decorating #contextHint{display:none!important}

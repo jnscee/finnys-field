@@ -422,3 +422,89 @@
   } });
   G.HEART_EVENTS = EV;
 })();
+
+/* ================= 정원 꾸미기 ================= */
+// 장식을 사서(한 번 사면 계속 가짐) 뒤뜰에 놓고 치운다. 그림·부딪힘은 지도의 바깥 물건(solids)을 그대로 본떠 쓴다.
+// 저장: ensure(s).deco = { owned: {종류: 개수}, placed: [[종류, x, y], ...] } (x·y는 칸 단위, 발밑 가운데)
+(() => {
+  const F = window.FarmModel, G = window.GardenContent; if (!F || !G) return;
+  const { num, ok, fail, ensure, josa } = G._;
+  const CATALOG = [
+    ['lamp', '가스등', 400, '밤에 불이 켜집니다.'], ['birdbath', '새 물통', 350, '돌로 된 작은 물통입니다.'],
+    ['gardenBench', '정원 벤치', 600, '쉬어 가기 좋은 나무 벤치입니다.'], ['pennant', '문장 깃발', 700, '팬텀하이브 문장 깃발입니다.'],
+    ['teaTable', '티 테이블', 800, '정원에서 차를 마시는 탁자입니다.'], ['griffin', '그리핀 석상', 1500, '앞뜰에 있는 것과 같은 그리핀 석상입니다.'],
+  ];
+  const INFO = Object.fromEntries(CATALOG.map(c => [c[0], c]));
+  const TEMPLATE = {};
+  for (const [id, m] of Object.entries(F.MAPS)) if (!m.interior) for (const o of m.solids || []) if (INFO[o.kind] && !TEMPLATE[o.kind]) TEMPLATE[o.kind] = JSON.parse(JSON.stringify(o));
+  const st = s => { const c = ensure(s); if (!c.deco || typeof c.deco !== 'object') c.deco = {}; const d = c.deco;
+    if (!d.owned || typeof d.owned !== 'object') d.owned = {}; if (!Array.isArray(d.placed)) d.placed = [];
+    d.placed = d.placed.filter(p => Array.isArray(p) && INFO[p[0]] && TEMPLATE[p[0]] && Number.isFinite(+p[1]) && Number.isFinite(+p[2])); return d; };
+  const placedOf = (s, k) => st(s).placed.filter(p => p[0] === k).length;
+  // 발밑 가운데(x, y)에 놓인 물건의 solid를 만든다.
+  function solidAt(kind, x, y) {
+    const t = TEMPLATE[kind]; if (!t) return null;
+    const c = JSON.parse(JSON.stringify(t)), base = c.outdoorBase || c;
+    const dx = x - (base.x + base.w / 2), dy = y - (base.y + base.h);
+    c.x += dx; c.y += dy; if (c.outdoorBase) { c.outdoorBase.x += dx; c.outdoorBase.y += dy; }
+    c.playerDeco = true; return c;
+  }
+  const garden = () => F.MAPS.garden;
+  function sync(s) {
+    const m = garden(); if (!m) return;
+    m.solids = m.solids.filter(o => !o.playerDeco);
+    for (const [k, x, y] of st(s).placed) { const o = solidAt(k, +x, +y); if (o) m.solids.push(o); }
+  }
+  const boxOf = o => o.outdoorBase || o;
+  const hit = (a, b, pad = 0) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+  // 놓을 수 있는지: 지도 안, 다른 물건·밭·출입구·조사 지점과 겹치지 않고, 놓은 뒤에도 모든 조사 지점과 출입구에 걸어갈 수 있어야 한다.
+  function check(s, kind, x, y) {
+    const m = garden(), o = solidAt(kind, x, y); if (!m || !o) return '놓을 수 없는 물건입니다.';
+    const b = boxOf(o);
+    if (b.x < 1 || b.y < 1 || b.x + b.w > m.w - 1 || b.y + b.h > m.h - 1) return '정원 밖입니다.';
+    if (m.solids.some(q => hit(b, boxOf(q), .05))) return '다른 물건과 겹칩니다.';
+    if (F.activePlots(s).some(p => !p.greenhouse && hit(b, { x: p.x, y: p.y, w: 1, h: 1 }, .1))) return '밭 위에는 놓을 수 없습니다.';
+    if ((m.portals || []).some(p => hit(b, p, .3))) return '출입구를 막습니다.';
+    if ((m.objects || []).some(q => !q.live && Number.isFinite(q.x) && Math.hypot(q.x - (b.x + b.w / 2), q.y - (b.y + b.h / 2)) < .9)) return '조사하는 곳을 가립니다.';
+    if (Math.hypot(s.player.x / F.TILE - (b.x + b.w / 2), s.player.y / F.TILE - (b.y + b.h / 2)) < .8) return '피니안이 서 있는 자리입니다.';
+    // 길 검사: 잠깐 놓아 보고 반 칸 단위로 걸어서 닿는지 본다.
+    m.solids.push(o);
+    try { if (!reachAll(s, m)) return '길을 막습니다.'; } finally { m.solids.pop(); }
+    return '';
+  }
+  function reachAll(s, m) {
+    const T = F.TILE, step = .5, W = Math.ceil(m.w / step), H = Math.ceil(m.h / step), seen = new Uint8Array(W * H);
+    const ok = (i, j) => i >= 0 && j >= 0 && i < W && j < H && F.canStand('garden', (i + .5) * step * T, (j + .5) * step * T, 10);
+    let si = Math.floor(s.player.x / T / step), sj = Math.floor(s.player.y / T / step);
+    if (!ok(si, sj)) { const start = F.newGame(); si = Math.floor(start.player.x / T / step); sj = Math.floor(start.player.y / T / step); }
+    const q = [[si, sj]]; seen[sj * W + si] = 1;
+    while (q.length) { const [i, j] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a, nj = j + b; if (ok(ni, nj) && !seen[nj * W + ni]) { seen[nj * W + ni] = 1; q.push([ni, nj]); } } }
+    const near = (x, y) => { const ci = Math.floor(x / step), cj = Math.floor(y / step);
+      for (let r = 0; r <= 3; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const i = ci + a, j = cj + b; if (i >= 0 && j >= 0 && i < W && j < H && seen[j * W + i]) return true; } return false; };
+    const targets = [...(m.objects || []).filter(o => !o.live && Number.isFinite(o.x)).map(o => [o.x, o.y]), ...(m.portals || []).map(p => [p.x + p.w / 2, p.y + p.h / 2])];
+    return targets.every(([x, y]) => near(x, y));
+  }
+  function buy(s, kind) {
+    const c = INFO[kind]; if (!c) return fail('없는 장식입니다.');
+    if (num(s.gold) < c[2]) return fail('예산이 모자랍니다.');
+    s.gold -= c[2]; const d = st(s); d.owned[kind] = num(d.owned[kind]) + 1; F.save(s);
+    return ok(`${c[1]}${josa(c[1], '을', '를')} 샀습니다. 정원에 놓을 수 있습니다.`);
+  }
+  function put(s, kind, x, y) {
+    const c = INFO[kind], d = st(s); if (!c) return fail('없는 장식입니다.');
+    if (s.mapId !== 'garden') return fail('뒤뜰 정원에서만 꾸밀 수 있습니다.');
+    if (placedOf(s, kind) >= num(d.owned[kind])) return fail(`놓을 ${c[1]}${josa(c[1], '이', '가')} 없습니다. 먼저 사세요.`);
+    x = Math.round(x * 20) / 20; y = Math.round(y * 20) / 20;
+    const why = check(s, kind, x, y); if (why) return fail(why);
+    d.placed.push([kind, x, y]); sync(s); F.save(s); return ok(`${c[1]}${josa(c[1], '을', '를')} 놓았습니다.`);
+  }
+  // 칸 좌표 가까이에 놓인 장식을 치운다(가진 개수는 그대로라 다시 놓을 수 있다).
+  function take(s, x, y) {
+    const d = st(s); let best = -1, dist = 1.2;
+    d.placed.forEach(([k, px, py], i) => { const r = Math.hypot(px - x, py - .3 - y); if (r < dist) { dist = r; best = i; } });
+    if (best < 0) return fail('치울 장식이 없습니다. 내가 놓은 장식 위를 누르세요.');
+    const [k] = d.placed.splice(best, 1)[0]; sync(s); F.save(s);
+    return ok(`${INFO[k][1]}${josa(INFO[k][1], '을', '를')} 치웠습니다.`);
+  }
+  G.gardenDeco = { CATALOG, TEMPLATE, st, sync, check, buy, put, take, solidAt, boxOf, placedOf };
+})();
