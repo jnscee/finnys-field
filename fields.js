@@ -136,7 +136,10 @@
     // Keep the first ten tree indices for saved stumps. Leave the west approach and the clearing open.
     scenery: [[0,8,6,96],[1,16,9,135],[2,22,7,154],[3,24,14,63]],
     solids: trees([[4, 5], [8, 16], [12, 4], [14, 17], [22, 4.5], [26, 15], [27, 6], [6, 9], [16, 6.5], [24, 18],
-      [2, 7.9], [8.7, 3.6], [18.8, 4.4], [2.7, 16.6], [6, 19], [11, 18.4], [17.6, 19], [21, 17.2]]),
+      [2, 7.9], [8.7, 3.6], [18.8, 4.4], [2.7, 16.6], [6, 19], [11, 18.4], [17.6, 19], [21, 17.2],
+      // Append trees so existing cut-tree save IDs retain their positions.
+      [2, 3.2], [5.3, 2.2], [13.8, 2.3], [25.3, 2.6],
+      [27.7, 11.8], [4.4, 18.5], [11.3, 14.7], [15.6, 14.2]]),
     objects: [resource('ruStoneA', 13, 8, 'stone', 6), resource('ruStoneB', 21, 14, 'stone', 6), resource('ruIron', 9, 13.5, 'iron', 4),
       { id: 'ruChest', kind: 'chest', x: 25.5, y: 8.4, label: '밀렵단의 궤짝', requiredFlag: 'ruinsCleared', loot: { amber: 2, truffle: 2, old_coin: 4, white_strawberry_seed: 3 }, gold: 300 }],
     portals: [{ id: 'ruinsBack', x: .6, y: 9.7, w: 1.6, h: 2.6, to: 'deepwoods', spawn: point(40.3, 16), label: '깊은 숲으로 돌아가기' }],

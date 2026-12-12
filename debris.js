@@ -116,10 +116,35 @@
       used.add(x + ',' + y); i++;
     }
   }
+  // Preserve old forage and its progress when a newly planted tree occupies its tile.
+  function relocateRuinsDebris(items) {
+    const trees = reserved.ruins.trunks;
+    const claimed = new Set(items.map(o => o.x + ',' + o.y));
+    for (const item of items) {
+      const margin = 14 / T;
+      if (!trees.some(t => item.x + margin > t.x && item.x - margin < t.x + t.w &&
+          item.y + margin > t.y && item.y - margin < t.y + t.h)) continue;
+      let best, distance = Infinity;
+      for (const p of spots('ruins')) {
+        if (claimed.has(p.join(','))) continue;
+        const d = Math.hypot(p[0] - item.x, p[1] - item.y);
+        if (d < distance) { best = p; distance = d; }
+      }
+      if (best) {
+        claimed.delete(item.x + ',' + item.y);
+        [item.x, item.y] = best;
+        claimed.add(best.join(','));
+      }
+    }
+  }
   function fresh(s) {
     const st = state(s);
     if (!st.seeded) { st.seeded = s.day || 1; spawn(s, START, 'seed'); }
     if (!rec(st.wild)) st.wild = {};
+    if (st.wild.ruins && !st.ruinsTreesUpdated) {
+      relocateRuinsDebris(st.list.filter(item => mapOf(item) === 'ruins'));
+      st.ruinsTreesUpdated = true;
+    }
     for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map] && !st.wild[map]) { st.wild[map] = s.day || 1; spawn(s, AREA[map].start, 'seed-' + map, map); }
     st.list = st.list.filter(d => KIND[d.k] && (mapOf(d) !== MAP || !plotNear(s, d.x, d.y)));
     return st;

@@ -393,7 +393,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         outdoorProp(10.5, 2.5, 10.8, 6.05, 'tent', .65, 1.45), outdoorProp(22.7, 5.7, 7.1, 5.2, 'tent', .55, 1.25),
         rect(8.6, 15, 4.3, 3.1, 'crates'), rect(23, 15.4, 3.8, 3.0, 'crates'),
         rect(0, 0, 32, 2, 'tree'), rect(0, 21.8, 32, 2.2, 'tree'),
-        rect(0, 2, 1.8, 8.2, 'tree'), rect(0, 14.5, 1.8, 7.3, 'tree'), rect(30.5, 2, 1.5, 19.8, 'tree')
+        rect(0, 2, 1.8, 8.2, 'tree'), rect(0, 14.5, 1.8, 7.3, 'tree'), rect(30.5, 2, 1.5, 19.8, 'tree'),
+        // Keep the approach, tent openings and the fire clearing in view.
+        ...[[2.8,3.7],[5.7,4.4],[8.6,3.2],[3.9,7.2],[24.6,2.5],
+          [28.1,3.7],[28.7,12.8],[2.9,16.4],[5.5,17.3],[3.7,19.7],
+          [16.3,20],[28.9,20]].map(([x,y])=>rect(x,y,1.3,1.3,'tree'))
       ],
       objects: [resource('campIron', 27.3, 16.5, 'iron', 4), resource('campWood', 10, 18.9, 'timber', 6), { id: 'campChest', kind: 'chest', x: 16.2, y: 9.3, label: '회수할 보급 상자', requiredFlag: 'campCleared', loot: { iron: 4, soup: 2, strawberry_seed: 3 }, gold: 100 }],
       portals: [{ id: 'campBack', x: .6, y: 10.8, w: 1.6, h: 3, to: 'woods', spawn: point(35.7, 12.2), label: '뒷숲으로 돌아가기' }],
@@ -641,6 +645,45 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       o.x-=o.w*(width-1)/2;o.w*=width;
     }
   }
+  // Group small pieces with their room's main furniture, clear of doors and stairs.
+  const roomClusters = {
+    hall: [
+      ['cloche',117,276], ['books',347,771], ['guestLuggage',417,970],
+      ['bootStand',142,874], ['fern',939,797], ['keyCabinet',1302,975],
+      ['cloche',1058,414], ['teaBrazier',1365,295]
+    ],
+    hall2: [
+      ['keyCabinet',121,287], ['fern',200,461], ['books',1156,278], ['urn',1320,281],
+      ['teaBrazier',106,910], ['fern',513,959], ['books',1193,779], ['fern',1360,949]
+    ],
+    hall3: [
+      ['keyCabinet',297,214], ['bootStand',463,246], ['linen',1002,217],
+      ['keyCabinet',1363,321], ['linen',177,962], ['guestLuggage',266,956], ['gardenRack',1346,814],
+      ['bootStand',393,969], ['linen',1040,774]
+    ],
+    grandHall: [
+      ['fern',151,263], ['teaBrazier',368,428], ['keyCabinet',417,246],
+      ['books',1054,211], ['scoreStand',1306,268], ['cloche',147,730],
+      ['fern',981,950], ['teaBrazier',1218,954]
+    ],
+    upperGallery: [
+      ['bootStand',321,469], ['fern',173,434], ['teaBrazier',471,429], ['guestLuggage',679,210],
+      ['books',993,271], ['fern',857,464], ['bootStand',1151,476], ['books',1311,412],
+      ['keyCabinet',84,968], ['teaBrazier',299,899], ['guestLuggage',422,962], ['fern',601,756],
+      ['books',858,889], ['guestLuggage',982,962], ['fern',1164,707], ['linen',1294,753]
+    ],
+    staffGallery: [
+      ['linen',118,308], ['fern',425,365], ['bench',171,950], ['linen',368,953],
+      ['books',625,738], ['teaBrazier',851,842], ['fern',527,497],
+      ['guestLuggage',989,439], ['linen',1160,447], ['linen',1060,723], ['guestLuggage',1260,735]
+    ]
+  };
+  for (const [id, items] of Object.entries(roomClusters)) {
+    const map = MAPS[id];
+    const pieces = furnish(items);
+    map.solids.push(...(northRooms.includes(map) ? pieces.map(placeNorthFurniture) : pieces));
+  }
+
   // Non-directional pieces use their straight elevation. Only exact profiles
   // and purpose-drawn rear faces are allowed to select a side or back view.
   for(const m of Object.values(MAPS))for(const o of m.solids){

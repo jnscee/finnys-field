@@ -196,7 +196,10 @@
     ground(map) {
       const frost = this.presentation.atmosphere === 'frost', key = map.id + ':' + map.w + 'x' + map.h + ':' + frost;
       if (this.bGroundCache.has(key)) return this.bGroundCache.get(key);
-      const out = canvas(map.w * 24, map.h * 24), c = out.getContext('2d'); c.scale(.5, .5); c.imageSmoothingEnabled = false;
+      const out = canvas(map.w * 24, map.h * 24);
+      const c = out.getContext('2d', { alpha: false, willReadFrequently: true });
+      c.scale(.5, .5);
+      c.imageSmoothingEnabled = false;
       const forest = map.id !== 'garden' && map.id !== 'forecourt';
       this.turf(c, out.width, out.height, forest, frost);
       const routes = [], path = (points, width) => routes.push([points, width]);
@@ -901,14 +904,76 @@
       c.globalCompositeOperation = 'overlay';
       c.drawImage(this.bSun.ramp, 0, 0, this.width, this.height); c.restore();
     }
+    groundUnderlay(c, map) {
+      const forest = map.ground === 'forest';
+      const frost = this.presentation.atmosphere === 'frost';
+      const key = frost ? 'frost' : forest ? 'forest' : 'grass';
+      if (this.groundMatteKey !== key) {
+        const tile = canvas(96, 96), g = tile.getContext('2d');
+        const color = frost ? '#bdcdc3' : forest ? '#568259' : '#7fa262';
+        fill(g, 0, 0, 96, 96, color);
+        for (let i = 0; i < 140; i++)
+          fill(g, Math.floor(noise(i, 30) * 96), Math.floor(noise(i, 19) * 96), 2 + i % 4, 2,
+            i % 2 ? '#eaf7c025' : '#2f553125');
+        this.groundMatte = c.createPattern(tile, 'repeat') || color;
+        this.groundMatteKey = key;
+      }
+      const {x,y}=project(this.bView,0,0);
+      if (!this.presentation.perspective) {
+        fill(c,x,y,map.w*T*this.bView.zoom,map.h*T*this.bView.zoom,this.groundMatte);
+      } else {
+        const endY = clamp(unproject(this.bView,this.width/2,this.height+2).y, 0, map.h*T);
+        const w = map.w*T;
+        polygon(c, [project(this.bView,0,0),project(this.bView,w,0),
+          project(this.bView,w,endY),project(this.bView,0,endY)],this.groundMatte);
+      }
+    }
+    clearingLight(c, map, state) {
+      if (!this.presentation.lighting || this.presentation.quality === 'low' ||
+          state.weather === 'rain' || this.presentation.atmosphere === 'frost') return;
+      const presence = clamp((state.minutes - 360) / 90, 0, 1) *
+        clamp((1080 - state.minutes) / 140, 0, 1);
+      if (!presence) return;
+      const pools = {
+        garden: [[20.4,15,134,75],[9,21,96,63],[31,14.8,103,62]],
+        forecourt: [[14,8.2,108,68],[14,12.3,104,63]],
+        woods: [[18.5,10.6,110,73],[26,17.6,103,77]],
+        deepwoods: [[16,12.3,112,74],[31,14,125,73]],
+        camp: [[5.8,12.1,83,52],[16.1,10.9,123,65],[21,13,95,56]],
+        ruins: [[10,10.8,103,60],[23,10.2,121,77]]
+      }[map.id];
+      if (!pools) return;
+      if (!this.clearingGlow) {
+        const glow = canvas(64, 64), g = glow.getContext('2d');
+        const falloff = g.createRadialGradient(32,32,0,32,32,32);
+        falloff.addColorStop(0,'#ffdf8b28');
+        falloff.addColorStop(.45,'#ffe8a514');
+        falloff.addColorStop(1,'#ffe8a500');
+        fill(g,0,0,64,64,falloff);
+        this.clearingGlow = glow;
+      }
+      c.save();
+      c.globalCompositeOperation = 'screen';
+      c.globalAlpha = presence;
+      c.imageSmoothingEnabled = true;
+      for (const [x,y,w,h] of pools) {
+        const p = project(this.bView,x*T,y*T);
+        const rx=w*p.scale, ry=h*p.scale*this.bView.pitch;
+        if (rx<=0 || ry<=0 || p.x+rx<0 || p.y+ry<0 || p.x-rx>this.width || p.y-ry>this.height) continue;
+        c.drawImage(this.clearingGlow,p.x-rx,p.y-ry,rx*2,ry*2);
+      }
+      c.restore();
+    }
     updatePlotGround(map, state) {
       if (map.id !== 'garden') return this.ground(map);
       const stamp = map.w + 'x' + map.h + ':' + this.presentation.atmosphere + ':' + (state.weather === 'rain') + ':' + (state.flags?.gardenExpanded ? 1 : 0) + ':' + (state.quests?.gardenExtension ? 1 : 0) + ':' + state.plots.map(p => `${p.x},${p.y},${p.tilled ? 1 : 0},${p.watered ? 1 : 0}`).join(';');
       if (stamp === this.bPlotStamp && this.bPlotGround) return this.bPlotGround;
       const base = this.ground(map), out = this.bPlotGround || canvas(base.width, base.height);
       if(out.width!==base.width||out.height!==base.height){out.width=base.width;out.height=base.height;}
-      const c = out.getContext('2d');
-      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, out.width, out.height); c.drawImage(base, 0, 0); c.scale(.5, .5);
+      const c = out.getContext('2d', { willReadFrequently: true });
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, out.width, out.height);
+      c.scale(.5, .5);
       if (state.flags?.gardenExpanded) this.groundBed(c, 21.85 * T, 10.85 * T, 5.3 * T, 6.3 * T);
       if(state.quests?.gardenExtension)this.groundBed(c,7.8*T,28.8*T,8.4*T,7.4*T);
       this.plotLookup = new Map(state.plots.map(p => [p.x + ',' + p.y, p])); this.bakingGround = true;
@@ -954,7 +1019,16 @@
       const worldW = map.w * T, worldH = map.h * T;
       if (!this.presentation.perspective) {
         const origin = project(view, 0, 0);
-        c.drawImage(image, Math.round(origin.x), Math.round(origin.y), worldW * view.zoom, worldH * view.zoom);
+        const x = Math.round(origin.x), y = Math.round(origin.y);
+        const scale = view.zoom * 2;
+        const left = clamp(Math.floor(-x / scale), 0, image.width);
+        const top = clamp(Math.floor(-y / scale), 0, image.height);
+        const right = clamp(Math.ceil((this.width - x) / scale), 0, image.width);
+        const bottom = clamp(Math.ceil((this.height - y) / scale), 0, image.height);
+        if (right > left && bottom > top) {
+          const w = right-left, h = bottom-top;
+          c.drawImage(image,left,top,w,h,x+left*scale,y+top*scale,w*scale,h*scale);
+        }
         return;
       }
       const top = clamp(Math.floor(unproject(view, this.width / 2, -2).y), 0, worldH);
@@ -1721,7 +1795,10 @@
       this.bShiftY = Math.cos(time * .061) * (visual.shake || 0);
       c.save(); if (visual.shake) c.translate(this.bShiftX, this.bShiftY);
       const floorStart=measuring?performance.now():0;
-      this.floorImage(c, this.updatePlotGround(map, state), map);
+      this.groundUnderlay(c, map);
+      this.floorImage(c, this.ground(map), map);
+      if (map.id === 'garden') this.floorImage(c, this.updatePlotGround(map, state), map);
+      this.clearingLight(c, map, state);
       if(map.id==='forecourt')this.forecourtEdges(c,map);
       this.borderCanopy(c,map);
       const sceneStart=measuring?performance.now():0;

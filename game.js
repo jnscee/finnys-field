@@ -188,9 +188,9 @@
     musicDay={day,seed:musicSeed,file:tracks[index]};
     return musicDay.file;
   }
-  const royalTheme='Suikoden Tierkreis EXTRA OST - Disc 1 - 4 Intentions of the Imperial Family.m4a';
   const characterMusic = {
-    soma: royalTheme, agni: royalTheme,
+    soma: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 4 Intentions of the Imperial Family.m4a',
+    agni: 'Suikoden Tierkreis OST - D1 - 18. Janamu Sorcery Empire.m4a',
     snake: 'Suikoden Tierkreis OST - D1 - 22. Village in the Mountains.m4a',
     meyrin: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 2 Frontier Hamlet.m4a',
     bard: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 3 Wandering Caravan(1).m4a',

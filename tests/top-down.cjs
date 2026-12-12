@@ -92,7 +92,7 @@ old.mapId='ruins';old.flags.ruinsOpen=true;old.gold=741;
 old.content.chop={cut:{'ruins:tree2':old.day},hits:{}};
 old.content.debris={seeded:1,wild:{woods:1,deepwoods:1},list:[...deep]};
 const trees=ruins.solids.filter(o=>o.kind==='tree');
-assert.equal(trees.length,18);
+assert.equal(trees.length,26);
 assert.deepEqual(trees.slice(0,10).map(t=>[t.x,t.y]),[[4,5],[8,16],[12,4],[14,17],[22,4.5],[26,15],[27,6],[6,9],[16,6.5],[24,18]]);
 Object.assign(old.player,pos(trees[10].x+.65,trees[10].y+.65));
 F.save(old);
@@ -120,4 +120,26 @@ for(let i=0;i<5;i++)F.sleep(saved);
 const full=harvest(saved,'ruins');
 assert.equal(full.length,78);assert(full.filter(o=>o.k==='ore').length<=4);
 assert.equal(new Set(full.map(o=>o.x+','+o.y)).size,78);
-console.log('OK · ruins: 18 trees, old slot, 54 → 53 → 78, '+places.length+' accessible sites');
+console.log('OK · ruins: 26 trees, old slot, 54 → 53 → 78, '+places.length+' accessible sites');
+
+// Map changes must preserve items interrupted mid-gather, as well as the camp approach.
+const older=F.newGame();
+g.ensure(older);
+older.mapId='ruins';
+older.flags.ruinsOpen=true;
+const buried={ id:'old-ruins-rock',m:'ruins',k:'stone',n:1,v:2,x:11.5,y:15.5 };
+older.content.debris={seeded:1,wild:{woods:1,deepwoods:1,ruins:1},list:[buried]};
+assert(!F.canStand('ruins',buried.x*T,buried.y*T,14));
+D.facing(older,0,0);
+const shifted=harvest(older,'ruins')[0];
+assert.equal(shifted.id,'old-ruins-rock');assert.equal(shifted.n,1);
+assert(F.canStand('ruins',shifted.x*T,shifted.y*T,14));
+assert.deepEqual(F.outdoorPath('ruins',entry,pos(shifted.x,shifted.y)).at(-1),pos(shifted.x,shifted.y));
+const camp=F.MAPS.camp;
+assert.equal(camp.solids.filter(o=>o.kind==='tree'&&o.w<2&&o.h<2).length,12);
+for(const o of [...camp.objects,...camp.spawns,{x:18,y:12.5},{x:1.4,y:12.3}]) {
+  const goal=pos(o.x,o.y);
+  assert(F.canStand('camp',goal.x,goal.y));
+  assert.deepEqual(F.outdoorPath('camp',pos(3,12.2),goal).at(-1),goal);
+}
+console.log('OK · old ruins forage and 12 camp trees');

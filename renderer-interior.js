@@ -277,13 +277,19 @@
     return m < 420 || m >= 1020 ? 'dusk' : 'day';
   }
   const LIGHT = { day: 1, dusk: .45, rain: .3, night: 0 };
-  function windowLight(c, wall, phase = 'day') {
+  function windowLight(c, wall, phase, glow) {
     const {w,windows:n}=wall,y=wall.sillBase??wall.y, k=LIGHT[phase]??1;
     if(!k||!n)return;
     c.save(); c.globalAlpha=k;
     for (let i = 0; i < n; i++) {
       const x = wall.x - w/2 + (i + .5) * w / n;
       pool(c, x + 25, y + 96, 152, 218, '#ffdf8d3d');
+      if (glow) {
+        c.save();
+        c.globalCompositeOperation = 'screen';
+        pool(c, x + 16, y + 86, 73, 110, '#ffe7b22a');
+        c.restore();
+      }
       c.save(); c.translate(x, y); c.transform(1, 0, .25, 1, 0, 0);
       for (const px of [-48, 4]) for (const py of [58, 136]) {
         fill(c, px - 4, py - 4, 52, 74, '#fff1a812');
@@ -381,7 +387,9 @@
     }
     interiorGround(map) {
       const at=(x,y)=>planPixel(map,x,y);
-      const phase = lightPhase(this.lastState), key = map.id + ':' + phase;
+      const phase = lightPhase(this.lastState);
+      const glow = this.presentation.lighting && this.presentation.quality !== 'low';
+      const key = map.id + ':' + phase + ':' + glow;
       if (this.iGroundCache.has(key)) return this.iGroundCache.get(key);
       const out = makeCanvas(map.w*T/2,map.h*T/2), c=out.getContext('2d');
       c.scale(.5, .5); c.imageSmoothingEnabled = false;
@@ -467,7 +475,7 @@
           fill(c,x,piece.y,piece.w,4,'#301f2f60');
           fill(c,x,piece.y+4,piece.w,2,'#f8cd8d40');
         }
-        if(piece.windows)windowLight(c,piece,phase);
+        if(piece.windows)windowLight(c,piece,phase,glow);
       }
       this.iGroundCache.set(key, out); return out;
     }
@@ -1018,15 +1026,15 @@
           if (p.x < -200 || p.y < -200 || p.x > this.width + 200 || p.y > this.height + 200) continue;
           const s = p.scale || 1, seed = (o.x * 7.1 + o.y * 3.3), flick = 1 + Math.sin(time * .013 + seed) * .06 + Math.sin(time * .031 + seed * 2) * .04;
           const candle = o.kind === 'candle', fy = p.y - (candle ? 66 : o.kind === 'mantel' ? 28 : 22) * s, k = lit * (.55 + .45 * dim);
-          // 촛불빛: overlay로 주변 색을 살려 밝히고(뿌옇게 뜨지 않게), 불꽃 근처만 lighter로 환하게.
+          // 촛불빛: overlay로 주변 색을 살려 밝히고(뿌옇게 뜨지 않게), 불꽃 근처에만 엷은 스크린 합성.
           const r = (candle ? 190 : 230) * s * flick;
           c.globalCompositeOperation = 'overlay';
           let g = c.createRadialGradient(p.x, fy, 4 * s, p.x, fy, r);
           g.addColorStop(0, `rgba(255,200,110,${.95 * k})`); g.addColorStop(.3, `rgba(255,170,70,${.6 * k})`); g.addColorStop(.65, `rgba(240,140,50,${.22 * k})`); g.addColorStop(1, 'rgba(240,140,50,0)');
           c.fillStyle = g; c.fillRect(p.x - r, fy - r, r * 2, r * 2);
-          c.globalCompositeOperation = 'lighter';
+          c.globalCompositeOperation = 'screen';
           const r2 = (candle ? 62 : 80) * s * flick; g = c.createRadialGradient(p.x, fy, 1, p.x, fy, r2);
-          g.addColorStop(0, `rgba(255,220,150,${.5 * k})`); g.addColorStop(.4, `rgba(255,170,80,${.16 * k})`); g.addColorStop(1, 'rgba(255,150,60,0)');
+          g.addColorStop(0, `rgba(255,220,150,${.23 * k})`); g.addColorStop(.4, `rgba(255,190,100,${.07 * k})`); g.addColorStop(1, 'rgba(255,150,60,0)');
           c.fillStyle = g; c.fillRect(p.x - r2, fy - r2, r2 * 2, r2 * 2);
           c.globalCompositeOperation = 'overlay';
           c.fillStyle = `rgba(255,180,90,${.35 * k})`; c.beginPath(); c.ellipse(p.x, p.y + 2 * s, 70 * s * flick, 24 * s, 0, 0, Math.PI * 2); c.fill();
