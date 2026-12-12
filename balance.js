@@ -87,10 +87,11 @@
   for (const id of ['strawberry', 'white_strawberry', 'corn', 'blueberry']) { const seed = I[id + '_seed'], cr = C[id]; if (!seed || !cr) continue;
     const when = cr.seasons ? cr.seasons.map(i => ['봄', '여름', '가을', '겨울'][i]).join('·') + '에 ' : '';
     seed.description = `${when}바깥 밭에서 물을 주고 ${cr.days}일 재배합니다.${cr.regrow ? ` 수확 후 ${cr.regrow}일마다 다시 자랍니다.` : ''}${cr.yield > 1 ? ` 한 번에 ${cr.yield}개씩 거둡니다.` : ''} 복구한 온실 밭에서는 계절과 상관없이 자랍니다.`; }
-  /* 보상: 호감도 장면에서는 돈을 주지 않고(스타듀밸리의 하트 이벤트처럼), 손님 부탁의 돈은 90%로. */
+  /* 보상: 호감도 장면에서는 돈을 주지 않고(스타듀밸리의 하트 이벤트처럼), 손님 부탁의 돈은 물건 출하가와 같게. */
   for (const g of Object.values(G?.GUESTS || {})) {
     for (const bd of g.bonds || []) if (bd.reward?.gold) { delete bd.reward.gold; if (!bd.reward.items) bd.reward.items = { fertilizer: 2 }; }
-    for (const rq of g.requests || []) if (rq.reward?.gold) rq.reward.gold = Math.round(rq.reward.gold * .9 / 5) * 5;   // 부탁이 어려워진 만큼 90%
+    // 손님 부탁의 돈은 가져다준 물건의 출하가와 똑같다(손해도 이득도 없이, 친밀도와 이야기가 덤). 값이 바뀌어도 따라가도록 그때그때 계산한다.
+    for (const rq of g.requests || []) if (rq.reward) Object.defineProperty(rq.reward, 'gold', { get: () => worth(rq.want), enumerable: true, configurable: true });
   }
   F.BALANCE = { eliteHpCap: 110, royalMarkup: 1.5 };
 })();
