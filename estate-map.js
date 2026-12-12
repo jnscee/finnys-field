@@ -98,8 +98,14 @@
     let out=rect(-2,-2,m.w+4,m.h+4,meadow?'#b6d990':'#97c88b')+rect(-2,-2,m.w+4,m.h+4,'url(#estate-meadow)')+
       (garden ? garden.routes.map(([points,width]) => {
         const lane='M'+points.map(([x,y]) => x+' '+y).join('L');
-        return line(lane,'#a4a87f',width+.25)+line(lane,'#e1d2a5',width);
+        return line(lane,'#a38c70',width+.25)+line(lane,'#d6b893',width);
       }).join('') : line(d,'#b4b979',2.14)+line(d,'#f3daa0',1.88)+`<path d="${d}" stroke="#fff4c1" stroke-width=".14" stroke-dasharray=".32 .76" fill="none"/>`);
+    if(garden){
+      out+=rect(32.65,10.82,5.35,4.36,'#d4caac',.15)+rect(23.9,25.86,12.06,1.98,'#d4caac',.15);
+      const palette={pink:'#97a96e',white:'#b2bb80',lavender:'#a69bab',herb:'#87a673',nursery:'#8fa878',fern:'#739966',orchard:'#9da86c',pasture:'#aac172',reed:'#7f9f72'};
+      for(const [x,y,w,h,kind] of F.GARDEN_PLANTINGS)out+=rect(x,y,w,h,palette[kind],.13);
+      out+=circle(35.36,13.08,.52,'#89a9ac');
+    }
     if(garden?.plaza){
       const {x,y,right,bottom}=garden.plaza;
       out+=rect(x,y,right-x,bottom-y,'#d4caac',.14);

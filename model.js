@@ -160,6 +160,33 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     hallRect(516,70,174,75,'wall'),hallRect(758,70,174,75,'wall'),
     ...[488,932].flatMap(x=>[hallRect(x,66,28,250,'wall'),hallRect(x,414,28,86,'wall')])
   ];
+  // Low plantings frame the play areas. These are soil and groundcover,
+  // so they do not create invisible barriers or occupy cultivable tiles.
+  const GARDEN_PLANTINGS = [
+    [2.0, 10.1, 1.15, 5.7, 'pink'], [3.0, 15.9, 1.65, 1.1, 'white'],
+    [7.7, 15.9, 1.35, .82, 'pink'], [2.9, 18.15, 5.15, .78, 'herb'],
+    [2.9, 19.5, 5.15, .78, 'lavender'], [2.9, 22.2, 4.8, 2.65, 'nursery'],
+    [8.47, 12, .74, 4.8, 'lavender'], [8.42, 18.15, .81, 6.8, 'white'],
+    [18.73, 14.05, .72, 2.72, 'white'], [18.77, 18.92, .65, 5.83, 'lavender'],
+    [9.55, 10.18, 3.04, .38, 'pink'], [15.48, 10.18, 3.05, .38, 'pink'],
+    [23.4, 10.95, .87, 4.16, 'lavender'], [31.7, 10.95, .85, 4.38, 'white'],
+    [32.98, 11.16, 1.78, 1.29, 'pink'], [36.02, 11.16, 1.68, 1.29, 'white'],
+    [32.98, 13.46, 1.78, 1.35, 'white'], [36.02, 13.46, 1.68, 1.35, 'lavender'],
+    [24.6, 15.59, 1.35, .53, 'pink'], [28.14, 15.59, 2.06, .48, 'white'],
+    [23.35, 21.0, 4.65, .78, 'pink'], [29.3, 15.22, 7.86, 1.1, 'fern'],
+    [37.25, 16.0, 1.42, 5.3, 'fern'], [29.05, 21.93, 1.18, 1.5, 'lavender'],
+    [35.25, 21.95, 2.15, 2.32, 'pink'], [30.42, 23.48, 4.76, .63, 'reed'],
+    [23.65, 24.72, 10.7, 1.01, 'fern'],
+    [24.26, 26.2, 4.52, 1.34, 'pink'], [30.28, 26.2, 5.36, 1.36, 'white'],
+    [2.2, 26.3, 5.35, 1.3, 'fern'], [3.05, 29.35, 5.56, 1.35, 'pink'],
+    [9.35, 30.65, 9.18, .73, 'lavender'], [6.28, 32.2, 11.5, .74, 'white'],
+    [6.5, 33.97, 11.05, 1.28, 'orchard'], [6.5, 37.58, 11.05, 1.24, 'orchard'],
+    [5.14, 33.67, 1.03, 5.27, 'fern'], [17.73, 33.67, .99, 5.27, 'fern'],
+    [6.22, 39.48, 11.5, .89, 'pink'],
+    [24.85, 29.25, 3.5, .74, 'white'], [31.88, 28.78, 4.44, .71, 'fern'],
+    [24.13, 34.92, 4.59, 2.14, 'pasture'], [31.62, 34.82, 5.33, 2.24, 'pasture'],
+    [24.15, 37.49, 6.08, .98, 'lavender'], [30.42, 37.49, 6.5, .98, 'white']
+  ];
   function gardenPaths(map) {
     const axis = HOUSE_AXIS;
     const routes = [
@@ -199,6 +226,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         // A single rail separates the pastures from the path without closing the yards.
         rect(23.8, 33.4, .15, 3.95, 'fence'), rect(30.25, 33.4, .15, 3.95, 'fence'),
         rect(37.23, 33.4, .15, 3.95, 'fence'), rect(23.8, 37.35, 13.58, .15, 'fence'),
+        outdoorProp(34.81, 12.55, 1.1, .75, 'birdbath', .18, .36),
+        ...[[2.28,19.65,154],[38.46,14.98,157],[36.93,24.31,169],[3.15,33.77,152],[37.73,38.46,174]]
+          .map(([x,y,crownWidth])=>({...rect(x-.27,y-.55,.54,.55,'orchardTree'),crownWidth})),
         // The formal east flower bed has a centred opening toward the house.
         rect(24.57, 10.6, .15, 4.72, 'fence'), rect(31.35, 10.6, .15, 4.72, 'fence'),
         rect(24.72, 10.6, 2.28, .15, 'fence'), rect(29, 10.6, 2.5, .15, 'fence'),
@@ -1596,7 +1626,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { hallAt, gardenPaths, GARDEN_BEDS, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     syncGardenPlots, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

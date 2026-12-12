@@ -108,7 +108,7 @@
       this.measurePerformance=false; this.frameTimings=null;
       const files = {
         shelters:'camp-shelters.webp',campGear:'camp-gear.webp',timber:'timber-trees.webp', fittings:'estate-fittings.webp', terrace:'garden-terrace.webp', manor: 'estate-manor.webp', pavilions:'garden-buildings.webp', heraldry:'court-heraldry.webp', annex:'estate-annex.webp', crowns:'forest-crowns.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
-        kitchenGarden: 'kitchen-garden.webp', garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
+        kitchenGarden: 'kitchen-garden.webp', gardenBotany: 'garden-botany.webp', garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
       };
       const loading = Object.entries(files).map(([key, file]) => new Promise(resolve => {
         const img = new Image(); img.onload = () => { this.bArt[key] = img; resolve(true); }; img.onerror = () => resolve(false);
@@ -120,6 +120,7 @@
         for (const key of ['garden', 'kitchenGarden', ...Object.keys(estateCells)]) {
           for (let i=0; i<4; i++) this.bFrame(key, i);
         }
+        for (let i=0; i<9; i++) this.bFrame('gardenBotany',i);
         this.bFrame('buildings', 3); // gas lamp
       });
     }
@@ -166,7 +167,7 @@
       const id = key + ':' + index;
       if (this.bFrames.has(id)) return this.bFrames.get(id);
       const src = this.bArt[key]; if (!src) return null;
-      const size = key === 'manor' ? 1 : 2;
+      const size = key === 'manor' ? 1 : key === 'gardenBotany' ? 3 : 2;
       const w = Math.floor(src.naturalWidth / size), h = Math.floor(src.naturalHeight / (key==='timber'?1:size));
       const [sx,sy,sw,sh] = estateCells[key]?.[index] || [index % size * w, Math.floor(index / size) * h, w, h];
       const tmp = canvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
@@ -191,7 +192,7 @@
       const value = { img, shadow: silhouette, w: img.width, h: img.height };
       // Reuse the source alpha already read for trimming. Empty space around
       // a roof, through an arch or below a bench must not hide the whole prop.
-      if (estateCells[key] || ['pavilions','annex','heraldry','manor','kitchenGarden'].includes(key)) {
+      if (estateCells[key] || ['pavilions','annex','heraldry','manor','kitchenGarden','gardenBotany'].includes(key)) {
         const mask = value.mask = new Uint8Array(64*64);
         for (let row=0; row<64; row++) for (let col=0; col<64; col++) {
           const x=x0+Math.floor((col+.5)*cw/64), y=y0+Math.floor((row+.5)*ch/64);
@@ -214,20 +215,18 @@
       const forest = map.id !== 'garden' && map.id !== 'forecourt';
       this.turf(c, out.width, out.height, forest, frost);
       const routes = [], path = (points, width) => routes.push([points, width]);
-      const pave = () => this.paths(c, routes, out.width, out.height, forest, frost);
+      const pave = () => this.paths(c, routes, out.width, out.height, forest, frost, map.id === 'garden');
       if (map.id === 'garden') {
         const { routes: gardenRoutes, plaza } = this.model.gardenPaths(map);
         routes.push(...gardenRoutes);
         pave();
         if (plaza) this.gardenCourt(c, plaza.x * T, plaza.y * T, (plaza.right - plaza.x) * T, (plaza.bottom - plaza.y) * T);
         this.gardenCourt(c, 30.34 * T, 21.95 * T, 4.72 * T, 1.52 * T);
-        for (const [x, y, w, h, color] of [
-          [10.1, 10.24, 2.45, .34, 'rose'], [15.48, 10.24, 2.51, .34, 'rose'],
-          [24.9, 15.66, 1.14, .40, 'rose'], [28.55, 15.66, 2.33, .40, 'white'],
-          [23.3, 20.93, 4.5, .40, 'white'],
-          [3.25, 18.35, 4.65, .49, 'herb'], [3.25, 19.68, 4.65, .49, 'herb'],
-          [6.75, 39.6, 10.28, .47, 'white'], [24.35, 37.4, 4.4, .4, 'herb'], [31.7, 37.4, 5.2, .4, 'herb']
-        ]) this.flowerBorder(c, x * T, y * T, w * T, h * T, color);
+        this.gardenCourt(c, 32.65*T, 10.82*T, 5.35*T, 4.36*T);
+        this.gardenCourt(c, 23.9*T, 25.86*T, 12.06*T, 1.98*T);
+        for (const [x,y,w,h,kind] of this.model.GARDEN_PLANTINGS) this.plantedBorder(c,x*T,y*T,w*T,h*T,kind,frost);
+        this.gardenCourt(c, 9.2*T, 28.52*T, 9.62*T, 1.89*T);
+        this.inlaidStone(c, 35.36*T, 13.08*T, 35, 29);
         // 장식 과일나무 밑동의 흙자리: 나무가 있는 자리에만 그린다(편집기에서 옮기면 따라간다).
         for (const t of map.solids.filter(o => o.kind === 'orchardTree')) {
           const x = t.x + t.w / 2, y = t.y + t.h * .73;
@@ -239,7 +238,7 @@
         const margin = ([x,y,w,h]) => [(x-.22)*T, (y-.18)*T, (w+.44)*T, (h+.36)*T];
         this.groundBed(c, ...margin(starter));
         this.flowerBedEdge(c, ...margin(flowers));
-        fill(c, ...margin(extension), '#71895426');
+        this.plantedBorder(c, ...margin(extension), 'cover', frost);
         for (const x of [extension[0]-.2, extension[0]+extension[2]]) {
           for (const y of [extension[1]-.2, extension[1]+extension[3]]) {
             fill(c,x*T,y*T,12,10,'#626f52');fill(c,x*T,y*T-2,12,6,'#c0b79a');
@@ -433,6 +432,45 @@
         fill(c,x+2,yy,4,2,'#98947f');fill(c,x+w-6,yy,4,2,'#98947f');
       }
     }
+    plantedBorder(c,x,y,w,h,kind,frost) {
+      const turf=['fern','pasture','cover'].includes(kind);
+      const garden={
+        pink:[0,7], white:[1,8], lavender:[2,4], herb:[3,4], nursery:[3,2], fern:[4,8],
+        reed:[5,4], orchard:[4,8], pasture:[4,3], cover:[4,3]
+      };
+      const [first,second]=garden[kind];
+      const frames=[this.bFrame('gardenBotany',first),this.bFrame('gardenBotany',second)];
+      const shade=frost?'#9cb2a0':turf?'#627f4c':'#766349', edge=frost?'#b9c7b2':turf?'#819358':'#a49170';
+      if(turf||kind==='reed'){
+        for(let row=0;row<h;row+=4){
+          const inset=Math.min(w*.23,Math.max(0,12-Math.min(row,h-row))*1.4)+noise(x,row+y)*9;
+          fill(c,x+inset,y+row,w-inset*2,4,row<5||row>h-7?edge:shade);
+        }
+      }else{
+        this.flowerBedEdge(c,x,y,w,h);
+        fill(c,x+5,y+5,w-10,h-10,shade);
+      }
+      c.save();
+      if(frost)c.globalAlpha=.68;
+      const step=kind==='cover'?29:kind==='orchard'?36:32;
+      for(let yy=y+Math.min(h-3,21);yy<y+h+7;yy+=step){
+        for(let xx=x+Math.min(w-5,17);xx<x+w-3;xx+=step){
+          const n=noise(xx,yy);
+          if((kind==='pasture'||kind==='orchard') && n<.56)continue;
+          const f=frames[n>.59?1:0];
+          const px=xx+(n-.5)*Math.min(12,w*.23),py=yy+(n-.5)*10;
+          if(f){
+            const sw=Math.min(w+16,46+n*16),sh=Math.min(h+16,sw*f.h/f.w);
+            c.drawImage(f.img,Math.round(px-sw/2),Math.round(py-sh),Math.round(sw),Math.round(sh));
+          }else{
+            fill(c,px-12,py-10,24,12,'#405b39');
+            fill(c,px-10,py-14,19,12,'#6c884a');
+            fill(c,px-7,py-14,5,4,kind==='pink'?'#d99b98':kind==='lavender'?'#967ca9':kind==='white'?'#e3d9af':'#a2a866');
+          }
+        }
+      }
+      c.restore();
+    }
     flowerBorder(c, x, y, w, h, kind = 'rose') {
       const frost = this.presentation.atmosphere === 'frost';
       fill(c, x - 3, y - 3, w + 6, h + 6, '#63806a');
@@ -548,7 +586,7 @@
     }
     // A single mask gives all the paths a continuous paving pattern. The
     // corners and crossings share grout and trim, without end caps across them.
-    paths(c, routes, w, h, forest, frost) {
+    paths(c, routes, w, h, forest, frost, warm = false) {
       const mask = canvas(w, h), m = mask.getContext('2d', { willReadFrequently: true });
       m.lineJoin = 'round'; m.lineCap = 'round';
       const stroke = (delta, col) => {
@@ -558,13 +596,13 @@
           pts.forEach(([x, y], i) => i ? m.lineTo(x * 24, y * 24) : m.moveTo(x * 24, y * 24)); m.stroke();
         }
       };
-      stroke(8, '#32573d48'); stroke(4, frost ? '#e6efe5' : forest ? '#778454' : '#897e60');
-      stroke(2, forest ? '#948458' : '#d9c79e'); stroke(-1, forest ? '#a58b63' : '#796f60');
+      stroke(8, '#32573d48'); stroke(4, frost ? '#e6efe5' : forest ? '#778454' : warm ? '#837051' : '#897e60');
+      stroke(2, forest ? '#948458' : warm ? '#c3a27c' : '#d9c79e'); stroke(-1, forest ? '#a58b63' : warm ? '#795d46' : '#796f60');
       c.drawImage(mask, 0, 0, w * 2, h * 2);
       m.clearRect(0, 0, w, h); stroke(-3, '#fff');
       const tiles = canvas(192, 176), d = tiles.getContext('2d');
-      fill(d, 0, 0, 192, 176, forest ? '#ab8e62' : '#716d5e');
-      const stones = frost ? ['#9ca5aa','#8c9aa2','#87949b','#80949c','#98a5a6'] : ['#a99b82','#a79c88','#b2a890','#a89f90','#98958a'];
+      fill(d, 0, 0, 192, 176, forest ? '#ab8e62' : warm ? '#765e4b' : '#716d5e');
+      const stones = frost ? ['#9ca5aa','#8c9aa2','#87949b','#80949c','#98a5a6'] : warm ? ['#af9277','#b1987e','#bda082','#a68c73','#a78e78'] : ['#a99b82','#a79c88','#b2a890','#a89f90','#98958a'];
       // Staggered, chipped flagstones in the garden, packed earth in the woods.
       if (!forest) for (let y = 0; y < 176; y += 11) {
         const shift = (y % 2) * 12;
@@ -1148,7 +1186,7 @@
           else items.push({kind:'solid',x:cx*T,y:base*T,w:144,h:70,o});
         }
         else if (o.kind === 'orchardTree') {
-          if (map.id === 'garden' && this.bArt.kitchenGarden) estate('kitchenGarden', 0, 'tree', cx, base, 123, 'gardenPear');
+          if (map.id === 'garden' && this.bArt.kitchenGarden) estate('kitchenGarden', 0, 'tree', cx, base, o.crownWidth || 123, 'gardenPear');
           else add('tree', cx, base, 119, 152, 0);
         }
         else if (o.kind === 'archPost'||o.kind==='boundaryTree') continue; // Both posts share one rose walk.
@@ -1198,6 +1236,16 @@
         if (this.bArt.kitchenGarden) {
           estate('kitchenGarden', 2, 'ornament', 3.55, 16.84, 70, 'planter');
           estate('kitchenGarden', 3, 'ornament', 7.8, 16.8, 69, 'pottingBench');
+        }
+        if(this.bArt.gardenBotany){
+          for(const [x,y,i,w] of [
+            [3.8,22.3,6,66],[6.8,22.3,6,66],[33.55,12.38,6,66],[37.45,12.38,6,64],
+            [29.52,17.4,5,59],[36.85,17.55,5,55],[37.4,20.65,5,56],
+            [23.38,21.92,7,74],[27.85,21.92,0,76],
+            [24.2,25.3,1,74],[28.7,25.36,0,80],[32,25.48,7,83],[35.45,25.62,8,76],
+            [5.8,32.6,8,68],[18.2,32.78,8,66],[4.8,39.0,7,74],[18.6,39.02,0,65],
+            [24.0,38.23,1,71],[29.85,38.24,0,78],[37.05,38.3,1,72]
+          ])estate('gardenBotany',i,'shrub',x,y,w,'gardenGrowing');
         }
         for(const tree of window.GardenChop?.gardenTrees?.()||[])timberTree(...tree.deco,tree.chopId);
         // Follow the actual boundary. The old south arch now leads to the beds.
@@ -1254,7 +1302,7 @@
       if (item.feature === 'gardenPear') {
         const season = this.model.getSeason(state).index;
         if (season === 2) item = { ...item, frame: 1 };
-        if (season === 1 || season === 3) item = { ...item, atlas: 'garden', h: 151 };
+        if (season === 1 || season === 3) item = { ...item, atlas: 'garden', h: Math.round(item.w * 1.23) };
       }
       const key = this.spriteAtlasKey(item);
       const frame = this.bFrame(key, item.frame);
