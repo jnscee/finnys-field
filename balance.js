@@ -61,6 +61,15 @@
     if (seed) { seed.price = price; crop.price = price; seed.sell = Math.floor(price / 2); seed.description = (seed.description || '').replace(/\d+일 재배합니다/, days + '일 재배합니다').replace(/수확 후 \d+일마다/, '수확 후 ' + regrow + '일마다'); }
     if (I[id + '_prime']) I[id + '_prime'].sell = Math.round(sell * 1.25);   // 스타듀밸리의 은별 품질
   }
+  /* 의뢰 난이도를 조금 올린다(튜토리얼인 밭 준비·순무 납품과 이야기에 묶인 백딸기 시험 재배는 그대로). */
+  const HARDER = {
+    gardenExtension: [{ timber: 8, stone: 6, fiber: 6 }, '목재 8 · 돌 6 · 식물 섬유 6을 모아 남쪽 채소밭을 정비하세요.'],
+    receptionFlowers: [{ rose: 4 }, '남쪽 화단에서 장미 4송이를 길러 응접실 꽃꽂이에 납품하세요.'],
+    pantryDelivery: [{ carrot: 4, potato: 4 }, '주방에서 쓸 당근 4개와 감자 4개를 세바스찬에게 납품하세요.'],
+    orchardStart: [{ timber: 9, stone: 6 }, '목재 9 · 돌 6을 모아 남쪽 과수원의 여섯 자리를 준비하세요.'],
+    greenhouse: [{ timber: 15, stone: 12, iron: 4 }, '응접실의 꽃을 납품한 뒤 목재 15 · 돌 12 · 철 4를 모아 온실을 복구하세요.']
+  };
+  for (const [id, [costs, description]] of Object.entries(HARDER)) if (F.QUESTS[id]) Object.assign(F.QUESTS[id], { costs, description });
   /* 스타듀밸리와 같은 철·수확량: 딸기는 봄(백딸기는 이야기에 쓰이므로 봄~가을), 옥수수는 여름·가을, 블루베리는 한 번에 3개, 해바라기 씨앗은 £125. */
   if (C.strawberry) C.strawberry.seasons = [0];
   if (C.white_strawberry) C.white_strawberry.seasons = [0, 1, 2];

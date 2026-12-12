@@ -427,3 +427,20 @@ button.em-person:hover{background:#efe4c5}
 .em-face{display:block;flex:none;border-radius:50%;background-color:#fffaf0;background-repeat:no-repeat;box-shadow:0 0 0 2px #fffaf0,0 0 0 4px #c8b48a}
 .em-face-blank{width:46px;height:46px;display:grid;place-items:center;font-style:normal;font-weight:700}
 .em-guest{padding:1px 6px;border-radius:99px;background:#f2bb82;color:#573d2f;font-size:11px!important;opacity:1!important}
+/* 선물하기 */
+.gift-note{margin:0 0 12px;color:#6d5a40;font-size:14px}
+.gift-empty{padding:18px;text-align:center;color:#7a6a52}
+.gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.gift-grid button{display:grid;justify-items:center;gap:4px;padding:12px 8px;border:0;border-radius:14px;background:#f7efd9;box-shadow:0 2px 0 #7867472e;cursor:pointer;font:inherit;color:#4a3b28}
+.gift-grid button:hover:not(:disabled),.gift-grid button:focus-visible{background:#fff7df;box-shadow:0 0 0 2px #e2b65a inset,0 2px 0 #7867472e}
+.gift-grid button:disabled{opacity:.5;cursor:default}
+.gift-grid b{font-size:14px}
+.gift-grid small{font-size:12px;color:#7a6a52}
+.gift-grid em{font-style:normal;color:#c0567a;font-weight:700}
+/* 오른쪽 패널: 맡은 부탁 */
+.quest-extra{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #b8a37f88}
+.quest-extra:empty{display:none}
+.quest-extra div{display:grid;gap:2px;font-size:12.5px;line-height:1.35}
+.quest-extra b{font-weight:700;color:#4a3b28}
+.quest-extra span{color:#6b5a42}
+.quest-extra .ok{color:#3d7f3a;font-weight:700}

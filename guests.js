@@ -24,8 +24,8 @@
       chat: ['밭 흙이 따뜻해서 낮잠 자기 좋다, 라고 괴테가 말했어. ……밭에는 안 들어가게 할게, 라고 에밀리가 말했어.', '스마일이 여기 있어도 된다고 했어. 앞으로 일은 제대로 할게, 라고 와일드가 말했어.', '피니는 뱀을 봐도 소리를 안 질러서 좋다, 라고 브론테가 말했어.'],
       love: ['egg', 'large_egg', 'smoked_fish'], like: ['crucian', 'loach', 'milk', 'baked_sweet_potato'], thanks: '……고마워, 라고 에밀리가 말했어. ……나도 고마워.',
       requests: [
-        { title: '뱀들의 잠자리', want: { fiber: 6, timber: 3 }, reward: { gold: 150, items: { egg: 2 } }, ask: '온실 구석에 뱀들이 잘 상자를 만들고 싶다, 라고 키츠가 말했어. 덩굴이랑 나무가 필요해. …라고 워즈워스가 말했어.', done: '……따뜻하다, 라고 모두가 말했어. 고마워, 피니.' },
-        { title: '달걀을 좋아하는 녀석', want: { egg: 3 }, reward: { gold: 200 }, ask: '달걀을 먹고 싶대. ……세 개, 라고 오스카가 말했어.', done: '한입에 삼켰어. ……맛있다, 라고 오스카가 말했어.' }],
+        { title: '뱀들의 잠자리', want: { fiber: 8, timber: 4 }, reward: { gold: 150, items: { egg: 2 } }, ask: '온실 구석에 뱀들이 잘 상자를 만들고 싶다, 라고 키츠가 말했어. 덩굴이랑 나무가 필요해. …라고 워즈워스가 말했어.', done: '……따뜻하다, 라고 모두가 말했어. 고마워, 피니.' },
+        { title: '달걀을 좋아하는 녀석', want: { egg: 4 }, reward: { gold: 200 }, ask: '달걀을 먹고 싶대. ……네 개, 라고 오스카가 말했어.', done: '한입에 삼켰어. ……맛있다, 라고 오스카가 말했어.' }],
       bonds: [
         { rel: 30, title: '풋맨의 이름표', reward: { gold: 200 }, memory: '스네이크 씨가 세바스찬 씨에게 받은 이름표를 보여 줬다. 스네이크 씨도 뱀들도 팬텀하이브 식구다.', lines: [
           'snake|피니. 나도 오늘 이름표를 받았어. 풋맨, 스네이크…라고, 키츠가 말했어', '피니안|와, 멋져요! 저도 처음 정원사 모자를 받았을 때 하루 종일 쓰고 잤어요!',
@@ -36,11 +36,11 @@
     lizzy: { name: '엘리자베스', role: '시엘의 약혼녀', when: [2, 9], hours: [600, 1020], at: ['garden', 16.5, 21.7], rain: ['hall', 'reception'],
       style: { skin: '#f3d6c2', hair: '#f0cf6a', hairLight: '#f8e6a0', coat: '#e58aa6', coatLight: '#f4b9c9', pants: '#f7dfe6', height: 41 },
       hello: ['피니안! 오늘 정원도 너~무 귀여워!', '어머, 피니! 그 꽃 좀 보여 줘! 너~무 귀엽다!', '안녕, 피니안! 시엘은 오늘도 서재에 있어?'],
-      chat: ['이 정원에 리본을 달면 훨씬 귀여울 것 같지 않아?', '시엘이 웃는 걸 보고 싶어. 그래서 귀여운 걸 잔뜩 가져오는 거야.', '어머님은 엄하시지만, 잘 가꾼 정원은 꼭 칭찬하셔. 피니안도 힘내!'],
+      chat: ['이 정원에 리본을 달면 훨씬 귀여울 것 같지 않아?', '시엘은 웃으면 귀여운데 맨날 찡그려. 피니가 간지럼이라도 태워 봐!', '어머님은 정원 검사할 때 자를 들고 오셔. 진짜야! 피니안, 고랑 똑바로!'],
       love: ['white_tart', 'carrot_cake', 'rose', 'violet'], like: ['strawberry', 'rosewater', 'jam', 'rose_tea', 'blueberry_jam'], thanks: '꺄아, 귀여워! 고마워, 피니!',
       requests: [
-        { title: '시엘의 책상 꽃', want: { violet: 2, rose: 2 }, reward: { gold: 250, items: { rose_seed: 4 } }, ask: '시엘 책상에 놓을 작은 꽃다발을 만들고 싶어. 제비꽃이랑 장미를 두 송이씩 구해 줄래?', done: '완벽해! 리본은 내가 묶을게. 시엘이 좋아하면 좋겠다!' },
-        { title: '귀여운 간식', want: { carrot_cake: 1 }, reward: { gold: 300 }, ask: '시엘이랑 먹을 귀여운 케이크가 필요해. 당근 케이크는 어때?', done: '주황색이 너무 예뻐! 시엘은 단것을 좋아하니까 분명 다 먹을 거야.' }],
+        { title: '시엘의 책상 꽃', want: { violet: 3, rose: 3 }, reward: { gold: 250, items: { rose_seed: 4 } }, ask: '시엘 책상에 놓을 작은 꽃다발을 만들고 싶어. 제비꽃이랑 장미를 세 송이씩 구해 줄래?', done: '완벽해! 리본은 내가 묶을게. 시엘이 좋아하면 좋겠다!' },
+        { title: '귀여운 간식', want: { carrot_cake: 2 }, reward: { gold: 300 }, ask: '시엘이랑 먹을 귀여운 케이크가 필요해. 당근 케이크 두 개, 어때?', done: '주황색이 너무 예뻐! 시엘은 단것을 좋아하니까 분명 다 먹을 거야.' }],
       bonds: [{ rel: 40, title: '가위를 쥔 손', reward: { gold: 300, items: { rose_seed: 6 } }, memory: '엘리자베스 님이 가지를 한 번에 잘라 내셨다. 도련님께는 비밀이다. 우리는 비밀이 있는 정원 친구다.', lines: [
         'lizzy|피니, 그 가지치기 가위 좀 빌려 줄래? ……이 가지, 여기서 자르면 되지?', '피니안|와! 한 번에 깨끗하게 잘렸어요. 손목 쓰는 게 세바스찬 씨 같아요!',
         'lizzy|쉿! ……시엘한테는 비밀이야. 시엘 앞에서는 지켜 주고 싶은 귀여운 약혼녀이고 싶거든.', '피니안|힘이 세도 귀여울 수 있어요! 저도 힘은 세지만 꽃을 좋아하잖아요.', 'lizzy|……후후, 그러네. 고마워, 피니. 우리 둘 다 비밀이 있는 정원 친구네.'] }] },
@@ -49,7 +49,7 @@
       hello: ['정원사인가. 등을 펴라.', '팬텀하이브의 정원이 흐트러지지 않았는지 보러 왔다.', '인사는 짧게. 손은 일을 계속하도록.'],
       chat: ['밭고랑이 곧군. 곧은 고랑은 곧은 마음에서 나온다.', '시엘은 당주다. 당주의 식탁에 오르는 것은 무엇이든 최고여야 한다.', '사냥철에는 이 숲도 쓸 만하겠어. 침입자 따위가 드나들게 두지 마라.'],
       love: ['aged_cheese', 'smoked_fish', 'winter_stew'], like: ['leek', 'potato', 'mushroom', 'grilled_fish'], thanks: '……받아 두지. 성의는 인정한다.',
-      requests: [{ title: '사냥 오찬', want: { smoked_fish: 2, mushroom_skewer: 1 }, reward: { gold: 400 }, ask: '사냥 오찬에 낼 것을 준비해라. 훈제 생선 둘, 버섯 꼬치 하나. 꾸밈은 필요 없다.', done: '간이 과하지 않군. 합격이다.' }],
+      requests: [{ title: '사냥 오찬', want: { smoked_fish: 3, mushroom_skewer: 2 }, reward: { gold: 400 }, ask: '사냥 오찬에 낼 것을 준비해라. 훈제 생선 셋, 버섯 꼬치 둘. 꾸밈은 필요 없다.', done: '간이 과하지 않군. 합격이다.' }],
       bonds: [{ rel: 40, title: '후작부인의 합격점', need: s => Object.keys(ensure(s).bundles.done).length >= 2, hint: '납품 목록 2개 완료', reward: { gold: 500 }, memory: '후작부인께서 나를 팬텀하이브의 정원사로 인정하셨다. 머리카락은 여전히 흐트러져 있다고 하셨지만.', lines: [
         'frances|정원사. 저택 창가와 선반이 네 밭에서 난 것으로 채워졌더군.', '피니안|네! 납품 목록을 하나씩 채우고 있어요.',
         'frances|머리카락은 여전히 흐트러져 있지만…… 일은 흐트러지지 않았어.', 'frances|팬텀하이브의 정원사로 인정하지. 시엘을 잘 부탁한다.'] }] },
@@ -58,16 +58,16 @@
       hello: ['오, 피니! 오늘은 뭐 캤어?', '피니! 나 놀러 왔어!', '시엘은 또 일해? 진짜 재미없는 녀석이라니까.'],
       chat: ['영국 겨울은 너무 추워! 그래도 여기 온실은 벵골 같아서 좋아.', '아그니 카레는 세계 최고야. 너도 먹어 보면 알 거야!', '나도 밭 좀 갈아 볼래! ……괭이가 생각보다 무겁네.'],
       love: ['curry', 'curry_bun'], like: ['tomato', 'potato', 'apple', 'corn', 'chai'], thanks: '오, 나 주는 거야? 고마워, 피니!',
-      requests: [{ title: '왕자의 밭 체험', want: { turnip: 5 }, reward: { gold: 250 }, ask: '시엘한테 내가 직접 뽑았다고 자랑하고 싶어! 순무 다섯 개만 갖다줄래?', done: '하하하! 이거 내가 뽑은 순무야! ……라고 해도 되지?' }],
+      requests: [{ title: '왕자의 밭 체험', want: { turnip: 7 }, reward: { gold: 250 }, ask: '시엘한테 내가 직접 뽑았다고 자랑하고 싶어! 순무 일곱 개만 갖다줄래?', done: '하하하! 이거 내가 뽑은 순무야! ……라고 해도 되지?' }],
       bonds: [{ rel: 40, title: '왕자의 화분', reward: { gold: 300, items: { tomato_seed: 4 } }, memory: '소마 님이 벵골에서 가져온 씨앗을 화분에 심으셨다. 매주 보러 오시겠다고 한다.', lines: [
         'soma|피니! 나도 화분 하나 줘. 벵골에서 가져온 씨앗 심어 볼래.', '피니안|좋아요! 흙은 이만큼 담고, 물은 손가락 한 마디만큼 주세요.',
         'soma|……싹 안 나면 어떡하지. 나 뭘 직접 해 본 적이 별로 없거든.', '피니안|매일 들여다보면 꼭 나와요. 저도 처음에는 순무 하나 못 키웠는걸요.', 'soma|그렇구나! 그럼 매주 보러 올게. 내 화분 잘 부탁해, 피니!'] }] },
     agni: { name: '아그니', role: '소마의 집사', when: [4, 11], hours: [600, 1080], at: ['hall', 'kitchen'], rain: ['hall', 'kitchen'],
       style: { skin: '#a87650', hair: '#e8e6e0', hairLight: '#f6f5f1', coat: '#2f6a4f', coatLight: '#4f8c6f', pants: '#e6e0cc', height: 52 },
       hello: ['나마스테, 피니안 님. 오늘도 좋은 흙냄새가 납니다.', '피니안 님, 소마 님이 폐를 끼치고 있지는 않습니까?', '오늘도 신께서 이 밭을 굽어보고 계십니다.'],
-      chat: ['향신료는 볶는 순서가 맛을 정합니다. 밭일의 순서와 같지요.', '바르도 님의 주방은 언제나 활기찹니다. 불길도 활기차지만요.', '소마 님께서는 이곳에 오시면 잘 웃으십니다. 감사드립니다, 피니안 님.'],
+      chat: ['향신료는 볶는 순서가 맛을 정합니다. 밭일의 순서와 같지요.', '바르도 님의 주방은 언제나 활기찹니다. 불길도 활기차지만요.', '소마 님께서는 이곳에 오시면 잘 웃으십니다. 그리고 잘 드십니다. 아주 잘.'],
       love: ['tomato', 'potato', 'dried_herb'], like: ['carrot', 'spinach', 'milk', 'corn', 'herb'], thanks: '이런 귀한 것을. 감사히 받겠습니다, 피니안 님.',
-      requests: [{ title: '모자란 향신 채소', want: { dried_herb: 2, tomato: 3 }, reward: { gold: 300 }, ask: '오늘 카레에 넣을 허브와 토마토가 조금 모자랍니다. 나누어 주실 수 있겠습니까?', done: '덕분에 소마 님께 따뜻한 카레를 올릴 수 있겠습니다.' }],
+      requests: [{ title: '모자란 향신 채소', want: { dried_herb: 3, tomato: 4 }, reward: { gold: 300 }, ask: '오늘 카레에 넣을 허브와 토마토가 조금 모자랍니다. 나누어 주실 수 있겠습니까?', done: '덕분에 소마 님께 따뜻한 카레를 올릴 수 있겠습니다.' }],
       bonds: [{ rel: 40, title: '한 잔의 짜이', reward: { recipe: 'chai' }, memory: '아그니 씨에게 짜이 끓이는 법을 배웠다. 우유를 먼저 끓이고, 찻잎은 불을 줄인 뒤에 넣는다.', lines: [
         'agni|피니안 님, 우유와 찻잎이 있으시다면 짜이를 끓여 드리겠습니다.', '피니안|짜이요? 달콤하고 매운 냄새가 나요!',
         'agni|우유를 먼저 끓이고, 찻잎은 불을 줄인 뒤에 넣습니다. 서두르면 쓴맛이 납니다.', 'agni|밭일로 지친 날에 드십시오. 만드는 법은 여기에 적어 두었습니다.'] }] },
@@ -76,7 +76,7 @@
       hello: ['……여왕 폐하의 집사, 찰스 핍스다.', '울타리 못이 하나 헐거웠다. 고쳐 두었다.', '……실례한다.'],
       chat: ['그레이가 주방을 비웠다면 미리 사과해 두지.', '폐하께서는 정원 산책을 즐기신다. 꽃 이름을 모두 외우고 계시지.', '작업복 소매가 터졌더군. ……꿰매 두었다. 병아리 자수는 덤이다.'],
       love: ['rose_tea', 'dried_herb', 'rose'], like: ['tea', 'violet', 'egg'], thanks: '……정중히 받겠다.',
-      requests: [{ title: '폐하의 향 견본', want: { rosewater: 1, rose_tea: 2 }, reward: { gold: 400 }, ask: '폐하께 올릴 견본을 추린다. 장미수 한 병과 장미 꽃잎차 두 잔 분량을 부탁한다.', done: '향이 과하지 않다. 폐하께서 기뻐하실 것이다.' }],
+      requests: [{ title: '폐하의 향 견본', want: { rosewater: 2, rose_tea: 3 }, reward: { gold: 400 }, ask: '폐하께 올릴 견본을 추린다. 장미수 두 병과 장미 꽃잎차 세 잔 분량을 부탁한다.', done: '향이 과하지 않다. 폐하께서 기뻐하실 것이다.' }],
       bonds: [{ rel: 40, title: '병아리 자수', reward: { gold: 300 }, memory: '핍스 씨가 해진 장갑에 가죽을 덧대 주셨다. 손등에는 병아리 자수가 있다.', lines: [
         'phipps|정원사. 장갑을 내놓아라.', '피니안|네? 아, 손가락 끝이 다 해졌어요. 힘 조절을 못 해서…….',
         'phipps|……가죽을 덧대고 두 번 박았다. 네 힘으로도 한 철은 버틸 것이다.', '피니안|와, 손등에 병아리가 있어요! 감사합니다, 핍스 씨!', 'phipps|……병아리는 눈에 잘 띄어서 잃어버리기는 힘들 거다.'] }] },
@@ -85,7 +85,7 @@
       hello: ['아~ 배고파. 정원사 군, 뭐 먹을 거 없어?', '여기 밭에서 난 건 다 맛있단 말이지. 오늘은 뭐가 익었어?', '핍스가 또 뭘 고치고 있어. 지루해 죽겠네~.'],
       chat: ['여왕 폐하의 집사는 배가 든든해야 검이 잘 나가는 법이라고.', '이 저택 주방은 가끔 폭발하던데, 맛은 괜찮단 말이지.', '백딸기? 그거 맛있더라. 한 바구니 더 없어?'],
       love: ['fish_pie', 'apple_pie', 'carrot_cake', 'curry_bun'], like: ['jam', 'cheese', 'grilled_fish', 'pumpkin_soup', 'bread'], thanks: '오, 센스 있네! 잘 먹을게~.',
-      requests: [{ title: '집사의 간식', want: { apple_pie: 1, fish_pie: 1 }, reward: { gold: 450 }, ask: '돌아가는 마차에서 먹을 게 필요해. 사과 파이 하나랑 생선 파이 하나. 금방 되지?', done: '음~ 합격! 폐하께 이 집 주방 얘기를 좋게 해 둘게.' }],
+      requests: [{ title: '집사의 간식', want: { apple_pie: 2, fish_pie: 1 }, reward: { gold: 450 }, ask: '돌아가는 마차에서 먹을 게 필요해. 사과 파이 둘이랑 생선 파이 하나. 금방 되지?', done: '음~ 합격! 폐하께 이 집 주방 얘기를 좋게 해 둘게.' }],
       bonds: [{ rel: 40, title: '검과 포크', reward: { gold: 400 }, memory: '그레이 씨가 내가 던진 장작을 검으로 두 동강 냈다. 여왕 폐하의 호위로 오라고 했지만, 나는 여기 밭이 좋다.', lines: [
         'grey|정원사 군, 저 장작 좀 던져 봐. 세게.', '피니안|세게요? 진짜 세게 던지면 위험한데…… 에잇!',
         'grey|……오, 두 동강. 검이 안 밀렸으면 저택 벽에 구멍이 났겠는걸.', 'grey|너, 정원사 그만두면 폐하 호위로 와도 되겠는데? 밥은 잘 나온단 말이지~.', '피니안|저는 여기 밭이 좋아요! 밥도 여기가 제일 맛있고요!', 'grey|하하, 그건 인정. 그러면 내가 계속 먹으러 올게.'] }] },
@@ -94,14 +94,14 @@
       hello: ['어머나, 정원사 소년! 그 반바지, 아주 훌륭한 선택이야!', '새 옷감이 들어왔어! 계절은 옷으로 맞이하는 거라고!', '미스터 딱딱이는 어디 갔지? 뭐, 없는 편이 일하기 좋지만!'],
       chat: ['백작님의 옷은 계절마다 새로 지어야 해. 성장기 소년의 치수는 매달 달라지거든!', '작업복도 옷이야. 주머니 위치 하나로 하루가 달라진다고!', '레이스와 리본은 정의야. 미스터 딱딱이는 그걸 몰라!'],
       love: ['rose', 'violet', 'rosewater'], like: ['yarn', 'wool', 'strawberry'], thanks: '어머, 영감이 솟는걸! 고마워!',
-      requests: [{ title: '겨울 옷감', want: { yarn: 2 }, reward: { gold: 400 }, ask: '백작님 겨울 외투에 넣을 털실이 필요해. 이 저택 양털로 자은 것으로 두 타래!', done: '촉감이 훌륭해! 이건 걸작이 될 거야!' }],
+      requests: [{ title: '겨울 옷감', want: { yarn: 3 }, reward: { gold: 400 }, ask: '백작님 겨울 외투에 넣을 털실이 필요해. 이 저택 양털로 자은 것으로 세 타래!', done: '촉감이 훌륭해! 이건 걸작이 될 거야!' }],
       bonds: [] },
     lau: { name: '라우', role: '곤륜 상회 지사장', when: [1, 7], hours: [840, 1080], at: ['hall', 'reception'], rain: ['hall', 'reception'],
       style: { skin: '#ecd3b8', hair: '#2a2a33', hairLight: '#4a4a57', coat: '#2f6a66', coatLight: '#4f8f8a', pants: '#263c44', height: 50 },
       hello: ['이런, 정원사 군~. 오늘은 좋은 물건 있어?', '백작네 밭이 소문이 자자하던데. ……근데 무슨 소문이었더라?', '차 한 잔 얻어 마시러 왔단 말야~.'],
       chat: ['장사는 흐름을 읽는 거야. ……근데 방금 무슨 얘기 하고 있었지?', '동쪽에선 이런 흰 열매를 약으로 쓰기도 해. ……아마도 말야.', '란마오도 이 집 과자를 좋아하거든. 다음엔 같이 와야겠다~.'],
       love: ['white_strawberry', 'tea', 'rose_tea'], like: ['jam', 'pear_compote', 'apple_cordial', 'dried_mushroom'], thanks: '오, 고마워~. 대가는 다음에 치를게. 잊어버리지 않으면 말야.',
-      requests: [{ title: '동쪽으로 보낼 견본', want: { dried_mushroom: 2, jam: 2 }, reward: { gold: 500 }, ask: '상하이로 보낼 견본을 꾸리는 중이거든. 말린 표고 둘, 딸기잼 둘이면 될 것 같은데~.', done: '좋은 물건이네. 백작한텐 내가 잘 말해 둘게. ……뭐라고 말하면 되더라?' }],
+      requests: [{ title: '동쪽으로 보낼 견본', want: { dried_mushroom: 3, jam: 3 }, reward: { gold: 500 }, ask: '상하이로 보낼 견본을 꾸리는 중이거든. 말린 표고 셋, 딸기잼 셋이면 될 것 같은데~.', done: '좋은 물건이네. 백작한텐 내가 잘 말해 둘게. ……뭐라고 말하면 되더라?' }],
       bonds: [{ rel: 40, title: '눈을 감고 보는 것', reward: { gold: 400 }, memory: '라우 씨가 이 밭에서 제일 값진 것은 매일 물을 주는 손이라고 했다. 눈은 계속 감고 계셨다.', lines: [
         'lau|정원사 군. 이 밭에서 제일 값진 게 뭔지 알아?', '피니안|백딸기요! 아니면…… 호박? 엄청 크니까요!',
         'lau|후후. 내가 보기엔 매일 물 주는 그 손이야. 물건은 흉내 낼 수 있어도 손은 못 훔치거든~.', '피니안|라우 씨, 눈을 감고 계신데 어떻게 보셨어요?', 'lau|흠, 감고 있는 걸로 보여?'] }] }
@@ -505,7 +505,7 @@
     } });
     const rq = g.requests[st.req];
     if (rq) choices.push(st.asked ? { text: `부탁 · ${rq.title} (${costText(rq.want)})`, start: () => {
-      if (!has(s, rq.want)) return fail(`${rq.title}에는 ${costText(rq.want)}${josa(costText(rq.want), '이', '가')} 필요합니다.`);
+      if (!has(s, rq.want)) return ok(`필요: ${Object.entries(rq.want).map(([k, n]) => `${I[k]?.name || k} ${Math.min(n, num(s.inventory[k]))}/${n}`).join(' · ')}`, { lines: [G.SHORT?.[id] || '이걸로는 부족한데요?'], short: true });
       spend(s, rq.want); st.req++; st.asked = false; st.rel += 3; const got = grant(s, rq.reward);
       remember(s, `${g.name}의 부탁 · ${rq.title}`, `${costText(rq.want)}${josa(costText(rq.want), '을', '를')} 가져다주었다.`); F.save(s);
       return ok(`부탁 완료 · ${g.name} 친밀도 +8 · ${got}`, { lines: [rq.done], sceneTitle: rq.title });

@@ -13,14 +13,14 @@
   <link rel="preload" href="assets/jua-korean-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/title-estate-cast.webp?v=3" as="image">
   <link rel="stylesheet" href="style.css?v=19">
-  <link rel="stylesheet" href="garden.css?v=28">
+  <link rel="stylesheet" href="garden.css?v=29">
   <link rel="stylesheet" href="menus.css?v=15">
   <link rel="stylesheet" href="estate-map.css?v=15">
   <link rel="stylesheet" href="life.css?v=15">
   <link rel="stylesheet" href="estate-life.css?v=15">
   <link rel="stylesheet" href="household.css?v=17">
   <link rel="stylesheet" href="dialogue-stage.css?v=34">
-  <link rel="stylesheet" href="content.css?v=21">
+  <link rel="stylesheet" href="content.css?v=22">
 <style>.past-game a{color:inherit;text-decoration:inherit;white-space:nowrap}.past-game a:hover{text-decoration:underline}</style>
   <link rel="stylesheet" href="title-estate.css?v=3">
 <style>#musicNotice{position:absolute;z-index:36;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:6px 14px;border-radius:18px;background:#203e32ed;color:#fff9e4;text-align:center;font:15px var(--round),sans-serif;pointer-events:none}</style>
@@ -43,7 +43,7 @@
           <button id="questOpen" aria-label="의뢰 일지 열기" title="의뢰 일지 열기 (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fcb35c" d="M12 1L15.5 7.6 23 9 18 14.6 19 22 12 18.6 5 22 6 14.6 1 9 8.5 7.6Z"/></svg><strong id="questTitle">밭 준비</strong></button>
           <button id="questToggle" aria-label="의뢰 설명 접기" aria-controls="questDetails" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14L12 8L18 14"/></svg></button>
         </div>
-        <div id="questDetails"><p id="questDesc">세바스찬에게 말을 걸어 보세요.</p><div class="quest-track"><i id="questFill"></i></div><div id="questCount" class="quest-count">의뢰 조건을 확인하세요.</div></div>
+        <div id="questDetails"><p id="questDesc">세바스찬에게 말을 걸어 보세요.</p><div class="quest-track"><i id="questFill"></i></div><div id="questCount" class="quest-count">의뢰 조건을 확인하세요.</div><div id="questExtra" class="quest-extra" aria-label="맡은 부탁"></div></div>
       </aside>
       <button class="minimap-frame glass" id="miniMapBtn" aria-label="지역 지도 열기" title="지도 (M)"><canvas id="minimap" width="180" height="126" aria-label="현재 지역 미니맵"></canvas><span>M</span></button>
       <div class="bottom-hud"><div class="toolbar-caption"><div id="contextHint" class="context-hint hidden"></div><div class="tool-label" id="toolLabel">괭이 <span>좌클릭 / C · 빈 밭 경작</span></div><button id="seedPicker" class="seed-picker glass" title="심을 씨앗 고르기">순무 씨앗 <b>12</b></button></div><div id="toolbar" class="toolbar glass" aria-label="농기구 선택"></div></div>
@@ -143,6 +143,6 @@
     <div id="dayTransition" aria-hidden="true"><span id="dawnHeading">아침</span><strong id="dawnDate"></strong></div><div id="fade" class="fade"></div>
     <div id="loading" class="loading">게임 로딩 중…</div>
   </main>
-  <script src="orient.js?v=1"></script><script src="model.js?v=42"></script><script src="renderer.js?v=28"></script><script src="edge-focus-compositor.js?v=20"></script><script src="renderer-b.js?v=45"></script><script src="renderer-interior.js?v=26"></script><script src="estate-map.js?v=26"></script><script src="field-pointer.js?v=15"></script><script src="household.js?v=28"></script><script src="estate-life.js?v=28"></script><script src="tutorial.js?v=30"></script><script src="story.js?v=17"></script><script src="content.js?v=32"></script><script src="life.js?v=14"></script><script src="guests.js?v=29"></script><script src="guest-bonds.js?v=4"></script><script src="fields.js?v=5"></script><script src="chop.js?v=1"></script><script src="harvest.js?v=1"></script><script src="balance.js?v=8"></script><script src="manor.js?v=3"></script><script src="depth.js?v=7"></script><script src="after.js?v=6"></script><script src="more.js?v=2"></script><script src="tale.js?v=16"></script><script src="together.js?v=16"></script><script src="daily.js?v=7"></script><script src="chatter.js?v=4"></script><script src="windows/desktop-gpu.js?v=5"></script><script src="ms-icons.js?v=2"></script><script src="game.js?v=94"></script>
+  <script src="orient.js?v=1"></script><script src="model.js?v=42"></script><script src="renderer.js?v=28"></script><script src="edge-focus-compositor.js?v=21"></script><script src="renderer-b.js?v=45"></script><script src="renderer-interior.js?v=26"></script><script src="estate-map.js?v=26"></script><script src="field-pointer.js?v=15"></script><script src="household.js?v=29"></script><script src="estate-life.js?v=28"></script><script src="tutorial.js?v=30"></script><script src="story.js?v=17"></script><script src="content.js?v=32"></script><script src="life.js?v=14"></script><script src="guests.js?v=30"></script><script src="guest-bonds.js?v=4"></script><script src="fields.js?v=5"></script><script src="debris.js?v=1"></script><script src="chop.js?v=1"></script><script src="harvest.js?v=1"></script><script src="balance.js?v=9"></script><script src="manor.js?v=3"></script><script src="depth.js?v=7"></script><script src="after.js?v=6"></script><script src="more.js?v=2"></script><script src="tale.js?v=16"></script><script src="together.js?v=16"></script><script src="daily.js?v=7"></script><script src="chatter.js?v=5"></script><script src="windows/desktop-gpu.js?v=5"></script><script src="ms-icons.js?v=2"></script><script src="game.js?v=95"></script>
 </body>
 </html>
