@@ -331,22 +331,27 @@
       if(foot<ch)strip(foot,ch-foot,foot,ch-foot,1);
       return poses[index]=out;
     }
-    // A dark ink rim at world scale, cached independently of zoom.
+    // Keep the native linework. Add a faint subpixel rim at world scale.
     // Composite on the sprite alpha only, never on the floor or its shadow.
     drawInked(c,img,x,y,w,h,kind='actor') {
       let sprite=this.inkedSprites.get(img);
       if(!sprite){
         const plant=kind===true, figure=kind==='actor';
-        const thickness=figure?1.78:plant?1.23:kind==='foliage'?1.03:1.32;
-        const radius=Math.max(1,Math.min(9,Math.round(img.height/Math.max(1,h)*thickness)));
+        const thickness=figure ? .68 : plant ? .51 : kind==='foliage' ? .40 : .52;
+        const pixels=thickness*Math.min(img.width/Math.max(1,w),img.height/Math.max(1,h));
+        const radius=Math.max(1,Math.min(9,Math.round(pixels)));
         const pad=radius+1,canvas=document.createElement('canvas');
         canvas.width=img.width+2*pad;canvas.height=img.height+2*pad;
         const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
         for(const [u,v] of [[0,-1],[0,1],[1,0],[-1,0],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]])
           g.drawImage(img,pad+Math.round(u*radius),pad+Math.round(v*radius));
         g.globalCompositeOperation='source-in';
-        g.fillStyle=plant?'#13140aff':figure?'#0e0913':kind==='foliage'?'#071b1cf2':'#160e18ff';
+        // A full source pixel can span several screen pixels on smaller sheets.
+        // Fade the mask proportionally without changing the original sprite.
+        g.globalAlpha=Math.min(1,pixels/radius);
+        g.fillStyle=plant?'#1b2519a3':figure?'#1c1225bf':kind==='foliage'?'#11271f85':'#26182799';
         g.fillRect(0,0,canvas.width,canvas.height);
+        g.globalAlpha=1;
         g.globalCompositeOperation='source-over';
         if(figure||plant)g.filter='contrast(1.09)';
         g.drawImage(img,pad,pad);
