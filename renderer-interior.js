@@ -142,6 +142,7 @@
     }
     c.restore();
   }
+  const wallpaperRail = height => height-(height<100?18:47);
   function wallpaper(c,w,h,style) {
     const {paper,wall,motif,panel}=style, soft=motif+'91';
     c.save(); c.beginPath();c.rect(2,0,w-4,h);c.clip();
@@ -594,7 +595,7 @@
         const feature=map.id==='staffGallery' && Math.abs(y-at(0,154).y)<1 && height>100;
         const img=this.wallTexture(w,height,style,feature);
         const windows=feature&&w>245?Math.max(1,Math.floor(w/260)):0;
-        scene.push({type:'wall',x:start+w/2,y,w,h:height,src:wall,img,roomId:room.id,windows});
+        scene.push({type:'wall',x:start+w/2,y,w,h:height,src:wall,img,roomId:room.id,style,windows});
         start=end;
       }
     }
@@ -602,7 +603,7 @@
       const key = [width,height,theme.wall,theme.paper,theme.panel,theme.motif,feature].join(':');
       if (this.iTextureCache.has(key)) return this.iTextureCache.get(key);
       const image=makeCanvas(width/2,height/2), c=image.getContext('2d'); c.scale(.5,.5);
-      const rail=height-(height<100?18:47);
+      const rail=wallpaperRail(height);
       fill(c,0,0,width,height,'#38242a');
       wallpaper(c,width,rail,theme);
       fill(c,0,0,width,10,theme.panel);fill(c,0,2,width,3,'#ecd4a2');fill(c,0,9,width,5,'#3c283546');
@@ -763,7 +764,12 @@
           scene.push({ type: o.kind === 'sofa' && d > w * 1.3 ? 'sideSofa' : o.kind === 'bench' ? 'bench' : 'furniture', x: x + w / 2, y: y + d, w: targetW, h: height, d, frame, src: o });
         }
       }
-      const add = (frame, sx, sy, w, h) => { const p = at(sx, sy); scene.push({ type: 'furniture', x: p.x, y: p.y, w, h, d: 18, frame, wallDecor: true }); };
+      const sconces=[];
+      const add = (frame, sx, sy, w, h) => {
+        const p=at(sx,sy);
+        if(frame===19){sconces.push(p);return;}
+        scene.push({type:'furniture',x:p.x,y:p.y,w,h,d:18,frame,wallDecor:true});
+      };
       // Wall-side fittings remain inside existing wall solids. They add room
       // identity without introducing invisible collision or narrowing passages.
       if (map.id === 'hall') {
@@ -839,8 +845,45 @@
           item.sortY = (wall.y + wall.h) * T + 1;
         }
       }
+      for(const a of window.ManorDecor?.decorate(map.id).art||[]){
+        if(a.v<10&&a.v%4===2)sconces.push({x:a.x,y:a.wy-1});
+      }
+      this.mountSconces(scene,sconces);
       scene.sort((a,b)=>(a.sortY??a.y)-(b.sortY??b.y));
       this.iSceneCache.set(map.id, scene); return scene;
+    }
+    mountSconces(scene,sconces) {
+      const walls=scene.filter(o=>o.type==='wall'&&o.h>=100);
+      const fittings=scene.filter(o=>o.wallDecor);
+      for(const {x,y} of sconces){
+        // Pick from the rendered faces, since low cutaway walls have no
+        // wallpaper area tall enough for a fixture.
+        const wall=walls.find(o=>x>=o.x-o.w/2+36&&x<=o.x+o.w/2-36&&y>=o.y-o.h&&y<=o.y+4);
+        if(!wall)continue;
+        const insideWindow=Array.from({length:wall.windows},(_,i)=>wall.x-wall.w/2+(i+.5)*wall.w/wall.windows)
+          .some(center=>Math.abs(center-x)<88);
+        if(insideWindow||fittings.some(o=>Math.abs((o.sortY??o.y)-wall.y)<5&&Math.abs(o.x-x)<o.w/2+33))continue;
+        wall.sconces??=[];
+        if(!wall.sconces.some(other=>Math.abs(other-x)<70))wall.sconces.push(x);
+      }
+    }
+    drawSconces(c,wall,p) {
+      if(!wall.sconces?.length)return;
+      const sprite=window.ManorDecor?.cell('manor-wall-art',2,2);
+      if(!sprite)return;
+      const paperBottom=wallpaperRail(wall.h)-16, center=(16+paperBottom)/2;
+      const scale=p.scale,height=Math.min(58,paperBottom-18),width=height*sprite.width/sprite.height;
+      for(const x of wall.sconces){
+        const sx=p.x+(x-wall.x)*scale,sy=p.y+(center-wall.h)*scale;
+        const pw=Math.max(42,width+14)*scale,ph=(height+8)*scale;
+        // A small inset panel replaces the busy pattern directly behind
+        // the backplate. Both share the wall's transform and fade.
+        fill(c,sx-pw/2,sy-ph/2,pw,ph,wall.style.panel);
+        fill(c,sx-pw/2+2*scale,sy-ph/2+2*scale,pw-4*scale,ph-4*scale,wall.style.motif+'88');
+        fill(c,sx-pw/2+4*scale,sy-ph/2+4*scale,pw-8*scale,ph-8*scale,wall.style.wall);
+        c.drawImage(sprite,Math.round(sx-width*scale/2),Math.round(sy-height*scale/2),
+          Math.round(width*scale),Math.round(height*scale));
+      }
     }
     interiorView(map, state, visual) {
       const perspective=this.presentation.perspective;
@@ -896,6 +939,7 @@
         decor.drawLarge(c,3,p.x,p.y,w);
       } else if (item.type === 'wall') {
         c.drawImage(item.img, Math.round(p.x - w / 2), Math.round(p.y - h), Math.round(w), Math.round(h));
+        this.drawSconces(c,item,p);
       } else if (item.type === 'cutWall') {
         const { top } = this.interiorBox(c, item.x, item.y, item.w, item.d, item.h, item.cap);
         const [a, b, e, f] = top;

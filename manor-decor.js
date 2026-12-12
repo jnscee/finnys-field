@@ -209,7 +209,7 @@
       if (!map?.interior) return [];
       const d = decorate(map.id), out = [];
       // 벽면 장식은 벽 높이에 두어 앞의 가구보다 먼저 그려진다
-      for (const a of d.art) if(sheet(a.v<10?'manor-wall-art':'manor-wall-art2',2))
+      for (const a of d.art) if(!(a.v<10&&a.v%4===2)&&sheet(a.v<10?'manor-wall-art':'manor-wall-art2',2))
         out.push({x:a.x,y:a.wy,draw:g=>wallArt(g,a.x,a.y,a.v)});
       for (const p of d.props) if(sheet(PROP_CELLS2.includes(p.kind)?'manor-props2':'manor-props',4))
         out.push({x:p.x,y:p.sortY??p.y-2,draw:g=>drawProp(g,p)});
