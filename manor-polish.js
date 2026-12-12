@@ -17,7 +17,9 @@
   const log = (window.ManorPolish = { moved: [], removed: [], cleared: [], resized: [] });
   // 맵 편집기에서 고친 층: 저장된 배치(브라우저 초안 → manor-layout.js 순서)를 그대로 쓰고, 아래의 자동 정리는 하지 않는다.
   let draft = null; try { draft = JSON.parse(localStorage.getItem('finny-manor-layout') || 'null'); } catch (_) {}
-  const LAYOUT = window.ManorLayoutActive = { ...(window.MANOR_LAYOUT || {}), ...(draft || {}) };
+  // 지도마다 저장소 배치 위에 브라우저 초안을 덮는다. original:true는 '처음 배치로 되돌림'이다.
+  const LAYOUT = window.ManorLayoutActive = {};
+  for (const src of [window.MANOR_LAYOUT, draft]) for (const [id, v] of Object.entries(src || {})) if (v) LAYOUT[id] = v.original ? { original: true } : { ...(LAYOUT[id] || {}), ...v };
   for (const [id, saved] of Object.entries(LAYOUT)) {
     const map = F.MAPS[id]; if (!map?.interior || !Array.isArray(saved?.furniture)) continue;
     map.solids = map.solids.filter(o => !o.furnitureBase).concat(saved.furniture.map(o => ({ ...o, furnitureBase: { ...o.furnitureBase } })));
