@@ -2,6 +2,15 @@
 (function () {
   'use strict';
   const T = 48;
+  // Standing height, head scale and shoulder line. Match Finnian's cheek
+  // width (~15 world pixels) without treating hats or curls as the face.
+  const actorFit = {
+    finnian:[74,1], sebastian:[82,.94,.34], ciel:[66,1.05,.34],
+    meyrin:[75,1,.37], bard:[80,.90,.35], tanaka:[66,.86,.36],
+    snake:[80,1.08,.30], grey:[71,1,.36], lizzy:[68,1.26,.31],
+    frances:[78,1.12,.30], soma:[78,1.14,.30], agni:[83,1.24,.29],
+    phipps:[81,1.13,.29], nina:[76,1.22,.29], lau:[78,1,.32]
+  };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const noise = (x, y, salt = 0) => { let n = Math.imul((x | 0) + 374761393, 668265263) ^ Math.imul((y | 0) + salt * 73, 1274126177); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; };
   const PAL = {
@@ -269,6 +278,31 @@
       const rc=raster.getContext('2d');rc.imageSmoothingEnabled=key!=='props';rc.imageSmoothingQuality='medium';rc.drawImage(img,ox+minX,oy+minY,rawW,rawH,0,0,raster.width,raster.height);
       const out={img:raster,sx:0,sy:0,sw:raster.width,sh:raster.height};this.spriteBounds.set(cacheKey,out);return out;
     }
+    // Cache all eight poses lazily. The transition below the chin keeps
+    // collars continuous, with the same foot anchor on every stride.
+    fittedActor(img,index,cw,ch,fit,guest) {
+      const [,scale,neck]=fit;
+      this.fittedActors ||= new WeakMap();
+      if(!this.fittedActors.has(img))this.fittedActors.set(img,[]);
+      const poses=this.fittedActors.get(img);
+      if(poses[index])return poses[index];
+      const out=document.createElement('canvas');
+      const ox=index%4*cw,oy=Math.floor(index/4)*ch;
+      out.width=Math.ceil(cw*Math.max(1,scale));out.height=ch;
+      const ctx=out.getContext('2d'),top=guest?16:0,foot=guest?241:ch;
+      const split=Math.round(top+(foot-top)*neck),end=split+Math.round((foot-top)*.10);
+      const cut=Math.round(top+(split-top)*scale);
+      const strip=(y,h,dy,dh,k)=>ctx.drawImage(img,ox,oy+y,cw,h,(out.width-cw*k)/2,dy,cw*k,dh);
+      strip(0,split,0,cut,scale);
+      const join=Math.round(cut+(end-split)*(foot-cut)/(foot-split));
+      for(let y=cut;y<join;y++){
+        const f=(y-cut)/(join-cut);
+        strip(split+f*(end-split),(end-split)/(join-cut),y,1,scale+(1-scale)*f);
+      }
+      strip(end,foot-end,join,foot-join,1);
+      if(foot<ch)strip(foot,ch-foot,foot,ch-foot,1);
+      return poses[index]=out;
+    }
     illustratedActor(c,p,time,state) {
       const id=(p.id||'').toLowerCase(),isPlayer=p.type==='player'||id==='finnian';
       const order={finnian:0,sebastian:1,ciel:2,meyrin:3,bard:4,tanaka:5};let frame;
@@ -292,22 +326,25 @@
         c.drawImage(im,(fishing.index%3)*cw,Math.floor(fishing.index/3)*ch,cw,ch,p.x-cw*sc/2,p.y-ch*sc*(423/444),cw*sc,ch*sc);c.restore();return true;
       }
       // 방문객 걷기 시트(4×2: 정면·뒷면 / 왼쪽·오른쪽, 한 칸에서 발끝은 위에서 94%)가 있으면 그것으로 그린다.
+      const fit=actorFit[id]||[76,1];
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
       if(guestArt){
-        const im=guestArt.img,cw=im.naturalWidth/4,ch=im.naturalHeight/2,i=(bases[p.face]||0)+step,sc=guestArt.h/(ch*225/256);
+        const im=guestArt.img,cw=im.naturalWidth/4,ch=im.naturalHeight/2,i=(bases[p.face]||0)+step,sc=fit[0]/(ch*225/256);
+        const pose=this.fittedActor(im,i,cw,ch,id==='ciel'?[66,1.11,.34]:fit,true);
         ground(19,7);c.save();c.imageSmoothingEnabled=true;c.translate(p.x,p.y-hop);c.scale(sx,sy);
-        c.drawImage(im,(i%4)*cw,Math.floor(i/4)*ch,cw,ch,-cw*sc/2,-ch*sc*(241/256),cw*sc,ch*sc);c.restore();return true;
+        c.drawImage(pose,-pose.width*sc/2,-ch*sc*(241/256),pose.width*sc,ch*sc);c.restore();return true;
       }
       if(isPlayer&&this.art.finnian)frame=this.atlasFrame('finnian',4,2,(bases[p.face]||0)+step);
       else if(['sebastian','ciel'].includes(id)&&this.art.nobles)frame=this.atlasFrame('nobles',4,4,(id==='ciel'?8:0)+(bases[p.face]||0)+step);
       else if(['meyrin','bard','tanaka'].includes(id)&&this.art.staff)frame=this.atlasFrame('staff',4,6,({meyrin:0,bard:8,tanaka:16}[id])+(bases[p.face]||0)+step);
       else if(this.art.actors&&order[id]!==undefined)frame=this.atlasFrame('actors',3,2,order[id]);
       if(!frame)return false;
-      const heights={finnian:74,sebastian:91,ciel:66,meyrin:80,bard:85,tanaka:71};const h=heights[id]||76,w=frame.sw/frame.sh*h;
+      const pose=fit[1]===1?frame.img:this.fittedActor(frame.img,0,frame.sw,frame.sh,fit,false);
+      const h=fit[0],w=pose.width/pose.height*h;
       ground(isPlayer?20:19,7);c.save();c.translate(Math.round(p.x),p.y-hop);c.scale(sx,sy);
       if(p.invincible>0&&Math.sin(time*.035)>0)c.globalAlpha=.48;
       if(p.attackT>0){const direction=p.face==='left'?-1:1;c.translate(direction*4,0);c.rotate(direction*.09);}
-      c.imageSmoothingEnabled=true;c.drawImage(frame.img,frame.sx,frame.sy,frame.sw,frame.sh,-w/2,-h,w,h);c.restore();
+      c.imageSmoothingEnabled=true;c.drawImage(pose,-w/2,-h,w,h);c.restore();
       if(isPlayer&&p.attackT>0&&this.art.tools&&['hoe','water','seed'].includes(p.actionKind)) {
         const tool=this.atlasFrame('tools',4,3,{hoe:0,water:1,seed:2}[p.actionKind]);
         const size=30,tw=tool.sw/tool.sh*size,side=p.face==='left'?-1:1;

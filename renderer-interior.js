@@ -18,7 +18,7 @@
   const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19, books:2, counter:9, china:6, linen:10, trunk:12, musicDesk:3, prepIsland:20, sink:21, crockery:22, baking:23, formalTable:24, displayHutch:25, diningChair:26, silverCart:27, giltSofa:28, salonChair:29, marbleTea:30, grandPiano:31, harp:32, scoreStand:33, earlDesk:34, globe:35, libraryCase:36, canopyBed:37, armoire:38, vivarium:39, roseBed:40, dressingTable:41, guestScreen:42, guestLuggage:43,
     ridingBed:44, saddleRack:45, princeBed:46, marigoldChest:47, teakBed:48, spiceChest:49, campaignBed:50, uniformValet:51, silverBed:52, dessertCart:53, quiltBed:54, dressForm:55, lacquerBed:56, celadonCabinet:57, potRack:60, mangle:61, hallClock:62, bust:63, cloche:64, chaise:65, cello:66, mapCabinet:67, bookWheel:68, crestChest:69, gardenRack:70, sewingMachine:71, keyCabinet:72, teaBrazier:73, bootStand:74, cuttingTable:75,
     emeraldSofa:76, divan:77, teakSeat:78, navySeat:79, silverSeat:80, berrySeat:81, jadeSeat:82,
-    roseSeat:83, mantel:84, cheval:85, craneScreen:86, oakArmoire:87 };
+    roseSeat:83, mantel:84, cheval:85, craneScreen:86, oakArmoire:87, fern:14, basin:11 };
 
   // All material work is in two-world-unit pixels on the room's static canvas.
   // Even the window reflections therefore follow the floor's perspective.
@@ -141,7 +141,10 @@
         image.onload=()=>resolve(image); image.onerror=()=>resolve(null);
         image.src='assets/'+name+'.webp';
       }));
-      this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections]).then(results=>{
+      this.views=['title-meadow','field-guide-cover','garden-map','ending'].map(name=>{
+        const im=new Image(); im.src='assets/'+name+'.webp';return im;
+      });
+      this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections,...this.views.map(im=>im.decode().catch(()=>null))]).then(results=>{
         this.interiorSheets = [
           [0,4,this.iArt],[16,2,this.iExtraArt],[20,2,this.iKitchenArt],[24,4,this.iNobleArt],
           [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]],[76,4,results[8]]
@@ -149,7 +152,33 @@
         if(this.iArt) for(let i=0;i<16;i++) this.iFrame(i);
       });
     }
+    // Build the banquet setting and framed estate views once per session.
+    roomFrame(kind) {
+      if (this.iFrames.has(kind)) return this.iFrames.get(kind);
+      const table=kind==='formalTable', img=makeCanvas(table?248:88,table?108:66);
+      const c=img.getContext('2d'); c.imageSmoothingEnabled=false;
+      if (table) {
+        const f=this.iFrame(24); if(!f)return null;
+        // Join matching strips of tablecloth, preserving chairs at both ends.
+        for(let i=0;i<4;i++){
+          const left=i?25:0, right=i===3?105:80;
+          c.drawImage(f.img,left*f.w/105,0,(right-left)*f.w/105,f.h,
+            Math.round((i*55+left)*248/270),0,Math.ceil((right-left)*248/270),108);
+        }
+      } else {
+        const i=Number(kind.slice(8)), art=this.views[i%4];
+        if(!art?.naturalWidth)return this.iFrame(63);
+        for(const [n,color] of ['#351d24','#855331','#e1af52','#ffe1a1','#b0793a','#562d26','#e9c788'].entries())
+          fill(c,n,n,88-2*n,61-2*n,color);
+        const w=art.naturalWidth*.48,h=Math.min(art.naturalHeight,w*.62);
+        c.drawImage(art,(i < 4 ? .02 : .50)*art.naturalWidth,(art.naturalHeight-h)*.44,w,h,7,7,74,47);
+        for(const x of [5,82])for(const y of [5,55])jewel(c,x,y,4,'#ffe096');
+        fill(c,1,60,86,4,'#613b2b');fill(c,3,60,82,1,'#e3bd6b');
+      }
+      const frame={img,w:img.width,h:img.height};this.iFrames.set(kind,frame);return frame;
+    }
     iFrame(index) {
+      if(typeof index==='string')return this.roomFrame(index);
       if (this.iFrames.has(index)) return this.iFrames.get(index);
       const sheet=this.interiorSheets?.find(([first,cols])=>index>=first && index<first+cols*cols);
       if (!sheet) return null;
@@ -190,8 +219,8 @@
       }
       for (const room of map.rooms || []) {
         const x = room.x * T, y = room.y * T, w = room.w * T, h = room.h * T;
-        if (/Hall|Landing|foyer/.test(room.id)) continue;
-        const tile = ['kitchen','washroom'].includes(room.id);
+        if (/Hall|Landing|foyer|grandFoyer/.test(room.id)) continue;
+        const tile = ['kitchen','washroom','staffGallery0'].includes(room.id);
         fill(c, x, y, w, h, tile ? '#b5beaf' : '#695b4b');
         c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
         if (tile) {
@@ -224,22 +253,24 @@
       const placeRug = (sx, sy, sw, sh, color = theme.rug) => { const p = at(sx, sy), q = at(sw, sh); carpet(c, p.x, p.y, q.x, q.y, color); };
       if (map.id === 'hall') {
         placeRug(639, 378, 166, 605); placeRug(90, 528, 1265, 48);
-        placeRug(965,840,322,95,'#687e79'); placeRug(981,214,264,40,'#879487');
-        placeRug(984, 266, 277, 158, '#718e85'); placeRug(185, 772, 287, 188, '#8c9887'); placeRug(1035, 850, 195, 105, '#8b867e');
+        placeRug(60,625,92,333,'#5b6f5c');placeRug(908,231,452,225,'#773343');
+        placeRug(188,763,282,209,'#204a50');placeRug(930,754,410,219,'#5e435c');
       } else if (map.id === 'hall2') {
-        placeRug(655, 365, 139, 590); placeRug(90, 516, 1265, 48);
-        placeRug(234, 269, 259, 145, '#768d89'); placeRug(1020, 277, 188, 138, '#9b907a');
-        placeRug(240, 802, 192, 134, '#92937f'); placeRug(1088, 790, 190, 155, '#8498a0');
+        placeRug(655,365,139,590);placeRug(90,516,1265,48);
+        placeRug(235,240,267,190,'#285357');placeRug(78,287,142,150,'#5b4840');
+        placeRug(1018,269,204,170,'#794331');placeRug(240,802,192,134,'#92937f');
+        placeRug(1081,759,248,212,'#223b66');placeRug(871,772,160,191,'#49617c');
       } else if (map.id === 'upperGallery') {
         for (const r of map.rooms.filter(r=>r.rug)) {
           carpet(c,(r.x+r.w*.08)*T,(r.y+r.h*.51)*T,r.w*.83*T,r.h*.43*T,r.rug);
         }
         placeRug(86,539,1276,61,'#786477'); placeRug(701,633,48,332,'#786477');
       } else if (map.id === 'staffGallery') {
-        placeRug(642,285,160,548); placeRug(236,384,163,299); placeRug(1005,440,185,234,map.floor===2?'#a65e70':theme.rug);
+        placeRug(642,285,160,548); placeRug(89,377,346,52,'#41685f');placeRug(89,823,346,56,'#41685f'); placeRug(1005,440,185,234,map.floor===2?'#a65e70':theme.rug);
       } else if(map.id==='grandHall'){
         placeRug(646,161,155,812,'#904957');
-        for(const x of [505,835]) for(const y of [320,596]) placeRug(x,y,106,158,'#61786e'); placeRug(995,395,224,242,'#537c70');
+        for(const x of [496,835])placeRug(x,530,103,228,'#375951');
+        placeRug(193,189,130,748,'#755149'); placeRug(995,395,224,242,'#537c70');
       } else {
         placeRug(667, 380, 118, 573); placeRug(118, 526, 1210, 48);
         placeRug(264,841,245,82,'#58675d');placeRug(882,851,245,91,'#9a7961');
@@ -379,6 +410,11 @@
         } else if (o.kind === 'stairs') {
           scene.push({ type: 'stairs', x: x + w / 2, y: y + d, w, h: d * .63 + 28, d, src: o });
         } else {
+          if(o.fitted){
+            const frame=o.kind==='formalTable'||o.kind.startsWith('painting')?o.kind:TYPE_FRAME[o.kind];
+            scene.push({type:o.kind==='bench'?'bench':'furniture',x:x+w/2,y:y+d,w,h:150,d,frame,src:o});
+            continue;
+          }
           let frame = TYPE_FRAME[o.kind] ?? 12;
           if (map.id === 'hall') {
             if (o.kind === 'shelf') frame = 6;
@@ -400,19 +436,18 @@
       // Wall-side fittings remain inside existing wall solids. They add room
       // identity without introducing invisible collision or narrowing passages.
       if (map.id === 'hall') {
-        add(6, 188, 205, 93, 126); add(6, 492, 205, 82, 113);
-        add(14, 908, 200, 42, 69); add(13, 1348, 199, 49, 129);
-        add(25, 485, 740, 105, 124); add(14, 911, 738, 43, 70); add(14, 1344, 738, 43, 70);
-        const p = at(1134, 200); scene.push({ type: 'fireplace', x: p.x, y: p.y, w: 125, h: 98, d: 20 });
-      } else if (map.id === 'hall2') {
-        for (const x of [121, 223, 489]) add(2, x, 192, 92, 126);
-        for (const x of [913, 1017, 1124, 1233, 1340]) add(36, x, 191, 103, 134);
-        add(14, 544, 192, 43, 69); add(13, 570, 734, 46, 123);
-        add(17, 990, 733, 87, 114);
-        const p = at(179, 734); scene.push({ type: 'fireplace', x: p.x, y: p.y, w: 112, h: 90, d: 20 });
+        add(60,344,175,119,114);
+        add(84,1134,206,174,146);
+        add(25,233,742,121,139);add(25,345,742,121,139);
+        add(88,1005,716,152,174);add(88,1266,716,152,174);
+      } else if(map.id==='hall2'){
+        add(84,341,196,153,136);add(62,501,195,63,154);
+        add(91,958,715,147,162);add(91,1284,715,147,162);
+        add(17,1029,724,72,108);
+        const p=at(179,734);scene.push({type:'fireplace',x:p.x,y:p.y,w:112,h:90,d:20});
       } else if(map.id==='grandHall'){
-        for(const x of [235,420,1028,1190])add(19,x,220,78,142);
-        add(13,580,215,64,142);add(17,865,215,90,150);
+        add(88,584,157,128,155);add(88,855,157,128,155);
+        add(84,254,164,160,146);add(90,1176,161,126,151);
       } else if (map.id === 'upperGallery') {
         map.rooms.filter(r=>r.rug).forEach((room,i)=>{
           const center=room.x*T + (i<4?room.w*T/2:80);
@@ -420,7 +455,7 @@
           scene.push({type:'furniture', x:center, y:y-2, w:118,h:139,d:12,frame:[90,88,89,91,91,88,90,89][i],wallDecor:true});
         });
       } else if (map.id === 'staffGallery') {
-        add(map.floor === 2 ? 17 : 10, 300, 210, 80, 102);
+        add(17,260,167,97,130);
         add(map.floor === 2 ? 36 : 11, 1130, 210, 92, 110);
       } else {
         add(17,1168,175,72,110);add(3,492,744,94,74);add(15,1060,752,82,62);
@@ -445,7 +480,7 @@
           }
         }
         if (['furniture', 'sideSofa', 'bench', 'fireplace'].includes(item.type)) {
-          item.visualScale = this.model.MANOR_FURNITURE_SCALE || 1;
+          item.visualScale = item.src?.fitted ? 1 : this.model.MANOR_FURNITURE_SCALE || 1;
           item.w *= item.visualScale; item.h *= item.visualScale; item.d *= item.visualScale;
         }
         if (!item.wallDecor && item.type !== 'fireplace') continue;
