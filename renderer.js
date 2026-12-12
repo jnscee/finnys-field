@@ -280,7 +280,7 @@
     }
     // Cache all eight poses lazily. The transition below the chin keeps
     // collars continuous, with the same foot anchor on every stride.
-    fittedActor(img,index,cw,ch,fit,guest) {
+    fittedActor(img,index,cw,ch,fit,guest,outline=false) {
       const [,scale,neck]=fit;
       this.fittedActors ||= new WeakMap();
       if(!this.fittedActors.has(img))this.fittedActors.set(img,[]);
@@ -301,6 +301,15 @@
       }
       strip(end,foot-end,join,foot-join,1);
       if(foot<ch)strip(foot,ch-foot,foot,ch-foot,1);
+      // A one-screen-pixel rim around the silhouette, baked once per pose.
+      if(outline){
+        const mask=document.createElement('canvas');
+        mask.width=out.width;mask.height=out.height;
+        const g=mask.getContext('2d');
+        for(const [dx,dy] of [[3,0],[-3,0],[0,3],[0,-3],[2,2],[-2,2],[2,-2],[-2,-2]])g.drawImage(out,dx,dy);
+        g.globalCompositeOperation='source-in';g.fillStyle='#522634';g.fillRect(0,0,mask.width,mask.height);
+        ctx.globalCompositeOperation='destination-over';ctx.drawImage(mask,0,0);
+      }
       return poses[index]=out;
     }
     illustratedActor(c,p,time,state) {
@@ -330,7 +339,7 @@
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
       if(guestArt){
         const im=guestArt.img,cw=im.naturalWidth/4,ch=im.naturalHeight/2,i=(bases[p.face]||0)+step,sc=fit[0]/(ch*225/256);
-        const pose=this.fittedActor(im,i,cw,ch,id==='ciel'?[66,1.11,.34]:fit,true);
+        const pose=this.fittedActor(im,i,cw,ch,id==='ciel'?[66,1.11,.34]:fit,true,id==='lizzy');
         ground(19,7);c.save();c.imageSmoothingEnabled=true;c.translate(p.x,p.y-hop);c.scale(sx,sy);
         c.drawImage(pose,-pose.width*sc/2,-ch*sc*(241/256),pose.width*sc,ch*sc);c.restore();return true;
       }
