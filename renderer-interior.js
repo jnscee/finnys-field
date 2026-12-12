@@ -1058,12 +1058,8 @@
         const x = (portal.x + portal.w / 2) * T, y = (portal.y + portal.h / 2) * T;
         this.billboard(c, x, y, () => super.portal(c, portal, map, time));
         // Static floor numbers make the two 2F staircases unambiguous.
-        const p = project(this.bView, x, y), label = portal.sign || (portal.to === 'grandHall' ? '대현관' : map.id==='grandHall' ? '본관' : portal.to === 'garden' ? '뒤뜰' : portal.to === 'hall' ? '1F ↓' : portal.to === 'hall2' ? (map.id === 'hall' ? '2F ↑' : '2F ↓') : '3F ↑');
-        if (this.visible(x, y, 35)) {
-          c.save(); c.font = '14px "Garden Round", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.beginPath(); c.roundRect(p.x - 26,p.y + 11,52,23,12); c.fillStyle='#397460'; c.fill();
-          c.fillStyle = '#f3e6c5'; c.fillText(label, p.x, p.y + 23); c.restore();
-        }
+        const p = project(this.bView, x, y), label = portal.sign || (portal.to === 'grandHall' ? '대현관' : map.id==='grandHall' ? '본관' : portal.to === 'garden' ? '뒤뜰' : portal.to === 'hall' ? '1층 ↓' : portal.to === 'hall2' ? (map.id === 'hall' ? '2층 ↑' : '2층 ↓') : '3층 ↑');
+        if (this.visible(x, y, 35)) this.doorSign(c, p.x, p.y + 22, label);
       }
       if (this.interactionTarget && !['npc', 'portal', 'plot'].includes(this.interactionTarget.kind)) {
         const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.label(c, t.x, t.y - 58, 'X · ' + (t.label || ''), '#fff0c4'));
@@ -1075,6 +1071,25 @@
         t.floor=sceneStart-floorStart;t.scene=focusStart-sceneStart;t.focus=otherStart-focusStart;
         t.total=performance.now()-frameStart;t.other=Math.max(0,t.total-t.floor-t.scene-t.focus);
       }
+    }
+    // 문 안내판: 크림색 판에 갈색 테두리, 왼쪽 동그라미에 화살표, 글자 길이에 맞춘 너비.
+    doorSign(c, cx, cy, label) {
+      const text = String(label || '').replace(/\s*[↑↓←→]\s*/g, ' ').trim(), arrow = (String(label).match(/[↑↓←→]/) || [''])[0];
+      c.save(); c.font = '700 15px "Garden Round", sans-serif'; c.textBaseline = 'middle';
+      const tw = Math.ceil(c.measureText(text).width), r = 10, pad = 9, h = 26, w = (arrow ? r * 2 + 6 : 0) + tw + pad * 2, x = Math.round(cx - w / 2), y = Math.round(cy - h / 2);
+      c.shadowColor = 'rgba(40,24,12,.35)'; c.shadowOffsetY = 2; c.shadowBlur = 3;
+      c.beginPath(); c.roundRect(x, y, w, h, 9); c.fillStyle = '#fbf1d6'; c.fill();
+      c.shadowColor = 'transparent'; c.lineWidth = 2; c.strokeStyle = '#7a4e2c'; c.stroke();
+      c.beginPath(); c.roundRect(x + 3, y + 3, w - 6, h - 6, 6); c.lineWidth = 1; c.strokeStyle = 'rgba(176,132,74,.55)'; c.stroke();
+      let tx = x + pad;
+      if (arrow) {
+        const ax = x + pad - 2 + r, ay = y + h / 2;
+        c.beginPath(); c.arc(ax, ay, r - 1, 0, Math.PI * 2); c.fillStyle = '#2f7a5e'; c.fill();
+        c.fillStyle = '#fff6dc'; c.textAlign = 'center'; c.font = '700 14px "Garden Round", sans-serif'; c.fillText(arrow, ax, ay + 1);
+        tx = ax + r + 5; c.font = '700 15px "Garden Round", sans-serif';
+      }
+      c.textAlign = 'left'; c.fillStyle = '#4a2e1a'; c.fillText(text, tx, y + h / 2 + 1);
+      c.restore();
     }
     drawMini(target, state) {
       const map = this.model.MAPS[state.mapId];

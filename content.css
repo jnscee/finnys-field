@@ -687,3 +687,5 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
   #modal[data-view="bag"] .quick-row :is([data-hot],[data-rack]){height:40px}
   #modal[data-view="bag"] .rack-tools{margin-top:4px}
 }
+.q-next .q-lesson{display:block;margin-top:8px;font-size:13.5px;color:#ffe9a8;font-weight:700}
+#modal .q-board .q-next small.q-lesson{color:#ffe9a8!important;font-weight:700}

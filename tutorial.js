@@ -42,40 +42,35 @@
       '잘하셨습니다. 그럼 이쪽으로 와서 저를 우클릭해 보세요. 오늘 하신 일을 장부에 적어 두겠습니다.',
       '의뢰 목록에서 ‘밭 준비’를 열고 ‘완료 보고하기’를 고르세요. 다음에 쓸 씨앗도 챙겨 드리겠습니다.'
     ],
+    // 하루에 하나씩: 2일째 물품 창고, 3일째 출하 상자, 4일째 장미 화단. 끝에 다음 날 배울 것을 예고한다.
     shop: s => [
-      '피니, 씨앗이나 식량이 필요하면 밭 남쪽, 농기구 작업대 옆의 물품 창고에 들르세요.',
-      `지금 쓸 수 있는 정원 예산은 ${coin(number(s.gold))}입니다. 납품할 작물이 무엇인지만 먼저 살펴보세요. 어떤 씨앗부터 살지는 피니에게 맡기겠습니다.`,
-      '저택 오른쪽 화단에 심을 장미 씨앗도 이곳에 있습니다.'
+      '피니, 씨앗은 밭 남쪽, 농기구 작업대 옆의 물품 창고에서 삽니다. 창고 앞에서 X를 누르세요.',
+      `지금 정원 예산은 ${coin(number(s.gold))}입니다. 첫 납품할 순무가 모자랄 것 같으면 조금 더 심어 두세요. 산 물건은 E를 눌러 가방에서 볼 수 있습니다.`,
+      '내일은 다 자란 작물을 파는 출하 상자 쓰는 법을 알려 드리지요.'
     ],
     shipping: s => [
-      '피니, 밭 오른쪽의 상자가 보이시지요? 팔 물건을 여기에 넣어 두면 다음 날 아침에 대금이 정원 예산에 들어옵니다.',
+      '피니, 밭 오른쪽의 출하 상자가 보이시지요? 팔 물건을 여기에 넣어 두면 다음 날 아침에 대금이 정원 예산에 들어옵니다.',
       s.quests?.firstHarvest ? '납품할 몫은 따로 챙겨 두셨겠지요? 나머지만 상자에 넣으세요.' : '첫 납품에 쓸 순무 세 개는 제게 가져오세요. 상자에는 남은 것만 넣으시면 됩니다.',
-      '넣기 전에 수량과 예상 금액도 확인해 주시겠어요?'
+      '내일은 저택 오른쪽 화단에서 장미 기르는 법을 알려 드리겠습니다.'
     ],
     bed: s => [
-      ...(s?.mapId === 'hall3' ? [] : ['피니, 오늘 일을 마치셨으면 사용인실 침대에서 쉬세요. 저택 3층으로 올라가는 길은 기억하시죠?']),
-      '물을 준 작물은 밤사이 자랍니다. 물을 못 먹은 작물은 내일도 그대로일 테니, 들어오기 전에 한 번 살펴보세요.',
-      '한숨 자고 나면 체력과 기력도 회복됩니다. 출하 대금은 내일 아침에 정산해 두겠습니다.'
+      '피니, 오늘 일은 여기까지입니다. 해가 지면 저택 3층 사용인실 침대에서 쉬세요. 물 준 순무는 밤사이 자랍니다.',
+      '내일 아침에는 물품 창고에서 씨앗 사는 법을 알려 드리지요.'
     ],
     orchard: s => [
       s.flags?.orchardUnlocked ? '피니, 남쪽 과수원에 여섯 자리를 마련해 두었습니다. 사과나무와 배나무 중 마음에 드는 묘목을 심어도 됩니다.' : '피니, 과수원 시작 업무를 보고하면 남쪽의 여섯 자리를 쓰실 수 있습니다. 과수원에 심을 묘목도 골라 두세요.',
       '사과나무도 배나무도, 심은 후 7일이면 첫 열매를 맺습니다. 그 뒤에는 3일마다 두 개씩 거두시면 됩니다.',
       '어느 자리에 어떤 나무를 심을지는 피니에게 맡기겠습니다. 나무 자리를 우클릭하면 묘목을 고를 수 있습니다. 열매를 거둘 때도 마찬가지입니다.'
     ],
-    report: () => [
-      '피니, 밭 준비는 장부에 적어 두었습니다. 여기, 약속한 추가 예산과 씨앗입니다.',
-      '가방은 E로 열어 보세요. 가방이 비좁아지면 메이린에게 부탁하세요. 요즘 바느질을 연습하는 것 같더군요.',
-      '순무를 처음 거두면 납품할 몫으로 세 개만 제게 가져다주시겠어요? 나머지는 출하하셔도 좋습니다.'
-    ],
+    report: () => [],
     morning: s => [
-      '좋은 아침입니다, 피니. 밭에는 벌써 다녀오셨습니까?',
-      s.weather === 'rain' ? '오늘은 비가 오니 따로 물을 줄 필요가 없습니다. 다 자란 작물만 우클릭해서 거두세요.' : '우선 밭에 물을 주세요. 다 자란 작물은 우클릭해서 거두시면 됩니다.',
-      '납품할 몫부터 챙기고 나머지를 출하하세요. 일을 마치면 제게 와 주시겠습니까?'
+      '좋은 아침입니다, 피니. 어제 심은 순무에 물부터 주세요. 물은 매일 줘야 자랍니다.',
+      s.weather === 'rain' ? '오늘은 비가 와서 물을 줄 필요가 없군요. 뒤뜰로 나오시면 씨앗 사는 법을 알려 드리겠습니다.' : '물을 다 주셨으면 뒤뜰에서 씨앗 사는 법을 알려 드리겠습니다.'
     ],
     flowers: () => [
-      '피니, 이쪽이 저택 오른쪽 화단입니다. 장미를 기르실 수 있게 스물네 칸을 따로 마련해 두었습니다.',
-      '장미 씨앗은 이 화단에 심으세요. 채소와 허브는 지금처럼 채소밭에 심어 주세요.',
-      '응접실에 꽂을 장미가 필요합니다. 꽃이 피면 납품할 몫을 남겨 두고 제게 알려 주세요.'
+      '피니, 저택 오른쪽 화단은 장미 전용입니다. 스물네 칸을 따로 마련해 두었습니다.',
+      '장미 씨앗은 이 화단에, 채소와 허브는 채소밭에 심으세요. 꽃이 피면 응접실에 쓸 세 송이를 가져와 주세요.',
+      '이제 기본은 다 알려 드렸습니다. 막히면 일지(F)의 할 일 안내를 보세요.'
     ]
   };
 
@@ -87,14 +82,20 @@
     return true;
   }
 
+  // 이 날 이전에는 그 안내를 하지 않는다(그 사이 창을 열면 그냥 열린다).
+  const LESSON_DAY = { shop: 2, shipping: 3, flowers: 4, morning: 2 };
+  const DAY_ORDER = ['shop', 'shipping', 'flowers'];
   function explain(s, id) {
     const tutorial = enabled(s);
     if (!tutorial || !Object.hasOwn(lessons, id) || hasSeen(tutorial, id)) return null;
+    if (number(s.day) < (LESSON_DAY[id] || 0)) return null;
     const lines = lessons[id](s);
     markSeen(tutorial, id);
     return lines;
   }
 
+  // 하루에 하나만: 오늘 이미 날짜별 안내를 했으면 내일로 미룬다.
+  const lastDay = (tutorial, s) => number(tutorial.lessonDay) === number(s.day);
   function intro(s) { return explain(s, 'intro'); }
 
   const stages = [
@@ -114,14 +115,25 @@
       if (number(s.stats?.[stage.after]) < 3) return null;
       return { id: stage.id, lines: explain(s, stage.id) };
     }
-    // 첫 보고를 마치면 잠자리 안내를 뒤뜰에서 미리 듣는다(침대 앞에서 다시 나오지 않는다).
+    // 첫 보고를 마치면 잠자리 안내(내일 예고 포함)를 뒤뜰에서 듣는다.
     if (s.quests?.prepare && !hasSeen(tutorial, 'bed')) return { id: 'bed', lines: explain(s, 'bed') };
-    const [x,y,w,h] = F.GARDEN_BEDS.flowers, px=s.player.x/F.TILE, py=s.player.y/F.TILE;
-    if (s.quests?.prepare && !hasSeen(tutorial, 'flowers') && px>=x-1.5 && px<x+w+1.5 && py>=y-1.8 && py<y+h+1.5) {
-      return { id: 'flowers', lines: explain(s, 'flowers') };
+    // 2일째부터 하루에 하나씩, 뒤뜰에 있을 때 세바스찬이 먼저 알려 준다(밤에는 하지 않는다).
+    if (s.quests?.prepare && number(s.minutes) < 1080) {
+      const id = DAY_ORDER.find(k => !hasSeen(tutorial, k));
+      if (id && number(s.day) >= LESSON_DAY[id] && DAY_ORDER.slice(0, DAY_ORDER.indexOf(id)).every(k => hasSeen(tutorial, k)) && !lastDay(tutorial, s)) {
+        const lines = explain(s, id); if (lines) { tutorial.lessonDay = number(s.day); return { id, lines }; }
+      }
     }
     return null;
   }
 
-  window.GardenTutorial = { start, intro, opening:()=>lessons.intro(), poll, explain, NIGHT_LINE };
+  // 일지에 보여 줄 다음 안내: 오늘 받을 수 있으면 '오늘', 아니면 '내일'.
+  const TOPIC = { shop: '물품 창고에서 씨앗 사는 법', shipping: '출하 상자 쓰는 법', flowers: '장미 화단 쓰는 법' };
+  function upcoming(s) {
+    const tutorial = enabled(s); if (!tutorial || !s.quests?.prepare) return '';
+    const id = DAY_ORDER.find(k => !hasSeen(tutorial, k)); if (!id) return '';
+    const today = number(s.day) >= LESSON_DAY[id] && !lastDay(tutorial, s);
+    return today ? `오늘은 세바스찬이 뒤뜰에서 ${TOPIC[id]}을 알려 줍니다.` : `내일은 세바스찬이 ${TOPIC[id]}을 알려 줍니다.`;
+  }
+  window.GardenTutorial = { start, intro, opening:()=>lessons.intro(), poll, explain, upcoming, NIGHT_LINE };
 })();

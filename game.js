@@ -1435,7 +1435,7 @@
       <p>${esc(q.description)}</p><ul class="q-steps">${chips(q.progress)}</ul><div class="journal-meter"><i style="width:${questRatio(q.id)*100}%"></i></div>
       <footer><span class="q-giver">${esc(q.giver)}</span><div class="q-reward">${tags(q.reward)}</div><button class="small-btn" data-track="${q.id}" ${S.trackedQuest===q.id?'disabled':''}>${S.trackedQuest===q.id?'추적 중':'화면에 표시'}</button></footer></article>`;
     const group=(name,list)=>list.length?`<h4 class="q-group">${name} <b>${list.length}</b></h4>${list.map(card).join('')}`:'';
-    return `<div class="q-board"><div class="q-next"><span>지금 할 일</span><p>${journalHint()}</p></div>
+    return `<div class="q-board"><div class="q-next"><span>지금 할 일</span><p>${journalHint()}</p>${window.GardenTutorial?.upcoming?.(S)?`<small class="q-lesson">${window.GardenTutorial.upcoming(S)}</small>`:''}</div>
       <div class="q-count"><span class="ready"><b>${ready.length}</b>보고 가능</span><span><b>${doing.length}</b>진행 중</span><span><b>${done.length}</b>완료</span></div>
       ${window.GardenContent?.dailyCard?.(S)||''}${window.GardenContent?.royalCard?.(S)||''}${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
       ${locked>0?`<p class="q-locked">아직 열리지 않은 의뢰 ${locked}개</p>`:''}
@@ -2278,7 +2278,7 @@
     if(paused())return;cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;
     const input=movementInput();let dx=input.x,dy=input.y;if(dodgeTime<=0)faceMovement(input);
     if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:((keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?148:235)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
-    S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*(speed/148);else walkTime=0;
+    S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*Math.sqrt(speed/148);else walkTime=0;   // 달려도 걸음 템포는 조금만 빨라진다
     autoPortal(input,dt);
     // 앞마당 바깥길: 저택 밖으로는 나가지 않는다.
     if(S.mapId==='forecourt'&&(dx||dy)&&time-(leaveSaid||-1e9)>5000){

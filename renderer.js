@@ -420,7 +420,7 @@
     illustratedActor(c,p,time,state) {
       const id=(p.id||'').toLowerCase(),isPlayer=p.type==='player'||id==='finnian';
       const bases={down:0,up:2,left:4,right:6};
-      const cadence=p.following?126:isPlayer?125:id==='tanaka'?240:id==='sebastian'?185:165;
+      const cadence=p.following?126:isPlayer?165:id==='tanaka'?240:id==='sebastian'?185:165;
       // Seasonal outfits still use the compact two-pose walk cycle.
       const calm=this.reducedMotion??(this.reducedMotion=!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches);
       const key=isPlayer?'finnian':id+'@'+(p.mapId||''),motion=this.motion||(this.motion=new Map());
@@ -431,7 +431,7 @@
       if(p.face!==m.face){m.face=p.face;m.turn=time;}
       const cyc=p.moving?(p.walkTime||0)/cadence:0,beat=Math.floor(cyc)%4,phase=cyc%1;
       const step=p.moving?beat%2:0;
-      const amp=isPlayer?(p.running?4.6:2.6):['sebastian','ciel','tanaka'].includes(id)?1.3:2.2;
+      const amp=isPlayer?(p.running?2.4:1.6):['sebastian','ciel','tanaka'].includes(id)?1.3:2.2;
       let hop=p.moving?Math.pow(Math.sin(phase*Math.PI),1.4)*amp*m.blend:0;
       if(isPlayer&&p.attackT>0&&['hoe','water','seed','harvest'].includes(p.actionKind))hop=Math.max(hop,Math.sin(Math.min(1,p.attackT/.26)*Math.PI)*5);
       // 도구를 쓰거나 낚싯대를 던질 때: 스타듀밸리처럼 깡총 뛴다.
@@ -447,7 +447,7 @@
       }
       const side=p.face==='left'?-1:p.face==='right'?1:0;
       // 옆모습은 가는 쪽으로 조금 기울고(달리면 더), 앞뒤 모습은 걸음마다 좌우로 체중이 옮겨 간다.
-      let rot=side?side*(p.running?.075:.04)*m.blend+side*Math.sin(phase*Math.PI*2)*.012*m.blend:(beat<2?-1:1)*Math.sin(phase*Math.PI)*.05*m.blend;
+      let rot=side?side*(p.running?.04:.025)*m.blend+side*Math.sin(phase*Math.PI*2)*.006*m.blend:(beat<2?-1:1)*Math.sin(phase*Math.PI)*.025*m.blend;   // 멀미가 나지 않게 기울기·흔들림을 절반으로
       const land=p.moving?Math.pow(1-Math.sin(phase*Math.PI),4)*m.blend:0;
       const settle=Math.max(0,1-(time-m.stop)/240),settleS=Math.sin(settle*Math.PI)*.045;
       const idle=1-m.blend,breath=Math.sin(time*.0028+(p.x||0)*.013)*.012*idle;
