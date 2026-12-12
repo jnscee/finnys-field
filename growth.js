@@ -257,3 +257,40 @@
     return html.replace('애정이 60 이상이면 큰 산물을 냅니다.', '애정이 60 이상이면 큰 산물을 내고, 90 이상이면 가끔 하나를 더 냅니다. 쓰다듬기(+5)와 간식(+4, 채소 하나)은 하루 한 번씩입니다.');
   };
 })();
+
+/* ================= 축제: 계절마다 하나씩 더 ================= */
+// 생일(봄20·여름5·가을8·가을25·겨울14)과 기존 축제(봄9·여름11·가을16·겨울24)를 피했다. 새 축제: 봄23·여름24·가을22·겨울8.
+(() => {
+  const F = window.FarmModel, G = window.GardenContent; if (!F || !G || !G.FESTIVALS) return;
+  const FEST = [
+    { id: 'eggRoll', name: '봄 달걀 굴리기', season: 0, day: 23, host: 'ciel', cost: { violet: 2 }, reward: { gold: 250, items: { strawberry_seed: 5 } },
+      lines: ['……피니안. 엘리자베스가 오늘은 꼭 달걀을 굴려야 한대. 달걀은 바르도가 삶아 놨는데, 물들일 게 없어.',
+        '피니안|제비꽃 두 송이 따 왔어요! 이걸로 물들이면 보라색 달걀이 돼요!',
+        '……보라색이라. 나쁘지 않네. 엘리자베스는 분홍이 아니라고 투덜대겠지만.'] },
+    { id: 'pondDerby', name: '연못 낚시 대회', season: 1, day: 24, host: 'tanaka', cost: { crucian: 2 }, reward: { gold: 300, items: { carp: 1 } },
+      lines: ['호호호. 오늘은 연못 낚시 대회입니다. 해마다 이맘때 사용인들끼리 누가 큰 고기를 낚나 겨루지요.',
+        '피니안|붕어 두 마리 낚아 왔어요! 하나는 진짜 커요, 손바닥보다 커요!',
+        '호호호, 훌륭합니다. 올해 우승 깃발은 피니안 씨 차지겠군요. 잉어 한 마리는 제가 드리는 상입니다.'] },
+    { id: 'grapeStomp', name: '포도 밟기 잔치', season: 2, day: 22, host: 'bard', cost: { grape: 3 }, reward: { gold: 280, items: { grape_seed: 4 } },
+      lines: ['어이 피니! 오늘은 포도 밟는 날이야. 통에 포도 붓고 맨발로 들어가서 박자 맞춰 밟으면 돼.',
+        '피니안|포도 세 송이 가져왔어요! 발 씻고 올까요?',
+        '당연하지! ……근데 너는 살살 밟아. 지난번처럼 통 바닥까지 뚫으면 세바스찬한테 또 혼나잖아.'] },
+    { id: 'snowman', name: '눈사람 대회', season: 3, day: 8, host: 'meyrin', cost: { pinecone: 2 }, reward: { gold: 320, items: { holly: 2 } },
+      lines: ['피니 씨! 오늘은 눈사람 대회입니다요! 앞뜰에 저마다 눈사람을 하나씩 세웁니다요!',
+        '피니안|솔방울 두 개 주워 왔어요! 눈사람 눈으로 쓰면 딱이에요!',
+        '와아, 반짝반짝한 솔방울입니다요! 제 눈사람은 안경을 씌워 줄 생각입니다요. 피니 씨 눈사람은 밀짚모자를 씌워 줍시다요!'] },
+  ];
+  for (const f of FEST) if (!G.FESTIVALS.some(x => x.id === f.id)) G.FESTIVALS.push(f);
+  // 축제 놀이(life.js의 GAMES 형식: [종류, 이름, 설명, 기억 그림, 횟수, 상품])
+  if (G.GAMES) Object.assign(G.GAMES, {
+    eggRoll: ['memory', '달걀 굴리는 순서', '시엘이 굴린 달걀의 순서를 보여 줍니다. 같은 순서로 골라 주세요.', ['🥚', '🐣', '🐰', '🌷'], 5, 'egg_basket'],
+    pondDerby: ['timing', '낚싯대 들기', '찌가 초록 구간에 들어오면 낚싯대를 들어 올리세요.', null, 3, 'derby_trophy'],
+    grapeStomp: ['timing', '포도 밟기 박자', '바르도의 박자에 맞춰 발을 구르세요. 표시가 초록 구간에 들어오면 누르세요.', null, 3, 'wine_cask'],
+    snowman: ['memory', '눈사람 꾸미기', '메이린이 눈사람에 다는 순서를 보여 줍니다. 같은 순서로 골라 주세요.', ['⛄', '🧣', '🎩', '🥕'], 5, 'snow_globe'],
+  });
+  // 상품 장식(life.js DECO 형식: [이름, 그림, 가격, 바깥에 둠, 얻는 곳])
+  if (G.DECO) Object.assign(G.DECO, {
+    egg_basket: ['달걀 바구니', '🧺', 0, false, '봄 달걀 굴리기'], derby_trophy: ['낚시 대회 트로피', '🏆', 0, false, '연못 낚시 대회'],
+    wine_cask: ['포도주 통', '🛢️', 0, true, '포도 밟기 잔치'], snow_globe: ['눈송이 유리구슬', '❄️', 0, false, '눈사람 대회'],
+  });
+})();

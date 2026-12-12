@@ -1036,7 +1036,7 @@
           if (heart) { const k = (now - heart.t) / 1400; c.save(); c.globalAlpha = 1 - k; c.fillStyle = '#e2596e'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('♥', p.x * T, p.y * T - h - 6 - k * 16); c.restore(); }
         } });
       });
-      const f = festivalToday(s), decor = f && !c0.festivals[festivalKey(s, f)] ? img(DECOR[f.id]) : null;
+      const f = festivalToday(s), decor = f && DECOR[f.id] && !c0.festivals[festivalKey(s, f)] ? img(DECOR[f.id]) : null;
       if (decor) out.push({ x: 14.7 * T, y: 20.86 * T, draw: c => { c.imageSmoothingEnabled = false; c.drawImage(decor, 14.7 * T - 30, 20.86 * T - 52 - 14, 60, 60); } });
     }
     const ff = fishFrame(now);
