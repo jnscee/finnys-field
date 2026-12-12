@@ -434,7 +434,9 @@
       const [first,second]=garden[kind];
       const frames=[this.bFrame('gardenBotany',first),this.bFrame('gardenBotany',second)];
       const shade=frost?'#9cb2a0':turf?'#627f4c':'#766349', edge=frost?'#b9c7b2':turf?'#819358':'#a49170';
-      if(turf||kind==='reed'){
+      // 풀밭(목초지)은 바닥을 따로 칠하지 않는다. 짙은 네모가 잔디 위에 떠 보이기 때문이다.
+      if(kind==='pasture'){}
+      else if(turf||kind==='reed'){
         for(let row=0;row<h;row+=4){
           const inset=Math.min(w*.23,Math.max(0,12-Math.min(row,h-row))*1.4)+noise(x,row+y)*9;
           fill(c,x+inset,y+row,w-inset*2,4,row<5||row>h-7?edge:shade);
@@ -453,8 +455,9 @@
           const f=frames[n>.59?1:0];
           const px=xx+(n-.5)*Math.min(12,w*.23),py=yy+(n-.5)*10;
           if(f){
-            const sw=Math.min(w+16,46+n*16),sh=Math.min(h+16,sw*f.h/f.w);
-            c.drawImage(f.img,Math.round(px-sw/2),Math.round(py-sh),Math.round(sw),Math.round(sh));
+            const sw=kind==='pasture'?30+n*10:Math.min(w+16,46+n*16),sh=Math.min(h+16,sw*f.h/f.w);
+            const by=kind==='pasture'?Math.min(py,y+h):py;   // 목초지 풀은 울타리 안쪽에만 둔다
+            c.drawImage(f.img,Math.round(px-sw/2),Math.round(by-sh),Math.round(sw),Math.round(sh));
           }else{
             fill(c,px-12,py-10,24,12,'#405b39');
             fill(c,px-10,py-14,19,12,'#6c884a');

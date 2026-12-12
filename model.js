@@ -226,6 +226,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         // A single rail separates the pastures from the path without closing the yards.
         rect(23.8, 33.4, .15, 3.95, 'fence'), rect(30.25, 33.4, .15, 3.95, 'fence'),
         rect(37.23, 33.4, .15, 3.95, 'fence'), rect(23.8, 37.35, 13.58, .15, 'fence'),
+        // 위쪽 가로대: 닭장·외양간 문 앞은 두 칸씩 비워 드나들 수 있게 한다.
+        rect(23.95, 33.4, 1.55, .15, 'fence'), rect(27.5, 33.4, 2.75, .15, 'fence'),
+        rect(30.4, 33.4, 2.7, .15, 'fence'), rect(35.1, 33.4, 2.13, .15, 'fence'),
         outdoorProp(34.81, 12.55, 1.1, .75, 'birdbath', .18, .36),
         // Seasonal specimens are grouped at the greenhouse, pond and orchard.
         ...[['glasshouse-west',1.72,14.5,126],['glasshouse-south',2.8,17.08,99],
