@@ -334,7 +334,7 @@
       return ok(`본편 「${ch.title}」 완료 · ${got.filter(Boolean).join(' · ')}`, { lines: cast(ch.lines), sceneTitle: ch.title, ending: !!ch.ending });
     } };
   }
-  function sagaTab(s) {
+  function sagaTab(s, icon) {
     const sg = saga(s), c = ensure(s);
     const chapters = SAGA.map((ch, i) => {
       const done = i < sg.stage, cur = i === sg.stage, who = ALL_NAMES[ch.who], g = GUESTS[ch.who];
@@ -345,7 +345,7 @@
     const people = Object.entries(GUESTS).map(([id, g]) => { const st = gstate(s, id), known = st.met;
       return `<div class="list-card"><div class="row"><h3>${known ? g.name : '？？？'} <small>${known ? g.role : ''}</small></h3><span class="tag">${g.resident ? '저택에 삶' : visitDays(g)}${id === 'lizzy' ? ' · 숙박' : ''}</span></div>
         ${known ? `<div class="relationship-bar"><i style="width:${Math.min(100, st.rel)}%"></i></div><small class="progress-copy">♥ ${st.rel}${st.rel >= 10 ? ` · 좋아하는 선물: ${[...g.love, ...g.like].slice(0, 4).map(k => I[k]?.name).filter(Boolean).join(', ')}` : ' · 친밀도 10에 좋아하는 선물이 공개됩니다.'}</small>` : '<small class="progress-copy">아직 만나지 않았습니다.</small>'}</div>`; }).join('');
-    const keeps = Object.keys(c.owned).filter(k => G.DECO[k]).map(k => G.DECO[k][0]).join(', ');
+    const keeps = Object.keys(c.owned).filter(k => G.DECO[k]).map(k => `<span class="keepsake">${G.ART[k] && icon ? icon(k) : ''}${G.DECO[k][0]}</span>`).join(' ');
     return `<div class="notice">1장 ‘흰 열매의 쓰임새’에서 이어지는 이야기입니다. ${sg.ended ? `<b>엔딩을 보았습니다 (${sg.ended}일째).</b> <button class="small-btn" data-content="saga:ending">엔딩 다시 보기</button>` : '백딸기가 상회를 거쳐 여왕 폐하의 식탁에 오르기까지.'}</div>
       ${chapters}<h3 class="book-heading">스네이크와 방문객</h3>${people}${keeps ? `<h3 class="book-heading">받은 기념품</h3><div class="list-card"><p>${keeps}</p></div>` : ''}`;
   }

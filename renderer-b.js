@@ -1242,7 +1242,7 @@
     }
     drawCrop(c,p,state,marks){
       const days=this.model.CROPS[p.crop]?.days||3,growth=clamp(p.growth||0,0,days);
-      const key=p.crop+':'+growth+':'+!!this.art.tools+':'+!!this.art.rare;
+      const key=p.crop+':'+growth+':'+!!this.art.kitchenGoods+':'+!!this.art['crop_'+p.crop]+':'+!!this.art.tools+':'+!!this.art.rare;
       let img=this.bCropCache.get(key);
       if(!img){
         img=canvas(64,64);const d=img.getContext('2d');d.translate(8,16);

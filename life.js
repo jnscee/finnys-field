@@ -489,6 +489,12 @@
   }
   const catPanel = () => `<div class="notice">검은 고양이가 정원을 떠나지 않습니다. 이름을 지어 주세요.</div><div class="big-actions">${CAT_NAMES.map(n => `<button class="primary" data-content="cat:name:${n}">${n}</button>`).join('')}</div>`;
   function drawCat(c, x, y, p) {
+    const im = H.img('cat.webp');
+    if (im) {
+      const face = p.dir < 0 ? 2 : 3;
+      H.cell(c, im, 4, 3, p.sit ? 8 + face : face * 2 + Number(!!p.step), x, y, 41, .94);
+      return;
+    }
     c.save(); c.translate(x, y); c.scale(p.dir, 1);
     c.globalAlpha = .22; c.fillStyle = '#2d3b22'; c.beginPath(); c.ellipse(0, 0, 11, 4, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
     c.fillStyle = '#23211f'; c.strokeStyle = '#23211f'; c.lineWidth = 3; c.lineCap = 'round';

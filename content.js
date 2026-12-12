@@ -192,7 +192,7 @@
   /* ---------------- 그림 ---------------- */
   // 아이콘: 작물 시트(2×2: 수확물·씨앗 봉투·성장 중·수확 가능)와 132px 단일 아이콘.
   const ART = {};
-  for (const [id] of NEW_CROPS) { ART[id] = { file: `crop-${id}.webp`, sheet: true, pos: '0% 0%' }; ART[id + '_seed'] = { file: `crop-${id}.webp`, sheet: true, pos: '100% 0%' }; }
+  for (const id of ['turnip','carrot','potato','strawberry','herb','rose', ...NEW_CROPS.map(([id]) => id)]) { ART[id] = { file: `crop-${id}.webp`, sheet: true, pos: '0% 0%' }; ART[id + '_seed'] = { file: `crop-${id}.webp`, sheet: true, pos: '100% 0%' }; }
   for (const [id, file] of Object.entries({ wild_greens: 'mountain-greens', violet: 'violet', raspberry: 'raspberry', mint: 'wild-mint', chestnut: 'chestnut', mushroom: 'shiitake',
     holly: 'holly-berries', pinecone: 'pinecone', crucian: 'crucian-carp', carp: 'common-carp', koi: 'koi', loach: 'loach', trout: 'trout', perch: 'perch', catfish: 'catfish', eel: 'eel',
     egg: 'egg', large_egg: 'large-egg', milk: 'milk', large_milk: 'rich-milk', dried_herb: 'dried-herbs', rosewater: 'rosewater', pickles: 'turnip-pickles', rose_tea: 'rose-tea',
@@ -200,9 +200,17 @@
     baked_sweet_potato: 'roasted-sweet-potato', blueberry_jam: 'blueberry-jam', winter_stew: 'winter-stew', pea_salad: 'pea-salad', greens_sandwich: 'greens-sandwich',
     mushroom_skewer: 'mushroom-skewer', roasted_chestnut: 'roasted-chestnuts', grilled_fish: 'grilled-fish', fish_pie: 'fish-pie', herb_omelet: 'herb-omelette', carrot_cake: 'carrot-cake', cheese: 'cheese' }))
     ART[id] = { file: `item-${file}.webp` };
+  function registerSheet(file, n, ids) {
+    ids.split(' ').forEach((id, index) => {
+      const step = 100 / (n - 1);
+      ART[id] = { file, size: n * 100 + '% ' + n * 100 + '%', pos: (index % n * step) + '% ' + (Math.floor(index / n) * step) + '%' };
+    });
+  }
+  registerSheet('garden-goods.webp', 6, 'acorn aged_cheese amber apple_cordial blackberry bracken butter chai char crayfish curry_bun curry dried_mushroom fertilizer forest_lord funtom_rabbit goldfish honey iron_pan lace_curtain large_wool mistletoe old_coin pond_lord prime_star salmon shrimp silver_shears smelt smoked_fish sprinkler sweetfish tea_set truffle wool yarn');
+  registerSheet('kitchen-goods.webp', 5, 'wheat_bread garlic_bread fried_chips pepper_stew beet_soup cauliflower_gratin rhubarb_pie grape_tart cranberry_scone melon_sorbet flour pepper_sauce sunflower_oil beet_pickle cranberry_jam rhubarb_jam melon_preserve ale wine guard_vest fine_gloves box_seed box_sample');
   const IMG = {};
   const img = name => { if (!IMG[name]) { const im = new Image(); im.src = `assets/${name}?v=1`; IMG[name] = im; } return IMG[name].complete && IMG[name].naturalWidth ? IMG[name] : null; };
-  ['chicken-coop.webp', 'cow-barn.webp', 'hen.webp', 'cow.webp', 'bobber.webp', 'ripple.webp', 'finnian-fishing.webp', 'festival-vase.webp', 'festival-fruit.webp', 'festival-table.webp', 'festival-candelabrum.webp'].forEach(img);
+  ['sheep.webp','cat.webp','field-sprinkler.webp','forage-tuft.webp','deepwoods-sign.webp','ruins-props.webp','chicken-coop.webp', 'cow-barn.webp', 'hen.webp', 'cow.webp', 'bobber.webp', 'ripple.webp', 'finnian-fishing.webp', 'festival-vase.webp', 'festival-fruit.webp', 'festival-table.webp', 'festival-candelabrum.webp'].forEach(img);
 
   /* ---------------- 상태 ---------------- */
   const TRACK = new Set(['crop', 'food', 'goods', 'forage', 'fish', 'animal']);
@@ -751,8 +759,8 @@
       c0.ranch.animals.forEach((a, i) => {
         const p = animalPose(a, i, now);
         if (ANIMALS[a.kind].draw) { out.push({ x: p.x * T, y: p.y * T, draw: c => ANIMALS[a.kind].draw(c, p.x * T, p.y * T, p, now) }); return; }
-        const im = img(a.kind === 'cow' ? 'cow.webp' : 'hen.webp'); if (!im) return;
-        const h = a.kind === 'cow' ? 74 : 34, heart = hearts.find(e => e.i === i && now - e.t < 1400);
+        const im = img(a.kind + '.webp'); if (!im) return;
+        const h = a.kind === 'cow' ? 74 : a.kind === 'sheep' ? 46 : 34, heart = hearts.find(e => e.i === i && now - e.t < 1400);
         out.push({ x: p.x * T, y: p.y * T, draw: c => {
           c.save(); c.globalAlpha = .22; c.fillStyle = '#2d3b22'; c.beginPath(); c.ellipse(p.x * T, p.y * T, h * .38, h * .12, 0, 0, Math.PI * 2); c.fill(); c.restore();
           c.imageSmoothingEnabled = false; cell(c, im, 4, 3, p.frame, p.x * T, p.y * T, h * 256 / (a.kind === 'cow' ? 190 : 213), 241 / 256);

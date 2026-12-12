@@ -46,9 +46,9 @@
       // separate assets. It can omit the six complete legacy map illustrations.
       // Standalone callers retain the original loading behavior by default.
       const legacyMaps = options.loadLegacyMaps === false ? {} : {garden:'garden-map.webp',hall:'hall-map.webp',hall2:'hall2-map.webp',hall3:'hall3-map.webp',woods:'woods-map.webp',camp:'camp-map.webp'};
-      const files = {...legacyMaps,finnian:'finnian-actions.webp',intruders:'intruders.webp',tools:'tools-items.webp',goods:'estate-goods.webp',rare:'white-strawberry.webp',props:'props-v6.webp',nobles:'npc-nobles-walk.webp',staff:'npc-staff-walk.webp'};
+      const files = {...legacyMaps,finnian:'finnian-actions.webp',kitchenGoods:'kitchen-goods.webp',partyAction:'party-action.webp',poachers:'poachers.webp',intruders:'intruders.webp',tools:'tools-items.webp',goods:'estate-goods.webp',rare:'white-strawberry.webp',props:'props-v6.webp',nobles:'npc-nobles-walk.webp',staff:'npc-staff-walk.webp'};
       // 계절 작물 시트(2×2): 수확물·씨앗 봉투·성장 중·수확 가능
-      for(const crop of Object.values(this.model.CROPS||{}))if(crop.look)files['crop_'+crop.id]='crop-'+crop.id+'.webp';
+      for(const crop of Object.values(this.model.CROPS||{}))if(crop.id!=='white_strawberry')files['crop_'+crop.id]='crop-'+crop.id+'.webp';
       for(const [key,file] of Object.entries(files)) {
         this.artLoads[key] = new Promise(resolve => {
           const img = new Image();
@@ -348,7 +348,7 @@
       const id=(p.id||'').toLowerCase(),isPlayer=p.type==='player'||id==='finnian';
       const order={finnian:0,sebastian:1,ciel:2,meyrin:3,bard:4,tanaka:5};let frame;
       const bases={down:0,up:2,left:4,right:6};
-      const cadence=isPlayer?145:id==='tanaka'?300:id==='sebastian'?220:245;
+      const cadence=p.following?135:isPlayer?145:id==='tanaka'?300:id==='sebastian'?220:245;
       const step=p.moving?Math.floor((p.walkTime||0)/cadence)%2:0;
       // 통통 걷기: 한 걸음마다 한 번 튀어 오른다. 달리면 더 높이, 도구를 쓸 때도 한 번 폴짝. 서 있을 때는 숨 쉬듯 아주 조금 움직인다.
       const calm=this.reducedMotion??(this.reducedMotion=!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches);
@@ -368,6 +368,14 @@
       }
       // 방문객 걷기 시트(4×2: 정면·뒷면 / 왼쪽·오른쪽, 한 칸에서 발끝은 위에서 94%)가 있으면 그것으로 그린다.
       const fit=actorFit[id]||[76,1];
+      if(p.strike && this.art.partyAction){
+        const a=p.strike, row={meyrin:0,bard:1,tanaka:2,sebastian:3}[id];
+        const i=Math.min(3,Math.floor(a.age/.09)), f=this.atlasFrame('partyAction',4,4,row*4+i);
+        const h=fit[0], w=h*f.sw/f.sh, reach=calm?0:[-2,3,13,4][i];
+        ground(19,7);c.save();c.translate(p.x+reach*a.dx,p.y+reach*a.dy);
+        c.scale(a.dx<0?-1:1,1);c.imageSmoothingEnabled=true;
+        c.drawImage(f.img,-w/2,-h,w,h);c.restore();return true;
+      }
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
       if(guestArt){
         const im=guestArt.img,cw=im.naturalWidth/4,ch=im.naturalHeight/2,i=(bases[p.face]||0)+step,sc=fit[0]/(ch*225/256);
@@ -558,7 +566,10 @@
         const ratio=clamp((p.growth||0)/days,0,1);
         const xx=x+T/2,yy=y+32;
         shadow(c,xx,yy,12+ratio*4,5);
-        if(ratio<.25){
+        if(ratio<.25&&this.art.kitchenGoods){
+          const f=this.atlasFrame('kitchenGoods',5,5,23),h=17+ratio*22,w=h*f.sw/f.sh;
+          c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,xx-w/2,yy-h+4,w,h);
+        }else if(ratio<.25){
           rect(c,xx-2,yy-8,4,10,'#548144');
           rect(c,xx-10,yy-12,8,4,'#6e9e48');rect(c,xx-8,yy-8,8,4,'#81b153');
           rect(c,xx+2,yy-14,8,4,'#8bb858');rect(c,xx,yy-10,8,4,'#76a64e');
@@ -570,7 +581,7 @@
     }
     crop(c,id,x,y,ratio=1) {
       const def=this.model.CROPS[id];
-      if(def?.look&&this.art['crop_'+id]&&ratio>.3){
+      if(def&&this.art['crop_'+id]){
         const f=this.atlasFrame('crop_'+id,2,2,ratio>=1?3:2),h=({tall:46,vine:42,bush:36,ground:34,leafy:30}[def.look]||36)*(.62+ratio*.38),w=f.sw/f.sh*h;
         c.save();c.imageSmoothingEnabled=true;c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x-w/2,y-h+8,w,h);c.restore();return;
       }
@@ -772,7 +783,9 @@
       const boss=/captain|boss|leader/.test(e.kind||e.type||''),s=boss?1.25:1;
       const attacking=e.attackT>0,hit=e.hitT>0||e.flash>0;
       if(this.art.intruders){
-        const index=boss?2:/raider/.test(e.kind||e.type)?1:0,frame=this.atlasFrame('intruders',3,1,index);
+        const index=boss?2:/raider/.test(e.kind||e.type)?1:0,frame=e.poacher && this.art.poachers
+          ? this.atlasFrame('poachers',4,6,index*8+({down:0,up:2,left:4,right:6}[e.face]||0)+(e.moving?Math.floor(time/180)%2:0))
+          : this.atlasFrame('intruders',3,1,index);
         const h=boss?99:e.elite?88:78,w=frame.sw/frame.sh*h,bob=e.moving?Math.abs(Math.sin(time*.012+x))*2:0;
         shadow(c,x,y,boss?25:20,8);c.save();if(hit)c.globalAlpha=.5;c.imageSmoothingEnabled=true;c.drawImage(frame.img,frame.sx,frame.sy,frame.sw,frame.sh,x-w/2,y-h-bob,w,h);c.restore();
         if(e.elite){c.save();c.font='bold 15px sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#2a2523';c.fillStyle='#ffd76a';c.strokeText('★',x,y-h-16);c.fillText('★',x,y-h-16);c.restore();}

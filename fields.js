@@ -67,15 +67,7 @@
   H.add('animal', [['wool', '양털', '🧶', '#efe9dc', 120, null, '사흘에 한 번 깎는 양털입니다.'], ['large_wool', '고운 양털', '🧶', '#f6f0e2', 190, null, '정성껏 돌본 양에게서 깎은 고운 양털입니다.']]);
   H.add('goods', [['yarn', '털실', '🧵', '#e8dcc0', 260, null, '양털을 저장실에서 자아 만든 털실입니다.'], ['butter', '버터', '🧈', '#f2d77a', 230, null, '우유를 저어 굳힌 버터입니다.']]);
   G.PROCESS.push(['yarn', '털실 잣기', 2, { wool: 2 }, { yarn: 2 }], ['butter', '버터 만들기', 1, { milk: 2 }, { butter: 1 }]);
-  function drawSheep(c, x, y, p, now) {
-    const dir = p.face === 'left' ? -1 : 1, step = p.frame < 8 && Math.floor(now / 260) % 2 ? 2 : 0;
-    c.save(); c.translate(x, y); c.globalAlpha = .22; c.fillStyle = '#2d3b22'; c.beginPath(); c.ellipse(0, 0, 18, 6, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; c.scale(dir, 1);
-    c.fillStyle = '#3a342e'; c.fillRect(-10 + step, -10, 4, 10); c.fillRect(7 - step, -10, 4, 10);
-    c.fillStyle = '#f3efe4'; for (const [ox, oy, r] of [[-8, -20, 10], [2, -23, 11], [10, -19, 9], [-1, -15, 11]]) { c.beginPath(); c.arc(ox, oy, r, 0, Math.PI * 2); c.fill(); }
-    c.fillStyle = '#3a342e'; c.beginPath(); c.ellipse(17, -22, 6, 7, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#f3efe4'; c.beginPath(); c.arc(14, -28, 4, 0, Math.PI * 2); c.fill();
-    c.restore();
-  }
-  G.ANIMALS.sheep = { name: '양', home: 'barn', price: 500, max: 2, product: 'wool', large: 'large_wool', every: 3, names: ['솜', '보리'], draw: drawSheep };
+  G.ANIMALS.sheep = { name: '양', home: 'barn', price: 500, max: 2, product: 'wool', large: 'large_wool', every: 3, names: ['솜', '보리'] };
   const ranchTab = G.ranchTab;
   G.ranchTab = (s, icon) => { const r = ensure(s).ranch;
     return ranchTab(s, icon) + (r.coop ? `<div class="list-card ${r.feeder ? 'completed' : ''}"><div class="row"><h3>자동 먹이통</h3><span class="tag ${r.feeder ? 'complete' : ''}">${r.feeder ? '설치함' : '£288 · 목재 8개 · 철 2개'}</span></div>
@@ -152,11 +144,15 @@
 
   /* ---------------- 그리기 ---------------- */
   function drawSprinkler(c, x, y, now) {
+    const im = H.img('field-sprinkler.webp');
+    if (im) return H.cell(c, im, 3, 1, Math.floor(now / 170) % 3, x, y, 44, .93);
     c.save(); c.translate(x, y); c.fillStyle = '#5d6b70'; c.fillRect(-2, -14, 4, 14); c.fillStyle = '#8fb6c2'; c.fillRect(-7, -17, 14, 4); c.fillStyle = '#3f4a4e'; c.fillRect(-6, -2, 12, 3);
     c.strokeStyle = '#bfe3f0b0'; c.lineWidth = 1.5; const a = now / 400; for (let k = 0; k < 3; k++) { const t = a + k * 2.1; c.beginPath(); c.moveTo(0, -16); c.quadraticCurveTo(Math.cos(t) * 14, -30, Math.cos(t) * 24, -8); c.stroke(); }
     c.restore();
   }
-  function drawTuft(c, x, y, id) {
+  function drawTuft(c, x, y, id, index) {
+    const im = H.img('forage-tuft.webp');
+    if (im) return H.cell(c, im, 4, 1, index, x, y, 39, .86);
     c.save(); c.translate(x, y); const n = hash('tuft', id);
     for (let k = 0; k < 5; k++) { c.fillStyle = k % 2 ? '#4f8a45' : '#6aa857'; c.beginPath(); c.ellipse((k - 2) * 6, -7 - (k % 2) * 4, 7, 9, 0, 0, Math.PI * 2); c.fill(); }
     c.fillStyle = ['#f2d24a', '#e88aa8', '#f5f1e6'][n % 3]; for (const [ox, oy] of [[-8, -13], [3, -17], [9, -10]]) { c.beginPath(); c.arc(ox, oy, 2.4, 0, Math.PI * 2); c.fill(); }
@@ -207,7 +203,12 @@
     } },
     layers(s, map, now) {
       const out = [], c = s.content || {};
-      for (const [id, [mapId, x, y]] of Object.entries(FSPOTS)) if (mapId === map.id && c.foraged?.[id] !== s.day) out.push({ x: x * T, y: y * T, draw: g => drawTuft(g, x * T, y * T, id) });
+      if (map.id === 'woods' || map.id === 'ruins') {
+        const woods = map.id === 'woods', im = H.img(woods ? 'deepwoods-sign.webp' : 'ruins-props.webp');
+        const props = woods ? [[0,31.8,4.6,60]] : [[0,8,6,96],[1,16,9,135],[2,22,7,154],[3,24,14,63]];
+        if (im) for (const [i,x,y,h] of props) out.push({x:x*T,y:y*T,draw:g=>H.cell(g,im,woods?1:4,1,i,x*T,y*T,h,.95)});
+      }
+      for (const [id, [mapId, x, y]] of Object.entries(FSPOTS)) if (mapId === map.id && c.foraged?.[id] !== s.day) out.push({ x: x * T, y: y * T, draw: g => drawTuft(g, x * T, y * T, id, season(s).index) });
       if (map.id === 'garden') {
         for (const i of Object.keys(c.sprinklers || {})) { const p = s.plots[i]; if (p) out.push({ x: (p.x + .5) * T, y: (p.y + .8) * T, draw: g => drawSprinkler(g, (p.x + .5) * T, (p.y + .8) * T, now) }); }
         for (const i of Object.keys(c.fert || {})) { const p = s.plots[i]; if (p) out.push({ x: (p.x + .5) * T, y: (p.y + .05) * T, draw: g => { g.fillStyle = '#4a3524'; for (let k = 0; k < 6; k++) g.fillRect((p.x + .15 + ((k * 37) % 70) / 100) * T, (p.y + .2 + ((k * 53) % 60) / 100) * T, 3, 2); } }); }

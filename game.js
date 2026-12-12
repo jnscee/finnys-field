@@ -37,10 +37,10 @@
   const artIndex={hoe:0,water:1,seed:2,hand:3,food:4,bread:4,turnip:5,carrot:6,strawberry:7,potato:8,herb:9,rose:10,bag:11};
   const orchardIcons={apple:0,pear:1,apple_sapling:2,pear_sapling:3};
   const goodsIndex={fiber:0,timber:1,stone:2,iron:3,soup:4,tea:5,lunch:6,jam:7,gift:8};
-  const artIcon = id => {const extra=window.GardenContent?.ART?.[id];if(extra)return `<span class="item-art content-art" aria-hidden="true" style="background-image:url('assets/${extra.file}?v=1');background-size:${extra.sheet?'200% 200%':'100% 100%'};background-position:${extra.pos||'0 0'}"></span>`;if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
+  const artIcon = id => {const extra=window.GardenContent?.ART?.[id];if(extra)return `<span class="item-art content-art" aria-hidden="true" style="background-image:url('assets/${extra.file}?v=1');background-size:${extra.size||(extra.sheet?'200% 200%':'100% 100%')};background-position:${extra.pos||'0 0'}"></span>`;if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
   // 특상품은 원래 아이콘에 별을 얹는다.
-  const itemIcon = id => id.endsWith('_prime') && F.ITEMS[id] ? `<span class="prime-wrap">${itemIconBase(id.slice(0,-6))}<b class="prime-star">★</b></span>` : itemIconBase(id);
-  const itemIconBase = id => ['white_strawberry','white_strawberry_seed','box_seed','box_sample'].includes(id) ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') && window.GardenContent?.ART?.[id] ? artIcon(id) : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
+  const itemIcon = id => id.endsWith('_prime') && F.ITEMS[id] ? `<span class="prime-wrap">${itemIconBase(id.slice(0,-6))}<b class="prime-star" aria-label="특상품">${artIcon("prime_star")}</b></span>` : itemIconBase(id);
+  const itemIconBase = id => ['white_strawberry','white_strawberry_seed'].includes(id) ? `<span class="item-art rare-item ${id.endsWith('_seed')?'rare-seed':''}" aria-hidden="true"></span>` : id.endsWith('_seed') && window.GardenContent?.ART?.[id] ? artIcon(id) : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
   const tools = [
     {id:'hoe',name:'괭이',key:'1',icon:'hoe',desc:'좌클릭 / C · 빈 밭 경작'},
     {id:'water',name:'물뿌리개',key:'2',icon:'water',desc:'좌클릭 / C · 물 주기'},
@@ -367,6 +367,7 @@
     faceToward(input.x,input.y);
   }
   function resetRuntime(){
+    buddies=[];
     if(S)window.GardenContent?.applyOutfit?.(S);
     nearbyMap='';lastPaintKey='';movementTiming.last=0;
     effects=[];projectiles=[];clearInput();miniDirty=true;cooldown=0;dodgeTime=0;invincible=.8;S.player.moving=false;S.player.attackT=0;
@@ -374,7 +375,7 @@
     window.GardenContent?.schedule?.(S);schedulePhase=Math.floor(S.minutes/30);
     const m=map();
     npcs=m.objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)).map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
-    enemies=[...(m.spawns||[]),...(window.GardenContent?.extraSpawns?.(S,S.mapId)||[])].filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&S.flags.campCleared)).map((e,i)=>({...e,kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
+    enemies=[...(m.spawns||[]),...(window.GardenContent?.extraSpawns?.(S,S.mapId)||[])].filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&S.flags.campCleared)).map((e,i)=>({...e,poacher:['deepwoods','ruins'].includes(S.mapId),kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
     enemies.forEach(e=>window.GardenContent?.spawnTweak?.(S,e));
     updateHUD(true);
   }
@@ -778,9 +779,9 @@
   }
   function openSeeds(){
     modalTab='';
-    openModal('seeds','씨앗 고르기',`<div class="seed-catalog">${S.inventory.box_seed?'<button data-seed="box_seed"><strong>상자의 백딸기 씨앗</strong><small>시식용 · 4일</small></button>':''}${Object.values(F.CROPS).filter(c=>F.itemUnlocked(S,c.id+'_seed')).map(c=>{
+    openModal('seeds','씨앗 고르기',`<div class="seed-catalog">${S.inventory.box_seed?`<button data-seed="box_seed">${itemIcon('box_seed')}<strong>상자의 백딸기 씨앗</strong><small>시식용 · 4일</small></button>`:''}${Object.values(F.CROPS).filter(c=>F.itemUnlocked(S,c.id+'_seed')).map(c=>{
       const id=c.id+'_seed',qty=S.inventory[id]||0;
-      return `<button data-seed="${id}" ${qty?'':'disabled'} aria-pressed="${S.selectedSeed===id}">${itemIcon(c.id)}<strong>${c.name} <b>×${qty}</b></strong><small>${c.days}일${c.regrow?` · 재수확 ${c.regrow}일`:''}</small><small>${qty?shortDate(c.days)+' 수확':'창고에서 '+coin(c.price)}</small></button>`;
+      return `<button data-seed="${id}" ${qty?'':'disabled'} aria-pressed="${S.selectedSeed===id}">${itemIcon(id)}<strong>${c.name} <b>×${qty}</b></strong><small>${c.days}일${c.regrow?` · 재수확 ${c.regrow}일`:''}</small><small>${qty?shortDate(c.days)+' 수확':'창고에서 '+coin(c.price)}</small></button>`;
     }).join('')}</div><p class="modal-footer-note">오늘 심고 매일 물을 줬을 때의 수확일입니다. 씨앗을 고르면 3번에 듭니다.</p>`);
   }
   function plotStatus(p){
@@ -1336,6 +1337,45 @@
   function party(){const so=S?.content?.social;if(!so)return [];if(so.buddy){so.party=[...(so.party||[]),{...so.buddy}];so.buddy=null;}return (so.party||[]).filter(p=>p.day===S.day);}
   const partyIds=()=>party().map(p=>p.id);
   function leaveParty(id,text){const so=S.content.social;so.party=(so.party||[]).filter(p=>p.id!==id);buddies=buddies.filter(x=>x.id!==id);lastPaintKey='';if(text)toast(text);saved();}
+  function placeBuddy(m,sx,sy){
+    const {x,y}=S.player;
+    for(const [dx,dy] of [[sx,sy],[-sx,sy],[0,44],[0,-44],[0,0]]){
+      if(!F.canStand(S.mapId,x+dx,y+dy,10))continue;
+      m.x=x+dx;m.y=y+dy;break;
+    }
+    m.detour=null;m.stalled=0;m.strike=null;
+  }
+  function followBuddy(m,slot,dt,sx,sy){
+    const player=S.player,ox=m.x,oy=m.y;
+    const gap=distance(m,player);
+    if(gap>520||!F.canStand(S.mapId,ox,oy,10)){
+      placeBuddy(m,sx,sy);m.moving=false;return;
+    }
+    if(m.strike){m.moving=false;return;}
+    const x=player.x+(slot?30:-30), y=player.y+(slot?34:0);
+    const offset=F.canStand(S.mapId,x,y,10);
+    let goal=offset?{x,y}:player,stop=offset?40:48;
+    if(gap<58)m.detour=null;
+    if(m.detour){
+      const path=m.detour;
+      while(path.length&&distance(m,path[0])<4)path.shift();
+      if(path.length){goal=path[0];stop=0;}else m.detour=null;
+    }
+    const d=distance(m,goal);
+    if(d>stop+.01){
+      const k=Math.min(d-stop,250*dt)/d;
+      moveEntity(m,(goal.x-ox)*k,(goal.y-oy)*k);
+    }
+    const mx=m.x-ox,my=m.y-oy,step=Math.hypot(mx,my);
+    m.moving=step>.01;
+    if(m.moving){
+      m.walkTime+=step*6;
+      m.face=Math.abs(mx)>Math.abs(my)?mx>0?'right':'left':my>0?'down':'up';
+    }
+    m.stalled=!m.moving&&gap>78?(m.stalled||0)+dt:0;
+    if(m.stalled>.18&&!m.detour)m.detour=npcTravel(m,player).path;
+    if(m.stalled>.85)placeBuddy(m,sx,sy);
+  }
   function buddyStep(dt){
     const list=party(),K=window.GardenContent?.BUDDY||{},josa=window.GardenContent._.josa;
     if(!list.length){buddies=[];return;}
@@ -1345,16 +1385,28 @@
       const k=K[p.id];if(!k)return;let m=buddies.find(x=>x.id===p.id);const sx=slot?40:-58,sy=slot?44:6;
       if(!m||m.mapId!==S.mapId){
         let o=null;for(const mp of Object.values(F.MAPS)){o=(mp.objects||[]).find(x=>x.kind==='npc'&&x.id===p.id);if(o)break;}if(!o)return;
-        m={...o,type:'npc',name:o.label,x:S.player.x+sx,y:S.player.y+sy,homeX:S.player.x,homeY:S.player.y,face:'down',walkTime:0,moving:false,mapId:S.mapId,cool:0};
-        buddies=buddies.filter(x=>x.id!==p.id).concat(m);npcs=npcs.filter(n=>n.id!==p.id);
+        m={...o,following:true,type:'npc',name:o.label,x:S.player.x+sx,y:S.player.y+sy,homeX:S.player.x,homeY:S.player.y,face:'down',walkTime:0,moving:false,mapId:S.mapId,cool:0};
+        placeBuddy(m,sx,sy);buddies=buddies.filter(x=>x.id!==p.id).concat(m);npcs=npcs.filter(n=>n.id!==p.id);
       }
-      const tx=S.player.x+(slot?30:-30),ty=S.player.y+(slot?34:0),dx=tx-m.x,dy=ty-m.y,d=Math.hypot(dx,dy),ox=m.x,oy=m.y;
-      if(d>520){m.x=S.player.x+sx;m.y=S.player.y+sy;}else if(d>40){const st=Math.min(d-36,250*dt);moveEntity(m,dx/d*st,dy/d*st);if(d>200&&Math.hypot(m.x-ox,m.y-oy)<.01){m.x=S.player.x+sx;m.y=S.player.y+sy;}}
-      const mx=m.x-ox,my=m.y-oy;m.moving=Math.hypot(mx,my)>.01;
-      if(m.moving){m.walkTime+=dt*1000;m.face=Math.abs(mx)>Math.abs(my)?mx>0?'right':'left':my>0?'down':'up';}else m.walkTime=0;
-      m.cool-=dt;if(m.cool>0)return;
-      let best=null,near=k.range;for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.x-m.x,e.y-m.y);if(q<near){near=q;best=e;}}
-      if(!best)return;m.cool=k.every;
+      if(m.strike){
+        m.strike.age+=dt;
+        if(m.strike.age>=.36)m.strike=null;
+      }
+      followBuddy(m,slot,dt,sx,sy);
+      m.cool-=dt;
+      if(m.strike){
+        if(m.strike.age<.18||m.strike.hit)return;
+        m.strike.hit=true;
+      }else if(m.cool>0)return;
+      let best=m.strike?.target,near=k.range;
+      if(!m.strike)for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.x-m.x,e.y-m.y);if(q<near){near=q;best=e;}}
+      if(!best||best.dead)return;
+      if(!m.strike){
+        const dx=best.x-m.x,dy=best.y-m.y,len=Math.hypot(dx,dy)||1;
+        m.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+        m.strike={age:0,dx:dx/len,dy:dy/len,target:best};
+        m.moving=false;m.cool=k.every;return;
+      }
       const power=buddyStat(p.id).damage,hit=e=>{e.hp-=power;e.hitT=.16;addEffect('text',e.x,e.y-30,{text:String(power),color:'#ffe9a8'});if(e.hp<=0&&!e.dead)defeatEnemy(e);};
       if(k.area){for(const e of [...enemies])if(!e.dead&&Math.hypot(e.x-best.x,e.y-best.y)<k.area)hit(e);addEffect('shockwave',best.x,best.y,{maxAge:.5,color:'#ffb36b',radius:k.area});}
       else{hit(best);addEffect('slash',best.x,best.y,{face:m.face,maxAge:.25});}
