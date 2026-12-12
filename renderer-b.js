@@ -707,7 +707,9 @@
         }
         this.bSun = { phase, ramp };
       }
-      c.save(); c.imageSmoothingEnabled = true;
+      // 피사체가 있는 불투명 월드에 합성한다. 투명한 전경에 그리면 어두운 선까지 희게 뜬다.
+      c.save(); c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled = true;
+      c.globalCompositeOperation = 'overlay';
       c.drawImage(this.bSun.ramp, 0, 0, this.width, this.height); c.restore();
     }
     updatePlotGround(map, state) {
@@ -1235,7 +1237,7 @@
       for(const q of this.focusMarks)protect(q.x,q.y,35,35);
       d.restore();
       const masked=measure?performance.now():0;
-      c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.drawImage(small,0,0,w,h);c.restore();
+      c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=strong ? .82 : .64;c.drawImage(small,0,0,w,h);c.restore();
       if(measure){const t=this.focusTimings||(this.focusTimings={});t.capture=sampled-started;t.mask=masked-sampled;t.compose=performance.now()-masked;}
     }
     focusForeground(c){
@@ -1381,6 +1383,7 @@
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
       for (const l of window.GardenContent?.worldLayers?.(state, map) || []) if (this.visible(l.x, l.y, 260)) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.y, () => l.draw(c)) });
       this.drawDepthLayers(c,scene,layers,state,map);
+      this.sunlight(c, state);
       const focusStart=measuring?performance.now():0;
       this.edgeFocus(c,visual,player,npcs);
       c=this.focusForeground(c);
@@ -1400,7 +1403,6 @@
       }
       c.restore();
       if (state.minutes >= 420 || state.weather === 'rain' || !this.presentation.lighting || this.presentation.quality === 'low') super.atmosphere(c, state, map, time);
-      this.sunlight(c, state);
       // 밤의 가스등: 어두움 위에 따뜻한 불빛을 더한다.
       if (this.bLamps?.length) {
         // 가스등 불빛: 하나의 부드러운 빛무리와 발밑에 은은하게 번지는 빛. 가장자리가 보이지 않게 여러 단계로 흐려진다.

@@ -48,11 +48,13 @@
         vec2 offset=vec2(cos(angle),sin(angle))*sqrt(n/20.)*radius/size;
         sum+=texture(scene,uv+offset).rgb;
       }
-      color=sum/22.;
+      color=mix(raw,sum/22.,.84);
     }
     if(light>0.){
       const vec3 luma=vec3(.2126,.7152,.0722);
       float value=dot(color,luma);
+      // Dark contours receive much less scattered light than the lit surfaces.
+      float receive=smoothstep(.08,.60,value);
       float shade=1.-smoothstep(.13,.62,value);
       vec3 graded=mix(vec3(value),color,1.+.26*daylight);
       graded+=(graded-.5)*.20*(1.-abs(value*2.-1.));
@@ -67,7 +69,7 @@
       float beam=exp(-beamX*beamX/(.011+.028*screen.y))*
         exp(-1.8*screen.y)*sunlight.y;
       graded+=warmth*smoothstep(.32,.87,value)*(1.-graded)*vec3(.22,.105,.015);
-      graded+=beam*(.24+.76*value)*(1.-graded)*vec3(.56,.32,.115);
+      graded+=beam*receive*(.24+.76*value)*(1.-graded)*vec3(.56,.32,.115);
       // Wide and tight highlight halos share a disk kernel; dark ink emits no light.
       vec3 halo=vec3(0.);
       for(int i=0;i<16;i++){
@@ -77,16 +79,17 @@
         vec3 tap=texture(scene,uv+dir*radius/size).rgb;
         halo+=tap*smoothstep(.64,.94,dot(tap,luma));
       }
-      graded+=halo/16.*(.27+.33*beam)*(1.-graded)*vec3(1.,.83,.57);
-      graded=mix(graded,vec3(.69,.70,.68),farField*focus*.068*daylight);
+      halo*=receive/16.;
+      graded+=halo*(.19+.25*beam)*(1.-graded)*vec3(1.,.83,.57);
+      graded=mix(graded,vec3(.69,.70,.68),farField*focus*.03*daylight);
       // Low western sunlight crosses the frame from upper right to lower left.
       float axis=screen.x+.76*screen.y;
       float shaft=exp(-pow(abs(axis-.92)/.16,2.))+.32*exp(-pow(abs(axis-1.22)/.07,2.));
-      float scatter=shaft*(1.-.50*screen.y)*(.40+.60*value);
+      float scatter=shaft*(1.-.50*screen.y)*(.40+.60*value)*receive;
       vec3 twilight=graded*vec3(.79,.54,.48)+shade*vec3(.038,.018,.052);
       twilight+=sunlight.y*smoothstep(.34,.90,value)*vec3(.23,.083,.009);
       twilight+=(1.-twilight)*scatter*vec3(.62,.34,.10);
-      twilight+=halo/16.*vec3(.23,.13,.045);
+      twilight+=halo*vec3(.18,.10,.035);
       color=mix(color,mix(graded,twilight,dusk),light);
     }
     pixel=vec4(color,1.);
@@ -139,7 +142,7 @@
         const state=renderer.lastState,settings=renderer.presentation;
         gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,world);
         gl.uniform2f(u.size,width,height);gl.uniform1i(u.count,n);gl.uniform4fv(u['subjects[0]'],points);
-        gl.uniform1f(u.strength,settings.edgeBlur==='strong'?8:settings.edgeBlur==='soft'?3.6:0);
+        gl.uniform1f(u.strength,settings.edgeBlur==='strong'?5.4:settings.edgeBlur==='soft'?2.6:0);
         gl.uniform1f(u.light,settings.lighting?1:0);
         const phase=Math.max(0,Math.min(1,(state.minutes-345)/825));
         const elevation=renderer.iActive?0:Math.sin(Math.PI*phase);

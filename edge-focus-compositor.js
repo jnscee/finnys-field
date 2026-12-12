@@ -110,7 +110,7 @@
       }
       masks.push(strong ? STRONG_RADIAL : SOFT_RADIAL, strong ? STRONG_ENDS : SOFT_ENDS);
       operations.push('add', 'add'); webkitOperations.push('source-over', 'source-over');
-      const mask = masks.join(','), ops = operations.join(','), blur = strong ? 'blur(3.2px)' : 'blur(1.5px)';
+      const mask = masks.join(','), ops = operations.join(','), blur = strong ? 'blur(2.4px)' : 'blur(1px)';
       if (mask !== lastMask) {
         if (webkitMask) overlay.style.setProperty('-webkit-mask-image', mask);
         if (standardMask) overlay.style.setProperty('mask-image', mask);

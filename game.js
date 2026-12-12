@@ -148,12 +148,50 @@
   const map = () => F.MAPS[S.mapId];
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
   const titleMusicFile = 'Stardew Valley Overture - ConcernedApe.mp3';
+  const musicRoot = 'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/';
+  const manorMusicFile = 'Suikoden Tierkreis EXTRA OST - Disc 1 - 2   Frontier Hamlet - Super Sonic 2.mp3';
   const seasonalMusicFiles = [
-    'Season Suite (Spring) - ConcernedApe.mp3',
-    'Season Suite (Summer) - ConcernedApe.mp3',
-    'Season Suite (Fall) - ConcernedApe.mp3',
-    'Season Suite (Winter) - ConcernedApe.mp3'
+    ['Spring-_It_s-A-Big-World-Outside_.mp3', 'Spring-_The-Valley-Comes-Alive_.mp3', 'Spring-_Wild-Horseradish-Jam_.mp3'],
+    ['Summer (Tropicala).mp3', 'Summer-_Nature_s-Crescendo_.mp3', 'Summer-_The-Sun-Can-Bend-An-Orange-Sky_.mp3'],
+    ['Fall-_The-Smell-of-Mushroom_.mp3', 'Fall-_Raven_s-Descent_.mp3', 'Fall-_Ghost-Synth_.mp3'],
+    ['Winter (Ancient).mp3', 'Winter-_Nocturne-Of-Ice_.mp3']
   ];
+  const newMusicSeed = () => Math.floor(Math.random() * 4294967296);
+  // 기존 슬롯은 처음부터 같은 곡을 복원할 수 있게 기기의 공통 난수값으로 시작한다.
+  let legacyMusicSeed;
+  function initMusicSeed(state){
+    if(Number.isInteger(state.musicSeed))return;
+    if(legacyMusicSeed===undefined){
+      const key='finny-piano-seed', value=readSetting(key);
+      legacyMusicSeed=value===null?newMusicSeed():Number(value)>>>0;
+      if(value===null)try{localStorage.setItem(key,String(legacyMusicSeed));}catch(_){}
+    }
+    state.musicSeed=legacyMusicSeed;
+  }
+  // 계절 첫날부터 오늘까지의 추첨을 재현한다. 전날 곡은 후보에서 제외한다.
+  let musicDay;
+  function seasonalMusic(state){
+    const {day,musicSeed}=state;
+    if(musicDay?.day===day && musicDay.seed===musicSeed)return musicDay.file;
+    const season=F.getSeason(state), tracks=seasonalMusicFiles[season.index];
+    let n=musicSeed ^ Math.imul(day-season.day,0x9e3779b1);
+    const pick=count=>{
+      n=(Math.imul(n,1664525)+1013904223)>>>0;
+      return Math.floor(n/4294967296*count);
+    };
+    let index=pick(tracks.length);
+    for(let d=1;d<season.day;d++)index=(index+1+pick(tracks.length-1))%tracks.length;
+    musicDay={day,seed:musicSeed,file:tracks[index]};
+    return musicDay.file;
+  }
+  function musicPath(){
+    if(!started)return titleMusicFile;
+    if($('endingCard'))return 'Wedding Celebration - ConcernedApe.mp3';
+    const area=map();
+    if(area.interior)return 'piano/'+manorMusicFile;
+    if(area.ground==='forest')return 'In the Deep Woods - ConcernedApe.mp3';
+    return 'piano/'+seasonalMusic(S);
+  }
   const backgroundMusic = new Audio();
   backgroundMusic.loop = true;
   backgroundMusic.preload = 'auto';
@@ -179,17 +217,8 @@
       musicStatus('');
       return;
     }
-    const season = F.getSeason(S);
-    
-    let file = started ? seasonalMusicFiles[season.index] : titleMusicFile;
-    if (started) {
-      const area = map();
-      if ($('endingCard')) file = 'Wedding Celebration - ConcernedApe.mp3';
-      else if (area.interior) file = 'Saloon Medley - ConcernedApe_[cut_83sec].mp3';
-      else if (area.ground === 'forest') file = 'In the Deep Woods - ConcernedApe.mp3';
-    }
-    const url = 'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/' + encodeURIComponent(file);
-    const scene = started ? file : 'title';
+    const scene = musicPath();
+    const url = musicRoot + scene.split('/').map(encodeURIComponent).join('/');
     const changed = musicScene !== scene;
     musicScene = scene;
     if(backgroundMusic.src !== url) backgroundMusic.src = url;
@@ -382,6 +411,7 @@
   }
   function beginGame(state){
     if(!state)return;
+    initMusicSeed(state);
     clearTimeout(nightTimer);nightPending=false;tutorialIdle=0;storyIdle=0;$('dayTransition')?.classList.remove('show');
     gameSession++;importReadToken++;pendingSaveAction=null;pendingImport=null;dialogue=null;transition=false;
     $('dialogue').classList.add('hidden');$('fade').classList.remove('show');closeModal();
@@ -450,6 +480,52 @@
     $('dialoguePortrait').className='stage-right portrait '+npc;
     renderDialogue();
   }
+  const dialogueSegments=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ko',{granularity:'grapheme'}):null;
+  function finishDialogueLine(){
+    const typing=dialogue?.typing;
+    if(!typing)return false;
+    clearTimeout(typing.timer);
+    dialogue.typing=null;
+    $('dialogueText').textContent=typing.text;
+    $('dialogueText').removeAttribute('aria-busy');
+    $('dialogueNext').firstChild.data=typing.label;
+    return true;
+  }
+  function typeDialogueLine(text){
+    const box=$('dialogueText'),button=$('dialogueNext');
+    box.scrollTop=0;
+    if(motionPreference?.matches||text.length<2){
+      box.textContent=text;
+      box.removeAttribute('aria-busy');
+      return;
+    }
+    const letters=dialogueSegments?Array.from(dialogueSegments.segment(text),s=>s.segment):Array.from(text);
+    const typing=dialogue.typing={text,label:button.firstChild.data};
+    button.firstChild.data='전체 보기 ';
+    // 뒤에 올 글자까지 공간을 잡아 두면 단어가 완성될 때 줄바꿈이 튀지 않는다.
+    const shown=document.createTextNode(''),rest=document.createElement('span');
+    rest.style.visibility='hidden';
+    box.setAttribute('aria-busy','true');
+    box.replaceChildren(shown,rest);
+    let i=0,visibleRange;
+    function reveal(){
+      if(dialogue?.typing!==typing)return;
+      const letter=letters[i++];
+      if(i===letters.length){finishDialogueLine();return;}
+      shown.appendData(letter);
+      rest.textContent=text.slice(shown.length);
+      // 좁은 화면에서 대화창보다 긴 대사만 새로 나타난 줄까지 스크롤한다.
+      if(i===1&&box.scrollHeight>box.clientHeight)visibleRange=document.createRange();
+      if(visibleRange){
+        visibleRange.selectNodeContents(shown);
+        const overflow=visibleRange.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom;
+        if(overflow>0)box.scrollTop+=Math.ceil(overflow)+3;
+      }
+      const delay=/[.!?…。！？\n]/.test(letter)?180:/[,，]/.test(letter)?100:/\s/.test(letter)?16:36;
+      typing.timer=setTimeout(reveal,delay);
+    }
+    reveal();
+  }
   function renderDialogue(){
     const {npc,lines,index,choices}=dialogue;
     const raw=lines[index],text=typeof raw==='string'?raw:String(raw.text||''),speaker=typeof raw==='object'?raw.speaker:text.startsWith('피니안|')?'finnian':npc;
@@ -459,13 +535,14 @@
     $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
     $('dialogue').dataset.beat=$('dialogue').dataset.beat==='a'?'b':'a'; // 대사가 바뀔 때마다 말하는 사람이 한 번 폴짝
     $('dialogueName').textContent=voice;
-    $('dialogueText').textContent=text.replace(/^피니안\|/,'');
     $('dialogueMeta').textContent=dialogue.npc in (S.relationships||{})?`♥ ${Math.floor(+S.relationships[dialogue.npc]||0)} / 100`:'';
     $('dialogueChoices').innerHTML='';
     $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'계속':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
-    $('dialogueText').scrollTop=0;sfx('talk');
+    typeDialogueLine(text.replace(/^피니안\|/,''));
+    sfx('talk');
   }
   function presentChoices(){
+    finishDialogueLine();
     dialogue.picking=true;
     $('dialogue').dataset.phase='choices';
     $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>`<button data-reply="${i}">${esc(c.text)}</button>`).join('');
@@ -491,6 +568,7 @@
   function nextDialogue(){
     if(!dialogue)return;
     if(dialogue.picking)return;
+    if(finishDialogueLine())return;
     if(dialogue.index===dialogue.lines.length-1 && dialogue.choices.length){presentChoices();return;}
     if(++dialogue.index<dialogue.lines.length){renderDialogue();return;}
     const done=dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');done?.();
@@ -1064,6 +1142,7 @@
     if(latest.savedAt!==action.record.savedAt||latest.status!==action.record.status){action.record=latest;confirmSlotAction(action);return;}
     const next=action.kind==='save'?S:action.kind==='new'?F.newGame():F.normalize(JSON.parse(JSON.stringify(action.imported)));
     if(!next){toast('가져온 저장 내용을 확인할 수 없습니다.','error');return;}
+    if(action.kind==='new')next.musicSeed=newMusicSeed();
     if(action.kind==='new' && action.skipTutorial){
       next.tutorial={enabled:false,seen:{}};
       window.GardenStory?.init(next);
@@ -1134,7 +1213,9 @@
     nightPending=true;const session=gameSession;
     const go=()=>{clearTimeout(nightTimer);nightPending=false;sleepNow(true);};
     showDialogue('sebastian',[window.GardenTutorial?.NIGHT_LINE||'피니. 들어가서 잘 시간입니다.'],go);
-    const notice=dialogue;nightTimer=setTimeout(()=>{if(gameSession===session&&dialogue===notice)nextDialogue();},4200);
+    const notice=dialogue;nightTimer=setTimeout(()=>{
+      if(gameSession===session&&dialogue===notice){finishDialogueLine();nextDialogue();}
+    },4200);
   }
   async function sleepNow(forced=false){
     if(transition)return;
@@ -1918,7 +1999,10 @@
         if(['Tab','ArrowUp','ArrowDown'].includes(e.code))list[(i+(e.code==='ArrowUp'||e.shiftKey?-1:1)+list.length)%list.length].focus();
         else chooseReply(i);return;
       }
-      if(!e.repeat&&/^Digit[1-9]$/.test(e.code)){e.preventDefault();chooseReply(+e.code.slice(-1)-1);return;}if(!e.repeat&&['KeyX','KeyC','Enter','Space'].includes(e.code)){e.preventDefault();nextDialogue();}return;}
+      if(!e.repeat&&/^Digit[1-9]$/.test(e.code)){e.preventDefault();chooseReply(+e.code.slice(-1)-1);return;}
+      if(['KeyX','KeyC','Enter','Space'].includes(e.code)){e.preventDefault();if(!e.repeat)nextDialogue();}
+      return;
+    }
     if(!started||modalType||transition)return;keys[e.code]=true;
     if(MOVE_KEYS[e.code]){if(!e.repeat){moveOrder=moveOrder.filter(k=>k!==e.code);moveOrder.push(e.code);}if(dodgeTime<=0){faceMovement();field?.updateFacing?.();}focusWorld();}
     if(e.repeat)return;
