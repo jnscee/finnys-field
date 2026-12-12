@@ -2256,14 +2256,22 @@
     if(npcs.some(n=>n.gone))npcs=npcs.filter(n=>!n.gone);
     if(npcPending.length){for(const p of npcPending)p.wait-=dt;const ready=npcPending.filter(p=>p.wait<=0);if(ready.length){npcPending=npcPending.filter(p=>p.wait>0);npcs=npcs.concat(ready.map(p=>p.n));}}
   }
-  // 문으로 걸어 들어가면 자동으로 이동한다. 문 둘레를 넉넉히 잡고, 문 쪽으로 0.12초 밀면 넘어간다.
+  // 바깥 길(뒷숲·야영지)은 걸어 들어가면 자동으로 이동한다. 문 둘레를 넉넉히 잡고, 문 쪽으로 0.12초 밀면 넘어간다.
   // 도착한 곳이 문 앞이어도 바로 되돌아가지 않도록, 한 번 문 범위를 벗어나야 다시 작동한다.
   let portalPush=0,portalArmed=false;
-  function autoPortal(input,dt){
+  function autoPortal(input,dt,oldX,oldY){
     if(transition||dialogue||modalType||nearbyMap!==S.mapId)return;
     const px=S.player.x,py=S.player.y,pad=30;
     const p=nearbyPortals.find(q=>px>q.left-pad&&px<q.right+pad&&py>q.top-pad&&py<q.bottom+pad);
     if(!p){portalArmed=true;portalPush=0;return;}
+    // 실내와 이어지는 문·계단은 상호작용 버튼(X)으로만 드나든다. 바깥 길만 걸어서 넘어간다.
+    // 문 영역 안으로는 걸어 들어가지 못하게 문턱에서 멈춘다(이미 안에 있었다면 그대로 둔다).
+    if(map().interior||F.MAPS[p.to]?.interior){
+      portalPush=0;
+      const inRect=(x,y)=>x>=p.left&&x<=p.right&&y>=p.top&&y<=p.bottom;
+      if(inRect(px,py)&&oldX!=null&&!inRect(oldX,oldY)){S.player.x=oldX;S.player.y=oldY;S.player.moving=false;}
+      return;
+    }
     if(!portalArmed)return;
     const len=Math.hypot(input.x,input.y),inside=px>=p.left&&px<=p.right&&py>=p.top&&py<=p.bottom;
     const toward=len>.1&&(inside||input.x*(p.x-px)+input.y*(p.y-py)>0);
@@ -2279,7 +2287,7 @@
     const input=movementInput();let dx=input.x,dy=input.y;if(dodgeTime<=0)faceMovement(input);
     if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:((keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?148:235)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
     S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*Math.sqrt(speed/148);else walkTime=0;   // 달려도 걸음 템포는 조금만 빨라진다
-    autoPortal(input,dt);
+    autoPortal(input,dt,oldX,oldY);
     // 앞마당 바깥길: 저택 밖으로는 나가지 않는다.
     if(S.mapId==='forecourt'&&(dx||dy)&&time-(leaveSaid||-1e9)>5000){
       const m=map(),px=S.player.x/T,py=S.player.y/T,road=(m.coachStop?.roadY??2.15)+1.6;
@@ -2670,7 +2678,7 @@
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},renderer,state:()=>S,map:()=>S?.mapId,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||{...m.spawn});}};renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
+    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},renderer,state:()=>S,map:()=>S?.mapId,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');requestAnimationFrame(frame);
   }

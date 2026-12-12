@@ -334,6 +334,8 @@
     // Keep the native linework. Add a faint subpixel rim at world scale.
     // Composite on the sprite alpha only, never on the floor or its shadow.
     drawInked(c,img,x,y,w,h,kind='actor') {
+      // 좌표가 잘못된 프레임에서 0 크기 캐시가 남지 않도록 건너뛴다.
+      if(!(Number.isFinite(x)&&Number.isFinite(y)&&w>0&&h>0&&img?.width>0&&img?.height>0))return;
       let sprite=this.inkedSprites.get(img);
       if(!sprite){
         const plant=kind===true, figure=kind==='actor';

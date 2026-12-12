@@ -2051,6 +2051,7 @@
       c.restore();
       if (state.minutes >= 420 || state.weather === 'rain' || !this.presentation.lighting || this.presentation.quality === 'low') super.atmosphere(c, state, map, time);
       // 밤의 가스등: 어두움 위에 따뜻한 불빛을 더한다.
+      if (this.bLamps?.length) this.bLamps = this.bLamps.filter(l => Number.isFinite(l.x) && Number.isFinite(l.y) && l.s > 0);
       if (this.bLamps?.length) {
         // 가스등 불빛: 하나의 부드러운 빛무리와 발밑에 은은하게 번지는 빛. 가장자리가 보이지 않게 여러 단계로 흐려진다.
         c.save(); c.globalCompositeOperation = 'screen';

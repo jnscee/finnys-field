@@ -1009,7 +1009,10 @@
           g.addColorStop(0, `rgba(255,220,150,${.23 * k})`); g.addColorStop(.4, `rgba(255,190,100,${.07 * k})`); g.addColorStop(1, 'rgba(255,150,60,0)');
           c.fillStyle = g; c.fillRect(p.x - r2, fy - r2, r2 * 2, r2 * 2);
           c.globalCompositeOperation = 'overlay';
-          c.fillStyle = `rgba(255,180,90,${.35 * k})`; c.beginPath(); c.ellipse(p.x, p.y + 2 * s, 70 * s * flick, 24 * s, 0, 0, Math.PI * 2); c.fill();
+          // 발밑 빛: 가장자리가 보이지 않게 방사형으로 흐려 바닥에 스며들게 한다.
+          { const rx = 78 * s * flick; c.save(); c.translate(p.x, p.y + 2 * s); c.scale(1, .34);
+            const fg = c.createRadialGradient(0, 0, 0, 0, 0, rx); fg.addColorStop(0, `rgba(255,180,90,${.22 * k})`); fg.addColorStop(.45, `rgba(255,175,85,${.09 * k})`); fg.addColorStop(1, 'rgba(255,170,80,0)');
+            c.fillStyle = fg; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill(); c.restore(); }
           if (candle) {
             c.globalCompositeOperation = 'source-over';
             for (const dx of [-7, 0, 7]) {
