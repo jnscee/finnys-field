@@ -110,7 +110,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;padding:1px 6px;border
 #mapBtn svg{fill:#a7dc9f;stroke:#48765c}
 #saveBtn svg{fill:#ade2dc;stroke:#407670}
 .menu-rail button[data-key]:after{content:attr(data-key);position:absolute;background:#5c6050;bottom:-3px;right:-1px;border-radius:100%;color:#fffdf1;width:16px;height:16px;font-size:12px;line-height:16px}
-.quest-panel{right:var(--edge);top:calc(var(--top) + 154px);width:236px;border-radius:24px 28px 26px 22px;padding:9px 12px 9px 16px}
+.quest-panel{right:var(--edge);top:calc(var(--top) + 154px);width:236px;border-radius:24px 28px 26px 22px;padding:14px 18px 15px 20px}
 .quest-heading,.quest-heading button{display:flex;align-items:center;gap:8px}
 .quest-heading{justify-content:space-between}
 .quest-heading button{padding:0}
@@ -120,10 +120,10 @@ kbd{display:inline-grid;place-items:center;min-width:22px;padding:1px 6px;border
 #questToggle svg{width:19px;height:19px;stroke-width:3}
 #questToggle[aria-expanded=false] svg{rotate:180deg}
 #questDetails{margin:5px 4px 4px 1px}
-#questDesc{margin:0 0 8px;font-size:12.5px;line-height:1.45;word-break:keep-all;color:#675e48}
+#questDesc{margin:9px 0 11px;font-size:12.5px;line-height:1.6;word-break:keep-all;color:#675e48}
 .quest-track{height:7px;overflow:hidden;border-radius:6px;background:#eae0c6}
 .quest-track i{display:block;height:100%;background:#6dca9a;transition:width .24s;border-radius:inherit}
-.quest-count{margin-top:6px;font-size:12.5px;color:#337964;line-height:1.4;word-break:keep-all}
+.quest-count{margin-top:8px;font-size:12.5px;color:#337964;line-height:1.5;word-break:keep-all}
 .minimap-frame{right:var(--edge);bottom:var(--base);padding:6px;width:176px;border-radius:26px;box-shadow:var(--shelf)}
 .minimap-frame canvas{width:100%;height:auto;display:block;border-radius:20px;background:#bcd7a2}
 .minimap-frame>span{position:absolute;bottom:-3px;left:-4px;background:#356654;color:#fff7e2;padding:4px 8px;border-radius:100%;font-size:14px;border:2px solid #fff9ed}
@@ -188,7 +188,7 @@ body:has(#dialogue:not(.hidden)) #hud .bottom-hud,body:has(#dialogue:not(.hidden
  .menu-rail{top:calc(var(--top) + 72px);gap:6px}
  .menu-rail button{width:33px;height:33px}.menu-rail button svg{width:21px;height:21px}
  .menu-rail button[data-key]:after{display:none}
- .quest-panel{width:201px;padding:6px 8px 6px 12px;top:calc(var(--top) + 117px)}
+ .quest-panel{width:201px;padding:10px 12px 10px 14px;top:calc(var(--top) + 117px)}
  #questOpen{font-size:16px}
  #questDesc{font-size:12px}.quest-count{font-size:12px}
  .extra-info{top:calc(var(--top) + 74px);left:var(--edge)}
@@ -438,9 +438,9 @@ button.em-person:hover{background:#efe4c5}
 .gift-grid small{font-size:12px;color:#7a6a52}
 .gift-grid em{font-style:normal;color:#c0567a;font-weight:700}
 /* 오른쪽 패널: 맡은 부탁 */
-.quest-extra{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #b8a37f88}
+.quest-extra{display:grid;gap:10px;margin-top:13px;padding-top:12px;border-top:1px dashed #b8a37f88}
 .quest-extra:empty{display:none}
-.quest-extra div{display:grid;gap:1px;font-size:11.5px;line-height:1.35}
+.quest-extra div{display:grid;gap:3px;font-size:11.5px;line-height:1.45}
 .quest-extra b{font-weight:700;color:#4a3b28}
 .quest-extra span{color:#6b5a42}
 .quest-extra .ok{color:#3d7f3a;font-weight:700}
