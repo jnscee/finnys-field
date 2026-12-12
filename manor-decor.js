@@ -21,7 +21,7 @@
   function sheet(name, cols) {
     if (sheets[name] !== undefined) return sheets[name];
     sheets[name] = null; if (typeof Image !== 'function' || !document.createElement) return null;
-    const im = new Image(); im.onload = () => { sheets[name] = { im, cols, cells: new Map() }; window.GardenScene?.reset?.(''); }; im.onerror = () => {}; im.src = 'assets/' + name + '.webp?v=1';
+    const im = new Image(); im.onload = () => { sheets[name] = { im, cols, cells: new Map() }; window.GardenScene?.reset?.(''); }; im.onerror = () => {}; im.src = 'assets/' + name + '.webp?v=2';
     return null;
   }
   // 칸에서 투명하지 않은 부분만 잘라 둔다
@@ -42,7 +42,7 @@
   }
   function wallArt(g, x, y, v) {
     const im = cell('manor-wall-art', 2, v % 4); if (!im) return;
-    const h = [40, 44, 46, 40][v % 4], w = im.width * h / im.height;
+    const h = [52, 70, 58, 50][v % 4], w = im.width * h / im.height;
     g.save(); g.imageSmoothingEnabled = false; g.drawImage(im, Math.round(x - w / 2), Math.round(y - h / 2), Math.round(w), Math.round(h)); g.restore();
   }
 
@@ -54,11 +54,12 @@
     [/boot|work|service|garden/i, ['bootStand', 'crate', 'broom', 'bucket', 'umbrella', 'fern', 'boots']],
     [/library|study|office|map|picture/i, ['books', 'fern', 'globe', 'sideLamp', 'candle', 'stool', 'books', 'stool']],
     [/music/i, ['music', 'fern', 'sideLamp', 'candle', 'music', 'stool']],
-    [/dining|reception|salon|lounge/i, ['fern', 'sideLamp', 'candle', 'umbrella', 'stool', 'fern']],
+    [/dining|reception|salon|lounge/i, ['fern', 'sideLamp', 'candle', 'books', 'stool', 'fern']],
     [/servants|staff|snake|butler|steward/i, ['guestLuggage', 'books', 'basket', 'fern', 'boots', 'sewing', 'candle']],
-    [/./, ['fern', 'hatboxes', 'sideLamp', 'guestLuggage', 'books', 'stool', 'umbrella', 'sewing']]
+    [/./, ['fern', 'hatboxes', 'sideLamp', 'guestLuggage', 'books', 'stool', 'sewing', 'hatboxes']]
   ];
   const ATLAS = new Set(['fern', 'candle', 'cloche', 'guestLuggage', 'globe', 'bootStand']);
+  const ONE = new Set(['stool', 'umbrella', 'broom', 'barrel', 'sideLamp']);   // 방마다 하나만
   const ATLAS_MAX = { fern: 2, candle: 1, cloche: 1, guestLuggage: 1, globe: 1, bootStand: 1 }, ATLAS_ROOM = 4;
   const WING = id => ['grandHall', 'upperGallery', 'staffGallery'].includes(id) ? 'north' : 'main';
   const templates = {};
@@ -81,6 +82,7 @@
       if (furn.some(f => hit(b, f, .02)) || walls.some(w => hit(b, w, .02)) || taken.some(t => hit(b, t, -.15))) return false;
       if ((map.solids || []).some(o => !o.furnitureBase && o.kind !== 'wall' && hit(b, o))) return false;
       if ((map.portals || []).some(p => hit(b, { x: p.x - 1.3, y: p.y - 1.3, w: p.w + 2.6, h: p.h + 2.6 }))) return false;
+      if (window.ManorPolish?.inDoor?.(mapId, b)) return false;
       if ((map.objects || []).some(o => o.kind !== 'npc' && Math.hypot(o.x - (b.x + b.w / 2), o.y - (b.y + b.h)) < 1)) return false;
       // 문: 소품 둘레의 바깥이 걸을 수 있으면 출입구 → 비운다
       for (const [sx, sy] of [[b.x - .9, b.y + b.h / 2], [b.x + b.w + .9, b.y + b.h / 2], [b.x + b.w / 2, b.y + b.h + .9]]) {
@@ -109,10 +111,13 @@
       for (let x = room.x + .2; x < room.x + room.w - 1; x += .5) spots.push([x, room.y + room.h - .6, 3]);
       spots.sort((a, b) => (a[2] === 3) - (b[2] === 3) || rnd(a[0] * 10 | 0, a[1] * 10 | 0, 7) - rnd(b[0] * 10 | 0, b[1] * 10 | 0, 7));
       let n = 0, k = 0, atlasN = 0; const used = {};
+      // 방에 원래 있는 같은 가구도 센다(화분이 이미 둘이면 더 놓지 않는다)
+      for (const o of map.solids || []) { if (!o.furnitureBase || o.decor) continue; const fb = o.furnitureBase, cx = fb.x + fb.w / 2, cy = fb.y + fb.h; if (cx >= room.x && cx <= room.x + room.w && cy >= room.y && cy <= room.y + room.h + .3) used[o.kind] = (used[o.kind] || 0) + 1; }
       for (const [x, y] of spots) {
         if (n >= want) break;
         const kind = list[(k + Math.floor(rnd(x * 7 | 0, y * 7 | 0) * 3)) % list.length], tp = ATLAS.has(kind) && templates[WING(mapId) + ':' + kind];
         if (ATLAS.has(kind) && (!tp || (used[kind] || 0) >= ATLAS_MAX[kind] || atlasN >= ATLAS_ROOM)) { k++; continue; }
+        if (!ATLAS.has(kind) && (used[kind] || 0) >= (ONE.has(kind) ? 1 : 2)) { k++; continue; }
         const b = tp ? { x, y, w: tp.bw, h: tp.bh } : { x, y, w: Math.min(1.05, .62 * SIZE[kind] + .2), h: .5 };
         if (!free(b, room, !!tp)) continue;
         taken.push(b); k++; n++;
@@ -121,17 +126,17 @@
           // 그림만 놓고 부딪힘은 없다(손님·사용인의 길과 서는 자리를 바꾸지 않도록).
           const piece = { ...tp.src, x: b.x + tp.fx, y: b.y + tp.fy, w: 0, h: 0, furnitureBase: { ...b }, decor: true };
           delete piece.id; map.solids.push(piece); furn.push(piece.furnitureBase); out.solids++;
-        } else out.props.push({ kind, v: Math.floor(rnd(x * 13 | 0, y * 13 | 0, 3) * 6), x: (b.x + b.w / 2) * T, y: (b.y + b.h) * T, s: .95 + rnd(x | 0, y | 0, 5) * .12 });
+        } else { used[kind] = (used[kind] || 0) + 1; out.props.push({ kind, v: Math.floor(rnd(x * 13 | 0, y * 13 | 0, 3) * 6), x: (b.x + b.w / 2) * T, y: (b.y + b.h) * T, s: .95 + rnd(x | 0, y | 0, 5) * .12 }); }
       }
       // 벽면: 키 큰 가구가 가리지 않는 뒷벽에 액자와 벽등
       for (const w of walls) {
         const top = w.y + w.h;
         if (!(w.w > w.h && w.h > .8 && top > room.y - .3 && top < room.y + .6 && w.x < room.x + room.w && w.x + w.w > room.x)) continue;
         for (let x = Math.max(room.x, w.x) + 1; x < Math.min(room.x + room.w, w.x + w.w) - 1; x += 2.2) {
-          const slot = { x: x - .7, y: top - 2, w: 1.4, h: 2.2 };
+          const slot = { x: x - .8, y: top - 2.6, w: 1.6, h: 2.8 };
           if (furn.some(f => hit(slot, { x: f.x, y: f.y - 1.4, w: f.w, h: f.h + 1.4 }, .05))) continue;
           if ((map.portals || []).some(p => hit(slot, { x: p.x - .8, y: p.y - 2, w: p.w + 1.6, h: p.h + 3 }))) continue;
-          out.art.push({ x: x * T, y: (top - 1.35) * T, wy: top * T + 1, v: Math.floor(rnd(x * 5 | 0, top * 5 | 0, 9) * 9) });
+          out.art.push({ x: x * T, y: (top - 1.9) * T, wy: top * T + 1, v: Math.floor(rnd(x * 5 | 0, top * 5 | 0, 9) * 9) });
         }
       }
     }

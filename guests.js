@@ -363,7 +363,7 @@
   const objects = {}, spots = {};
   function place(mapId, where, order) {
     let x, y;
-    if (typeof where[1] === 'string') { const r = F.MAPS[mapId].rooms.find(v => v.id === where[1]); x = r.x + r.w * (.25 + (order % 4) * .17); y = r.y + r.h * (.72 - (order % 3) * .12); } else { x = where[1]; y = where[2]; }
+    if (typeof where[1] === 'string') { const r = F.MAPS[mapId].rooms.find(v => v.id === where[1]); x = r.x + r.w * (.25 + (order % 4) * .17); y = r.y + r.h * (.72 - (order % 3) * .12); if (F.ownFloor) ({ x, y } = F.ownFloor(mapId, where[1], x, y)); } else { x = where[1]; y = where[2]; }
     const key = `${mapId}:${x.toFixed(1)}:${y.toFixed(1)}`; if (spots[key]) return spots[key];
     const open = (px, py) => { for (let i = 0; i <= 8; i++) if (!F.canStand(mapId, px * T, (py + 1.1 * i / 8) * T, i === 8 ? 10 : 0)) return false; return true; }; // 앞(아래쪽)이 트인 자리여야 말을 걸 수 있다
     for (let r = 0; r < 6; r += .25) for (let a = 0; a < 16; a++) { const px = x + Math.cos(a * Math.PI / 8) * r, py = y + Math.sin(a * Math.PI / 8) * r; if (F.canStand(mapId, px * T, py * T, 10) && open(px, py)) return (spots[key] = { x: px, y: py }); }

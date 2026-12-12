@@ -92,7 +92,8 @@
     const order = Object.keys(SCHED).indexOf(id);
     if (Array.isArray(e[3])) return { map: e[2], ...spot(e[2], e[3][0] + order * .0, e[3][1]) };
     const r = F.MAPS[e[2]].rooms.find(x => x.id === e[3]);
-    return { map: e[2], ...spot(e[2], r.x + r.w * (.3 + order * .1), r.y + r.h * (.45 + (order % 2) * .2)) };
+    const p = F.ownFloor ? F.ownFloor(e[2], e[3], r.x + r.w * (.3 + order * .1), r.y + r.h * (.45 + (order % 2) * .2)) : { x: r.x + r.w * (.3 + order * .1), y: r.y + r.h * (.45 + (order % 2) * .2) };
+    return { map: e[2], ...spot(e[2], p.x, p.y) };
   }
   // 일과표의 자리가 가구 위이거나 가구 바로 뒤라면 말을 걸 수 없다. 가장 가까운, 앞이 트인 자리로 옮긴다.
   // 아래쪽(플레이어가 가장 자주 다가오는 쪽)에서 한 칸 거리까지 막힌 것이 없어야 말을 걸 수 있다.
