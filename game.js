@@ -1238,7 +1238,8 @@
   function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
   // 요리: 제작창처럼 왼쪽 분류 · 가운데 그림 칸 · 오른쪽 자세히 보기.
   // 아는 조리법은 그림으로, 못 배운 조리법은 같은 칸에 그림자로 둔다. 요리하면 시간이 흐른다.
-  const COOK_TABS=[['all','전체','🍽'],['can','지금 가능','✓'],['meal','식사','🍲'],['fish','생선 요리','🐟'],['sweet','빵·디저트','🥧'],['drink','차·음료','🍵'],['keep','저장식·가공품','🫙'],['locked','배울 조리법','?']];
+  const COOK_TABS=[['all','전체','ui_cutlery'],['can','지금 가능','ui_check'],['meal','식사','tomato_soup'],['fish','생선 요리','grilled_fish'],['sweet','빵·디저트','apple_pie'],['drink','차·음료','rose_tea'],['keep','저장식·가공품','blueberry_jam'],['locked','배울 조리법','ui_book']];
+  const px=id=>`<span class="px-ic">${artIcon(id)}</span>`;
   const COOK_KIND=r=>{const it=F.ITEMS[r.id]||{},n=r.name||'',ing=Object.keys(r.ingredients||{});
     if(it.type==='goods'||/잼$|피클|절임|소스|병조림|치즈$/.test(n))return 'keep';
     if(ing.some(k=>F.ITEMS[k]?.type==='fish'))return 'fish';
@@ -1264,27 +1265,27 @@
     const josaWa=w=>((w.charCodeAt(w.length-1)-0xac00)%28)?'과':'와';
     const close=r=>(S.relationships?.[r.learn?.teacher]||0)>=(r.learn?.heart||0);
     const tile=r=>{const k=F.recipeVisible(S,r);const st=!k?'shadow':can(r)?'ready':has(r)?'tired':'short';
-      return `<button class="cw-tile ${st} ${r.id===cookSel?'on':''}" data-cooksel="${r.id}" title="${k?esc(r.name):'？？？'}">${k?itemIcon(r.id):'<span class="cw-q">?</span>'}${st==='ready'?'<i class="cw-ok">✓</i>':''}<span class="cw-name">${k?esc(r.name):'？？？'}</span></button>`;};
+      return `<button class="cw-tile ${st} ${r.id===cookSel?'on':''}" data-cooksel="${r.id}" title="${k?esc(r.name):'？？？'}">${k?itemIcon(r.id):`<span class="cw-q">${px('ui_question')}</span>`}${st==='ready'?`<i class="cw-ok">${px('ui_check')}</i>`:''}<span class="cw-name">${k?esc(r.name):'？？？'}</span></button>`;};
     const r=F.RECIPES[cookSel];
     let detail='<div class="cw-empty">왼쪽에서 조리법을 고르세요.</div>';
     if(r&&F.recipeVisible(S,r)){
       const it=F.ITEMS[r.id]||{},mins=cookMinutes(r),late=lateFor(r);
-      const rows=Object.entries(r.ingredients).map(([k,n])=>{const have=S.inventory[k]||0,ok=have>=n;return `<li class="${ok?'ok':'no'}">${itemIcon(k)}<span>${esc(F.ITEMS[k]?.name||k)}</span><b>${Math.min(have,99)} / ${n}</b><i>${ok?'✓':'✗'}</i></li>`;}).join('');
+      const rows=Object.entries(r.ingredients).map(([k,n])=>{const have=S.inventory[k]||0,ok=have>=n;return `<li class="${ok?'ok':'no'}">${itemIcon(k)}<span>${esc(F.ITEMS[k]?.name||k)}</span><b>${Math.min(have,99)} / ${n}</b><i>${px(ok?'ui_check':'ui_cross')}</i></li>`;}).join('');
       const why=!has(r)?'재료가 모자랍니다':S.player.rp<r.rp?'기력이 모자랍니다':late?'오늘은 너무 늦었습니다':'';
       detail=`<div class="cw-hero">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><p>${esc((it.description||'').replace(/^체력 \d+ · 기력 \d+ 회복\.\s*/,''))}</p></div></div>
-        <div class="cw-stats">${it.hp?`<span class="hp">체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">기력 −${r.rp}</span><span class="time">⏱ ${mins}분</span></div>
+        <div class="cw-stats">${it.hp?`<span class="hp">${px('ui_heart')}체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">${px('ui_energy')}기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">${px('ui_energy')}기력 −${r.rp}</span><span class="time">${px('ui_clock')}${mins}분</span></div>
         <h4>재료</h4><ul class="cw-ings">${rows}</ul>
         <p class="cw-clock">지금 ${clockText(S.minutes)} → 다 되면 ${clockText(S.minutes+mins)}</p>
         <button class="primary cw-go" data-craft="${r.id}" ${why?'disabled':''}>${why||`요리하기 · ${mins}분`}</button>`;
     }else if(r){
       const who=TEACH[r.learn?.teacher]||'누군가';
       const rest=(r.learn?.hint||'').split(' · ').filter(x=>!/친밀도/.test(x)).join(' · ');
-      detail=`<div class="cw-hero"><span class="cw-q big">?</span><div><h3>${close(r)?esc(r.name):'？？？'}</h3><p>아직 배우지 않은 조리법입니다.</p></div></div>
+      detail=`<div class="cw-hero"><span class="cw-q big">${px('ui_question')}</span><div><h3>${close(r)?esc(r.name):'？？？'}</h3><p>아직 배우지 않은 조리법입니다.</p></div></div>
         <div class="cw-lock"><b>${who}</b><span>${close(r)?(rest?`단서 · ${esc(rest)}`:`${who}에게 말을 걸어 보세요.`):`${who}${josaWa(who)} 더 친해지면 알려 줄지도 모릅니다.`}</span></div>`;
     }
     openModal('cook','요리',`<div class="cw">
-      <div class="cw-top"><div class="ck-rp"><b>기력 ${Math.floor(S.player.rp)} / ${S.player.maxRp}</b><i style="width:${Math.round(S.player.rp/S.player.maxRp*100)}%"></i></div><span class="cw-now">⏱ ${clockText(S.minutes)}</span><small>아는 조리법 ${known.length} / ${all.length}</small></div>
-      <nav class="cw-cats">${COOK_TABS.map(([id,name,ic])=>`<button data-cooktab="${id}" aria-pressed="${id===tab}"><span class="cw-ic">${ic}</span><span>${name}</span><em>${count(id)}</em></button>`).join('')}</nav>
+      <div class="cw-top"><div class="ck-rp"><b>기력 ${Math.floor(S.player.rp)} / ${S.player.maxRp}</b><i style="width:${Math.round(S.player.rp/S.player.maxRp*100)}%"></i></div><span class="cw-now">${px('ui_clock')}${clockText(S.minutes)}</span><small>아는 조리법 ${known.length} / ${all.length}</small></div>
+      <nav class="cw-cats">${COOK_TABS.map(([id,name,ic])=>`<button data-cooktab="${id}" aria-pressed="${id===tab}"><span class="cw-ic">${px(ic)}</span><span>${name}</span><em>${count(id)}</em></button>`).join('')}</nav>
       <div class="cw-grid">${list.map(tile).join('')}${shadows.map(tile).join('')}${!list.length&&!shadows.length?'<p class="cw-none">이 분류에 맞는 조리법이 없습니다.</p>':''}</div>
       <aside class="cw-detail">${detail}</aside></div>`);
   }

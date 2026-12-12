@@ -53,7 +53,7 @@
       // 계절 작물 시트(2×2): 수확물·씨앗 봉투·성장 중·수확 가능
       for(const id of Object.keys(this.model.CROPS||{})){
         const sheet=window.GardenContent?.ART?.[id];
-        files['crop_'+id]=sheet?.file||(id==='white_strawberry'?'white-strawberry.webp':'crop-'+id+'.webp');
+        files['crop_'+id]=(sheet?.sheet&&sheet.file)||(id==='white_strawberry'?'white-strawberry.webp':'crop-'+id+'.webp');
       }
       for(const [key,file] of Object.entries(files)) {
         this.artLoads[key] = new Promise(resolve => {
