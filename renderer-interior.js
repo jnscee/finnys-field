@@ -412,8 +412,7 @@
       const at=(x,y)=>planPixel(map,x,y);
       const phase = lightPhase(this.lastState);
       const glow = this.presentation.lighting && this.presentation.quality !== 'low';
-      const crestRug = map.id === 'grandHall' && window.ManorDecor?.largeCell(2);
-      const key = map.id + ':' + phase + ':' + glow + ':' + !!crestRug;
+      const key = map.id + ':' + phase + ':' + glow;
       if (this.iGroundCache.has(key)) return this.iGroundCache.get(key);
       const out = makeCanvas(map.w*T/2,map.h*T/2), c=out.getContext('2d');
       c.scale(.5, .5); c.imageSmoothingEnabled = false;
@@ -473,11 +472,16 @@
         textile(0,547,275,344,141);
         textile(2,517,665,150,214);textile(3,987,725,371,150);
       }else if(map.id==='grandHall'){
-        runner([[666,152,116,835],[502,316,444,68],[502,760,444,68]]);
+        const p=at(664,164),q=at(120,810);
+        carpet(c,p.x,p.y,q.x,q.y,'#633646');
+        for(const y of [p.y+28,p.y+q.y-28]){
+          const x=p.x+q.x/2;
+          jewel(c,x,y,8,'#d3ae7e99');
+          jewel(c,x,y,4,'#8f5860');
+        }
         textile(1,138,199,316,231);textile(4,980,197,351,281);
         textile(2,110,698,342,193);textile(0,943,829,265,150);
         textile(3,1179,694,199,146);
-        if(crestRug)window.ManorDecor.drawLarge(c,2,1152,652,276);
       }else{
         runner([[677,81,94,894],[647,340,279,66],[86,516,1274,70],[104,516,58,240],[1256,516,76,258]]);
         textile(2,260,816,275,143);textile(3,874,800,224,144);

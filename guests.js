@@ -218,7 +218,7 @@
   function destination(id,[map,room,y]) {
     if (map==='garden') return [...outdoors, point(map,room,y)];
     if (room==='kitchen' && id==='soma') return [...paths.kitchen,ground(329,383)];
-    if (room==='dining' && id==='agni') return [...paths.dining,north(469,752),north(392,723)];
+    if (room==='dining' && id==='agni') return [...paths.dining,north(469,752),north(373,752),north(373,723)];
     return paths[room];
   }
   const walkSpeed=1.42, messengerSpeed=1.84; // tiles per game minute
