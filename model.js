@@ -439,7 +439,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         ...[616,832].flatMap(x=>[['fern',x,218],['bust',x,275],['candle',x,450],
           ['bench',x,534,'up'],['fern',x,596],['bust',x,695],['candle',x,886],['fern',x,949]]),
         // Rose salon. Guests stop by the east armchair. The vase stays on the marble table.
-        ['hallClock',92,218],['displayHutch',171,209],['displayHutch',436,209],['fern',514,213],
+        ['hallClock',74,242],['displayHutch',118,209],['displayHutch',490,209],['fern',530,213],
         ['giltSofa',294,252],['salonChair',227,321,'right'],['marbleTea',294,318],['salonChair',360,321,'left'],
         ['giltSofa',294,405,'up'],['books',89,326,'right'],['fern',99,470],
         ['tea',170,458],['salonChair',110,419,'right'],['salonChair',227,461,'left'],
@@ -503,7 +503,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     ]],
     ['agniRoom','아그니의 객실',730,154,327,'#995633',[
       ['spiceChest',49,54],['teaBrazier',114,62],['desk',68,134],['chair',68,160,'up'],
-      ['teakBed',65,309],['oakArmoire',268,90],['teakSeat',255,210],['tea',257,261],['fern',295,307],['potRack',203,59],['spiceChest',219,317]
+      ['teakBed',65,309],['oakArmoire',268,90],['teakSeat',255,210],['tea',257,261],['fern',295,307],['potRack',221,59],['spiceChest',219,317]
     ]],
     ['phippsRoom','핍스의 객실',1069,154,327,'#344961',[
       ['campaignBed',66,156],['candle',124,104],['uniformValet',224,75],['oakArmoire',280,83],
@@ -655,11 +655,14 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     hall: [
       ['cloche',117,276], ['spiceChest',428,987],
       ['fern',919,806],
-      ['cloche',1058,414], ['teaBrazier',1365,295]
+      ['cloche',1058,414], ['teaBrazier',1365,295], ['guestLuggage',478,814],
+      ['spiceChest',246,816], ['fern',547,946], ['gardenRack',1362,915], ['linen',1327,795]
     ],
     hall2: [
       ['keyCabinet',121,287], ['fern',200,461], ['books',1156,278], ['urn',1320,281],
-      ['teaBrazier',106,910], ['fern',513,959], ['books',1193,779], ['fern',1360,949]
+      ['teaBrazier',106,910], ['fern',513,959], ['books',1193,779], ['fern',1360,949],
+      ['fern',82,266], ['books',264,222], ['linen',1260,798], ['guestLuggage',1103,956],
+      ['teaBrazier',1370,381], ['fern',83,967], ['guestLuggage',533,896], ['bench',454,971]
     ],
     hall3: [
       ['keyCabinet',297,214], ['bootStand',463,246], ['linen',1002,217],
@@ -668,14 +671,21 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     ],
     grandHall: [
       ['fern',151,263], ['teaBrazier',368,428], ['keyCabinet',417,246],
-      ['books',1054,211], ['scoreStand',1306,268], ['cloche',147,730],
-      ['fern',980,918], ['teaBrazier',1218,954]
+      ['books',974,211], ['scoreStand',1306,268], ['cloche',147,730],
+      ['fern',980,918], ['teaBrazier',1218,954],
+      ['urn',104,265], ['candle',327,266], ['books',345,484], ['urn',525,273],
+      ['fern',963,283], ['candle',1291,331], ['linen',1271,642], ['urn',1248,855],
+      ['displayHutch',310,979], ['fern',341,939]
     ],
     upperGallery: [
       ['bootStand',321,469], ['fern',173,434], ['teaBrazier',471,429], ['guestLuggage',679,210],
       ['books',993,271], ['fern',857,464], ['bootStand',1151,476], ['books',1311,412],
       ['keyCabinet',84,968], ['teaBrazier',299,899], ['guestLuggage',422,962], ['fern',601,756],
-      ['books',858,889], ['guestLuggage',982,962], ['fern',1164,707], ['linen',1294,753]
+      ['books',858,889], ['guestLuggage',982,962], ['fern',1164,707], ['linen',1294,753],
+      ['guestLuggage',90,412], ['keyCabinet',350,436], ['mapCabinet',435,240], ['guestLuggage',640,481],
+      ['fern',778,217], ['guestLuggage',988,433], ['urn',1372,393], ['guestLuggage',1168,210],
+      ['cloche',89,844], ['fern',319,939], ['keyCabinet',627,787], ['guestLuggage',617,825],
+      ['urn',818,870], ['mapCabinet',1047,934], ['cloche',1358,812], ['guestLuggage',1146,883]
     ],
     staffGallery: [
       ['linen',118,308], ['fern',425,365], ['bench',171,950], ['linen',368,953],
@@ -687,6 +697,27 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const map = MAPS[id];
     const pieces = furnish(items);
     map.solids.push(...(northRooms.includes(map) ? pieces.map(placeNorthFurniture) : pieces));
+  }
+
+  // Back panels of these pieces are placed against the wall face. Shift
+  // their footprints by the same amount as their art.
+  const wallStorage = new Set(['books','libraryCase','displayHutch','keyCabinet',
+    'crockery','oakArmoire','armoire','celadonCabinet','mapCabinet','linen',
+    'uniformValet','potRack','spiceChest','saddleRack']);
+  for (const id of ['hall','hall2','grandHall','upperGallery']) {
+    const map = MAPS[id];
+    for (const piece of map.solids) {
+      const base = piece.furnitureBase;
+      if (!base || !wallStorage.has(piece.kind) || piece.facing !== 'down') continue;
+      const center = base.x + base.w/2;
+      const nearest = map.solids.find(wall => wall.kind === 'wall' &&
+        center - base.w/2 >= wall.x - .015 && center + base.w/2 <= wall.x + wall.w + .015 &&
+        base.y >= wall.y + wall.h - .12 && base.y - wall.y - wall.h <= 1.38);
+      if (!nearest) continue;
+      const shift = nearest.y + nearest.h + .02 - base.y;
+      base.y += shift;
+      piece.y += shift;
+    }
   }
 
   // Non-directional pieces use their straight elevation. Only exact profiles

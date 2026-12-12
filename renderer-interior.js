@@ -304,6 +304,92 @@
     c.restore();
   }
 
+  // Small household objects drawn on surfaces, without adding walk blockers.
+  const decoratedRooms = new Set(['hall','hall2','grandHall','upperGallery']);
+  const tabletop = {
+    desk:['writing',.36], earlDesk:['writing',.37],
+    musicDesk:['music',.39], dressingTable:['bottles',.58],
+    tea:['tea',.32], marbleTea:['tea',.34],
+    cuttingTable:['linen',.30], displayHutch:['vase',.64], mapCabinet:['writing',.28],
+    celadonCabinet:['vase',.29], spiceChest:['bottles',.30]
+  };
+  const roomFloorDetails = {
+    hall: [[147,927,'mat'],[262,870,'parcel'],[470,924,'parcel'],[970,898,'papers'],[1286,860,'mat']],
+    hall2: [[221,356,'papers'],[998,362,'papers'],[1372,424,'books'],[215,882,'books'],
+      [468,919,'papers'],[1143,884,'slippers'],[1288,914,'parcel']],
+    grandHall: [[129,367,'mat'],[459,430,'papers'],[985,322,'papers'],[1329,429,'music'],
+      [115,906,'mat'],[425,891,'parcel'],[931,691,'books'],[1189,755,'papers'],[1236,910,'books']],
+    upperGallery: [[145,307,'slippers'],[288,429,'papers'],[603,292,'slippers'],[491,461,'books'],
+      [818,455,'slippers'],[982,232,'parcel'],[1134,322,'slippers'],[1294,278,'papers'],
+      [255,818,'slippers'],[110,953,'parcel'],[433,903,'linen'],[549,907,'slippers'],
+      [887,865,'slippers'],[1041,873,'papers'],[1286,916,'slippers'],[1171,804,'parcel']]
+  };
+  function floorDetail(c,x,y,kind){
+    c.save();
+    c.translate(Math.round(x),Math.round(y));
+    if(kind==='mat') {
+      fill(c,-16,-5,32,11,'#4b4648');
+      fill(c,-14,-4,28,9,'#776952');
+      fill(c,-12,-2,24,5,'#ad9164');
+      fill(c,-11,-1,22,2,'#75664b');
+      for(const dx of [-16,12])for(const dy of [-4,0,4])fill(c,dx,dy,4,1,'#b09b78');
+    } else if(kind==='slippers') {
+      for(const [dx,dy] of [[-7,0],[3,-3]]) {
+        fill(c,dx-1,dy-1,7,12,'#493a44');
+        fill(c,dx,dy,5,10,'#835966');
+        fill(c,dx,dy,5,3,'#c49092');
+        fill(c,dx+1,dy+4,3,4,'#50383e');
+      }
+    } else if(kind==='parcel') {
+      fill(c,-9,-4,17,9,'#593d31');fill(c,-8,-5,15,8,'#c59b60');fill(c,-2,-5,3,8,'#dcc39a');
+      fill(c,4,-1,8,8,'#613d2e');fill(c,5,-2,7,6,'#aa7e55');
+    } else if(kind==='books'){
+      fill(c,-10,-3,17,9,'#463d37');fill(c,-9,-4,15,5,'#6e847c');
+      fill(c,-3,0,12,7,'#5f3848');fill(c,-2,0,11,4,'#9b6264');
+      fill(c,1,4,7,2,'#cfb88f');
+    } else {
+      furnishingsDetail(c,0,0,.88,kind==='papers'?'writing':kind,'#936b70');
+    }
+    c.restore();
+  }
+  function furnishingsDetail(c, x, y, scale, kind, palette) {
+    c.save();
+    c.translate(Math.round(x),Math.round(y));
+    c.scale(scale,scale);
+    // Dark one-pixel edges keep the accessories readable at game zoom.
+    if (kind==='writing' || kind==='music') {
+      fill(c,-13,-3,16,9,'#513b32');
+      fill(c,-12,-4,14,8,'#e4d3a5');
+      fill(c,-10,-2,9,1,'#8c8068'); fill(c,-10,0,7,1,'#a29374');
+      if(kind==='music') {
+        fill(c,-3,-8,12,9,'#f6e7c0');
+        for(let row=0;row<3;row++)fill(c,-1,-6+row*2,8,1,'#89755a');
+      } else {
+        fill(c,5,-4,5,6,'#33454c'); fill(c,6,-5,3,2,'#abbcab');
+        fill(c,9,-9,2,5,'#ebd8a4');
+        fill(c,-16,1,3,5,palette);
+      }
+    } else if(kind==='tea') {
+      fill(c,-10,1,20,5,'#68524b'); fill(c,-8,0,16,4,'#c6b08a');
+      fill(c,-6,-4,6,6,'#fff0d0'); fill(c,-5,-4,4,2,'#845836');
+      fill(c,3,-5,5,7,'#f4d99a'); fill(c,7,-3,3,3,'#ead7a4');
+      fill(c,-1,2,3,2,palette);
+    } else if(kind==='vase') {
+      fill(c,-4,0,8,7,'#423730'); fill(c,-3,1,6,5,'#9ab4a4');
+      fill(c,-1,-5,2,6,'#45623c'); fill(c,-5,-6,4,4,palette);
+      fill(c,1,-8,4,4,'#f0c987'); fill(c,-3,-9,4,3,'#efb4a0');
+    } else if(kind==='bottles') {
+      fill(c,-10,-4,6,8,'#655050'); fill(c,-9,-3,4,6,palette); fill(c,-8,-6,2,3,'#ddc38f');
+      fill(c,0,-2,5,7,'#70634d'); fill(c,1,-1,3,5,'#c3a379');
+      fill(c,8,0,5,5,'#784a3d'); fill(c,9,0,3,3,'#daa667');
+    } else {
+      fill(c,-12,-1,15,7,'#65504a'); fill(c,-11,-2,14,6,'#d6c59e');
+      fill(c,-8,-4,10,5,palette); fill(c,5,-3,8,6,'#805b48');
+      fill(c,6,-3,6,2,'#dfba88');
+    }
+    c.restore();
+  }
+
   class ManorRenderer extends Base {
     constructor(target, model) {
       super(target, model);
@@ -479,6 +565,10 @@
           fill(c,x,piece.y+4,piece.w,2,'#f8cd8d40');
         }
         if(piece.windows)windowLight(c,piece,phase,glow);
+      }
+      for (const [x,y,kind] of roomFloorDetails[map.id] || []) {
+        const p=at(x,y);
+        floorDetail(c,p.x,p.y,kind);
       }
       this.iGroundCache.set(key, out); return out;
     }
@@ -845,6 +935,12 @@
         if(frame){
           if(item.mirror){c.translate(2*p.x,0);c.scale(-1,1);}
           this.drawInked(c,frame.img,p.x-w/2,p.y-h,w,h,'prop');
+          const detail=decoratedRooms.has(this.lastState?.mapId) && tabletop[item.src?.kind];
+          if(detail) {
+            const palette=['#b87379','#82a18b','#94a8b6','#c79d6b'][Math.floor(item.x/34)%4];
+            const offset = item.src.kind==='dressingTable' ? w*.25 : -w*.17;
+            furnishingsDetail(c,p.x+offset,p.y-h*detail[1],p.scale*.92,detail[0],palette);
+          }
         }
         else this.billboard(c, item.x, item.y, () => {
           const scale = item.visualScale || 1;
