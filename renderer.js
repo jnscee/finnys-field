@@ -251,7 +251,7 @@
       (visual.enemies||[]).filter(e=>!e.dead&&e.hp>0).forEach(e=>layers.push({y:e.y,draw:()=>this.enemy(c,e,time)}));
       layers.push({y:state.player.y,draw:()=>this.person(c,{...state.player,id:'finnian',type:'player',running:!!visual.running,moving:visual.moving||state.player.moving,walkTime:visual.walkTime,attackT:visual.attackT||state.player.attackT},time,state)});
       layers.sort((a,b)=>a.y-b.y).forEach(x=>x.draw());
-      if(map.id==='camp'&&!illustrated)this.fire(c,18*T,12.5*T,time);
+      if(map.id==='camp'&&!illustrated)this.fire(c,18*T,12.5*T,time,state.weather==='rain');
       (visual.effects||[]).filter(e=>e.kind!=='warning').forEach(e=>this.effect(c,e,time));
       c.restore();
       this.atmosphere(c,state,map,time);
@@ -738,7 +738,12 @@
     mushrooms(c,x,y,seed){for(let i=0;i<3;i++){let xx=x+(i-1)*10,yy=y+(i%2)*6;rect(c,xx-2,yy-9,4,10,'#d9cdaa');ellipse(c,xx,yy-10,7,4,seed%2?'#b58162':'#b66d5c');rect(c,xx-3,yy-12,2,2,'#e4d7b3');}}
     tent(c,x,y,w,h,color){shadow(c,x,y+4,w*.55,13);poly(c,[[x-w/2,y],[x,y-h],[x+w/2,y]],color,'#443e35',3);poly(c,[[x,y-h],[x+w/2,y],[x+w*.72,y-h*.12],[x+w*.24,y-h*.95]],'#5c5e49','#3a4035',2);poly(c,[[x-w*.22,y],[x,y-h*.7],[x+w*.2,y]],'#353d35');line(c,x,y-h-6,x,y-h*.4,'#c7b68b',3);line(c,x-w/2,y,x-w*.64,y+11,'#c9b98d',2);}
     logs(c,x,y){for(let i=0;i<3;i++){rect(c,x-35,y+i*7,70,7,'#6c513a');ellipse(c,x-35,y+i*7+3,5,4,'#b29466');ellipse(c,x+35,y+i*7+3,4,4,'#87704c');}}
-    fire(c,x,y,t){shadow(c,x,y,28,10);for(let i=0;i<7;i++){const a=i*.9;this.rock(c,x+Math.cos(a)*25,y+Math.sin(a)*10,.22);}poly(c,[[x-15,y],[x-8,y-18],[x-4,y-8],[x+1,y-31-Math.sin(t*.012)*5],[x+7,y-12],[x+13,y-22],[x+17,y]],'#c88649');poly(c,[[x-8,y],[x-4,y-19],[x+2,y-12],[x+6,y-24],[x+11,y]],'#f1c272');ellipse(c,x,y-3,7,5,'#ffe2a0');}
+    // 비 오는 날 모닥불은 꺼져서, 젖은 장작과 가는 연기만 남는다.
+    fire(c,x,y,t,out){
+      if(out){shadow(c,x,y,28,10);for(let i=0;i<7;i++){const a=i*.9;this.rock(c,x+Math.cos(a)*25,y+Math.sin(a)*10,.22);}
+        ellipse(c,x,y-2,17,6,'#2b2621');poly(c,[[x-16,y-2],[x+12,y-9],[x+15,y-5],[x-13,y+2]],'#4a3a2c');poly(c,[[x-12,y-9],[x+16,y-1],[x+13,y+3],[x-15,y-5]],'#3c3026');ellipse(c,x+2,y-4,4,2,'#5c5048');
+        c.save();for(let i=0;i<3;i++){const k=((t*.0006+i/3)%1);c.globalAlpha=.35*(1-k);ellipse(c,x+Math.sin(t*.002+i*2)*6+k*10,y-12-k*46,4+k*9,3+k*6,'#c8ccd0');}c.restore();return;}
+      shadow(c,x,y,28,10);for(let i=0;i<7;i++){const a=i*.9;this.rock(c,x+Math.cos(a)*25,y+Math.sin(a)*10,.22);}poly(c,[[x-15,y],[x-8,y-18],[x-4,y-8],[x+1,y-31-Math.sin(t*.012)*5],[x+7,y-12],[x+13,y-22],[x+17,y]],'#c88649');poly(c,[[x-8,y],[x-4,y-19],[x+2,y-12],[x+6,y-24],[x+11,y]],'#f1c272');ellipse(c,x,y-3,7,5,'#ffe2a0');}
     table(c,x,y,w,h){shadow(c,x+w/2,y+h,w*.55,12);rect(c,x+7,y+h-12,9,22,'#4d3f30');rect(c,x+w-16,y+h-12,9,22,'#4d3f30');rect(c,x,y-12,w,h,'#5f4d37');rect(c,x+4,y-16,w-8,h-4,'#b19063');rect(c,x+8,y-13,w-16,4,'#cfac76');if(w>80){rect(c,x+w*.24,y-14,w*.52,h-8,'#e8dbb4');ellipse(c,x+w/2,y+h*.3,14,9,'#c9c8a5');ellipse(c,x+w/2,y+h*.3,10,6,'#eee2bd');this.flower(c,x+w/2,y+h*.1,'#c29bc1',.7);}}
     counter(c,x,y,w,h){rect(c,x,y,w,h,'#68543b');rect(c,x+4,y+4,w-8,h-4,'#9a825a');for(let xx=x+5;xx<x+w-20;xx+=44){rect(c,xx,y+8,38,h-17,'#b69b6b');rect(c,xx+28,y+14,4,3,'#5e5842');}rect(c,x-3,y-10,w+6,15,'#c5c1a0');rect(c,x-3,y-10,w+6,3,'#e4ddbb');}
     shed(c,x,y,w,h){rect(c,x,y-45,w,h+45,'#846e49');for(let xx=x+5;xx<x+w;xx+=18){rect(c,xx,y-43,14,h+40,'#9d8255');rect(c,xx,y-42,2,h+39,'#c3a66c');}poly(c,[[x-9,y-43],[x+w/2,y-80],[x+w+9,y-43]],'#48664f','#314b3e',3);rect(c,x+w*.35,y-30,w*.3,h+30,'#574d35');rect(c,x+w*.36,y-27,w*.28,h+27,'#6c5d3e');rect(c,x+w*.57,y+2,3,4,'#d1b87c');}

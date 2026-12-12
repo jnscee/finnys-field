@@ -1521,7 +1521,7 @@
       c=this.focusForeground(c);
       const otherStart=measuring?performance.now():0;
       for (const e of visual.effects || []) if (e.kind === 'warning' || e.kind === 'shockwave') this.billboard(c, e.x, e.y, () => super.effect(c, e, time), true);
-      if (map.id === 'camp') this.billboard(c, 18 * T, 12.5 * T, () => this.fire(c, 18 * T, 12.5 * T, time));
+      if (map.id === 'camp') this.billboard(c, 18 * T, 12.5 * T, () => this.fire(c, 18 * T, 12.5 * T, time, state.weather === 'rain'));
       for (const p of map.portals || []) {
         const x = (p.x + p.w / 2) * T, y = (p.y + p.h / 2) * T;
         this.billboard(c, x, y, () => {

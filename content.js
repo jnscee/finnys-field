@@ -622,7 +622,7 @@
     const c = cast(s, spot);
     if (!c.ok) { onDone(c); return false; }
     const d = c.difficulty, rod = ensure(s).rodLevel ? 6 : 0;
-    const barH = [34, 27, 21][d - 1] + rod, dart = [1.6, 1.05, .7][d - 1], swim = [26, 44, 66][d - 1];
+    const barH = [42, 34, 28][d - 1] + rod, dart = [2.1, 1.5, 1.05][d - 1], swim = [20, 32, 46][d - 1];
     box.innerHTML = `<div class="fishing-game fg2">
       <div class="fg-water">
         <div class="fg-scene"><div class="fg-float"></div><div class="fg-ripple"></div><b class="fg-bang">!</b></div>
@@ -631,11 +631,11 @@
       </div>
       <div class="fg-side"><p class="fishing-hint fg-say">찌를 던졌습니다. 입질을 기다리세요…</p>
         <div class="fg-keys"><kbd>Space</kbd><kbd>X</kbd><span>또는 버튼을 <b>누르고 있으면</b> 초록 칸이 올라갑니다</span></div>
-        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −4 · 10분 · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
+        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −4 · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
     const $ = q => box.querySelector(q), say = $('.fg-say'), barEl = $('.fg-bar'), fishEl = $('.fg-fish'), gauge = $('.fg-gauge i'), root = $('.fg2'), btn = $('.fg-btn');
     barEl.style.height = barH + '%';
     fishing = { phase: 'wait', biteAt: performance.now() + 1200 + Math.random() * 2600, last: performance.now(), done: false, fish: c.fish, s, onDone, raf: 0,
-      bar: 10, v: 0, hold: false, fy: 30, ft: 30, nextDart: 0, prog: .3, clean: true, d };
+      bar: 10, v: 0, hold: false, fy: 30, ft: 30, nextDart: 0, prog: .38, clean: true, d };
     pose = { face: s.player.face === 'left' ? 'left' : 'right', stage: 0, t0: performance.now(), mapId: s.mapId };
     const end = success => { const f = fishing; if (!f || f.done) return; f.done = true; cancelAnimationFrame(f.raf); cleanup();
       if (pose) { pose.stage = 2; pose.t0 = performance.now(); pose.caught = success; const p = pose; setTimeout(() => { if (pose === p) pose = null; }, 1100); }
@@ -645,17 +645,17 @@
     const step = t => {
       const f = fishing; if (!f || f.done) return;
       const dt = Math.min(.05, (t - f.last) / 1000); f.last = t;
-      if (f.phase === 'wait') { if (t >= f.biteAt) { f.phase = 'bite'; f.biteEnd = t + 900; root.classList.add('bite'); say.textContent = '입질! 지금 낚아채세요!'; } }
+      if (f.phase === 'wait') { if (t >= f.biteAt) { f.phase = 'bite'; f.biteEnd = t + 1500; root.classList.add('bite'); say.textContent = '입질! 지금 낚아채세요!'; } }
       else if (f.phase === 'bite') { if (t > f.biteEnd) { say.textContent = '물고기가 미끼만 먹고 달아났습니다.'; return end(false); } }
       else if (f.phase === 'reel') {
         // 초록 칸: 누르면 위로 힘을 받고, 떼면 가라앉는다. 바닥과 천장에서 튕긴다.
-        f.v += (f.hold ? 150 : -120) * dt; f.v = Math.max(-90, Math.min(90, f.v)); f.bar += f.v * dt;
+        f.v += (f.hold ? 125 : -95) * dt; f.v = Math.max(-75, Math.min(75, f.v)); f.bar += f.v * dt;
         if (f.bar < 0) { f.bar = 0; f.v = -f.v * .35; } if (f.bar > 100 - barH) { f.bar = 100 - barH; f.v = -f.v * .3; }
         // 물고기: 난이도만큼 자주, 멀리 튄다.
         if (t > f.nextDart) { f.ft = Math.max(3, Math.min(92, f.fy + (Math.random() - .5) * swim * 2)); f.nextDart = t + (dart * (.5 + Math.random())) * 1000; }
-        f.fy += (f.ft - f.fy) * Math.min(1, dt * (2.2 + d));
-        const inside = f.fy >= f.bar - 2 && f.fy <= f.bar + barH + 2;
-        f.prog += (inside ? .3 : -.24 - .04 * d) * dt; if (!inside) f.clean = false;
+        f.fy += (f.ft - f.fy) * Math.min(1, dt * (1.5 + d * .6));
+        const inside = f.fy >= f.bar - 4 && f.fy <= f.bar + barH + 4;
+        f.prog += (inside ? .34 : -.15 - .03 * d) * dt; if (!inside) f.clean = false;
         barEl.style.bottom = f.bar + '%'; barEl.classList.toggle('on', inside); fishEl.style.bottom = f.fy + '%'; fishEl.classList.toggle('wiggle', !inside);
         gauge.style.height = Math.max(0, Math.min(1, f.prog)) * 100 + '%'; gauge.style.background = f.prog > .66 ? '#6cc36a' : f.prog > .33 ? '#f2c14e' : '#e2735f';
         if (f.prog >= 1) { say.textContent = '낚았다!'; return end(true); }
@@ -664,7 +664,7 @@
       f.raf = requestAnimationFrame(step);
     };
     const press = () => { const f = fishing; if (!f || f.done) return;
-      if (f.phase === 'wait') { say.textContent = '너무 일찍 당겼습니다! 조금 더 기다려 보세요.'; f.biteAt += 900; return; }
+      if (f.phase === 'wait') { say.textContent = '너무 일찍 당겼습니다! 조금 더 기다려 보세요.'; f.biteAt += 600; return; }
       if (f.phase === 'bite') { f.phase = 'reel'; root.classList.remove('bite'); root.classList.add('reeling'); pose.stage = 1; say.textContent = '물고기를 초록 칸 안에 붙잡아 두세요!'; btn.textContent = '누르고 있기'; }
       f.hold = true; };
     const release = () => { if (fishing) fishing.hold = false; };
