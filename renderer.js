@@ -337,10 +337,12 @@
       let sprite=this.inkedSprites.get(img);
       if(!sprite){
         const plant=kind===true, figure=kind==='actor';
-        const thickness=figure ? .68 : plant ? .51 : kind==='foliage' ? .40 : .52;
+        const thickness=figure ? .38 : plant ? .29 : kind==='foliage' ? .24 : .30;
         const pixels=thickness*Math.min(img.width/Math.max(1,w),img.height/Math.max(1,h));
         const radius=Math.max(1,Math.min(9,Math.round(pixels)));
-        const pad=radius+1,canvas=document.createElement('canvas');
+        // Keep the three-pixel gutter on actor poses so the thinner mask
+        // does not change rounding at the feet when drawing the scaled cell.
+        const pad=Math.max(figure?3:2,radius+1),canvas=document.createElement('canvas');
         canvas.width=img.width+2*pad;canvas.height=img.height+2*pad;
         const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
         for(const [u,v] of [[0,-1],[0,1],[1,0],[-1,0],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]])
@@ -349,7 +351,7 @@
         // A full source pixel can span several screen pixels on smaller sheets.
         // Fade the mask proportionally without changing the original sprite.
         g.globalAlpha=Math.min(1,pixels/radius);
-        g.fillStyle=plant?'#1b2519a3':figure?'#1c1225bf':kind==='foliage'?'#11271f85':'#26182799';
+        g.fillStyle=plant?'#1b251990':figure?'#1c1225a3':kind==='foliage'?'#11271f76':'#26182786';
         g.fillRect(0,0,canvas.width,canvas.height);
         g.globalAlpha=1;
         g.globalCompositeOperation='source-over';
