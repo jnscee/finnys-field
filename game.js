@@ -195,7 +195,7 @@
     soma: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 4 Intentions of the Imperial Family.m4a',
     agni: 'Suikoden Tierkreis OST - D1 - 18. Janamu Sorcery Empire.m4a',
     snake: 'Suikoden Tierkreis OST - D1 - 22. Village in the Mountains.m4a',
-    meyrin: 'Suikoden Tierkreis OST - D1 - 21. Maw Entrance of the Southern Sea.m4a',
+    meyrin: 'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cash%20Shop%20(%EC%BA%90%EC%89%AC%EC%83%B5)%20-%20Dear%2C%20HyeJin.m4a',
     bard: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 3 Wandering Caravan(1).m4a',
     tanaka: 'Suikoden Tierkreis OST - D3 - 02. Peaceful Sidro.m4a',
     sebastian: 'Suikoden Tierkreis OST - D2 - 03. One Who Watches Over the Stars.m4a',
