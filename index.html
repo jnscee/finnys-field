@@ -14,13 +14,13 @@
   <link rel="preload" href="assets/title-estate-cast.webp?v=4" as="image">
   <link rel="stylesheet" href="style.css?v=22">
   <link rel="stylesheet" href="garden.css?v=36">
-  <link rel="stylesheet" href="menus.css?v=15">
+  <link rel="stylesheet" href="menus.css?v=16">
   <link rel="stylesheet" href="estate-map.css?v=16">
   <link rel="stylesheet" href="life.css?v=17">
   <link rel="stylesheet" href="estate-life.css?v=17">
   <link rel="stylesheet" href="household.css?v=18">
   <link rel="stylesheet" href="dialogue-stage.css?v=39">
-  <link rel="stylesheet" href="content.css?v=50">
+  <link rel="stylesheet" href="content.css?v=51">
 <style>.past-game a{color:inherit;text-decoration:inherit;white-space:nowrap}.past-game a:hover{text-decoration:underline}</style>
   <link rel="stylesheet" href="title-estate.css?v=5">
 <style>#musicNotice{position:absolute;z-index:36;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:6px 14px;border-radius:18px;background:#203e32ed;color:#fff9e4;text-align:center;font:15px var(--round),sans-serif;pointer-events:none}</style>
@@ -128,21 +128,19 @@
           </svg>
         </h1>
         <div class="start-actions">
-          <button id="newGameBtn" class="start-choice"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#85bd51" d="M15 18Q1 19 2 5Q15 4 15 18Z"/><path fill="#4fa967" d="M16 16Q15 3 30 3Q31 16 16 16Z"/><path d="M16 26V16L24 9M16 19L9 12" stroke="#35765a" stroke-width="2.4" fill="none"/><path d="M3 28Q4 22 10 22Q16 16 23 22Q28 23 29 28Z" fill="#ab7043"/><path d="M7 25Q10 21 14 23" stroke="#f7bd78" stroke-width="2" fill="none"/></svg>새 게임</button>
-          <button id="continueBtn" class="start-choice"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="3" width="22" height="26" rx="4" fill="#177c6f"/><rect x="6" y="3" width="22" height="22" rx="3" fill="#51b9a8"/><path d="M10 26H26" stroke="#fff4c6" stroke-width="3"/><path d="M11 4V24" stroke="#2c9680" stroke-width="2"/><path d="M20 17C14 17 13 9 16 9Q20 4 24 10Q27 16 20 17" fill="#fffae5"/><circle cx="20" cy="12" r="2.2" fill="#fdbd56"/><path d="M19 25V31L22 29L25 31V25" fill="#f57d5b"/></svg>불러오기</button>
+          <button id="newGameBtn" class="start-choice">새 게임</button>
+          <button id="continueBtn" class="start-choice">불러오기</button>
+          <button id="startViewBtn" class="start-choice">설정</button>
+          <button id="quitGameBtn" class="start-choice">종료하기</button>
         </div>
-      </div>
-      <div class="start-utility">
-        <button id="startHelpBtn"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M8 6Q4 6 3 12L1.8 18Q2 23 6 20L10 16H16L20 20Q24 23 24 18L23 12Q22 6 18 6Z"/><path d="M6 11H11M8.5 8.5V13.5M17 12H17.1M20 10H20.1"/></svg>조작 안내</button>
-        <button id="startViewBtn"><svg class="ms-icon" viewBox="0 -960 960 960" aria-hidden="true"><path id="startGear"/></svg>설정</button>
       </div>
       <nav class="past-game" aria-label="게임 버전"><a id="pcPreview" href="?preview=windows">Windows판 미리보기</a> · <a href="https://phantomhive-garden-finnian.aptlamb33.chatgpt.site/" target="_blank" rel="noopener">이전 버전</a></nav>
     </section>
     <section id="dialogue" class="dialogue hidden" role="dialog" aria-label="인물 대화"><div class="stage-cast" aria-hidden="true"><div id="stageFinnian" class="stage-left portrait finnian"></div><div id="dialoguePortrait" class="stage-right portrait sebastian"></div></div><div class="dialogue-box"><div id="dialogueName" class="dialogue-name"></div><p id="dialogueText" aria-live="polite"></p><div class="dialogue-footer"><span id="dialogueMeta"></span><button id="dialogueNext">계속 <kbd>X</kbd></button></div></div><div id="dialogueChoices" role="group" aria-label="대화 선택지"></div></section>
-    <section id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-shade"></div><div class="modal-card"><header><div><span id="modalEyebrow">FINNY’S GARDEN</span><h2 id="modalTitle">가방</h2></div><button id="closeModal" aria-label="창 닫기">×</button></header><div id="modalTabs" class="modal-tabs"></div><div id="modalContent" class="modal-content"></div></div></section>
+    <section id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-shade"></div><div class="modal-card"><header><div><span id="modalEyebrow">FINNY’S GARDEN</span><h2 id="modalTitle">가방</h2></div><button id="closeModal" aria-label="창 닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6 18 18 M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></header><div id="modalTabs" class="modal-tabs"></div><div id="modalContent" class="modal-content"></div></div></section>
     <div id="dayTransition" aria-hidden="true"><span id="dawnHeading">아침</span><strong id="dawnDate"></strong></div><div id="fade" class="fade"></div>
     <div id="loading" class="loading">게임 로딩 중…</div>
   </main>
-  <script src="orient.js?v=1"></script><script src="model.js?v=75"></script><script src="manor-layout.js?v=8"></script><script src="manor-polish.js?v=6"></script><script src="renderer.js?v=53"></script><script src="edge-focus-compositor.js?v=21"></script><script src="renderer-b.js?v=75"></script><script src="renderer-interior.js?v=50"></script><script src="estate-map.js?v=35"></script><script src="field-pointer.js?v=17"></script><script src="household.js?v=38"></script><script src="estate-life.js?v=31"></script><script src="tutorial.js?v=33"></script><script src="story.js?v=18"></script><script src="content.js?v=61"></script><script src="life.js?v=24"></script><script src="guests.js?v=49"></script><script src="guest-bonds.js?v=5"></script><script src="fields.js?v=13"></script><script src="woods-trees.js?v=2"></script><script src="map-apply.js?v=3"></script><script src="debris.js?v=12"></script><script src="chop.js?v=9"></script><script src="harvest.js?v=1"></script><script src="balance.js?v=18"></script><script src="manor.js?v=13"></script><script src="manor-decor.js?v=9"></script><script src="depth.js?v=11"></script><script src="after.js?v=8"></script><script src="more.js?v=4"></script><script src="tale.js?v=17"></script><script src="together.js?v=19"></script><script src="daily.js?v=8"></script><script src="chatter.js?v=8"></script><script src="storage.js?v=3"></script><script src="windows/desktop-gpu.js?v=6"></script><script src="ms-icons.js?v=3"></script><script src="greenhouse.js?v=2"></script><script src="growth.js?v=13"></script><script src="game.js?v=161"></script>
+  <script src="orient.js?v=1"></script><script src="model.js?v=75"></script><script src="manor-layout.js?v=8"></script><script src="manor-polish.js?v=6"></script><script src="renderer.js?v=53"></script><script src="edge-focus-compositor.js?v=21"></script><script src="renderer-b.js?v=76"></script><script src="renderer-interior.js?v=51"></script><script src="estate-map.js?v=35"></script><script src="field-pointer.js?v=17"></script><script src="household.js?v=38"></script><script src="estate-life.js?v=31"></script><script src="tutorial.js?v=33"></script><script src="story.js?v=18"></script><script src="content.js?v=61"></script><script src="life.js?v=24"></script><script src="guests.js?v=49"></script><script src="guest-bonds.js?v=5"></script><script src="fields.js?v=13"></script><script src="woods-trees.js?v=2"></script><script src="map-apply.js?v=3"></script><script src="debris.js?v=12"></script><script src="chop.js?v=9"></script><script src="harvest.js?v=1"></script><script src="balance.js?v=18"></script><script src="manor.js?v=13"></script><script src="manor-decor.js?v=10"></script><script src="depth.js?v=11"></script><script src="after.js?v=8"></script><script src="more.js?v=4"></script><script src="tale.js?v=17"></script><script src="together.js?v=19"></script><script src="daily.js?v=8"></script><script src="chatter.js?v=8"></script><script src="storage.js?v=3"></script><script src="windows/desktop-gpu.js?v=6"></script><script src="ms-icons.js?v=3"></script><script src="greenhouse.js?v=2"></script><script src="growth.js?v=13"></script><script src="game.js?v=162"></script>
 </body>
 </html>

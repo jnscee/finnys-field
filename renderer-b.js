@@ -103,12 +103,13 @@
     constructor(target, model) {
       super(target, model);
       this.presentation = { edgeBlur:'off', perspective: false, lighting: true, quality: 'standard', atmosphere: 'garden' };
+      this.bPonds = new WeakMap(); this.bLamps = [];
       this.bGroundCache = new Map(); this.bSceneCache = new Map(); this.bShadowCache=new Map(); this.bCropCache=new Map(); this.bFrames = new Map();
       this.bArt = {}; this.bView = null; this.bOutdoor = false; this.bLabels = []; this.focusMarks=[];
       this.measurePerformance=false; this.frameTimings=null;
       const files = {
         shelters:'camp-shelters.webp',campGear:'camp-gear.webp',timber:'timber-trees.webp', fittings:'estate-fittings.webp', terrace:'garden-terrace.webp', manor: 'estate-manor.webp', pavilions:'garden-buildings.webp', heraldry:'court-heraldry.webp', annex:'estate-annex.webp', crowns:'forest-crowns.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
-        kitchenGarden: 'kitchen-garden.webp', gardenBotany: 'garden-botany.webp', pondProps:'garden-pond.webp', garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
+        kitchenGarden: 'kitchen-garden.webp', gardenBotany: 'garden-botany.webp', pondProps:'garden-pond.webp', pond:'estate-pond.webp', signs:'garden-signs.webp', garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
       };
       const loading = Object.entries(files).map(([key, file]) => new Promise(resolve => {
         const img = new Image(); img.onload = () => { this.bArt[key] = img; resolve(true); }; img.onerror = () => resolve(false);
@@ -325,7 +326,7 @@
       }
       if (forest) pave();
       const ponds = map.solids.filter(o => o.kind === 'pond');
-      if (ponds.length) this.pool(c, ponds, frost);
+      if (ponds.length) this.bPonds.set(out, this.pondArt(ponds, frost));
 
       if(!forest){
         // Thin stone plinths stay on the paving when a lamp fades behind the player.
@@ -670,90 +671,67 @@
         if (drop > 10) fill(c, x + i, y + drop - 8, 2, 4, '#9ba750');
       }
     }
-    // Fold the two rectangles the player collides with into one continuous
-    // shoreline. Only shallow corner rounding is used, leaving the bench dry.
-    pool(c, ponds, frost) {
-      const left = Math.floor(Math.min(...ponds.map(p => p.x)) * 24), top = Math.floor(Math.min(...ponds.map(p => p.y)) * 24);
-      const right = Math.ceil(Math.max(...ponds.map(p => p.x + p.w)) * 24), bottom = Math.ceil(Math.max(...ponds.map(p => p.y + p.h)) * 24);
-      // Bake into the half-resolution terrain once. Keep the bank on the collision footprint.
-      const w=right-left,h=bottom-top,pad=24;
-      const pool=canvas(w+pad*2,h+pad*2), d=pool.getContext('2d');
-      d.translate(pad,pad);
-      const bounds=ponds.map(p=>[p.x*24-left,p.y*24-top,p.w*24,p.h*24]);
-      const water=frost?['#b5d9d9','#8ebfc9','#649eb2','#5388a0','#4a7891']:
-        ['#9bdcc0','#66c2ae','#47a7a5','#378da0','#397990'];
-      const shore=frost?['#eff5ed','#bed4d3','#8bafae']:['#c6d778','#84ae59','#527e4e'];
-      const tops=[],bottoms=[];
-      for(let x=0;x<w;x++){
-        let a=h,b=0;
-        for(const [u,v,width,height] of bounds){
-          const gap=Math.min(x-u,u+width-x);
-          if(gap< -1)continue;
-          const r=Math.min(14,height/4), cut=gap>=r?0:r-Math.sqrt(Math.max(0,r*r-(r-gap)**2));
-          a=Math.min(a,v+cut);b=Math.max(b,v+height-cut);
+    // Match the union of the shore collisions. Keep the art at its own
+    // resolution instead of baking fine ripples into the half-size grass.
+    pondArt(ponds, frost) {
+      const x0 = Math.min(...ponds.map(p=>p.x))*T, y0 = Math.min(...ponds.map(p=>p.y))*T;
+      const width = Math.max(...ponds.map(p=>p.x+p.w))*T-x0;
+      const height = Math.max(...ponds.map(p=>p.y+p.h))*T-y0;
+      const x = x0-.022*width, y = y0-.085*height, w = width*1.044, h = height*1.11;
+      let image = this.bArt.pond;
+      if (!image || frost) {
+        const tile = canvas(image?.width || Math.round(w), image?.height || Math.round(h));
+        const g = tile.getContext('2d');
+        if (image) g.drawImage(image,0,0);
+        else {
+          g.fillStyle = '#43847b'; g.strokeStyle = '#919578'; g.lineWidth = 9;
+          g.beginPath(); g.roundRect(6,6,tile.width-12,tile.height-12,tile.height*.24);
+          g.fill(); g.stroke();
         }
-        const z=noise(x>>2,821),top=tops[x]=Math.round(a+z*2),bottom=bottoms[x]=Math.round(b-noise(x>>2,58)*2);
-        const lip=top+6+Math.floor(z*3);
-        fill(d,x,top-2,1,bottom-top+5,shore[2]);
-        fill(d,x,top-3,1,3,shore[1]);fill(d,x,top-3,1,1,shore[0]);
-        fill(d,x,top+2,1,lip-top,'#685946');
-        fill(d,x,top+2,1,2,z>.35?'#aa8860':'#926e4b');
-        fill(d,x,bottom-2,1,4,shore[1]);fill(d,x,bottom-1,1,1,shore[0]);
-        for(let y=lip;y<bottom-2;y++){
-          const ripple=noise(x>>3,y>>1), sky=noise((x+(ripple*6|0))>>4,y>>4);
-          const edge=Math.min(x,w-1-x,(y-lip)*.84,bottom-3-y);
-          const depth=edge+ripple*4+sky*5;
-          const band=depth<6?0:depth<11?1:depth<18?2:depth<29?3:4;
-          let col=water[band];
-          if(y<lip+2 || x<2 || x>=w-2)col='#345f61';
-          else if(y<lip+6+Math.floor(noise(x>>3,42)*6))col=sky>.48?'#367580':'#356975';
-          else if(ripple>.91 && y%2===0)col=band<2?'#ccedd1':'#7ac6bf';
-          else if(y===bottom-4)col='#c1ead3';
-          fill(d,x,y,1,1,col);
+        if (frost) {
+          g.globalCompositeOperation='source-atop';
+          fill(g,0,0,tile.width,tile.height,'rgba(184,221,237,.48)');
         }
+        image = tile;
       }
-      // Break up the reflected sky with groups of short, stepped ripples.
-      for(let i=0;i<Math.floor(w*h/480);i++){
-        const x=Math.floor(9+noise(i,391)*(w-18)), y=Math.floor(12+tops[x]+noise(i,453)*(bottoms[x]-tops[x]-20));
-        fill(d,x-4,y,5+i%5,1,'#ccfff293');fill(d,x+1,y+2,4,1,'#8edddaa8');
-        if(i%4===1)fill(d,x-7,y,2,1,'#e5ffedbb');
-      }
-      const stamp=(index,x,y,size,flip=false)=>{
-        const frame=this.bFrame('pondProps',index);
-        if(!frame)return;
-        const height=Math.round(size*frame.h/frame.w);
-        d.save();d.translate(Math.round(x),Math.round(y));if(flip)d.scale(-1,1);
-        d.imageSmoothingEnabled=false;
-        d.drawImage(frame.img,-Math.floor(size/2),-height,size,height);d.restore();
-      };
-      const scale=clamp(w/195,.68,1);
-      for(const [u,far,index,size] of [[.09,1,3,28],[.17,1,2,31],[.34,1,3,18],[.72,1,2,26],[.84,1,3,29],[.95,1,2,19],
-        [.07,0,2,23],[.15,0,3,24],[.59,0,3,18],[.81,0,2,28],[.91,0,3,25]]){
-        const x=Math.round(u*w),y=far?tops[x]+8:bottoms[x]+4;
-        stamp(index,x,y,Math.round(size*scale),u>.5);
-      }
-      for(const [u,v,size] of [[.23,.45,32],[.34,.37,19],[.78,.79,30],[.88,.68,18]]){
-        const x=Math.round(u*w),y=Math.round(v*h),sw=Math.round(size*scale);
-        oval(d,x,y-sw*.18,sw*.52,sw*.21,'#194d5477');
-        stamp(1,x,y,sw,u>.5);
-      }
-      c.drawImage(pool,(left-pad)*2,(top-pad)*2,pool.width*2,pool.height*2);
+      return {x,y,w,h,image,frost};
     }
-    // A pair of koi circle in the clear middle of the estate pond.
-    pondFish(c,pond,time) {
+    drawPond(c, pond, time, garden) {
+      const {x,y,w,h,image,frost}=pond;
+      if (!this.visible(x+w/2,y+h/2,w)) return;
+      c.save(); c.imageSmoothingEnabled=true;
+      // Project the shoreline in contiguous strips just like the ground.
+      const step=this.presentation.perspective ? 10 : h;
+      for(let i=0; i<h; i+=step){
+        const j=Math.min(i+step,h), mid=project(this.bView,x,y+(i+j)/2);
+        const top=Math.round(project(this.bView,x,y+i).y), bottom=Math.round(project(this.bView,x,y+j).y);
+        if(bottom>top)c.drawImage(image,0,i/h*image.height,image.width,(j-i)/h*image.height,
+          mid.x,top,w*mid.scale,bottom-top);
+      }
+      c.restore();
+      if(frost || this.presentation.quality==='low')return;
+      if(garden)this.pondFish(c,pond,time);
+      for(let i=0;i<4;i++){
+        const phase=(time*.00032+i*.37)%1;
+        const p=project(this.bView,x+w*(.24+noise(i,73)*.52),y+h*(.32+noise(i,82)*.43));
+        const r=(4+phase*14)*p.scale;
+        c.save();c.globalAlpha=.23*Math.sin(Math.PI*phase);
+        c.strokeStyle='#e0ffea';c.lineWidth=p.scale;
+        c.beginPath();c.ellipse(p.x,p.y,r,r*.28,0,.32,2.87);c.stroke();c.restore();
+      }
+    }
+    pondFish(c,{x,y,w,h},time) {
       for(let i=0;i<2;i++){
         const t=time*(i ? .00031 : .00039)+i*3.2, dx=Math.cos(t),dy=Math.sin(t);
-        const p=project(this.bView,(pond.x+pond.w*(.48+.18*dy))*T,(pond.y+pond.h*(.54-.09*dx+i*.065))*T);
-        const tail=Math.round(1.4*Math.sin(t*13)),gold=i?'#ffd36b':'#ffe8cb',patch=i?'#f59d3c':'#ef6a41';
-        c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.scale,p.scale*this.bView.pitch);
-        c.rotate(Math.atan2(dy*.09*pond.h,dx*.18*pond.w));
-        c.globalAlpha=.7+.17*Math.sin(2*t);
-        fill(c,-10,1,20,5,'#23576c');
-        fill(c,-14,tail-3,4,6,gold);fill(c,-11,tail-1,7,3,patch);
-        fill(c,-6,-3,14,7,gold);fill(c,-2,-5,4,11,gold);
-        fill(c,-4,-3,5,6,patch);fill(c,5,-2,5,5,patch);
-        fill(c,0,-2,6,2,'#fff8de');fill(c,7,-2,2,1,'#754938');
-        c.restore();
+        const p=project(this.bView,x+w*(.48+.18*dy),y+h*(.54-.09*dx+i*.065));
+        const tail=2*Math.sin(t*13),gold=i?'#ffd889':'#ffe8cb',patch=i?'#f69b4a':'#ef754c';
+        c.save();c.translate(p.x,p.y);c.scale(p.scale,p.scale*this.bView.pitch);
+        c.rotate(Math.atan2(dy*.09*h,dx*.18*w));
+        c.globalAlpha=.60+.1*Math.sin(2*t);
+        c.fillStyle=gold;c.beginPath();c.moveTo(-6,0);
+        c.quadraticCurveTo(-11,tail,-15,tail-3);c.lineTo(-14,tail+3);c.fill();
+        oval(c,0,0,9,3.5,gold);oval(c,-3,0,3,3,patch);oval(c,6,0,2.5,2.3,patch);
+        oval(c,6,-1.4,.8,.8,'#694c3c');c.restore();
       }
     }
     groundBed(c, x, y, w, h) {
@@ -1349,16 +1327,56 @@
         fill(c, p.x - 4 * scale, y, 8 * scale, 2 * scale, '#eac173');
       }
       if (item.feature === 'greenhouse' && !state.flags?.greenhouseRestored) c.drawImage(this.greenhouseDamage(item), Math.round(p.x - width / 2), Math.round(p.y - height), Math.round(width), Math.round(height));
+      if(!covered && this.presentation.lighting && (state.minutes<400 || state.minutes>=1050)){
+        // Positions are fractions of the cropped sprite, measured from its top left.
+        const lamp=(u,v,size)=>this.lampLight(c,p.x+(u-.5)*width,p.y+(v-1)*height,p.scale*size,p.y);
+        if(item.feature==='gate'){lamp(.166,.205,.82);lamp(.873,.205,.82);}
+        if(item.kind==='manor'){lamp(.453,.774,.72);lamp(.545,.774,.72);}
+        if(item.feature==='seedShop'){lamp(.401,.705,.52);lamp(.613,.705,.52);}
+        if(item.feature==='workbench')lamp(.318,.545,.55);
+        if(item.feature==='pavilion'){lamp(.307,.735,.85);lamp(.703,.735,.85);}
+        if(item.feature==='lantern')lamp(.226,.44,.88);
+        else if(item.kind==='lamp')lamp(.5,.21,1);
+      }
       c.restore();
-      if (covered || !this.presentation.lighting || (state.minutes>=400 && state.minutes<1050)) return;
-      const lamp = (dx,up,size) => (this.bLamps ||= []).push({x:p.x+dx*width,y:p.y-height*up,s:p.scale*size});
-      if(item.feature==='fountain'&&this.lastState.mapId==='forecourt')lamp(0,.42,.80);
-      if (item.feature==='gate') { lamp(-.39,.81,.82); lamp(.39,.81,.82); }
-      if(item.kind==='manor'){lamp(-.06,.30,.72);lamp(.06,.30,.72);}
-      if (item.feature==='seedShop') lamp(-.012,.41,.52);
-      if (item.feature==='pavilion'){lamp(-.185,.35,.85);lamp(.185,.35,.85);}
-      if (item.feature==='lantern') lamp(-.19,.55,.88);
-      else if (item.kind==='lamp') lamp(0,.80,1);
+    }
+    // Keep the small highlight in the object's depth layer. Only the diffuse
+    // spill passes through the night tint. Capture shake, zoom and mirroring now.
+    lampLight(c,x,y,scale,baseY,amount=1,core=true) {
+      if(!this.presentation.lighting || c.globalAlpha<.5 || amount<=0)return;
+      const m=c.getTransform(), s=scale*Math.hypot(m.a,m.b);
+      const sx=m.a*x+m.c*y+m.e, sy=m.b*x+m.d*y+m.f;
+      if(!Number.isFinite(sx)||!Number.isFinite(sy)||!Number.isFinite(s)||s<=0)return;
+      if(sx < -150*s || sx>this.width+150*s || sy < -150*s || sy>this.height+150*s)return;
+      this.bLamps.push({x:sx,y:sy,s,amount,baseY:baseY==null?null:m.b*x+m.d*baseY+m.f});
+      if(core)this.lampHighlight(c,x,y,10*scale,amount);
+    }
+    lampHighlight(c,x,y,r,amount) {
+      if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(r)||r<=0)return;
+      c.save();c.globalCompositeOperation='screen';c.globalAlpha*=amount;
+      const g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,'rgba(255,248,202,.95)');g.addColorStop(.36,'rgba(255,209,101,.5)');
+      g.addColorStop(1,'rgba(255,178,64,0)');
+      c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore();
+    }
+    drawLampGlows(c) {
+      if(!this.bLamps.length)return;
+      c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='screen';
+      for(const {x,y,s,baseY,amount} of this.bLamps){
+        c.globalAlpha=amount;
+        const r=150*s,g=c.createRadialGradient(x,y,0,x,y,r);
+        g.addColorStop(0,'rgba(255,222,150,.55)');g.addColorStop(.12,'rgba(255,205,125,.32)');
+        g.addColorStop(.35,'rgba(255,186,100,.13)');g.addColorStop(.7,'rgba(255,170,80,.04)');
+        g.addColorStop(1,'rgba(255,160,70,0)');
+        c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);
+        if(baseY==null)continue;
+        const rx=120*s;
+        c.save();c.translate(x,baseY);c.scale(1,.42);
+        const f=c.createRadialGradient(0,0,0,0,0,rx);
+        f.addColorStop(0,'rgba(255,205,130,.2)');f.addColorStop(.5,'rgba(255,190,110,.07)');f.addColorStop(1,'rgba(255,180,100,0)');
+        c.fillStyle=f;c.fillRect(-rx,-rx,2*rx,2*rx);c.restore();
+      }
+      c.restore();this.bLamps.length=0;
     }
     coversPlayer(item, anchor, width, height, player) {
       if (item.y <= player.y) return false;
@@ -1429,13 +1447,18 @@
     gardenSign(c,x,y,text,kind='vegetables',muted=false){
       x*=T;y*=T;if(!this.visible(x,y,120))return;
       this.billboard(c,x,y,()=>{
-        fill(c,x-3,y-25,6,25,'#776042');fill(c,x-3,y-25,2,25,'#c6ab77');
-        const width=text.length>5?112:78;
-        fill(c,x-width/2,y-47,width,30,'#6c6b4d');
-        fill(c,x-width/2+2,y-46,width-4,25,muted?'#c7c39e':kind==='flowers'?'#dfc2bb':'#d5dfb0');
-        fill(c,x-width/2+4,y-44,width-8,2,'#f6edcc');
+        const sheet=this.bArt.signs, i=muted?0:kind==='flowers'?2:kind==='trees'?3:1;
+        const scale=(muted?136:kind==='trees'?104:98)/256;
+        if(sheet){
+          c.imageSmoothingEnabled=true;
+          c.drawImage(sheet,(i%2)*256,(i>>1)*160,256,160,
+            x-128*scale,y-(i<2?142:132)*scale,256*scale,160*scale);
+        }else{
+          fill(c,x-3,y-22,6,22,'#805532');
+          fill(c,x-100*scale,y-85*scale,220*scale,54*scale,'#ffe9bd');
+        }
         c.font='14px "Garden Round",sans-serif';c.textAlign='center';c.textBaseline='middle';
-        c.fillStyle=muted?'#696443':kind==='flowers'?'#754c50':'#3e6149';c.fillText(text,x,y-32);
+        c.fillStyle='#633f24';c.fillText(text,x+12*scale,y-58*scale+1,154*scale);
       });
     }
     greenhouseDamage(item) {
@@ -1746,10 +1769,10 @@
         c.restore();return;
       }
       if(this.presentation.lighting){
-        const q=project(this.bView,x,y),glow=c.createRadialGradient(0,-16,2,0,-16,87);
+        const glow=c.createRadialGradient(0,-16,2,0,-16,87);
         glow.addColorStop(0,'#ffbe4384');glow.addColorStop(1,'#ff9c1600');
         fill(c,-90,-108,180,180,glow);
-        if(state.minutes>=1050||state.minutes<400)(this.bLamps ||= []).push({x:q.x,y:q.y-19*q.scale,s:q.scale*1.6});
+        if(state.minutes>=1050||state.minutes<400)this.lampLight(c,0,-19,1.6,0,1,false);
       }
       for(let i=-2;i<=2;i++){
         const h=Math.round((52-10*Math.abs(i)+6*Math.sin(t*1.8+i*3)));
@@ -1940,7 +1963,9 @@
       c.save(); if (visual.shake) c.translate(this.bShiftX, this.bShiftY);
       const floorStart=measuring?performance.now():0;
       this.groundUnderlay(c, map);
-      this.floorImage(c, this.ground(map), map);
+      const ground = this.ground(map), pond = this.bPonds.get(ground);
+      this.floorImage(c, ground, map);
+      if(pond)this.drawPond(c,pond,time,map.id==='garden');
       if (map.id === 'garden') this.floorImage(c, this.updatePlotGround(map, state), map);
       this.clearingLight(c, map, state);
       if(map.id==='forecourt')this.forecourtEdges(c,map);
@@ -1975,22 +2000,6 @@
       if (visual.target && Number.isFinite(visual.target.x)) this.plotTarget(c, visual.target);
       if (this.interactionTarget && !['plot', 'portal'].includes(this.interactionTarget.kind)) {
         const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.interactionMarker(c, t), true);
-      }
-      if(this.presentation.quality!=='low'){
-        const pond=map.solids.find(o=>o.kind==='pond');
-        if(pond && this.visible((pond.x+pond.w/2)*T,(pond.y+pond.h/2)*T,pond.w*T)){
-          if(map.id==='garden' && this.presentation.atmosphere!=='frost')this.pondFish(c,pond,time);
-          for(let i=0;i<9;i++){
-            const phase=(time*.00034+i*.37)%1;
-            const p=project(this.bView,(pond.x+pond.w*(.18+noise(i,73)*.64))*T,(pond.y+pond.h*(.25+noise(i,82)*.53))*T);
-            const k=p.scale,r=(4+phase*13)*k;
-            c.save();c.globalAlpha=.72*Math.sin(Math.PI*phase);
-            fill(c,p.x-r,p.y,r*.46,2*k,'#dcfff2');fill(c,p.x+r*.54,p.y,r*.46,2*k,'#dcfff2');
-            fill(c,p.x-r*.55,p.y+r*.23,r*1.1,2*k,'#c2f9fa');
-            if(i%3===0){fill(c,p.x-3*k,p.y-4*k,8*k,2*k,'#fffbe0');fill(c,p.x,p.y-7*k,2*k,8*k,'#fffbe0');}
-            c.restore();
-          }
-        }
       }
       const layers = [];
       if (map.id === 'garden') for (const p of state.plots) if (p.crop && p.tilled && this.visible((p.x+.5)*T,(p.y+.5)*T,T)) layers.push({ y: p.y * T + this.cropBaseOffset(p), draw: () => this.drawCrop(c,p,state,visual.cropMarks) });
@@ -2050,24 +2059,7 @@
       }
       c.restore();
       if (state.minutes >= 420 || state.weather === 'rain' || !this.presentation.lighting || this.presentation.quality === 'low') super.atmosphere(c, state, map, time);
-      // 밤의 가스등: 어두움 위에 따뜻한 불빛을 더한다.
-      if (this.bLamps?.length) this.bLamps = this.bLamps.filter(l => Number.isFinite(l.x) && Number.isFinite(l.y) && l.s > 0);
-      if (this.bLamps?.length) {
-        // 가스등 불빛: 하나의 부드러운 빛무리와 발밑에 은은하게 번지는 빛. 가장자리가 보이지 않게 여러 단계로 흐려진다.
-        c.save(); c.globalCompositeOperation = 'screen';
-        for (const l of this.bLamps) {
-          const r0 = 150 * l.s, g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, r0);
-          g.addColorStop(0, 'rgba(255,222,150,.55)'); g.addColorStop(.12, 'rgba(255,205,125,.32)'); g.addColorStop(.35, 'rgba(255,186,100,.13)'); g.addColorStop(.7, 'rgba(255,170,80,.04)'); g.addColorStop(1, 'rgba(255,160,70,0)');
-          c.fillStyle = g; c.beginPath(); c.arc(l.x, l.y, r0, 0, Math.PI * 2); c.fill();
-          const gy = l.y + 110 * l.s, rx = 120 * l.s; c.save(); c.translate(l.x, gy); c.scale(1, .42);
-          const f = c.createRadialGradient(0, 0, 0, 0, 0, rx); f.addColorStop(0, 'rgba(255,205,130,.2)'); f.addColorStop(.5, 'rgba(255,190,110,.07)'); f.addColorStop(1, 'rgba(255,180,100,0)');
-          c.fillStyle = f; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill(); c.restore();
-        }
-        c.globalCompositeOperation = 'source-over';
-        for (const l of this.bLamps) { const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, 9 * l.s); g.addColorStop(0, 'rgba(255,250,225,.95)'); g.addColorStop(1, 'rgba(255,225,160,0)'); c.fillStyle = g; c.beginPath(); c.arc(l.x, l.y, 9 * l.s, 0, Math.PI * 2); c.fill(); }
-        c.restore();
-      }
-      this.bLamps = [];
+      this.drawLampGlows(c);
       this.drawLabels(c, state);
       if(measuring){
         const t=this.frameTimings||(this.frameTimings={});
@@ -2080,7 +2072,9 @@
       const c = target.getContext('2d'), map = this.model.MAPS[state.mapId], sc = Math.min(target.width / (map.w * T), target.height / (map.h * T));
       c.clearRect(0, 0, target.width, target.height);c.save();
       c.translate((target.width-map.w*T*sc)/2,(target.height-map.h*T*sc)/2);
-      c.drawImage(this.ground(map), 0, 0, map.w * T * sc, map.h * T * sc);
+      const ground=this.ground(map), pond=this.bPonds.get(ground);
+      c.drawImage(ground, 0, 0, map.w * T * sc, map.h * T * sc);
+      if(pond)c.drawImage(pond.image,pond.x*sc,pond.y*sc,pond.w*sc,pond.h*sc);
       for (const o of map.solids) if (['mansion', 'shed', 'greenhouse', 'tent', 'tree', 'orchardTree', 'gardenBench', 'teaTable', 'birdbath', 'ranch'].includes(o.kind)) fill(c, o.x * T * sc, o.y * T * sc, Math.max(1, o.w * T * sc), Math.max(1, o.h * T * sc), ['tree', 'orchardTree'].includes(o.kind) ? '#598d7c' : '#9c9d89');
       if (map.id === 'garden'){
         for (const p of state.plots) fill(c, p.x * T * sc, p.y * T * sc, T * sc, T * sc, p.crop ? p.zone==='flowers'?'#da9bb1':'#7fa55a' : p.tilled ? '#95664c' : p.zone==='flowers'?'#cdb49d':'#c59c76');

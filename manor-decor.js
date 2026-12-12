@@ -48,13 +48,14 @@
     const i = PROP_CELLS2.indexOf(kind);
     return i < 0 ? cell('manor-props', 4, PROP_CELLS.indexOf(kind)) : cell('manor-props2', 4, i);
   }
-  function drawProp(g, p) {
+  function drawProp(g, p, renderer) {
     const im = propCell(p.kind); if (!im) return;
     const h = HEIGHT[p.kind] * p.s, w = im.width * h / im.height;
     if(p.sortY == null){
       g.fillStyle = 'rgba(30,20,14,.22)'; g.beginPath(); g.ellipse(p.x, p.y - 1, w * .42, w * .12, 0, 0, Math.PI * 2); g.fill();
     }
     sprite(g, im, p.x, p.y, w, h);
+    renderer?.indoorLight(g,p.kind,Math.round(p.x-w/2),Math.round(p.y-h),Math.round(w),Math.round(h),p.s);
   }
   function wallArt(g, x, y, v) {
     const h = [52, 70, 58, 50][v % 4];
@@ -64,9 +65,11 @@
     sprite(g, im, x, y + height / 2, im.width * height / im.height, height);
   }
   const largeCell = index => cell('manor-large', 2, index);
-  function drawLarge(g, index, x, y, width){
+  function drawLarge(g, index, x, y, width, renderer){
     const im=largeCell(index); if(!im)return;
-    sprite(g, im, x, y, width, width * im.height / im.width);
+    const h = width * im.height / im.width;
+    sprite(g, im, x, y, width, h);
+    if(index===0)renderer?.indoorLight(g,'chandelier',Math.round(x-width/2),Math.round(y-h),Math.round(width),Math.round(h));
   }
   // Pixels on the finished floor plans. A separate depth keeps tabletop
   // pieces above the furniture while their artwork rests on its surface.
@@ -198,9 +201,9 @@
       for (const a of d.art) if(!(a.v<10&&a.v%4===2)&&sheet(a.v<10?'manor-wall-art':'manor-wall-art2',2))
         out.push({x:a.x,y:a.wy,draw:g=>wallArt(g,a.x,a.y,a.v)});
       for (const p of d.props) if(sheet(PROP_CELLS2.includes(p.kind)?'manor-props2':'manor-props',4))
-        out.push({x:p.x,y:p.sortY??p.y-2,draw:g=>drawProp(g,p)});
+        out.push({x:p.x,y:p.sortY??p.y-2,draw:(g,r)=>drawProp(g,p,r)});
       if(map.id==='grandHall'&&sheet('manor-large',2)){
-        out.push({x:1152,y:1370,anchorY:462,draw:g=>drawLarge(g,0,1152,462,176)});
+        out.push({x:1152,y:1370,anchorY:462,draw:(g,r)=>drawLarge(g,0,1152,462,176,r)});
       }
       return out;
     }

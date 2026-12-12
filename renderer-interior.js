@@ -203,6 +203,20 @@
     c.restore();
   }
 
+  // Wick locations on the trimmed artwork. Fire and stove openings get a
+  // soft wash only, without adding a painted flame to a closed door or kettle.
+  const interiorLights = {
+    candle: {size:1, wicks:[[.10,.145],[.29,.095],[.5,.027],[.71,.095],[.91,.145]]},
+    sconce: {size:.77, wall:true, wicks:[[.15,.08],[.85,.075]]},
+    silverCandles: {size:.57, wall:true, wicks:[[.14,.14],[.5,.05],[.87,.17]]},
+    sideLamp: {size:.8, wicks:[[.5,.215]]},
+    chandelier: {size:1.4, wall:true, wicks:[[.18,.40],[.286,.335],[.72,.335],[.825,.4],
+      [.06,.61],[.19,.666],[.29,.63],[.72,.63],[.82,.666],[.94,.61]]},
+    mantel: {size:1.23, center:.78},
+    stove: {size:.71, center:.70, strength:.43},
+    teaBrazier: {size:.46, center:.46, wall:true, strength:.52}
+  };
+
   const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19, books:2, counter:9, china:6, linen:10, trunk:12, musicDesk:3, prepIsland:20, sink:21, crockery:22, baking:23, formalTable:24, displayHutch:25, diningChair:26, silverCart:27, giltSofa:28, salonChair:29, marbleTea:30, grandPiano:31, harp:32, scoreStand:33, earlDesk:34, globe:35, libraryCase:36, canopyBed:37, armoire:38, vivarium:39, roseBed:40, dressingTable:41, guestScreen:42, guestLuggage:43,
     ridingBed:44, saddleRack:45, princeBed:46, marigoldChest:47, teakBed:48, spiceChest:49, campaignBed:50, uniformValet:51, silverBed:52, dessertCart:53, quiltBed:54, dressForm:55, lacquerBed:56, celadonCabinet:57, potRack:60, mangle:61, hallClock:62, bust:63, cloche:64, chaise:65, cello:66, mapCabinet:67, bookWheel:68, crestChest:69, gardenRack:70, sewingMachine:71, keyCabinet:72, teaBrazier:73, bootStand:74, cuttingTable:75,
     emeraldSofa:76, divan:77, teakSeat:78, navySeat:79, silverSeat:80, berrySeat:81, jadeSeat:82,
@@ -720,6 +734,23 @@
         if(!wall.sconces.some(other=>Math.abs(other.x-x)<70))wall.sconces.push({ref,x,y:top+center,height});
       }
     }
+    indoorLight(c,kind,left,top,w,h,scale=1){
+      const light=interiorLights[kind];
+      if(!light || !this.presentation.lighting || c.globalAlpha<.5 || !(w>0 && h>0))return;
+      const m=this.lastState.minutes;
+      const night=clamp(m<390 ? (390-m)/60 : (m-1050)/100,0,1);
+      const pulse=this.reducedMotion ? 1 : .97+.03*Math.sin(this.time*.008+h);
+      const amount=(.29+.71*night)*(light.strength??1)*pulse;
+      let center=light.center;
+      if(light.wicks){
+        center=0;
+        for(const [u,v] of light.wicks){
+          this.lampHighlight(c,left+u*w,top+v*h,9*scale*Math.min(1,light.size),amount);
+          center+=v/light.wicks.length;
+        }
+      }
+      this.lampLight(c,left+w/2,top+center*h,scale*light.size,light.wall?null:top+h,amount,false);
+    }
     drawSconces(c,wall,p) {
       if(!wall.sconces?.length)return;
       const sprite=window.ManorDecor?.cell('manor-wall-art',2,2);
@@ -736,6 +767,8 @@
         fill(c,sx-pw/2+4*scale,sy-ph/2+4*scale,pw-8*scale,ph-8*scale,wall.style.wall);
         c.drawImage(sprite,Math.round(sx-width*scale/2),Math.round(sy-height*scale/2),
           Math.round(width*scale),Math.round(height*scale));
+        this.indoorLight(c,'sconce',Math.round(sx-width*scale/2),Math.round(sy-height*scale/2),
+          Math.round(width*scale),Math.round(height*scale),scale);
       }
     }
     interiorView(map, state, visual) {
@@ -852,6 +885,7 @@
         if(frame){
           if(item.mirror){c.translate(2*p.x,0);c.scale(-1,1);}
           this.drawInked(c,frame.img,p.x-w/2,p.y-h,w,h,'prop');
+          this.indoorLight(c,item.src?.kind,p.x-w/2,p.y-h,w,h,p.scale);
           const detail=decoratedRooms.has(this.lastState?.mapId) && tabletop[item.src?.kind];
           if(detail) {
             const palette=['#b87379','#82a18b','#94a8b6','#c79d6b'][Math.floor(item.x/34)%4];
@@ -908,7 +942,7 @@
           fill(c, x + offset, y - rise, 8, rise - 6, '#f7a548');
           fill(c, x + offset + 2, y - rise - 5, 4, rise - 12, '#ffce61');
         }
-        fill(c, left + 25, y - 11, w - 50, 6, '#442e2c'); pool(c, x, y - 22, 60, 50, '#ffb34da6');
+        fill(c, left + 25, y - 11, w - 50, 6, '#442e2c'); this.lampLight(c,x,y-22,1.18,y,1,false);
         fill(c, x - 20, top - 17, 40, 24, '#664432'); fill(c, x - 24, top + 1, 48, 6, '#916644');
         oval(c, x, top - 12, 18, 18, '#694232'); oval(c, x, top - 12, 14, 14, '#d6a864');
         oval(c, x, top - 12, 11, 11, '#fff4c5'); fill(c, x - 1, top - 20, 3, 10, '#624635');
@@ -969,13 +1003,12 @@
       c.restore();
     }
     // 실내의 시간: 저녁엔 노을빛으로 살짝, 밤엔 푸르게 어두워지고 피니안 둘레로 촛불빛이 남는다.
-    interiorNight(c, state, player, map, time = 0) {
+    interiorNight(c, state, player) {
       // 저녁: 실내는 촛불로 밝고 창밖만 어두워진다. 밤이 깊으면(21시~) 실내도 조금씩 가라앉는다.
-      const m = +state.minutes || 600, ramp = (a, b) => Math.max(0, Math.min(1, (m - a) / (b - a)));
-      const out = m < 360 ? 1 - ramp(330, 390) : ramp(1050, 1170);          // 창밖 어둠: 17:30~19:30에 깊어지고 새벽에 걷힌다
+      const m = state.minutes ?? 600, ramp = (a, b) => Math.max(0, Math.min(1, (m - a) / (b - a)));
       const dim = m < 360 ? 1 - ramp(300, 360) : ramp(1260, 1380);          // 실내 어둠: 21:00~23:00
       const rain = lightPhase(state) === 'rain' ? .1 : 0;
-      if (out <= 0 && !rain) return;
+      if (dim <= 0 && !rain) return;
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
       if (dim > 0 || rain) {
         c.globalCompositeOperation = 'multiply';
@@ -988,41 +1021,6 @@
         const g = c.createRadialGradient(p.x, p.y, 10 * s, p.x, p.y, r);
         g.addColorStop(0, `rgba(255,196,120,${.6 * dim})`); g.addColorStop(.45, `rgba(230,150,70,${.25 * dim})`); g.addColorStop(1, 'rgba(230,150,70,0)');
         c.fillStyle = g; c.fillRect(0, 0, this.width, this.height);
-      }
-      // 촛대·벽난로·화덕: 해 질 녘(창밖이 어두워지기 시작하면) 켠다.
-      const lit = Math.min(1, out * 1.5);
-      if (lit > .05 && map) {
-        const lights = (map.solids || []).filter(o => ['candle', 'mantel', 'stove', 'teaBrazier'].includes(o.kind));
-        for (const o of lights) {
-          const bx = (o.x + o.w / 2) * T, by = (o.y + o.h) * T, p = project(this.bView, bx, by);
-          if (p.x < -200 || p.y < -200 || p.x > this.width + 200 || p.y > this.height + 200) continue;
-          const s = p.scale || 1, seed = (o.x * 7.1 + o.y * 3.3), flick = 1 + Math.sin(time * .013 + seed) * .06 + Math.sin(time * .031 + seed * 2) * .04;
-          const candle = o.kind === 'candle', fy = p.y - (candle ? 66 : o.kind === 'mantel' ? 28 : 22) * s, k = lit * (.55 + .45 * dim);
-          // 촛불빛: overlay로 주변 색을 살려 밝히고(뿌옇게 뜨지 않게), 불꽃 근처에만 엷은 스크린 합성.
-          const r = (candle ? 190 : 230) * s * flick;
-          c.globalCompositeOperation = 'overlay';
-          let g = c.createRadialGradient(p.x, fy, 4 * s, p.x, fy, r);
-          g.addColorStop(0, `rgba(255,200,110,${.95 * k})`); g.addColorStop(.3, `rgba(255,170,70,${.6 * k})`); g.addColorStop(.65, `rgba(240,140,50,${.22 * k})`); g.addColorStop(1, 'rgba(240,140,50,0)');
-          c.fillStyle = g; c.fillRect(p.x - r, fy - r, r * 2, r * 2);
-          c.globalCompositeOperation = 'screen';
-          const r2 = (candle ? 62 : 80) * s * flick; g = c.createRadialGradient(p.x, fy, 1, p.x, fy, r2);
-          g.addColorStop(0, `rgba(255,220,150,${.23 * k})`); g.addColorStop(.4, `rgba(255,190,100,${.07 * k})`); g.addColorStop(1, 'rgba(255,150,60,0)');
-          c.fillStyle = g; c.fillRect(p.x - r2, fy - r2, r2 * 2, r2 * 2);
-          c.globalCompositeOperation = 'overlay';
-          // 발밑 빛: 가장자리가 보이지 않게 방사형으로 흐려 바닥에 스며들게 한다.
-          { const rx = 78 * s * flick; c.save(); c.translate(p.x, p.y + 2 * s); c.scale(1, .34);
-            const fg = c.createRadialGradient(0, 0, 0, 0, 0, rx); fg.addColorStop(0, `rgba(255,180,90,${.22 * k})`); fg.addColorStop(.45, `rgba(255,175,85,${.09 * k})`); fg.addColorStop(1, 'rgba(255,170,80,0)');
-            c.fillStyle = fg; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill(); c.restore(); }
-          if (candle) {
-            c.globalCompositeOperation = 'source-over';
-            for (const dx of [-7, 0, 7]) {
-              const fx = p.x + dx * s, h = (7 + Math.sin(time * .02 + seed + dx) * 1.2) * s, top = fy - (dx ? 0 : 3 * s);
-              const fl = c.createLinearGradient(fx, top - h, fx, top + 2 * s);
-              fl.addColorStop(0, `rgba(255,250,210,${lit})`); fl.addColorStop(.6, `rgba(255,196,90,${lit})`); fl.addColorStop(1, `rgba(230,120,40,${.8 * lit})`);
-              c.fillStyle = fl; c.beginPath(); c.ellipse(fx, top - h * .4, 2.2 * s, h * .6, 0, 0, Math.PI * 2); c.fill();
-            }
-          }
-        }
       }
       c.restore();
     }
@@ -1050,9 +1048,10 @@
       for (const npc of npcs) if(this.visible(npc.x,npc.y))layers.push({ y: npc.y, draw: () => this.billboard(c, npc.x, npc.y, () => super.person(c, npc, time, state)) });
       const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, running: !!visual.running, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
-      for (const l of window.GardenContent?.worldLayers?.(state, map) || []) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.anchorY??l.y, () => l.draw(c)) });
+      for (const l of window.GardenContent?.worldLayers?.(state, map) || []) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.anchorY??l.y, () => l.draw(c,this)) });
       this.drawDepthLayers(c,scene,layers,state,map,true);
-      this.interiorNight(c, state, player, map, time);
+      this.interiorNight(c, state, player);
+      this.drawLampGlows(c);
       const focusStart=measuring?performance.now():0;
       this.edgeFocus(c,visual,player,npcs);
       c=this.focusForeground(c);

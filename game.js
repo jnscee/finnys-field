@@ -964,7 +964,7 @@
   }
   function openNPC(npc){if(modalType)closeModal();npcConversation(npc,true);
   }
-  function closeModal(){const wasCooking=modalType==='cook';if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;rackSwap=false;rackFrom=-1;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $('continueBtn').focus();if(wasCooking)syncMusic();
+  function closeModal(){const quitting=modalType==='quit'||modalType==='quitHelp',wasCooking=modalType==='cook';if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;rackSwap=false;rackFrom=-1;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $(quitting?'quitGameBtn':'continueBtn').focus();if(wasCooking)syncMusic();
     // A panel may hand off to another NPC screen in the same action.
     if(conversationMusic)queueMicrotask(syncMusic);
   }
@@ -1461,32 +1461,26 @@
     $('modalTabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===gi));
   }
   function openMap(){modalTab='';const desc={greenhouse:'뒤뜰 서쪽의 온실입니다. 양쪽 밭에서 사계절 내내 작물을 기를 수 있습니다. 비가 와도 물을 주세요. 남쪽 문으로 나갑니다.',deepwoods:'뒷숲 북동쪽 오솔길 너머입니다. 길가에서 목재, 철광석과 제철 채집물을 구할 수 있습니다.',ruins:'깊은 숲 동쪽 끝의 폐허. 밀렵단 두목이 숨어 있습니다.',garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',upperGallery:'본관 북쪽 문에서 지도실로 들어갑니다. 객실 회랑 양쪽에 손님들의 객실이 있습니다.',staffGallery:'가운데는 사용인 휴게 홀입니다. 서쪽에는 세면실과 목욕실, 동쪽에는 재봉실과 다림질실이 있습니다.',forecourt:'북쪽 승하차장에서 남쪽 돌길을 따라 정문으로 들어갑니다. 손님들은 귀가할 때도 이곳에서 마차를 탑니다.',grandHall:'정문에서 들어오면 왼쪽은 대응접실, 오른쪽은 연주실입니다. 안쪽은 왼편이 연회 식당, 오른편이 겨울 살롱입니다. 남쪽 문은 본관으로 이어집니다.',hall:'북서쪽은 주방과 세탁실, 북동쪽은 은식기실입니다. 뒤뜰 후문 양쪽에 식료품 포장실과 정원 관리실이 있습니다. 중앙 복도 북쪽에서 왼쪽 계단은 2층, 정면 문은 북관으로 이어집니다.',hall2:'계단 홀 왼쪽은 1층, 오른쪽은 3층으로 이어집니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='forecourt'?'저택 북쪽 · 마차 승하차장':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':id==='greenhouse'?'뒤뜰 서쪽':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
-  // 조작 안내: 맨 위에 가장 많이 쓰는 세 가지를 크게, 아래에 쓰임새별 카드. 마우스 버튼은 그림으로 보여 준다.
   function openHelp(){
     modalTab='';
-    const mouse=b=>`<svg class="hk-mouse" viewBox="0 0 24 32" aria-label="${b==='L'?'좌클릭':b==='R'?'우클릭':'마우스 휠'}"><rect x="2" y="2" width="20" height="28" rx="10" fill="#fffaf0" stroke="#5b4a35" stroke-width="2"/><path d="M12 2v11" stroke="#5b4a35" stroke-width="2"/>${b==='L'?'<path d="M3 12V12A9 9 0 0 1 11 3V13H3Z" fill="#e2a33a"/>':b==='R'?'<path d="M21 12V12A9 9 0 0 0 13 3V13H21Z" fill="#e2a33a"/>':'<rect x="10" y="6" width="4" height="7" rx="2" fill="#e2a33a"/>'}<path d="M2 13h20" stroke="#5b4a35" stroke-width="2"/></svg>`;
-    const key=k=>k==='ML'?mouse('L'):k==='MR'?mouse('R'):k==='MW'?mouse('W'):`<kbd>${esc(k)}</kbd>`;
-    const keys=list=>list.map((g,i)=>(i?'<i class="hk-or">또는</i>':'')+g.split('+').map(key).join('')).join('');
-    const hero=[
-      [['W+A+S+D','방향키'],'이동','달리기가 기본 · Shift를 누르면 천천히. 문 쪽으로 걸어가면 들어갑니다.'],
-      [['ML','C'],'도구 쓰기','밭 갈기 · 물 주기 · 심기. 맨손이면 공격, 잔해 치우기, 나무 베기(세 번).'],
-      [['MR','X'],'살펴보기','대화 · 수확 · 상자 · 문. 앞에 아무것도 없으면 든 음식을 먹습니다.']
-    ];
     const groups=[
-      ['🌱','밭일','#3f8f4a',[[['1+2+3+4'],'괭이 · 물뿌리개 · 씨앗 · 맨손'],[['MW'],'도구 바꾸기'],[['Tab'],'심을 씨앗 바꾸기'],[['ML'],'끌면 여러 칸을 이어서']]],
-      ['🪓','정원 청소','#8a5a2c',[[['ML','C','X'],'잡초 · 돌 · 잔가지 치우기'],[['ML','C','X'],'금색 띠 나무는 세 번 · 뒤뜰 밑동은 한 번 더'],[['W+A+S+D'],'연두색 잎과 금색 띠가 벌목 표시']]],
-      ['💬','사람과 물건','#5b6fae',[[['MR','X'],'말 걸기 → 이야기 · 선물하기 · 의뢰'],[['5+6+7+8+9'],'음식 · 씨앗 들기'],[['MR'],'음식을 들고 우클릭하면 먹기']]],
-      ['⚔️','순찰과 전투','#a8453a',[[['J','ML'],'공격 (맨손)'],[['K'],'괴력 충격 · 기력 10'],[['Space'],'회피']]],
-      ['📖','창 열기','#6b5a42',[[['E','I'],'가방'],[['F','L'],'일지'],[['M'],'지도'],[['Esc'],'창 닫기 · 설정'],[['우클릭'],'선택지·창에서 뒤로']]],
-      ['🖥️','화면','#2f6650',[[['H'],'간편 화면'],[['F8'],'도트 탑뷰 · 원근 보기 전환']]]
+      ['기본 조작','#34694f',[
+        ['WASD / 방향키','이동'],['Shift / R','누르는 동안 걷기'],
+        ['좌클릭 / C','도구 사용'],['우클릭 / X','대화 · 수확 · 출입']
+      ]],
+      ['밭일','#628346',[
+        ['1~9 / 휠','단축칸 선택'],['Tab','씨앗 바꾸기'],['좌클릭 드래그','여러 칸에 도구 사용']
+      ]],
+      ['메뉴','#826043',[
+        ['E','가방'],['F','일지'],['M','지도'],['Esc','창 닫기']
+      ]],
+      ['순찰','#96614b',[
+        ['J','공격'],['K','괴력 충격'],['Space','회피']
+      ]]
     ];
-    const first=!S.quests?.prepare||!started;
-    openModal('help','조작 안내',`<div class="help-page hp2">
-      ${first?`<ol class="help-steps" aria-label="첫 의뢰 순서"><li><b>1</b>밭 3칸 갈기</li><li><b>2</b>순무 씨앗 3개 심기</li><li><b>3</b>물 3번 주기</li><li><b>4</b>세바스찬에게 보고</li></ol>`:''}
-      <div class="hk-hero">${hero.map(([k,title,desc])=>`<section><div class="hk-keys big">${keys(k)}</div><h3>${title}</h3><p>${desc}</p></section>`).join('')}</div>
-      <div class="hk-grid">${groups.map(([ic,name,color,rows])=>`<section style="--hk:${color}"><h3><span>${ic}</span>${name}</h3><ul>${rows.map(([k,d])=>`<li><span class="hk-keys">${keys(k)}</span><span>${d}</span></li>`).join('')}</ul></section>`).join('')}</div>
-      <ul class="help-tips"><li>작물은 매일 물을 주어야 자랍니다. 비 오는 날은 쉬어도 됩니다.</li><li>게임 속 1분은 실제 1초입니다. 밤 12시가 되기 전에 침대로 가세요.</li><li>머리 위 <b class="hk-mark ok">!</b>는 보고·납품할 수 있는 사람, <b class="hk-mark">?</b>는 새 의뢰나 이야기가 있는 사람입니다.</li></ul>
-    </div>`);
+    openModal('help','조작 안내',`<div class="help-page hp2"><div class="hk-grid">${groups.map(([name,color,rows])=>
+      `<section style="--hk:${color}"><h3>${name}</h3><ul>${rows.map(([key,action])=>
+        `<li><kbd>${key}</kbd><span>${action}</span></li>`).join('')}</ul></section>`).join('')}</div></div>`);
   }
   function updateWebFrame(){
     if(!document.documentElement.classList.contains('web-fullscreen')){
@@ -2439,14 +2433,27 @@
   };
   $('farmClock').onclick=()=>{if(!transition)openJournal('field');};
   $('miniMapBtn').onclick=()=>routeOpen('map');
-  $('continueBtn').onclick=()=>openSaveMenu('load');$('startHelpBtn').onclick=openHelp;$('closeModal').onclick=closeModal;$('dialogueNext').onclick=e=>{e?.stopPropagation?.();nextDialogue();};$('bagBtn').onclick=()=>routeOpen('bag');$('journalBtn').onclick=()=>routeOpen('journal');$('questOpen').onclick=()=>routeOpen('journal');$('mapBtn').onclick=()=>routeOpen('map');$('pauseBtn').onclick=()=>routeOpen('settings');$('saveBtn').onclick=()=>openSaveMenu('save');$('soundBtn').onclick=()=>setSound();$('seedPicker').onclick=()=>{if(!transition)openSeeds();};
+  $('continueBtn').onclick=()=>openSaveMenu('load');$('closeModal').onclick=closeModal;$('dialogueNext').onclick=e=>{e?.stopPropagation?.();nextDialogue();};$('bagBtn').onclick=()=>routeOpen('bag');$('journalBtn').onclick=()=>routeOpen('journal');$('questOpen').onclick=()=>routeOpen('journal');$('mapBtn').onclick=()=>routeOpen('map');$('pauseBtn').onclick=()=>routeOpen('settings');$('saveBtn').onclick=()=>openSaveMenu('save');$('soundBtn').onclick=()=>setSound();$('seedPicker').onclick=()=>{if(!transition)openSeeds();};
   if($('viewBtn'))$('viewBtn').onclick=()=>routeOpen('view');
-  if($('startViewBtn'))$('startViewBtn').onclick=()=>openSettings();
-  if($('startGear')&&window.MS_ICONS?.settings)$('startGear').setAttribute('d',window.MS_ICONS.settings);
+  $('startViewBtn').onclick=openSettings;
+  $('quitGameBtn').onclick=()=>{
+    if(started||transition)return;
+    openModal('quit','게임을 종료할까요?',`<div class="big-actions"><button data-command="close">취소</button><button class="primary" data-command="quit">종료하기</button></div>`);
+  };
   $('toolbar').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)selectTool(b.dataset.tool);};
   $('modalTabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;sfx('tab');const tab=t.dataset.tab;if(modalType==='bag')openBag(tab);else if(modalType==='journal')openJournal(tab);else if(modalType==='shop')openShop(tab);};
   $('modalContent').onclick=e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+    if(d.command==='quit'&&modalType==='quit'&&!started){
+      window.close();
+      // Some browsers only allow scripts to close tabs they opened.
+      setTimeout(()=>{
+        if(!window.closed&&!started&&modalType==='quit'){
+          openModal('quitHelp','게임 종료','<p class="notice">이 브라우저에서는 탭을 직접 닫아 주세요.</p><div class="big-actions"><button data-command="close">타이틀로 돌아가기</button></div>');
+        }
+      },250);
+      return;
+    }
     if(d.content&&['journal','ranch','panel','workbench'].includes(modalType)){
       const [key,a,c,x]=d.content.split(':'),r=window.GardenContent.action(S,key,a,c,x);
       if(r.text)applyResult(r,{sound:key==='ranch'&&a==='pet'?S.content.ranch.animals[c]?.kind:key==='cat'?'cat':'quest'});updateHUD(true);miniDirty=true;
