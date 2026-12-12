@@ -306,8 +306,12 @@
     let kind=map.interior?'wood':'grass';
     try{
       // 피니안 그림과 그림자를 피해 발 둘레 여러 점을 읽고 다수결로 정한다.
-      const cv=renderer.canvas,cx=cv.getContext('2d'),k=cv.width/(renderer.width||cv.width),vote={},seen=[];
-      for(const [ox,oy] of [[-30,6],[30,6],[-24,20],[24,20],[0,28],[-36,-4],[36,-4]]){const q=renderer.worldToScreen(S.player.x+ox,S.player.y+oy);const d=cx.getImageData(Math.round(q.x*k),Math.round(q.y*k),1,1).data;const c=classify(d[0],d[1],d[2],!!map.interior);vote[c]=(vote[c]||0)+1;seen.push([d[0],d[1],d[2],c]);}
+      // 메인 화면을 직접 읽으면 브라우저가 화면 가속을 꺼 버릴 수 있어, 작은 보조 캔버스로 옮겨서 읽는다.
+      const cv=renderer.canvas,k=cv.width/(renderer.width||cv.width),vote={},seen=[],pts=[[-30,6],[30,6],[-24,20],[24,20],[0,28],[-36,-4],[36,-4]];
+      if(!amb.probe){amb.probe=document.createElement('canvas');amb.probe.width=pts.length;amb.probe.height=1;amb.pctx=amb.probe.getContext('2d',{willReadFrequently:true});}
+      pts.forEach(([ox,oy],i)=>{const q=renderer.worldToScreen(S.player.x+ox,S.player.y+oy);amb.pctx.drawImage(cv,Math.round(q.x*k),Math.round(q.y*k),1,1,i,0,1,1);});
+      const px=amb.pctx.getImageData(0,0,pts.length,1).data;
+      for(let i=0;i<pts.length;i++){const c=classify(px[i*4],px[i*4+1],px[i*4+2],!!map.interior);vote[c]=(vote[c]||0)+1;seen.push([px[i*4],px[i*4+1],px[i*4+2],c]);}
       kind=Object.entries(vote).sort((a,b)=>b[1]-a[1])[0][0];amb.last=seen;
     }catch(_){}
     if(amb.surf.size>4000)amb.surf.clear();amb.surf.set(key,kind);return kind;
