@@ -269,6 +269,9 @@
           this.gardenCourt(c, 1.55 * T, 18.25 * T, 4.5 * T, 2.2 * T);
           this.flowerBorder(c, 1.6 * T, 17.75 * T, 4.4 * T, .36 * T, 'rose');
           this.flowerBorder(c, 1.6 * T, 20.6 * T, 4.4 * T, .36 * T, 'white');
+          // 남은 잔디를 꽃밭으로 채운다(남서·남동·동쪽 가장자리).
+          for (const [x, y, w, h] of [[1.7, 27.7, 5.1, 11.4], [35.9, 27.7, 2.9, 5.4], [36.2, 33.9, 2.6, 5.0], [16.95, 29.0, 2.6, 7.2], [21.8, 29.6, 1.0, 3.8], [1.7, 21.5, 5.0, 3.6], [33.4, 23.6, 1.8, 1.6], [7.7, 38.05, 3.5, 1.7], [12.9, 38.05, 4.4, 1.7]])
+            this.meadow(c, x * T, y * T, w * T, h * T);
         } else this.flowerBorder(c, 2.2 * T, 22.25 * T, 2.2 * T, .52 * T, 'herb');
         // 장식 과일나무 밑동의 흙자리: 나무가 있는 자리에만 그린다(편집기에서 옮기면 따라간다).
         for (const t of map.solids.filter(o => o.kind === 'orchardTree')) {
@@ -474,6 +477,24 @@
       }
       for(let yy=y+26;yy<y+h-5;yy+=34){
         fill(c,x+2,yy,4,2,'#98947f');fill(c,x+w-6,yy,4,2,'#98947f');
+      }
+    }
+    // 테두리 없는 꽃밭: 잔디 위에 여러 색 꽃무더기를 촘촘히 흩뿌린다(스타듀밸리 농장의 빈터 채우기).
+    meadow(c, x, y, w, h) {
+      const frost = this.presentation.atmosphere === 'frost';
+      const sets = [['#b7415c','#f18389','#ffe4cc'],['#d5ad71','#fff4d1','#fffcf4'],['#c98a1e','#f2c94c','#fff0b0'],['#5a62a8','#8f9be0','#e3e6ff'],['#9b4f9e','#cf8fd6','#f6e1f8']];
+      // 같은 색끼리 덩어리지게(가로 띠) 심어, 멀리서도 꽃밭으로 읽히게 한다.
+      for (let yy = y + 6, row = 0; yy < y + h - 4; yy += 11, row++) {
+        const band = sets[Math.floor(noise(Math.floor((yy - y) / 44), x) * sets.length) % sets.length];
+        for (let xx = x + 6 + (row % 2) * 7; xx < x + w - 6; xx += 13) {
+          const n = noise(xx, yy); if (n < .06) continue;
+          const col = n > .86 ? sets[Math.floor(n * 97) % sets.length] : band;
+          const xx2 = 2 * Math.round((xx + (n - .5) * 6) / 2), yy2 = 2 * Math.round(yy / 2);
+          fill(c, xx2 - 8, yy2 - 1, 16, 7, frost ? '#4f6d60' : '#3f6a45');
+          fill(c, xx2 - 6, yy2 - 5, 12, 8, frost ? '#86b1a0' : '#6a974c');
+          fill(c, xx2 - 6, yy2 - 8, 6, 6, col[0]); fill(c, xx2, yy2 - 7, 6, 6, col[1]);
+          fill(c, xx2 - 3, yy2 - 10, 5, 4, col[1]); if (n > .4) fill(c, xx2 - 2, yy2 - 9, 3, 3, col[2]);
+        }
       }
     }
     flowerBorder(c, x, y, w, h, kind = 'rose') {
