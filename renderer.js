@@ -911,16 +911,36 @@
       }
       if(map.id==='garden' && state.weather!=='rain')for(let i=0;i<3;i++){let x=(9+i*5)*T+Math.sin(time*.0006+i)*40,y=(16+i)*T+Math.cos(time*.0009+i)*25;const wing=2+Math.sin(time*.02+i)*2;ellipse(c,x-3,y,wing,3,i%2?'#eed79d':'#e8e6cc');ellipse(c,x+3,y,wing,3,i%2?'#eed79d':'#e8e6cc');}
     }
+    // 비: 흐린 하늘빛, 멀고 가까운 두 겹의 빗줄기, 땅에 튀는 물방울. 잘 보이도록 또렷하게.
+    rainFx(c,time){
+      const W=this.width,H=this.height,calm=this.reducedMotion;
+      c.save();
+      const sky=c.createLinearGradient(0,0,0,H);sky.addColorStop(0,'rgba(34,52,74,.46)');sky.addColorStop(.6,'rgba(40,60,76,.3)');sky.addColorStop(1,'rgba(52,74,86,.36)');
+      c.fillStyle=sky;c.fillRect(0,0,W,H);
+      const layer=(n,seed,speed,len,width,alpha,drift)=>{
+        c.strokeStyle=`rgba(214,232,240,${alpha})`;c.lineWidth=width;c.lineCap='round';c.beginPath();
+        for(let i=0;i<n;i++){const x=((noise(i,seed)*(W+120)+time*drift)%(W+120))-60,y=((noise(i,seed+5)*(H+80)+time*speed)%(H+80))-40;c.moveTo(x,y);c.lineTo(x-len*.28,y+len);}
+        c.stroke();
+      };
+      const area=W*H;
+      if(!calm){
+        layer(Math.min(260,Math.floor(area/4200)),2,.6,16,1.4,.5,.1);     // 먼 빗줄기
+        layer(Math.min(140,Math.floor(area/8000)),7,1.15,32,2.4,.8,.19); // 가까운 빗줄기
+        // 땅에 튀는 물방울
+        c.lineWidth=2;
+        for(let i=0;i<Math.min(70,Math.floor(area/15000));i++){
+          const cyc=(time*.0024+noise(i,31)*7)%1,x=noise(i,33+Math.floor(time*.0024+noise(i,31)*7))*W,y=H*.25+noise(i,37+Math.floor(time*.0024+noise(i,31)*7))*H*.72;
+          c.strokeStyle=`rgba(230,244,250,${.8*(1-cyc)})`;c.beginPath();c.ellipse(x,y,4+cyc*14,1.6+cyc*4.6,0,0,Math.PI*2);c.stroke();
+          if(cyc<.35){c.fillStyle=`rgba(236,248,252,${.9*(1-cyc/.35)})`;for(const s of [-1,1]){c.beginPath();c.arc(x+s*(2+cyc*14),y-4-cyc*12,1.8,0,Math.PI*2);c.fill();}}
+        }
+      }else{layer(Math.min(80,Math.floor(area/14000)),2,0,16,1.4,.45,0);}
+      c.restore();
+    }
     atmosphere(c,state,map,time) {
       if(map.interior)return;
       const night=state.minutes>=1080?clamp((state.minutes-1080)/180,0,.58):state.minutes<420?.08:0;
       if(night>0)rect(c,0,0,this.width,this.height,`rgba(23,37,57,${night})`);
-      if(state.weather==='rain'){
-        rect(c,0,0,this.width,this.height,'#294e5e20');
-        const count=Math.min(24,Math.floor(this.width*this.height/22000));
-        c.strokeStyle='#b9d6d459';c.lineWidth=1;c.beginPath();
-        for(let i=0;i<count;i++){const x=(noise(i,2)*this.width+time*.035)%this.width,y=(noise(i,8)*this.height+time*.42)%this.height;c.moveTo(x,y);c.lineTo(x-4,y+12);}c.stroke();
-      }
+      if(state.weather==='rain')this.rainFx(c,time);
     }
     drawMini(canvas,state) {
       if(!canvas)return;const c=canvas.getContext('2d'),map=this.model.MAPS[state.mapId];if(!map)return;

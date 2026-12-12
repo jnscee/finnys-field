@@ -883,12 +883,33 @@
       oval(c, p.x, p.y, item.w * p.scale * .47, Math.min(15 * scale, item.d * .22 + 4 * scale) * p.scale, window.FinnyDesktop?'#2e45312b':'#291d3058');
     }
     // 실내의 시간: 저녁엔 노을빛으로 살짝, 밤엔 푸르게 어두워지고 피니안 둘레로 촛불빛이 남는다.
+    // 비 오는 날 창문: 유리가 흐려지고 빗줄기가 흘러내린다.
+    rainWindows(c, map, time) {
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+      for (const wall of (map.solids || []).filter(s => s.kind === 'wall')) {
+        const w = wall.w * T, d = wall.h * T;
+        if (w <= d || d <= 75 || wall.y * T >= 1050 || w <= 245) continue;
+        const n = Math.max(1, Math.floor(w / 260));
+        for (let i = 0; i < n; i++) {
+          const p = project(this.bView, wall.x * T + (i + .5) * w / n, wall.y * T), s = p.scale || 1;
+          if (p.x < -80 || p.y < -80 || p.x > this.width + 80 || p.y > this.height + 80) continue;
+          const gw = 66 * s, gh = 50 * s;
+          c.save(); c.beginPath(); c.roundRect(p.x - gw / 2, p.y - gh / 2, gw, gh, 8 * s); c.clip();
+          c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(150,170,190,.55)'; c.fillRect(p.x - gw / 2, p.y - gh / 2, gw, gh);
+          c.globalCompositeOperation = 'source-over'; c.strokeStyle = 'rgba(235,245,255,.75)'; c.lineWidth = 1.3 * s; c.beginPath();
+          for (let k = 0; k < 9; k++) { const x = p.x - gw / 2 + ((k * 37.3 + i * 13) % gw), y = p.y - gh / 2 + ((time * .09 * s + k * 23.7) % (gh + 14 * s)) - 10 * s; c.moveTo(x, y); c.lineTo(x - 1.5 * s, y + 9 * s); }
+          c.stroke(); c.restore();
+        }
+      }
+      c.restore();
+    }
     interiorNight(c, state, player, map, time = 0) {
       // 저녁: 실내는 촛불로 밝고 창밖만 어두워진다. 밤이 깊으면(21시~) 실내도 조금씩 가라앉는다.
       const m = +state.minutes || 600, ramp = (a, b) => Math.max(0, Math.min(1, (m - a) / (b - a)));
       const out = m < 360 ? 1 - ramp(330, 390) : ramp(1050, 1170);          // 창밖 어둠: 17:30~19:30에 깊어지고 새벽에 걷힌다
       const dim = m < 360 ? 1 - ramp(300, 360) : ramp(1260, 1380);          // 실내 어둠: 21:00~23:00
       const rain = lightPhase(state) === 'rain' ? .1 : 0;
+      if (rain && map) this.rainWindows(c, map, time);
       if (out <= 0 && !rain) return;
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
       if (dim > 0 || rain) {
