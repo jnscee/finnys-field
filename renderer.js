@@ -435,10 +435,9 @@
       let hop=p.moving?Math.pow(Math.sin(phase*Math.PI),1.4)*amp*m.blend:0;
       if(isPlayer&&p.attackT>0&&['hoe','water','seed','harvest'].includes(p.actionKind))hop=Math.max(hop,Math.sin(Math.min(1,p.attackT/.26)*Math.PI)*5);
       // 도구를 쓰거나 낚싯대를 던질 때: 스타듀밸리처럼 깡총 뛴다.
-      // 행동할 때만 통통: 웅크렸다(앞 15%) 튀어 오르고, 내려앉으며 한 번 더 작게 눌린다.
+      // 행동할 때 통통: 웅크렸다(앞 15%) 튀어 오르고, 내려앉으며 한 번 더 작게 눌린다.
       let jump=0,squash=0;
       if(isPlayer){
-        if(p.moving)hop=0;   // 걸을 때는 위아래로 튀지 않는다(멀미 방지)
         const h=(performance.now()-(window.FinnyHop||-1e9))/340,pw=window.FinnyHopPower||1;
         if(h>=0&&h<1){
           if(h<.15)squash=Math.sin(h/.15*Math.PI)*.6;
@@ -468,7 +467,8 @@
         ellipse(c,p.x,p.y,rx*.53,ry*.40,'#19172786');
       };
       // 행동 점프: 피니안의 모든 그림(작업 자세·걷기 시트)을 발밑 기준으로 들어 올리고 눌러 준다. 그림자는 땅에 남아 작아진다.
-      const jy=isPlayer?jump*(calm?6:16)*(window.FinnyHopPower||1):0,qx=calm?1:1+squash*.14-jump*.07,qy=calm?1:1-squash*.13+jump*.1;
+      const walkLift=isPlayer&&p.moving&&!calm?Math.pow(Math.sin(phase*Math.PI),1.4)*amp*m.blend:0;   // 걸음마다 살짝 뜬다
+      const jy=isPlayer?Math.max(walkLift,jump*(calm?6:16)*(window.FinnyHopPower||1)):0,qx=calm?1:1+squash*.14-jump*.07,qy=calm?1:1-squash*.13+jump*.1;
       let lifted=false;
       if(isPlayer&&(jy>.2||Math.abs(qx-1)>.005)){
         const base=c.getTransform(),flat=ground;
