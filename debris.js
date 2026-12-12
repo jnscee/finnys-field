@@ -144,7 +144,14 @@
     },
     layers(s, map) {
       if (map.id !== MAP) return [];
-      return fresh(s).list.map(d => ({ x: d.x * T, y: d.y * T + 8, draw: g => { g.save(); DRAW[d.k](g, d.x * T, d.y * T + 8, num(d.v), num(d.n)); g.restore(); } }));
+      return fresh(s).list.map(d => {
+        const x=d.x*T,y=d.y*T+8;
+        return {x,y,draw(g,renderer){
+          if(renderer?.gardenDebris(g,x,y,d.k,num(d.v),num(d.n)))return;
+          // Preserve the original fallback for a missing sheet.
+          g.save();DRAW[d.k](g,x,y,num(d.v),num(d.n));g.restore();
+        }};
+      });
     }
   });
   window.GardenDebris = { facing, hit, spots, KIND };

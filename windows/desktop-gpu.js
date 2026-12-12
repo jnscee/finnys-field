@@ -31,16 +31,17 @@
     vec2 pos=vec2(uv.x,1.-uv.y)*size;
     vec2 player=subjects[0].xy/size;
     float depth=pos.y/size.y-player.y;
+    // Top-down mode uses exact texel colours, with no simulated focal plane.
     float nearField=smoothstep(.16,.51,depth);
     float farField=smoothstep(.13,.49,-depth);
     float band=max(nearField,farField*.82);
-    float focus=1.;
+    float focus=strength>0.?1.:0.;
     for(int i=0;i<16;i++){
-      if(i>=count)break;
+      if(i>=count||strength==0.)break;
       focus=min(focus,smoothstep(.64,1.18,length((pos-subjects[i].xy)/subjects[i].zw)));
     }
     float radius=band*strength*focus*clamp(size.y/820.,.7,1.6);
-    vec3 raw=texture(scene,uv).rgb, color=raw;
+    vec3 raw=texelFetch(scene,ivec2(gl_FragCoord.xy),0).rgb, color=raw;
     if(radius>.15){
       vec3 sum=raw*2.;
       for(int i=0;i<20;i++){
@@ -79,7 +80,7 @@
         vec3 tap=texture(scene,uv+dir*radius/size).rgb;
         halo+=tap*smoothstep(.64,.94,dot(tap,luma));
       }
-      halo*=receive/16.;
+      halo*=receive*(strength>0.?1.:.35)/16.;
       graded+=halo*(.19+.25*beam)*(1.-graded)*vec3(1.,.83,.57);
       graded=mix(graded,vec3(.69,.70,.68),farField*focus*.03*daylight);
       // Low western sunlight crosses the frame from upper right to lower left.
@@ -142,7 +143,7 @@
         const state=renderer.lastState,settings=renderer.presentation;
         gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,world);
         gl.uniform2f(u.size,width,height);gl.uniform1i(u.count,n);gl.uniform4fv(u['subjects[0]'],points);
-        gl.uniform1f(u.strength,settings.edgeBlur==='strong'?5.4:settings.edgeBlur==='soft'?2.6:0);
+        gl.uniform1f(u.strength,!settings.perspective?0:settings.edgeBlur==='strong'?5.4:settings.edgeBlur==='soft'?2.6:0);
         gl.uniform1f(u.light,settings.lighting?1:0);
         const phase=Math.max(0,Math.min(1,(state.minutes-345)/825));
         const elevation=renderer.iActive?0:Math.sin(Math.PI*phase);

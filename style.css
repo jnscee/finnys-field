@@ -16,7 +16,7 @@ button svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;st
 .hidden{display:none!important}#game,#world{position:absolute;inset:0;width:100%;height:100%;display:block}#world{outline:none;touch-action:none;background:#69934d}.vignette,.start-mist{display:none}
 #hud{position:absolute;inset:0;pointer-events:none;z-index:5}#hud button,#hud .toolbar,#hud .seed-picker{pointer-events:auto}
 .glass,.place-panel,.start-content,.modal-card,.dialogue-box,.area-banner{border:8px solid transparent;border-image:var(--pixel-frame) 8 stretch;border-radius:0;background:var(--paper);background-clip:padding-box;box-shadow:none;backdrop-filter:none}
-.portrait{background-image:url('assets/portraits.webp?v=10');background-size:300% 200%;background-repeat:no-repeat}
+.portrait{background-image:url('assets/portraits.webp?v=11');background-size:300% 200%;background-repeat:no-repeat}
 .portrait.finnian{background-position:0 0}.portrait.sebastian{background-position:50% 0}.portrait.ciel{background-position:100% 0}.portrait.meyrin{background-position:0 100%}.portrait.bard{background-position:50% 100%}.portrait.tanaka{background-position:100% 100%}
 .item-art{display:inline-block;width:36px;height:36px;background-image:url('assets/tools-items.webp?v=6');background-size:400% 300%;background-repeat:no-repeat;flex:none}
 .primary{padding:11px 22px;border:3px solid #45603e;border-top-color:#b5c58a;border-left-color:#9eb477;border-bottom-width:5px;background:#748d55;color:#fff9e1;font-size:16px;font-weight:800;min-width:170px}

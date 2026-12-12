@@ -1,4 +1,4 @@
-// 인물 확장 1.9: 풋맨 스네이크, 방문객 8명, 본편 ‘로열 워런트’과 엔딩, 시엘의 옷 선물.
+// 인물 확장 1.9: 풋맨 스네이크, 방문객 9명, 본편 ‘로열 워런트’과 엔딩, 시엘의 옷 선물.
 // 방문객의 친밀도와 부탁은 s.content.guests 아래에, 본편 진행은 s.content.saga 아래에 저장한다.
 (function () {
   'use strict';
@@ -33,6 +33,12 @@
         { rel: 60, title: '뱀이 지키는 밭', reward: { gold: 300 }, guard: true, memory: '오늘 밤부터 워즈워스와 단이 밭을 돌며 쥐를 쫓아 준다. 뱀들 몫의 달걀을 챙겨 두기로 약속했다.', lines: [
           'snake|피니. 밤에 밭에 쥐가 왔었어. 순무를 갉으려고 했다, 라고 단이 말했어.', '피니안|앗, 그래서 잎에 이빨 자국이 있었구나!',
           'snake|그래서 오늘 밤부터 워즈워스랑 단이 밭을 돌기로 했어. 쥐는 한 마리도 못 들어와, 라고 단이 말했어.', '피니안|고마워요! 그럼 뱀들 몫으로 달걀을 따로 챙겨 둘게요.', 'snake|……약속이다, 라고 모두가 말했어.'] }] },
+    edward: { name:'에드워드 미드포드', role:'엘리자베스의 오빠', when:[9], hours:[660,960], at:['hall','foyer'], rain:['hall','foyer'],
+      style:{skin:'#f2d2b4',hair:'#d4aa62',hairLight:'#fae3a1',coat:'#262735',coatLight:'#454251',pants:'#252631',height:46},
+      hello:['실례하지. 엘리자베스가 먼저 와 있을 텐데.', '정원사군. 오늘은 어느 쪽에 꽃이 피었나?'],
+      chat:['아까부터 정원에 웃음소리가 들리는군. ……그래, 즐거워 보이니 됐어.', '엘리자베스가 자네를 칭찬하더군. 장미에 가시 하나 남기지 않고 다듬어 준다고.', '시엘을 만나러 온 거야. 동생을 따라온 건…… 겸사겸사지.'],
+      love:['rose','white_tart'], like:['tea','strawberry','violet'], thanks:'고맙네. 잘 받겠어.',
+      requests:[], bonds:[] },
     lizzy: { name: '엘리자베스', role: '시엘의 약혼녀', when: [2, 9], hours: [600, 1020], at: ['garden', 16.5, 21.7], rain: ['hall', 'reception'],
       style: { skin: '#f3d6c2', hair: '#f0cf6a', hairLight: '#f8e6a0', coat: '#e58aa6', coatLight: '#f4b9c9', pants: '#f7dfe6', height: 41 },
       hello: ['피니안! 오늘 정원도 너~무 귀여워!', '어머, 피니! 그 꽃 좀 보여 줘! 너~무 귀엽다!', '안녕, 피니안! 시엘은 오늘도 서재에 있어?'],
@@ -108,7 +114,7 @@
   };
   // 키, 지도용 얼굴 중심과 자르기 크기 (1024px 초상화 기준)
   const ART = {
-    snake:[84,512,185,350], grey:[72,560,190,350],
+    edward:[78,511,320,387], snake:[84,512,185,350], grey:[72,560,190,350],
     lizzy:[66,514,322,428], frances:[82,522,264,390], soma:[79,511,269,368],
     agni:[90,501,218,370], phipps:[88,513,185,350], nina:[79,531,245,385], lau:[82,519,207,355],
     spring_coat:[66,520,270,396], summer_sailor:[66,500,296,420],
@@ -123,7 +129,7 @@
     img.src = base + '-walk.webp?v=1';
     sprites.set(key,{img,h:ART[key][0],portrait:base+'-portrait.webp?v=1'});
   }
-  for (const id of Object.keys(GUESTS)) if (ART[id]) loadArt(id);
+  // Only seasonal outfits use the compact 4 × 2 sheet. Guests share the 4 × 4 actor system.
   function applyOutfit(s) {
     const k=s.content?.cielOutfit;
     worn=Object.hasOwn(OUTFITS,k)?k:'';
@@ -145,6 +151,7 @@
   const visitDays = g => g.when.map(d => `${d >= 1 && d <= 7 ? '1·3' : '2·4'}째 주 ${WEEK[d % 7]}요일`).join(' · ');
   // 손님별 동선: [맑은 날, 비 오는 날]. 각 칸은 [지도, 방] 또는 [지도, x, y].
   const ROUTES = {
+    edward: [[['hall','foyer'], ['garden',20.6,15.3], ['hall2','study']], [['hall','foyer'], ['hall','dining'], ['hall2','study']]],
     lizzy: [[['hall', 'reception'], ['garden', 16.5, 21.7], ['hall2', 'privateLounge']], [['hall', 'reception'], ['hall', 'musicRoom'], ['hall2', 'privateLounge']]],
     frances: [[['hall', 'foyer'], ['garden', 20.6, 15.3], ['hall', 'dining']], [['hall', 'foyer'], ['hall', 'musicRoom'], ['hall', 'dining']]],
     soma: [[['hall', 'kitchen'], ['garden', 24.4, 16.7], ['hall', 'musicRoom']], [['hall', 'kitchen'], ['hall', 'dining'], ['hall', 'musicRoom']]],
@@ -155,11 +162,12 @@
     lau: [[['hall', 'reception'], ['hall2', 'study'], ['hall', 'reception']], [['hall', 'reception'], ['hall2', 'study'], ['hall', 'reception']]],
   };
   // 지도에 얼굴로 표시할 그림 조각: [그림, 전체 폭, 전체 높이, 머리 중심 x, y, 한 변].
-  const HEADS = { finnian: [0, 0, .50, .245, .43], sebastian: [1, 0, .486, .277, .337], ciel: [2, 0, .454, .269, .329], meyrin: [0, 1, .483, .275, .42], bard: [1, 1, .466, .309, .30], tanaka: [2, 1, .479, .275, .30] };
+  const HEADS = { finnian: [0, 0, .50, .245, .43], sebastian: [1, 0, .486, .277, .337], ciel: [2, 0, .454, .269, .329], meyrin: [0, 1, .483, .275, .42], bard: [1, 1, .466, .309, .30], tanaka: [2, 1, .455, .265, .37] };
   function mapFace(id) {
     const key=id==='ciel'?worn:id;
+    if (GUESTS[key] && ART[key]) return ['assets/guest-'+key+'-portrait.webp?v=1',1024,1024,...ART[key].slice(1)];
     if (sprites.has(key)) return [sprites.get(key).portrait,1024,1024,...ART[key].slice(1)];
-    if (HEADS[id]) { const [c, r, cx, cy, size] = HEADS[id]; return ['assets/dialogue-portraits.webp?v=faces2', 2304, 1536, (c + cx) * 768, (r + cy) * 768, size * 1.22 * 768]; }
+    if (HEADS[id]) { const [c, r, cx, cy, size] = HEADS[id]; return ['assets/dialogue-portraits.webp?v=faces3', 2304, 1536, (c + cx) * 768, (r + cy) * 768, size * 1.22 * 768]; }
     return null;
   }
   // Paths share a trunk from the coach stop. Between two rooms walk back
@@ -196,13 +204,12 @@
   };
   const roomPaths = {};
   for (const id of Object.keys(ROUTES)) {
-    const roomId = id==='lizzy' ? 'roseGuestRoom' : id+'Room';
+    // The Midfords use the same suite on separate dates (2nd and 9th).
+    const roomId = id==='lizzy' ? 'roseGuestRoom' : id==='edward' ? 'francesRoom' : id+'Room';
     const r = F.MAPS.upperGallery.rooms.find(room=>room.id===roomId);
     const x = r.x + r.w/2, y = r.y + r.h*.55;
-    // The bench in front of Lau's door leaves a gap on the west side.
-    const turn = id==='lau' ? F.hallAt(918,0).x : x;
-    roomPaths[id] = [...corridor, {map:'upperGallery',x:turn,y:corridor.at(-1).y},
-      ...(id==='lau' ? [point('upperGallery',918,654),point('upperGallery',943,686)] : []),
+    // All eight doors now have an unobstructed approach on the centre line.
+    roomPaths[id] = [...corridor, {map:'upperGallery',x,y:corridor.at(-1).y},
       {map:'upperGallery',x,y}];
   }
   function destination(id,[map,room,y]) {
@@ -265,7 +272,8 @@
     const steps=[...initial];
     // Agni sets the table ahead of Soma. Keep them apart at the kitchen
     // door and give each a separate place at dinner on rainy days.
-    const offsets=id==='agni' ? [-9,12,-3] : [];
+    // Edward reaches the stair before his sister crosses the central hall.
+    const offsets=id==='agni' ? [-9,12,-3] : id==='edward' ? [-13,0,13] : [];
     walks.forEach((walk,i)=>steps.push(...walk,wait(activities[i].at(-1),stay+(offsets[i]||0))));
     steps.push(...last);
     return steps;
@@ -504,7 +512,7 @@
     const c = ensure(s), d = season(s), el = document.createElement('div'); el.id = 'endingCard';
     const rows = [['함께한 날', `${s.day}일 (${d.year}년째 ${d.name})`], ['출하 수입', `${coin(num(s.stats.earned))}`], ['도감 기록', `${count(s)}종`], ['납품 목록', `${Object.keys(c.bundles.done).length} / ${G.BUNDLES.length}`],
       ['만난 사람', `${5 + Object.keys(GUESTS).filter(id => c.guests[id]?.met).length}명`], ['깊은 숲', s.flags.ruinsCleared ? '폐허 정리 완료' : '—']];
-    el.innerHTML = `<div class="ending-inner"><img class="ending-art" src="assets/ending.webp?v=1" alt="가든파티에 모인 팬텀하이브 저택 사람들"><p class="ending-kicker">놀러와요 피니의 밭</p><h2>로열 워런트 정원사</h2>
+    el.innerHTML = `<div class="ending-inner"><img class="ending-art" src="assets/ending.webp?v=2" alt="가든파티에 모인 팬텀하이브 저택 사람들"><p class="ending-kicker">놀러와요 피니의 밭</p><h2>로열 워런트 정원사</h2>
       <p class="ending-copy">팬텀하이브의 밭이 왕실 납품 인증을 받았습니다.<br>내일도 팬텀하이브의 정원사 피니안은 해가 뜨기 전에 물뿌리개를 듭니다.</p>
       <dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>
       <p class="ending-thanks">플레이해 주셔서 고맙습니다. 정원은 계속 가꿀 수 있습니다.</p><button class="primary" id="endingClose">계속 가꾸기</button></div>`;
@@ -587,7 +595,7 @@
     actions: { saga: (s, a) => { if (a === 'ending' && saga(s).ended) { playEnding(s); return ok('', { close: true }); } return fail('아직 볼 수 없습니다.'); } },
     dayMarks(s, day) {
       if (!s.quests?.firstHarvest) return '';
-      const names = Object.entries(GUESTS).filter(([, g]) => !g.resident && g.when.includes(day % 14) && (!g.gate || g.gate(s))).map(([, g]) => g.name.split(' ').pop());
+      const names = Object.entries(GUESTS).filter(([, g]) => !g.resident && g.when.includes(day % 14) && (!g.gate || g.gate(s))).map(([id, g]) => id==='edward'?'에드워드':g.name.split(' ').pop());
       return names.length ? `<i class="cal-guest">${names.join('·')}</i>` : '';
     },
     sleep(s, notes) {

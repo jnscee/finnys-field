@@ -9,7 +9,7 @@
     meyrin:[75,1,.37], bard:[80,.90,.35], tanaka:[66,.86,.36],
     snake:[80,1.08,.30], grey:[71,1,.36], lizzy:[68,1.26,.31],
     frances:[78,1.12,.30], soma:[78,1.14,.30], agni:[83,1.24,.29],
-    phipps:[81,1.13,.29], nina:[76,1.22,.29], lau:[78,1,.32]
+    phipps:[81,1.13,.29], nina:[76,1.22,.29], lau:[78,1,.32], edward:[78,1,.32]
   };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const noise = (x, y, salt = 0) => { let n = Math.imul((x | 0) + 374761393, 668265263) ^ Math.imul((y | 0) + salt * 73, 1274126177); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; };
@@ -47,9 +47,18 @@
       // separate assets. It can omit the six complete legacy map illustrations.
       // Standalone callers retain the original loading behavior by default.
       const legacyMaps = options.loadLegacyMaps === false ? {} : {garden:'garden-map.webp',hall:'hall-map.webp',hall2:'hall2-map.webp',hall3:'hall3-map.webp',woods:'woods-map.webp',camp:'camp-map.webp'};
-      const files = {...legacyMaps,finnian:'finnian-actions.webp',kitchenGoods:'kitchen-goods.webp',partyAction:'party-action.webp',poachers:'poachers.webp',intruders:'intruders.webp',tools:'tools-items.webp',goods:'estate-goods.webp',rare:'white-strawberry.webp',props:'props-v6.webp',nobles:'npc-nobles-walk.webp',staff:'npc-staff-walk.webp'};
+      const files = {...legacyMaps,debris:'garden-debris.webp',kitchenGoods:'kitchen-goods.webp',poachers:'poachers.webp',intruders:'intruders.webp',tools:'tools-items.webp',goods:'estate-goods.webp',props:'props-v6.webp'};
+      for(const id of ['finnian','sebastian','meyrin','bard','tanaka','snake','ciel','lizzy','frances','soma','agni','phipps','grey','nina','lau','edward'])files['walk_'+id]='walk-'+id+'.webp';
+      for(const id of ['sebastian','meyrin','bard','tanaka','snake'])
+        for(const mode of ['attack','effect'])files[mode+'_'+id]=mode+'-'+id+'.webp';
+      files.stumps='garden-stumps.webp';
+      files.work='finnian-work.webp';
+      files.workVertical='finnian-work-vertical.webp';
       // 계절 작물 시트(2×2): 수확물·씨앗 봉투·성장 중·수확 가능
-      for(const crop of Object.values(this.model.CROPS||{}))if(crop.id!=='white_strawberry')files['crop_'+crop.id]='crop-'+crop.id+'.webp';
+      for(const id of Object.keys(this.model.CROPS||{})){
+        const sheet=window.GardenContent?.ART?.[id];
+        files['crop_'+id]=sheet?.file||(id==='white_strawberry'?'white-strawberry.webp':'crop-'+id+'.webp');
+      }
       for(const [key,file] of Object.entries(files)) {
         this.artLoads[key] = new Promise(resolve => {
           const img = new Image();
@@ -61,7 +70,7 @@
       this.ready = Promise.all(Object.values(this.artLoads)).then(() => {
         // Crop and rasterize once at startup, not when a direction is first used.
         for(const key of Object.keys(this.art))if(key.startsWith('crop_'))for(let i=2;i<4;i++)this.atlasFrame(key,2,2,i);
-        for(const [key,cols,rows] of [['actors',3,2],['finnian',4,2],['intruders',3,1],['tools',4,3],['goods',3,3],['rare',2,2],['props',2,2],['nobles',4,4],['staff',4,6]]){
+        for(const [key,cols,rows] of [['debris',4,4],['intruders',3,1],['tools',4,3],['goods',3,3],['props',2,2]]){
           if(this.art[key])for(let i=0;i<cols*rows;i++)this.atlasFrame(key,cols,rows,i);
         }
         for(let mask=0;mask<16;mask++)for(let wet=0;wet<2;wet++)for(let variant=0;variant<2;variant++)this.soilTile(mask,wet,variant);
@@ -273,7 +282,7 @@
       for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){if(data[(y*tmp.width+x)*4+3]>48){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}}
       if(minX>maxX){minX=0;minY=0;maxX=cw-1;maxY=ch-1;}
       const rawW=maxX-minX+1,rawH=maxY-minY+1;
-      const maxSize=key==='tools'?56:key==='props'?64:112;
+      const maxSize=key==='debris'?64:key==='tools'?56:key==='props'?64:112;
       const factor=Math.min(1,maxSize/Math.max(rawW,rawH));
       const raster=document.createElement('canvas');raster.width=Math.max(1,Math.round(rawW*factor));raster.height=Math.max(1,Math.round(rawH*factor));
       const rc=raster.getContext('2d');rc.imageSmoothingEnabled=key!=='props';rc.imageSmoothingQuality='medium';rc.drawImage(img,ox+minX,oy+minY,rawW,rawH,0,0,raster.width,raster.height);
@@ -360,6 +369,40 @@
       const dx=sprite.pad*w/img.width,dy=sprite.pad*h/img.height;
       c.drawImage(sprite.canvas,x-dx,y-dy,w+2*dx,h+2*dy);
     }
+    // Sprite anchors are part of the artwork. A low working pose must not
+    // grow to standing height when the head drops below the raised tool.
+    anchoredPose(c,key,cols,rows,index,x,y,unit,anchorX,anchorY,mirror=false) {
+      const image=this.art[key],w=image.naturalWidth/cols,h=image.naturalHeight/rows;
+      const left=index%cols*w,top=Math.floor(index/cols)*h;
+      c.save();c.translate(Math.round(x),Math.round(y));
+      if(mirror)c.scale(-1,1);
+      c.imageSmoothingEnabled=true;
+      c.drawImage(image,left,top,w,h,-anchorX*unit,-anchorY*unit,w*unit,h*unit);
+      c.restore();
+    }
+    drawWork(c,p,ground) {
+      const tool={hoe:0,water:1,seed:2,harvest:3}[p.actionKind];
+      if(tool==null||!(p.attackT>0))return false;
+      const dir=p.actionFace||p.face,vertical=dir==='down'||dir==='up';
+      const key=vertical?'workVertical':'work';
+      if(!this.art[key])return false;
+      const age=.34-p.attackT,beat=age<.055?0:age<.12?1:age<.24?2:3;
+      ground(20,7);
+      if(vertical){
+        const back=dir==='up',low=tool===3?beat===1||beat===2:beat===2;
+        const row=(back?2:0)+(low?1:0);
+        // Water droplets and scattered seeds can extend past the boots.
+        const foot=[298,589,918,1214][row]-row*this.art[key].naturalHeight/4;
+        const center=[[156,158,157,159],[153,160,157,159],[155,155,157,159],[151,146,155,153]][row][tool];
+        this.anchoredPose(c,key,4,4,row*4+tool,p.x,p.y,74/287,center,foot);
+      }else{
+        const index=tool*4+beat;
+        const foot=[300,613,927,1240][tool]-tool*this.art[key].naturalHeight/4;
+        const center=[151,153,151,150,152,145,128,143,151,145,139,138,150,141,151,156][index];
+        this.anchoredPose(c,key,4,4,index,p.x,p.y,74/287,center,foot,dir==='left');
+      }
+      return true;
+    }
     // 머리 위 말풍선 표시: "!"는 금색(보고할 수 있음), "?"는 초록(새 의뢰·이벤트). 둥실둥실 뜬다.
     questMark(c,x,y,mark,time){
       const bob=Math.sin(time*.005+x*.01)*3,ready=mark==='!';
@@ -373,11 +416,9 @@
     }
     illustratedActor(c,p,time,state) {
       const id=(p.id||'').toLowerCase(),isPlayer=p.type==='player'||id==='finnian';
-      const order={finnian:0,sebastian:1,ciel:2,meyrin:3,bard:4,tanaka:5};let frame;
       const bases={down:0,up:2,left:4,right:6};
-      const cadence=p.following?135:isPlayer?145:id==='tanaka'?300:id==='sebastian'?220:245;
-      // 걸음 묘사: 시트는 방향마다 두 장(선 자세·한 발)뿐이라, 몸의 움직임으로 네 박자 걸음을 만든다.
-      // 출발·정지를 부드럽게 잇고(blend), 걸음마다 좌우로 체중을 싣고, 발이 닿을 때 살짝 눌리고, 돌아설 때 몸을 한 번 튼다.
+      const cadence=p.following?126:isPlayer?125:id==='tanaka'?240:id==='sebastian'?185:165;
+      // Seasonal outfits still use the compact two-pose walk cycle.
       const calm=this.reducedMotion??(this.reducedMotion=!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches);
       const key=isPlayer?'finnian':id+'@'+(p.mapId||''),motion=this.motion||(this.motion=new Map());
       let m=motion.get(key);if(!m){m={blend:p.moving?1:0,face:p.face,turn:-1e9,last:time,stop:-1e9,was:!!p.moving};motion.set(key,m);}
@@ -401,50 +442,66 @@
       let sx=(1-hop*.005+land*.03+settleS*.5-breath*.5)*(1-Math.sin(turnK*Math.PI)*.12),sy=1+hop*.009-land*.035-settleS+breath;
       if(p.flinch>0){const f=p.flinch/.3;rot+=Math.sin(time*.09)*.09*f;sx*=1+.06*f;sy*=1-.07*f;}   // 맞았을 때 움찔
       if(calm){hop=p.moving&&step?1:0;rot=0;sx=1;sy=1;}
-      const ground=(rx,ry)=>shadow(c,p.x,p.y,rx*(1-hop*.035),ry*(1-hop*.035));
+      // In the orthographic view the planted foot stays at the world anchor.
+      const topDown=this.presentation?.perspective===false;
+      if(topDown)hop=0;
+      const ground=(rx,ry)=>{
+        if(!topDown){shadow(c,p.x,p.y,rx*(1-hop*.035),ry*(1-hop*.035));return;}
+        ellipse(c,p.x,p.y-1,rx*.81,ry*.72,'#211b3257');
+        ellipse(c,p.x,p.y,rx*.53,ry*.40,'#19172786');
+      };
       const fishing=isPlayer&&window.GardenContent?.fishFrame?.();
       if(fishing?.image){
         // finnian-fishing.webp는 보행 시트와 칸 크기·발밑이 같지만 인물이 작게 그려져 있다(머리~발 236px). 보행과 같은 74px 키로 맞춘다.
         const im=fishing.image,cw=im.naturalWidth/3,ch=im.naturalHeight/2,sc=74/236*(cw/444);
-        shadow(c,p.x,p.y,20,7);c.save();c.imageSmoothingEnabled=true;
+        ground(20,7);c.save();c.imageSmoothingEnabled=true;
         c.drawImage(im,(fishing.index%3)*cw,Math.floor(fishing.index/3)*ch,cw,ch,p.x-cw*sc/2,p.y-ch*sc*(423/444),cw*sc,ch*sc);c.restore();return true;
       }
-      // 방문객 걷기 시트(4×2: 정면·뒷면 / 왼쪽·오른쪽, 한 칸에서 발끝은 위에서 94%)가 있으면 그것으로 그린다.
+      if(isPlayer&&this.drawWork(c,p,ground))return true;
       const fit=actorFit[id]||[76,1];
-      if(p.strike && this.art.partyAction){
-        const a=p.strike, row={meyrin:0,bard:1,tanaka:2,sebastian:3}[id];
-        const i=Math.min(3,Math.floor(a.age/.09)), f=this.atlasFrame('partyAction',4,4,row*4+i);
-        const h=fit[0], w=h*f.sw/f.sh, reach=calm?0:[-2,3,13,4][i];
-        ground(19,7);c.save();c.translate(p.x+reach*a.dx,p.y+reach*a.dy);
-        c.scale(a.dx<0?-1:1,1);c.imageSmoothingEnabled=true;
-        this.drawInked(c,f.img,-w/2,-h,w,h);c.restore();return true;
+      const dir={down:0,up:1,left:2,right:3}[p.face]??0;
+      if(p.strike&&this.art['attack_'+id]){
+        const a=p.strike,i=a.age<.09?0:a.age<a.launch?1:a.age<a.hitAt+.04?2:3;
+        const reach=calm?0:[-2,1,8,3][i];
+        ground(19,7);
+        this.anchoredPose(c,'attack_'+id,4,4,dir*4+i,p.x+reach*a.dx,p.y+reach*a.dy,fit[0]/224,128,241);
+        return true;
       }
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
+      const walkKey='walk_'+id;
+      // A gifted seasonal outfit takes priority over Ciel's default uniform.
+      if(this.art[walkKey]&&!(id==='ciel'&&guestArt)){
+        const col=p.moving?(beat+1)%4:0,h=fit[0];
+        ground(isPlayer?19:17,6);
+        c.save();
+        if(p.invincible>0&&Math.sin(time*.035)>0)c.globalAlpha=.48;
+        const thrust=isPlayer&&p.actionKind==='punch'&&p.attackT>0&&!calm?Math.sin(p.attackT*Math.PI/.4)*7:0;
+        this.anchoredPose(c,walkKey,4,4,dir*4+col,p.x+side*thrust,p.y+(dir===0?thrust:dir===1?-thrust:0),h/224,128,241);
+        c.restore();
+        if(!isPlayer&&this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,p.x,p.y-h-20,'X · '+(p.name||p.label||this.model.NPC_NAMES[id]),'#fff0c7');
+        if(!isPlayer&&p.mark)this.questMark(c,p.x,p.y-h-(this.interactionTarget?.id===p.id?52:26),p.mark,time);
+        return true;
+      }
       if(guestArt){
         const im=guestArt.img,cw=im.naturalWidth/4,ch=im.naturalHeight/2,i=(bases[p.face]||0)+step,sc=fit[0]/(ch*225/256);
         const pose=this.fittedActor(im,i,cw,ch,id==='ciel'?[66,1.11,.34]:fit,true,id==='lizzy');
+        // The walking sheets have slightly different amounts of blank space
+        // below each pose. Measure the actual boots once for each guest frame.
+        if(pose.foot===undefined){
+          const a=pose.getContext('2d').getImageData(0,0,pose.width,pose.height).data;
+          let row=pose.height;
+          while(row>0){
+            let solid=0;
+            for(let x=0;x<pose.width;x++)if(a[((row-1)*pose.width+x)*4+3]>128)solid++;
+            if(solid>=3)break;
+            row--;
+          }
+          pose.foot=row||ch*241/256;
+        }
         ground(19,7);c.save();c.imageSmoothingEnabled=true;c.translate(p.x,p.y-hop);c.rotate(rot);c.scale(sx,sy);
-        this.drawInked(c,pose,-pose.width*sc/2,-ch*sc*(241/256),pose.width*sc,ch*sc);c.restore();return true;
+        this.drawInked(c,pose,-pose.width*sc/2,-pose.foot*sc,pose.width*sc,ch*sc);c.restore();return true;
       }
-      if(isPlayer&&this.art.finnian)frame=this.atlasFrame('finnian',4,2,(bases[p.face]||0)+step);
-      else if(['sebastian','ciel'].includes(id)&&this.art.nobles)frame=this.atlasFrame('nobles',4,4,(id==='ciel'?8:0)+(bases[p.face]||0)+step);
-      else if(['meyrin','bard','tanaka'].includes(id)&&this.art.staff)frame=this.atlasFrame('staff',4,6,({meyrin:0,bard:8,tanaka:16}[id])+(bases[p.face]||0)+step);
-      else if(this.art.actors&&order[id]!==undefined)frame=this.atlasFrame('actors',3,2,order[id]);
-      if(!frame)return false;
-      const pose=fit[1]===1?frame.img:this.fittedActor(frame.img,0,frame.sw,frame.sh,fit,false);
-      const h=fit[0],w=pose.width/pose.height*h;
-      ground(isPlayer?20:19,7);c.save();c.translate(Math.round(p.x),p.y-hop);c.rotate(rot);c.scale(sx,sy);
-      if(p.invincible>0&&Math.sin(time*.035)>0)c.globalAlpha=.48;
-      if(p.attackT>0){const direction=p.face==='left'?-1:1;c.translate(direction*4,0);c.rotate(direction*.09);}
-      c.imageSmoothingEnabled=true;this.drawInked(c,pose,-w/2,-h,w,h);c.restore();
-      if(isPlayer&&p.attackT>0&&this.art.tools&&['hoe','water','seed'].includes(p.actionKind)) {
-        const tool=this.atlasFrame('tools',4,3,{hoe:0,water:1,seed:2}[p.actionKind]);
-        const size=30,tw=tool.sw/tool.sh*size,side=p.face==='left'?-1:1;
-        c.save();c.translate(p.x+side*22,p.y-27);c.rotate(side*(.3-p.attackT*3));c.drawImage(tool.img,tool.sx,tool.sy,tool.sw,tool.sh,-tw/2,-size/2,tw,size);c.restore();
-      }
-      if(!isPlayer&&this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,p.x,p.y-h-20,'X · '+(p.name||p.label||this.model.NPC_NAMES[id]), '#fff0c7');
-      if(!isPlayer&&p.mark)this.questMark(c,p.x,p.y-h-(this.interactionTarget?.id===p.id?52:26),p.mark,time);
-      return true;
+      return false;
     }
 
     solid(c,o,map,state) {
@@ -610,7 +667,9 @@
         const ratio=clamp((p.growth||0)/days,0,1);
         const xx=x+T/2,yy=y+32;
         shadow(c,xx,yy,12+ratio*4,5);
-        if(ratio<.25&&this.art.kitchenGoods){
+        // A young plant uses its own leaves even on the day it was sown.
+        if(this.art['crop_'+p.crop])this.crop(c,p.crop,xx,yy,ratio);
+        else if(ratio<.25&&this.art.kitchenGoods){
           const f=this.atlasFrame('kitchenGoods',5,5,23),h=17+ratio*22,w=h*f.sw/f.sh;
           c.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,xx-w/2,yy-h+4,w,h);
         }else if(ratio<.25){
@@ -626,14 +685,10 @@
     crop(c,id,x,y,ratio=1) {
       const def=this.model.CROPS[id];
       if(def&&this.art['crop_'+id]){
-        const f=this.atlasFrame('crop_'+id,2,2,ratio>=1?3:2),h=({tall:46,vine:42,bush:36,ground:34,leafy:30}[def.look]||36)*(.62+ratio*.38),w=f.sw/f.sh*h;
+        const f=this.atlasFrame('crop_'+id,2,2,ratio>=1?3:2),h=({tall:46,vine:42,bush:36,ground:34,leafy:30}[def.look]||36)*(ratio<.25?.46+ratio:.62+ratio*.38),w=f.sw/f.sh*h;
         c.save();c.imageSmoothingEnabled=true;this.drawInked(c,f.img,x-w/2,y-h+8,w,h,true);c.restore();return;
       }
       if(def?.look&&!this.art['crop_'+id]){this.lookCrop(c,def,x,y,ratio);return;}
-      if(id==='white_strawberry'&&this.art.rare){
-        const f=this.atlasFrame('rare',2,2,ratio>=1?3:2),h=36*(.65+ratio*.35),w=f.sw/f.sh*h;
-        this.drawInked(c,f.img,x-w/2,y-h+8,w,h,true);return;
-      }
       if(this.art.tools&&ratio>.45&&id!=='white_strawberry'){
         const index={turnip:5,carrot:6,strawberry:7,potato:8,herb:9,rose:10}[id],frame=this.atlasFrame('tools',4,3,index===undefined?5:index);
         const h=(id==='rose'?42:36)*(.65+ratio*.35),w=frame.sw/frame.sh*h;c.save();c.imageSmoothingEnabled=true;c.drawImage(frame.img,frame.sx,frame.sy,frame.sw,frame.sh,x-w/2,y-h+8,w,h);c.restore();return;
@@ -729,8 +784,35 @@
       c.restore();
     }
     bush(c,x,y,s=1,dark=false){c.save();c.translate(x,y);c.scale(s,s);ellipse(c,0,2,30,10,'#263c2e30');ellipse(c,-12,-8,20,15,dark?'#365b43':'#587f40');ellipse(c,12,-10,20,17,dark?'#466e49':'#739345');ellipse(c,0,-17,22,14,dark?'#50794c':'#89a754');rect(c,-12,-22,8,3,dark?'#6c8a53':'#a9bd62');rect(c,11,-13,7,3,dark?'#698851':'#9fb85e');c.restore();}
-    grassTuft(c,x,y,s=1){c.save();c.translate(x,y);c.scale(s,s);for(let i=0;i<5;i++)poly(c,[[0,4],[(i-2)*5,-14-noise(i,4)*10],[(i-2)*7+4,-1]],i%2?'#638b43':'#8ba955');c.restore();}
-    rock(c,x,y,s=1){c.save();c.translate(x,y);c.scale(s,s);shadow(c,3,4,24,9);poly(c,[[-25,2],[-22,-18],[-10,-30],[13,-27],[26,-9],[21,7],[-12,11]],'#79837c','#515e55',2);poly(c,[[-22,-18],[-10,-30],[13,-27],[18,-17],[-3,-13]],'#a1a697');poly(c,[[18,-17],[26,-9],[21,7],[6,7]],'#626f67');line(c,-9,-14,-17,1,'#c1c2ab60',2);c.restore();}
+    // All four variants use the same feet and scale as other world sprites.
+    gardenDebris(c,x,y,kind,variant=0,hits=0,scale=1){
+      const row={weed:0,stone:1,branch:2,log:3}[kind];
+      const f=this.atlasFrame('debris',4,4,row*4+(variant&3));
+      if(!f)return false;
+      const w=Math.round([35,39,39,62][row]*scale),h=Math.max(1,Math.round(w*f.sh/f.sw));
+      const left=Math.round(x-w/2),base=Math.round(y);
+      c.save();c.imageSmoothingEnabled=false;
+      ellipse(c,x,base-1,w*.47,Math.max(2,w*.115),'#2e252c50');
+      ellipse(c,x,base-1,w*.32,Math.max(1,w*.06),'#21182c60');
+      c.drawImage(f.img,left,base-h,w,h);
+      // Show damage on the surface without moving the sprite or changing its variant.
+      if(hits&&row===1){
+        for(const [dx,dy] of [[3,-9],[1,-7],[0,-5],[2,-3],[1,-1],[-1,1],[-2,3]]){
+          rect(c,x+dx-1,base-Math.round(h*.46)+dy,4,2,'#392c3b');
+          rect(c,x+dx+3,base-Math.round(h*.46)+dy,1,2,'#fcecca');
+        }
+      }
+      if(hits&&row===3)for(let i=0;i<hits&&i<2;i++){
+        const xx=x-6+i*11, yy=base-Math.round(h*.68);
+        for(let j=0;j<5;j++){
+          rect(c,xx+j,yy+j*2,6,2,'#4e2b29');
+          rect(c,xx+j+1,yy+j*2,4,2,j>2?'#de9955':'#ffe8a1');
+        }
+      }
+      c.restore();return true;
+    }
+    grassTuft(c,x,y,s=1){if(this.gardenDebris(c,x,y,'weed',0,0,s*.77))return;c.save();c.translate(x,y);c.scale(s,s);for(let i=0;i<5;i++)poly(c,[[0,4],[(i-2)*5,-14-noise(i,4)*10],[(i-2)*7+4,-1]],i%2?'#638b43':'#8ba955');c.restore();}
+    rock(c,x,y,s=1){if(this.gardenDebris(c,x,y,'stone',Math.round(x+y),0,s*1.24))return;c.save();c.translate(x,y);c.scale(s,s);shadow(c,3,4,24,9);poly(c,[[-25,2],[-22,-18],[-10,-30],[13,-27],[26,-9],[21,7],[-12,11]],'#79837c','#515e55',2);poly(c,[[-22,-18],[-10,-30],[13,-27],[18,-17],[-3,-13]],'#a1a697');poly(c,[[18,-17],[26,-9],[21,7],[6,7]],'#626f67');line(c,-9,-14,-17,1,'#c1c2ab60',2);c.restore();}
     flower(c,x,y,color,s=1){line(c,x,y,x,y-10*s,'#5c7f3d',2);for(let i=0;i<5;i++)ellipse(c,x+Math.cos(i*1.257)*4*s,y-12*s+Math.sin(i*1.257)*4*s,3.7*s,3.7*s,color);ellipse(c,x,y-12*s,2*s,2*s,'#e7c778');}
     flowerbed(c,x,y,w,h,color){rect(c,x,y,w,h,'#7b6b45');rect(c,x,y+h-5,w,8,'#bcb08b');for(let i=0;i<w/15;i++){this.flower(c,x+8+i*15,y+h-5-noise(i,w)*12,color,.65+noise(i,h)*.3);}}
     fence(c,x,y,w,vertical=false){if(vertical){for(let i=0;i<w;i+=24){rect(c,x-5,y+i-16,10,28,'#8d7850');rect(c,x-3,y+i-17,6,4,'#d0bc83');}rect(c,x-2,y-10,4,w,'#b5a06d');return;}rect(c,x,y-19,w,5,'#c3ad77');rect(c,x,y-8,w,5,'#a18a5a');for(let i=0;i<=w;i+=27){poly(c,[[x+i-5,y+5],[x+i-5,y-25],[x+i,y-30],[x+i+5,y-25],[x+i+5,y+5]],'#c1a875','#756746',1);rect(c,x+i-3,y-24,2,27,'#dfcc91');}}
@@ -756,6 +838,8 @@
     stove(c,x,y){shadow(c,x,y,31,10);rect(c,x-30,y-42,60,47,'#394743');rect(c,x-27,y-39,54,4,'#a6a48c');rect(c,x-24,y-27,48,25,'#263631');rect(c,x-20,y-23,40,17,'#6c4e36');rect(c,x-14,y-18,28,7,'#bf8b48');rect(c,x-34,y-47,68,8,'#7b8272');ellipse(c,x-15,y-47,11,6,'#283c36');ellipse(c,x+16,y-47,11,6,'#283c36');rect(c,x-24,y-65,20,18,'#9da591');ellipse(c,x-14,y-65,10,4,'#c6cab0');line(c,x-16,y-74,x-11,y-81,'#d9d8b670',2);}
     workbench(c,x,y){this.table(c,x-39,y-35,78,32);rect(c,x-28,y-43,30,7,'#b7b8a0');rect(c,x-24,y-48,8,7,'#59615a');line(c,x+10,y-47,x+25,y-32,'#d3b079',5);rect(c,x+6,y-52,17,8,'#6e7a73');rect(c,x-31,y-20,62,12,'#5d4f39');}
     gather(c,x,y,o,time){const r=o.resource||o.item||'herb';
+      const kind={fiber:'weed',timber:'log',stone:'stone'}[r];
+      if(kind&&this.gardenDebris(c,x,y,kind,Math.round(x/T+y/T),0,r==='timber'?.82:1.08))return;
       const n={fiber:0,timber:1,stone:2,iron:3}[r];
       if(n!=null&&this.art.goods){
         const frame=this.atlasFrame('goods',3,3,n),size=[34,41,39,35][n];
@@ -779,7 +863,7 @@
       else if(id.includes('ciel'))style={skin:'#edd1b8',hair:'#354754',hairLight:'#596e77',coat:'#385c72',coatLight:'#5c8190',pants:'#293f4b',height:40};
       else if(id.includes('meyrin'))style={skin:'#ebbd9c',hair:'#793d56',hairLight:'#aa6177',coat:'#424b55',coatLight:'#6c7580',pants:'#35434b',height:46};
       else if(id.includes('bard'))style={skin:'#e1b993',hair:'#d2b874',hairLight:'#ead297',coat:'#d6d4b9',coatLight:'#f0e9cf',pants:'#4e5b54',height:48};
-      else if(id.includes('tanaka'))style={skin:'#dfbda0',hair:'#d7d7bd',hairLight:'#efead4',coat:'#7c8a79',coatLight:'#a0ac92',pants:'#647361',height:39};
+      else if(id.includes('tanaka'))style={skin:'#dfbda0',hair:'#aba4a6',hairLight:'#e1d9dc',coat:'#342d32',coatLight:'#645d5f',pants:'#28242a',height:39};
       if(p.style)style={...style,...p.style};
       shadow(c,x,y,isPlayer?17:16,6);
       c.save();c.translate(Math.round(x),Math.round(y-bob));

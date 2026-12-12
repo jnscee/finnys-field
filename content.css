@@ -55,6 +55,7 @@
 
 /* 1.9 인물·본편·밭 확장 */
 .portrait.lizzy,
+.portrait.edward,
 .portrait.frances,
 .portrait.soma,
 .portrait.agni,
@@ -68,6 +69,7 @@ body[data-ciel-outfit="summer_sailor"] .portrait.ciel,
 body[data-ciel-outfit="autumn_tweed"] .portrait.ciel,
 body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-size:contain!important;background-position:50% 100%!important;background-repeat:no-repeat!important}
 .portrait.lizzy{background-image:url("assets/guest-lizzy-portrait.webp?v=1")!important}
+.portrait.edward{background-image:url("assets/guest-edward-portrait.webp?v=1")!important}
 .portrait.frances{background-image:url("assets/guest-frances-portrait.webp?v=1")!important}
 .portrait.soma{background-image:url("assets/guest-soma-portrait.webp?v=1")!important}
 .portrait.agni{background-image:url("assets/guest-agni-portrait.webp?v=1")!important}

@@ -243,13 +243,33 @@
   }
   function carpet(c, x, y, w, h, color) {
     const large = Math.min(w, h) > 130, band = large ? 20 : 10;
-    fill(c, x - 5, y + 4, w + 10, h + 4, '#39273348');
+    // Closely woven selvedge, shadows stitched under the fabric, not offset.
+    fill(c,x-2,y-1,w+4,h+5,'#39273352');
+    if(large){
+      const vertical=h>w;
+      for(let i=6;i<(vertical?w:h)-4;i+=6){
+        for(const side of [-1,1]){
+          const a=(vertical?y:x)+(side>0?(vertical?h:w):-5);
+          const tint=i%12?'#e0c38e':'#a88260';
+          if(vertical)fill(c,x+i,a,3,5,tint);else fill(c,a,y+i,5,3,tint);
+        }
+      }
+    }
     fill(c, x, y, w, h, color);
     for (const [offset, t, tint] of [[0, 4, '#4a353b'], [4, 3, '#f8d994'], [8, band, '#271e354d'],
       [band + 4, 2, '#f7db96ea'], [band + 10, 2, '#e8bd8ca0']]) {
       frameBorder(c, x + offset, y + offset, w - offset * 2, h - offset * 2, t, tint);
     }
     if (large) {
+      // A small fan of needlework at each corner leaves the open field quiet.
+      for(const sx of [-1,1])for(const sy of [-1,1]){
+        const xx=x+(sx===1?34:w-34),yy=y+(sy===1?34:h-34);
+        for(let i=1;i<=4;i++){
+          const t=i*8;
+          jewel(c,xx+t*sx,yy+sy*(i%2?4:0),4,'#ffd69994');
+          jewel(c,xx+sx*(i%2?4:0),yy+t*sy,4,'#ffd69994');
+        }
+      }
       const nx = Math.floor((w - 32) / 36), ny = Math.floor((h - 32) / 36);
       for (let i = 0; i < nx; i++) for (const py of [y + 16, y + h - 16]) jewel(c, x + 16 + i * (w - 32) / nx, py, 4, '#ffdaa091');
       for (let i = 1; i < ny; i++) for (const px of [x + 16, x + w - 16]) jewel(c, px, y + 16 + i * (h - 32) / ny, 4, '#ffdaa091');
@@ -280,14 +300,13 @@
   }
   const LIGHT = { day: 1, dusk: .45, rain: .3, night: 0 };
   function windowLight(c, wall, phase = 'day') {
-    const w = wall.w * T, d = wall.h * T, k = LIGHT[phase] ?? 1;
-    if (!k || w <= d || d <= 75 || wall.y * T >= 1050 || w <= 245) return;
-    c.save(); c.globalAlpha = k;
-    const n = Math.max(1, Math.floor(w / 260)), y = (wall.y + wall.h) * T;
+    const {w,y,windows:n}=wall, k=LIGHT[phase]??1;
+    if(!k||!n)return;
+    c.save(); c.globalAlpha=k;
     for (let i = 0; i < n; i++) {
-      const x = wall.x * T + (i + .5) * w / n;
-      pool(c, x + 40, y + 112, 180, 276, '#ffdf8d55');
-      c.save(); c.translate(x, y); c.transform(1, 0, .36, 1, 0, 0);
+      const x = wall.x - w/2 + (i + .5) * w / n;
+      pool(c, x + 25, y + 96, 152, 218, '#ffdf8d3d');
+      c.save(); c.translate(x, y); c.transform(1, 0, .25, 1, 0, 0);
       for (const px of [-48, 4]) for (const py of [58, 136]) {
         fill(c, px - 4, py - 4, 52, 74, '#fff1a812');
         fill(c, px, py, 44, 66, py < 100 ? '#fff8bc42' : '#ffefaa2e');
@@ -328,15 +347,16 @@
         image.onerror = () => resolve();
         image.src = 'assets/manor-guest-suite.webp';
       });
-      const collections = ['guest-furniture','room-accents','suite-furnishings','manor-directions','manor-beds','manor-cabinets','manor-service'].map(name=>new Promise(resolve=>{
+      const collections = ['guest-furniture','room-accents','suite-furnishings','manor-directions','manor-beds','manor-cabinets','manor-service','manor-carpets'].map(name=>new Promise(resolve=>{
         const image = new Image();
         image.onload=()=>resolve(image); image.onerror=()=>resolve(null);
         image.src='assets/'+name+'.webp';
       }));
       this.views=['title-meadow','field-guide-cover','garden-map','ending'].map(name=>{
-        const im=new Image(); im.src='assets/'+name+'.webp';return im;
+        const im=new Image(); im.src='assets/'+name+'.webp'+(name==='ending'?'?v=2':'');return im;
       });
       this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections,...this.views.map(im=>im.decode().catch(()=>null))]).then(results=>{
+        this.carpetArt=results[13];
         this.interiorSheets = [
           [0,4,this.iArt],[16,2,this.iExtraArt],[20,2,this.iKitchenArt],[24,4,this.iNobleArt],
           [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]],[76,4,results[8]],[92,4,results[9]],
@@ -401,6 +421,16 @@
       if (map.interior && this.iGroundCache) return this.interiorGround(map);
       return super.background(map);
     }
+    wovenRug(c,index,x,y,w,h,tint){
+      if(!this.carpetArt||index==null){carpet(c,x,y,w,h,tint);return;}
+      // Irregular fringe extends past the regular woven edges.
+      const col=index%3,row=Math.floor(index/3),sx=[29,573,1126][col],sy=[43,338,631][row];
+      c.save();
+      fill(c,x+w*.043,y+3,w*.914,h,'#2e192858');
+      c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+      c.drawImage(this.carpetArt,sx,sy,520,266,x,y,w,h);
+      c.restore();
+    }
     interiorGround(map) {
       const phase = lightPhase(this.lastState), key = map.id + ':' + phase;
       if (this.iGroundCache.has(key)) return this.iGroundCache.get(key);
@@ -419,7 +449,8 @@
       const placeRug = (sx, sy, sw, sh, color = runners[map.floor]) => { const p = at(sx, sy), q = at(sw, sh); carpet(c, p.x, p.y, q.x, q.y, color); };
       if (map.id === 'hall') {
         placeRug(639, 378, 166, 605); placeRug(90, 528, 1265, 48);
-        placeRug(60,625,92,333,'#5b6f5c');placeRug(908,231,452,225,'#773343');
+        placeRug(60,625,92,333,'#5b6f5c');const p=at(898,226),size=at(472,235);
+        this.wovenRug(c,8,p.x,p.y,size.x,size.y,'#773343');
         placeRug(188,763,282,209,'#204a50');placeRug(930,754,410,219,'#5e435c');
       } else if (map.id === 'hall2') {
         placeRug(655,365,139,590);placeRug(90,516,1265,48);
@@ -427,8 +458,9 @@
         placeRug(1018,269,204,170,'#794331');placeRug(240,802,192,134,'#92937f');
         placeRug(1081,759,248,212,'#223b66');placeRug(871,772,160,191,'#49617c');
       } else if (map.id === 'upperGallery') {
+        const rugs={francesRoom:0,somaRoom:1,agniRoom:2,phippsRoom:3,greyRoom:4,ninaRoom:5,lauRoom:6,roseGuestRoom:7};
         for (const r of map.rooms.filter(r=>r.rug)) {
-          carpet(c,(r.x+r.w*.08)*T,(r.y+r.h*.51)*T,r.w*.83*T,r.h*.43*T,r.rug);
+          this.wovenRug(c,rugs[r.id],(r.x+r.w*.045)*T,(r.y+r.h*.52)*T,r.w*.91*T,r.h*.44*T,r.rug);
         }
         placeRug(86,539,1276,61,'#786477'); placeRug(701,633,48,332,'#786477');
       } else if (map.id === 'staffGallery') {
@@ -448,13 +480,28 @@
       for (const wall of (map.solids || []).filter(s => s.kind === 'wall')) {
         const x = wall.x * T, y = wall.y * T, w = wall.w * T, h = wall.h * T;
         fill(c, x, y, w, h, '#667267'); fill(c, x + 3, y + 3, Math.max(1, w - 6), Math.max(1, h - 6), '#a8b3a1');
-        for (const d of [36, 18, 8]) fill(c, x - d, y - d, w + 2 * d, h + 2 * d, '#28183119');
-        windowLight(c, wall, phase);
+        for(const [d,tint] of [[16,'#3c1e3315'],[8,'#33223225'],[3,'#27142642']])
+          fill(c,x-d,y-d,w+2*d,h+2*d,tint);
       }
-      // Furniture footings are on the ground and cannot drift away from solids.
-      for (const o of (map.solids || []).filter(s => s.kind !== 'wall' && s.kind !== 'stairs')) {
-        const scale = o.furnitureBase ? this.model.MANOR_FURNITURE_SCALE : 1;
-        fill(c, o.x * T + 2 * scale, o.y * T + 4 * scale, o.w * T - 4 * scale, o.h * T - 2 * scale, '#403f3730');
+      // The same floor runner crosses each open threshold. It has no collider.
+      if(map.id==='hall3'){
+        placeRug(1256,578,76,209,'#557368');
+        placeRug(104,578,58,190,'#557368');
+        placeRug(1264,835,85,105,'#7e624b');
+      }
+      if(map.id==='upperGallery')for(const r of map.rooms.filter(r=>r.rug)){
+        const x=(r.x+r.w/2)*T, north=r.y*T<at(0,500).y, pos=at(0,north?483:595);
+        carpet(c,x-32,pos.y,64,at(0,69).y,r.rug);
+      }
+      // Share each physical window's centre with the floor lighting. The
+      // wall segments can be much shorter than the parent collision wall.
+      for(const piece of this.interiorScene(map)){
+        if(piece.type==='wall'){
+          const x=piece.x-piece.w/2;
+          fill(c,x,piece.y,piece.w,4,'#301f2f60');
+          fill(c,x,piece.y+4,piece.w,2,'#f8cd8d40');
+        }
+        if(piece.windows)windowLight(c,piece,phase);
       }
       this.iGroundCache.set(key, out); return out;
     }
@@ -471,9 +518,13 @@
         const end=next?(next.x+room.x+room.w)*T/2:right;
         const w=end-start;
         const style=finishes[room.id]||finishes[floorThemes[map.floor]];
-        const feature=height>100 && !room.rug && room.id!=='grandFoyer';
+        // North wing and main house share the entire seam. All other
+        // north-facing room walls open onto an interior hall or another room.
+        // The foyer and first four guest rooms use their curtain sprites.
+        const feature=map.id==='staffGallery' && Math.abs(y-at(0,154).y)<1 && height>100;
         const img=this.wallTexture(w,height,style,feature);
-        scene.push({type:'wall',x:start+w/2,y,w,h:height,src:wall,img,roomId:room.id});
+        const windows=feature&&w>245?Math.max(1,Math.floor(w/260)):0;
+        scene.push({type:'wall',x:start+w/2,y,w,h:height,src:wall,img,roomId:room.id,windows});
         start=end;
       }
     }
@@ -560,7 +611,7 @@
           jewel(c, x, 30, 4, '#ffbf69'); fill(c, x - 2, 28, 4, 10, '#ffffe5');
           fill(c, x - 6, 48, 12, 2, '#f0c77b');
         }
-      } else if (width > 230 && height > 70 && feature) {
+      } else if (width > 230 && height > 100 && !feature) {
         for (let x = 110; x < width - 70; x += 265) {
           fill(c, x - 23, 25, 46, 42, '#927452'); fill(c, x - 19, 29, 38, 34, '#e0c79e');
           fill(c, x - 16, 32, 32, 28, '#78948b'); fill(c, x - 11, 45, 22, 12, '#acb9a2');
@@ -640,20 +691,20 @@
         add(60,344,175,119,114);
         add(84,1134,206,174,146);
         add(25,233,742,121,139);add(25,345,742,121,139);
-        add(88,1005,716,152,174);add(88,1266,716,152,174);
+        add(19,1005,724,48,86);add(19,1266,724,48,86);
       } else if(map.id==='hall2'){
         add(84,341,196,153,136);add(62,501,195,63,154);
-        add(91,958,715,147,162);add(91,1284,715,147,162);
+        add(14,958,727,67,84);add(14,1284,727,67,84);
         add(17,1029,724,72,108);
         const p=at(179,734);scene.push({type:'fireplace',x:p.x,y:p.y,w:112,h:90,d:20});
       } else if(map.id==='grandHall'){
         add(88,584,157,128,155);add(88,855,157,128,155);
         add(84,254,164,160,146);add(90,1176,161,126,151);
       } else if (map.id === 'upperGallery') {
-        map.rooms.filter(r=>r.rug).forEach((room,i)=>{
-          const center=room.x*T + (i<4?room.w*T/2:80);
+        map.rooms.filter(r=>r.rug && Math.abs(r.y*T-at(0,154).y)<1).forEach((room,i)=>{
+          const center=(room.x+room.w/2)*T;
           const y=room.y*T;
-          scene.push({type:'furniture', x:center, y:y-2, w:118,h:139,d:12,frame:[90,88,89,91,91,88,90,89][i],wallDecor:true});
+          scene.push({type:'furniture', x:center, y:y-2, w:118,h:139,d:12,frame:[90,88,89,91][i],wallDecor:true});
         });
       } else if (map.id === 'staffGallery') {
         add(17,260,167,97,130);
@@ -662,7 +713,7 @@
         add(17,1168,175,72,110);add(3,492,744,94,74);add(15,1060,752,82,62);
         add(12, 126, 168, 64, 44); add(14, 580, 168, 38, 60);
         add(11, 1115, 168, 77, 79); add(10, 1330, 168, 76, 109);
-        add(10, 508, 737, 100, 111); add(10, 922, 737, 94, 106); add(9, 1160, 737, 134, 77);
+        add(10, 508, 737, 100, 111); add(10, 922, 737, 94, 106); add(19, 1216, 721, 39, 82);
       }
       for (const item of scene) {
         if (item.type === 'stairs' || item.type === 'fireplace') {
@@ -685,6 +736,7 @@
           item.w *= item.visualScale; item.h *= item.visualScale; item.d *= item.visualScale;
         }
         if (!item.wallDecor && item.type !== 'fireplace') continue;
+        if(item.frame>=88 && item.frame<=91)item.windows=1;
         item.wallDecor = true;
         const wall = (map.solids || []).find(o => o.kind === 'wall' && item.x >= o.x * T && item.x <= (o.x + o.w) * T && item.y >= o.y * T && item.y <= (o.y + o.h) * T);
         if (wall) {
@@ -698,28 +750,29 @@
       this.iSceneCache.set(map.id, scene); return scene;
     }
     interiorView(map, state, visual) {
-      // Same forward plane as outdoors, but a slightly steeper angle keeps
-      // narrow hall doorways and adjacent stair landings visible.
-      const zoom = this.width < 600 ? .86 : 1.04;
+      const perspective=this.presentation.perspective;
+      const zoom=perspective?(this.width<600?.86:1.04):this.topDownZoom();
       const worldW = map.w * T, worldH = map.h * T;
       const desired = { x: 0, y: 0, ox: this.width * .5, oy: this.height * .52, zoom,
-        pitch: this.presentation.perspective ? .76 : .94,
+        pitch: perspective ? .76 : 1,
         focal: this.presentation.perspective ? 3300 : Infinity };
       // Derive camera limits from what the projected viewport actually sees.
       // A fixed bottom padding left hundreds of pixels of void at the entrance.
       const minY = -unproject(desired, desired.ox, -3).y;
       // The small bottom reserve sits behind the hotbar. This keeps the exit
       // interaction above the HUD without the former large empty foreground.
-      const bottomReserve = Math.min(100, this.height * .12);
+      const bottomReserve = perspective?Math.min(100,this.height*.12):
+        clamp(106-(worldH-state.player.y)*zoom,0,Math.min(92,this.height*.22));
       const maxY = worldH - unproject(desired, desired.ox, this.height - bottomReserve).y;
       const boundY = y => minY <= maxY ? clamp(y, minY, maxY) : (minY + maxY) / 2;
-      const edgeX = Math.min(worldW / 2, this.width / zoom * .44);
+      const edgeX = Math.min(worldW / 2, this.width / zoom * (perspective?.44:.5));
       const targetX = clamp(state.player.x, edgeX, worldW - edgeX);
-      const targetY = boundY(state.player.y + 100);
+      const targetY = boundY(state.player.y + (perspective?100:Math.min(66,this.height*.075/zoom)));
       const snap = !this.bView || this.lastMap !== map.id || this.lastSession !== visual.session;
       const ease = snap ? 1 : 1 - Math.exp(-18 * clamp(visual.dt || 1 / 60, 1 / 240, .1));
       desired.x = snap ? targetX : this.bView.x + (targetX - this.bView.x) * ease;
       desired.y = snap ? targetY : boundY(this.bView.y + (targetY - this.bView.y) * ease);
+      this.alignGrid(desired);
       this.bView = desired;
       this.camera.x = desired.x - this.width / (2 * zoom); this.camera.y = desired.y - this.height / (2 * zoom);
       this.lastMap = map.id; this.lastSession = visual.session;
@@ -877,21 +930,46 @@
       }
     }
     interiorShadow(c, item) {
-      if (!this.presentation.lighting || this.presentation.quality === 'low' || !['furniture', 'sideSofa', 'bench', 'fireplace'].includes(item.type)) return;
-      const scale = item.visualScale || 1, p = project(this.bView, item.x + 8 * scale, item.y + 4 * scale);
-      if (p.x < -item.w || p.x > this.width + item.w || p.y < -30 || p.y > this.height + 30) return;
-      oval(c, p.x, p.y, item.w * p.scale * .47, Math.min(15 * scale, item.d * .22 + 4 * scale) * p.scale, window.FinnyDesktop?'#2e45312b':'#291d3058');
+      if(item.wallDecor||!['furniture','sideSofa','bench','fireplace','stairs'].includes(item.type))return;
+      const p=project(this.bView,item.x,item.y),w=item.w*p.scale,h=item.h*p.scale;
+      if(p.x<-w||p.x>this.width+w||p.y<-8||p.y>this.height+h*.3)return;
+      if(item.type==='stairs'||item.type==='fireplace'){
+        fill(c,p.x-w/2-4,p.y-4,w+8,8,'#31192d63');
+        fill(c,p.x-w/2,p.y-1,w,2,'#211326a0');
+        return;
+      }
+      const scale=item.visualScale||1,depth=Math.min(12*scale,item.d*.25+2)*p.scale;
+      const light=this.presentation.lighting&&this.presentation.quality!=='low';
+      const frame=item.type==='furniture'&&this.iFrame(item.frame);
+      c.save();
+      if(this.coversPlayer(item,p,w,h,this.lastState.player))c.globalAlpha*=.40;
+      const bed=/bed$/i.test(item.src?.kind||'');
+      if(bed&&frame){
+        // In a side view the headboard legs sit higher than the footboard.
+        c.translate(p.x,p.y);c.transform(1,item.mirror?-.24:.24,0,1,0,0);
+        oval(c,0,-h*.13,w*.48,depth*1.44,light?'#29132a50':'#29132a36');
+        c.restore();
+        this.footInk(c,frame,p,w,h,item.mirror);
+        return;
+      }
+      if(light)oval(c,p.x,p.y-depth*.66,w*.48,depth*1.05,'#2d162923');
+      oval(c,p.x,p.y-depth*.57,w*.41,depth*.82,'#2615263a');
+      if(frame)this.footInk(c,frame,p,w,h,item.mirror);
+      c.restore();
     }
     // 실내의 시간: 저녁엔 노을빛으로 살짝, 밤엔 푸르게 어두워지고 피니안 둘레로 촛불빛이 남는다.
     // 비 오는 날 창문: 유리가 흐려지고 빗줄기가 흘러내린다.
+    glassCenter(wall,index) {
+      const p=project(this.bView,wall.x-wall.w/2+(index+.5)*wall.w/wall.windows,wall.y);
+      p.y-=(wall.type==='wall'?wall.h-58:wall.h*.56)*(p.scale||1);
+      return p;
+    }
     rainWindows(c, map, time) {
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-      for (const wall of (map.solids || []).filter(s => s.kind === 'wall')) {
-        const w = wall.w * T, d = wall.h * T;
-        if (w <= d || d <= 75 || wall.y * T >= 1050 || w <= 245) continue;
-        const n = Math.max(1, Math.floor(w / 260));
-        for (let i = 0; i < n; i++) {
-          const p = project(this.bView, wall.x * T + (i + .5) * w / n, wall.y * T), s = p.scale || 1;
+      for (const wall of this.interiorScene(map)) {
+        if(!wall.windows)continue;
+        for (let i = 0; i < wall.windows; i++) {
+          const p = this.glassCenter(wall,i), s=p.scale||1;
           if (p.x < -80 || p.y < -80 || p.x > this.width + 80 || p.y > this.height + 80) continue;
           const gw = 66 * s, gh = 50 * s;
           c.save(); c.beginPath(); c.roundRect(p.x - gw / 2, p.y - gh / 2, gw, gh, 8 * s); c.clip();
@@ -919,12 +997,11 @@
       }
       // 창문 유리: 저녁 하늘에서 밤하늘로
       if (out > 0 && map) {
-        for (const wall of (map.solids || []).filter(s => s.kind === 'wall')) {
-          const w = wall.w * T, d = wall.h * T;
-          if (w <= d || d <= 75 || wall.y * T >= 1050 || w <= 245) continue;
-          const n = Math.max(1, Math.floor(w / 260));
+        for (const wall of this.interiorScene(map)) {
+          if(!wall.windows)continue;
+          const n=wall.windows;
           for (let i = 0; i < n; i++) {
-            const p = project(this.bView, wall.x * T + (i + .5) * w / n, wall.y * T), s = p.scale || 1;
+            const p=this.glassCenter(wall,i),s=p.scale||1;
             if (p.x < -80 || p.y < -80 || p.x > this.width + 80 || p.y > this.height + 80) continue;
             const gw = 74 * s, gh = 58 * s, sky = c.createLinearGradient(0, p.y - gh / 2, 0, p.y + gh / 2);
             const dusk = Math.min(1, out * 1.6), deep = Math.max(0, out * 1.4 - .4);

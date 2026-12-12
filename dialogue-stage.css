@@ -36,7 +36,7 @@
   #dialogue .stage-cast {--figure:min(52cqw,100cqh)}
 }
 #dialogue .stage-cast .portrait {
-  background-image:url("assets/dialogue-portraits.webp?v=faces2");
+  background-image:url("assets/dialogue-portraits.webp?v=faces3");
   position:absolute;
   bottom:0;
   width:var(--figure);
@@ -329,6 +329,7 @@
 #dialogue .stage-cast .tanaka    {--fit:.975; --crop:11%}
 #dialogue .stage-cast .snake     {--fit:1.19; --crop:27.3%}
 #dialogue .stage-cast .lizzy     {--fit:1.02; --crop:12%}
+#dialogue .stage-cast .edward    {--fit:1.04; --crop:8%}
 #dialogue .stage-cast .frances   {--fit:1;    --crop:7%}
 #dialogue .stage-cast .soma      {--fit:1.11; --crop:19%}
 #dialogue .stage-cast .agni      {--fit:1.145; --crop:24.2%}
