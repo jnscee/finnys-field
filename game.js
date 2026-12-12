@@ -942,7 +942,7 @@
     openModal('help','조작 안내',`<div class="help-page">
       ${first?`<ol class="help-steps" aria-label="첫 의뢰 순서"><li><b>1</b>밭 3칸 갈기</li><li><b>2</b>순무 씨앗 3개 심기</li><li><b>3</b>물 3번 주기</li><li><b>4</b>세바스찬에게 보고</li></ol>`:''}
       <div class="help-groups">${groups.map(([name,rows])=>`<section><h3>${name}</h3><ul>${rows.map(row).join('')}</ul></section>`).join('')}</div>
-      <ul class="help-tips"><li>매일 물을 주어야 자랍니다. 비가 오는 날은 물을 주지 않아도 됩니다.</li><li>대화와 메뉴가 열려 있는 동안에는 시간이 멈춥니다.</li><li>가방에서 씨앗 · 음식 · 선물할 물건을 6~9번에 등록할 수 있습니다.</li><li>모바일: 조이스틱으로 이동, 사용 버튼으로 도구 · 대화 · 수확, 공격 · 회피 버튼.</li></ul>
+      <ul class="help-tips"><li>매일 물을 주어야 자랍니다. 비가 오는 날은 물을 주지 않아도 됩니다.</li><li>뒷숲의 나무 앞에서 X를 세 번 누르면 나무를 밀어 쓰러뜨립니다(한 번에 기력 2). 목재가 나오고, 그루터기는 이레 뒤에 다시 자랍니다.</li><li>대화와 메뉴가 열려 있는 동안에는 시간이 멈춥니다.</li><li>가방에서 씨앗 · 음식 · 선물할 물건을 6~9번에 등록할 수 있습니다.</li><li>모바일: 조이스틱으로 이동, 사용 버튼으로 도구 · 대화 · 수확, 공격 · 회피 버튼.</li></ul>
     </div>`);
   }
   function updateWebFrame(){
@@ -979,9 +979,9 @@
       <section class="set-group"><h3>${M('desktop_windows')}화면과 조작</h3>
         <div class="set-grid">${go('data-open="view"','tune','화면 설정','원근 · 그림자 · 품질')}${tog('clickEffects','touch_app','클릭 효과','누른 자리에 물결',clickEffects)}${tog('markers','my_location','조작 대상 표시','바라보는 칸 표시',targetMarkers)}</div></section>
       <section class="set-group"><h3>${M('save')}저장</h3>
-        <div class="set-grid">${go('data-open="saves"','save','저장 슬롯','수동 3칸 · 자동 1칸')}${go('data-open="loads"','folder_open','불러오기','저장한 진행 열기')}${go('data-command="export"','download','내보내기','파일로 보관')}</div></section>
+        <div class="set-grid">${started?go('data-open="saves"','save','저장 슬롯','수동 3칸 · 자동 1칸'):''}${go('data-open="loads"','folder_open','불러오기','저장한 진행 열기')}${started?go('data-command="export"','download','내보내기','파일로 보관'):''}</div></section>
       <section class="set-group"><h3>${M('help')}그 밖에</h3>
-        <div class="set-grid">${go('data-open="help"','help','조작 안내','키와 마우스')}${go('data-command="title"','home','시작 화면으로','저장 후 나갑니다')}</div></section>
+        <div class="set-grid">${go('data-open="help"','help','조작 안내','키와 마우스')}${started?go('data-command="title"','home','시작 화면으로','저장 후 나갑니다'):''}</div></section>
       <details class="set-perf"><summary>${M('speed')}성능 정보</summary>${performanceInfo()}</details>
       <p class="credits">놀러와요 피니의 밭<br>수동 저장 3칸 · 자동 저장 1칸. 저장은 이 브라우저에 보관됩니다.<br>《흑집사》 캐릭터를 바탕으로 구성한 비공식 팬게임입니다.</p></div>`);}
 
@@ -1715,7 +1715,7 @@
   $('miniMapBtn').onclick=()=>routeOpen('map');
   $('continueBtn').onclick=()=>openSaveMenu('load');$('startHelpBtn').onclick=openHelp;$('closeModal').onclick=closeModal;$('dialogueNext').onclick=e=>{e?.stopPropagation?.();nextDialogue();};$('bagBtn').onclick=()=>routeOpen('bag');$('journalBtn').onclick=()=>routeOpen('journal');$('questOpen').onclick=()=>routeOpen('journal');$('mapBtn').onclick=()=>routeOpen('map');$('pauseBtn').onclick=()=>routeOpen('settings');$('saveBtn').onclick=()=>openSaveMenu('save');$('soundBtn').onclick=()=>setSound();$('seedPicker').onclick=()=>{if(!transition)openSeeds();};
   if($('viewBtn'))$('viewBtn').onclick=()=>routeOpen('view');
-  if($('startViewBtn'))$('startViewBtn').onclick=()=>routeOpen('view');
+  if($('startViewBtn'))$('startViewBtn').onclick=()=>openSettings();
   $('toolbar').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)selectTool(b.dataset.tool);};
   $('modalTabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;sfx('tab');const tab=t.dataset.tab;if(modalType==='bag')openBag(tab);else if(modalType==='journal')openJournal(tab);else if(modalType==='shop')openShop(tab);};
   $('modalContent').onclick=e=>{

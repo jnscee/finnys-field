@@ -1339,13 +1339,18 @@
       this.sunlight(c, state);
       // 밤의 가스등: 어두움 위에 따뜻한 불빛을 더한다.
       if (this.bLamps?.length) {
-        c.save(); c.globalCompositeOperation = 'lighter';
-        for (const l of this.bLamps) for (const [rad, a0, a1] of [[330 * l.s, .22, .09], [120 * l.s, .42, .18], [30 * l.s, .7, .35]]) {
-          const g = c.createRadialGradient(l.x, l.y, 1, l.x, l.y, rad); g.addColorStop(0, `rgba(255,214,130,${a0})`); g.addColorStop(.35, `rgba(255,176,80,${a1})`); g.addColorStop(1, 'rgba(255,160,60,0)');
-          c.fillStyle = g; c.beginPath(); c.arc(l.x, l.y, rad, 0, Math.PI * 2); c.fill();
+        // 가스등 불빛: 하나의 부드러운 빛무리와 발밑에 은은하게 번지는 빛. 가장자리가 보이지 않게 여러 단계로 흐려진다.
+        c.save(); c.globalCompositeOperation = 'screen';
+        for (const l of this.bLamps) {
+          const r0 = 150 * l.s, g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, r0);
+          g.addColorStop(0, 'rgba(255,222,150,.55)'); g.addColorStop(.12, 'rgba(255,205,125,.32)'); g.addColorStop(.35, 'rgba(255,186,100,.13)'); g.addColorStop(.7, 'rgba(255,170,80,.04)'); g.addColorStop(1, 'rgba(255,160,70,0)');
+          c.fillStyle = g; c.beginPath(); c.arc(l.x, l.y, r0, 0, Math.PI * 2); c.fill();
+          const gy = l.y + 110 * l.s, rx = 120 * l.s; c.save(); c.translate(l.x, gy); c.scale(1, .42);
+          const f = c.createRadialGradient(0, 0, 0, 0, 0, rx); f.addColorStop(0, 'rgba(255,205,130,.2)'); f.addColorStop(.5, 'rgba(255,190,110,.07)'); f.addColorStop(1, 'rgba(255,180,100,0)');
+          c.fillStyle = f; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill(); c.restore();
         }
         c.globalCompositeOperation = 'source-over';
-        for (const l of this.bLamps) { c.globalAlpha = .85; oval(c, l.x, l.y, 5 * l.s, 7 * l.s, '#fff3c4'); }
+        for (const l of this.bLamps) { const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, 9 * l.s); g.addColorStop(0, 'rgba(255,250,225,.95)'); g.addColorStop(1, 'rgba(255,225,160,0)'); c.fillStyle = g; c.beginPath(); c.arc(l.x, l.y, 9 * l.s, 0, Math.PI * 2); c.fill(); }
         c.restore();
       }
       this.bLamps = [];

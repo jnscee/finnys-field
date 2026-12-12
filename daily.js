@@ -40,8 +40,8 @@
     c.relDay.talk[id] = 1; if (rec(s.talkedToday)) s.talkedToday[id] = true; s.relationships[id] = r1(val(s.relationships[id]) + TALK); return TALK;
   }
   const label = n => n > 0 ? '친밀도가 올랐습니다' : n < 0 ? '친밀도가 내려갔습니다' : '친밀도는 그대로입니다';
-  // 하루에 한 사람당 오를 수 있는 양: 대화 0.8 + 아주 좋아하는 선물 3.2 = 4. 부탁·장면·축제·생일 선물은 그만큼 더 허용한다.
-  const DAY_CAP = 4;
+  // 하루에 한 사람당 오를 수 있는 양은 대화 0.8. 선물·부탁·장면·축제는 그만큼 더 허용한다.
+  const DAY_CAP = .8;   // 스타듀밸리: 하루 대화 20점. 선물·부탁·장면·축제는 bonus로 따로 허용한다.
   function bonus(s, id, n) { const c = relState(s); if (!rec(c.relDay.bonus)) c.relDay.bonus = {}; c.relDay.bonus[id] = val(c.relDay.bonus[id]) + n; }
   const save0 = F.save;
   F.save = (s, ...rest) => {
@@ -66,10 +66,7 @@
     const c = relState(s); let gain = delta;
     if (/^reply/.test(action)) { s.relationships[id] = before; gain = talkGain(s, id); }
     else if (/^gift:/.test(action)) {
-      const n = num(c.relWeek.gifts[id]);
-      if (n >= 2) gain = 0; else { c.relWeek.gifts[id] = n + 1; gain = delta; if (delta > 4) bonus(s, id, delta - 4); }
-      s.relationships[id] = r1(Math.max(0, before + gain));
-      if (n >= 2) r.text = (r.text || '') + ' 이번 주에는 이미 선물을 두 번 했습니다.';
+      gain = delta; s.relationships[id] = r1(Math.max(0, before + gain));   // 주 2회 제한과 허용량은 F.gift에서 처리한다
     }
     else if (action === 'finish') { gain = QUEST; bonus(s, id, QUEST); s.relationships[id] = r1(before + gain); }
     else { gain = Math.min(delta, .8); s.relationships[id] = r1(before + gain); }

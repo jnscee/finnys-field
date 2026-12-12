@@ -243,8 +243,10 @@
     if (!g || !st) return fail('건넬 수 없습니다.');
     if (!F.GIFT_TYPES.includes(I[k]?.type) || !(num(s.inventory[k]) > 0)) return fail('선물할 수 없는 물건입니다.');
     if (st.gift === s.day) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
-    const tier = g.love.includes(k) ? 3.2 : g.like.includes(k) ? 1.8 : .8; F.removeItem(s, k, 1); st.gift = s.day; st.rel += tier; F.save(s);
-    return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도 +${tier}`, { dialogue: [g.thanks], liked: tier > 4 });
+    const wk = Math.floor((s.day - 1) / 7); if (st.giftWeek !== wk) { st.giftWeek = wk; st.giftN = 0; }
+    if (num(st.giftN) >= 2) return fail('이번 주에는 이미 두 번 선물했습니다.', { already: true });
+    const tier = g.love.includes(k) ? 3.2 : g.like.includes(k) ? 1.8 : .8; F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; st.rel = Math.round((st.rel + tier) * 100) / 100; F.save(s);
+    return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도가 올랐습니다`, { dialogue: [g.thanks], liked: tier > 4 });
   }
   G.arrivalPose = (s,id,fraction) => {
     const guest = GUESTS[id];

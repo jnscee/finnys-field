@@ -274,14 +274,39 @@
     const tag=(key,text)=>`<span style="--pin:${palette[key]}">${text}</span>`;
     const button=(id,body,cls='')=>`<button type="button" class="${cls}" data-estate="${id}" aria-label="${names[id]} 지도 보기">${body}</button>`;
     host.innerHTML=`<section class="estate-map">
-      <nav aria-label="구역별 지도">${order.map(id=>button(id,names[id],id===current?'em-home':'')).join('')}</nav>
+      <nav aria-label="구역별 지도"><button type="button" class="em-people-tab" data-estate="__people">사람들은 지금</button>${order.map(id=>button(id,names[id],id===current?'em-home':'')).join('')}</nav>
       <div class="em-sheet"></div>
       <div class="em-footer">문이나 계단, 길목 앞에서 <kbd>우클릭</kbd> 또는 <kbd>X</kbd> 로 이동합니다.</div>
     </section>`;
     const root=host.querySelector('.estate-map');
     if(!root)return;
     const sheet=root.querySelector('.em-sheet');
+    // 사람들은 지금: 저택 사람과 손님이 어디서 무엇을 하는지 한눈에.
+    function face(id,D=46){
+      const f=window.GardenContent?.mapFace?.(id); if(!f)return `<i class="em-face em-face-blank">${(names[id]||'?').slice(0,1)}</i>`;
+      const [src,w,h,cx,cy,size]=f,k=D/size;
+      return `<i class="em-face" style="width:${D}px;height:${D}px;background-image:url('${src}');background-size:${(w*k).toFixed(1)}px ${(h*k).toFixed(1)}px;background-position:${(D/2-cx*k).toFixed(1)}px ${(D/2-cy*k).toFixed(1)}px"></i>`;
+    }
+    function people(){
+      root.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.estate==='__people')));
+      const G=window.GardenContent, party=(S.content?.social?.party||[]).filter(p=>p.day===S.day).map(p=>p.id), rows=[];
+      for(const id of order)for(const o of F.MAPS[id].objects||[]){
+        if(o.kind!=='npc'||party.includes(o.id))continue;
+        const doing=(G?.whereNow?.(S,o.id)||'').split(' · ').slice(1).join(' · ');
+        const room=F.MAPS[id].rooms?.find(r=>o.x>=r.x&&o.x<r.x+r.w&&o.y>=r.y&&o.y<r.y+r.h)?.name;
+        rows.push({id:o.id,name:o.label||names[o.id]||o.id,map:id,room,doing,guest:!!G?.GUESTS?.[o.id]&&o.id!=='snake'});
+      }
+      const groups=order.map(id=>({id,list:rows.filter(r=>r.map===id)})).filter(g=>g.list.length);
+      const card=r=>`<button type="button" class="em-person" data-estate="${r.map}">${face(r.id)}<span><b>${r.name}${r.guest?' <small class="em-guest">손님</small>':''}</b><small>${[r.room,r.doing].filter(Boolean).join(' · ')||'둘러보는 중'}</small></span></button>`;
+      const hereNow=groups.find(g=>g.id===current);
+      sheet.innerHTML=`<div class="em-people">
+        <div class="em-people-head"><div><b>지금 저택에 있는 사람 ${rows.length+party.length}명</b><small>${F.getSeason?F.getSeason(S).name+' '+F.getSeason(S).day+'일 · ':''}${String(Math.floor(S.minutes/60)).padStart(2,'0')}:${String(Math.floor(S.minutes%60)).padStart(2,'0')} · 이름을 누르면 그 층의 지도가 열립니다</small></div></div>
+        ${party.length?`<section class="em-group em-with"><h4>피니안과 함께</h4><div class="em-list">${party.map(id=>`<div class="em-person">${face(id)}<span><b>${names[id]||id}</b><small>동행 중</small></span></div>`).join('')}</div></section>`:''}
+        ${groups.map(g=>`<section class="em-group ${g===hereNow?'em-here':''}"><h4>${names[g.id]}${g===hereNow?' <small>지금 여기</small>':''}<span>${g.list.length}명</span></h4><div class="em-list">${g.list.map(card).join('')}</div></section>`).join('')}
+      </div>`;
+    }
     function show(id){
+      if(id==='__people'){people();return;}
       const m=F.MAPS[id], here=id===current;
       root.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.estate===id)));
       const path=route(F.MAPS,current,id);
@@ -317,13 +342,14 @@
       const target=e.target.closest('[data-estate]');
       if(!target)return;
       const id=target.dataset.estate;
-      if(!order.includes(id))return;
+      if(!order.includes(id)&&id!=='__people')return;
       sfx?.('tab');show(id);
       host.scrollTop=0;
       root.querySelector(`nav [data-estate="${id}"]`).focus({preventScroll:true});
     });
     host.scrollTop=0;
     show(current);
+    window.EstateMap.lastPeople=people;
   }
   window.EstateMap={mount};
 })();
