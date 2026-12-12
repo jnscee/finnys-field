@@ -942,6 +942,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const oldKeys=Array.isArray(s.quickSlots)?s.quickSlots:Object.prototype.hasOwnProperty.call(s,'quickSlots')?[]:defaults.quickSlots;
     const validQuick=id=>stockedHotbarItem(s,id,['seed',...GIFT_TYPES])?id:null;
     s.quickSlots=Array.from({length:QUICK_COUNT},(_,i)=>validQuick(oldKeys[i]));
+    { const n=5+QUICK_COUNT,o=s.hotbarOrder; s.hotbarOrder=Array.isArray(o)&&o.length===n&&[...o].sort((x,y)=>x-y).every((v,i)=>v===i)?o.slice():Array.from({length:n},(_,i)=>i); }   // 단축칸 1~9의 순서(자리 → 칸)
     const active=Math.floor(num(s.activeSlot,0));
     s.activeSlot=active>=0&&active<5+QUICK_COUNT?active:0;
     // Missing fields belong to older saves. Explicitly cleared selections stay empty.

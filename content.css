@@ -629,7 +629,7 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 #modal[data-view="bag"] .pocket-art .seed-packet .item-art:last-child{width:32px!important;height:32px!important}
 #modal[data-view="bag"] .expansion-tip .item-art{width:32px;height:32px}
 /* 가방 아래 단축칸: 1~9번을 한 줄에 */
-#modal[data-view="bag"] .quick-row{grid-template-columns:repeat(5,minmax(0,1fr)) 6px repeat(4,minmax(0,1fr));gap:6px}
+#modal[data-view="bag"] .quick-row{grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
 #modal[data-view="bag"] .quick-row .rack-gap{align-self:center;height:28px;width:2px;justify-self:center;background:#e3d5b0;border-radius:2px}
 #modal[data-view="bag"] .quick-row [data-hot]{position:relative;display:grid;place-items:center;height:48px;border-radius:16px;padding:2px;background:#e9efd9;box-shadow:0 3px #d3dcbc;color:#a59464;font-size:20px}
 #modal[data-view="bag"] .quick-row [data-hot]>*{pointer-events:none}
@@ -640,3 +640,18 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 #modal[data-view="bag"] .quick-row [data-hot] :is(.item-art,.seed-packet){width:32px!important;height:32px!important}
 #modal[data-view="bag"] .quick-row [data-hot] .seed-packet .item-art:last-child{width:16px!important;height:16px!important;left:auto;right:-4px;top:-4px}
 @media (max-width:520px){#modal[data-view="bag"] .quick-row{gap:4px}#modal[data-view="bag"] .quick-row :is([data-hot],[data-rack]){height:40px;border-radius:12px}}
+
+/* 단축칸 순서 바꾸기 */
+#modal[data-view="bag"] .pocket-rack>div:first-child{gap:8px}
+#modal[data-view="bag"] .pocket-rack>div:first-child span{flex:1;text-align:right}
+#modal[data-view="bag"] .rack-swap{padding:4px 12px;font-size:13px;--button:#f3ebd4}
+#modal[data-view="bag"] .rack-swap[aria-pressed=true]{--button:var(--teal);--under:#116154;--text:#fffef5}
+#modal[data-view="bag"] .rack-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+#modal[data-view="bag"] .rack-tools small{color:#8a7a5a;font-size:12.5px}
+#modal[data-view="bag"] .rack-tools button{padding:3px 10px;font-size:12.5px;--button:transparent;box-shadow:none;color:#8a7a5a;text-decoration:underline}
+#modal[data-view="bag"] .quick-row [data-pos]{cursor:grab}
+#modal[data-view="bag"] .quick-row [data-pos].drop-to{background:#ffdf80;box-shadow:0 3px #d1ac50}
+#modal[data-view="bag"] .pocket-rack.swapping .quick-row [data-pos]{animation:rackWiggle .5s ease-in-out infinite alternate}
+#modal[data-view="bag"] .pocket-rack.swapping .quick-row [data-pos].picked{animation:none;background:#ffdf80;box-shadow:0 0 0 3px #e0a030}
+@keyframes rackWiggle{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){#modal[data-view="bag"] .pocket-rack.swapping .quick-row [data-pos]{animation:none}}
