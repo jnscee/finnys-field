@@ -840,13 +840,7 @@
       c.restore();
       if (item.kind === 'lamp' && this.presentation.lighting) {
         const night = state.minutes >= 1050 || state.minutes < 400;
-        if (night) {   // 밤에는 가스등에 불이 켜진다: 등 주위의 빛무리와 발밑의 빛 웅덩이
-          const gx = p.x, gy = p.y - height * .8, rad = 112 * p.scale, glow = c.createRadialGradient(gx, gy, 2, gx, gy, rad);
-          glow.addColorStop(0, 'rgba(255,232,160,.9)'); glow.addColorStop(.25, 'rgba(255,205,115,.58)'); glow.addColorStop(1, 'rgba(255,190,90,0)');
-          c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = glow; c.beginPath(); c.arc(gx, gy, rad, 0, Math.PI * 2); c.fill();
-          c.globalAlpha = .3; oval(c, p.x, p.y + 4, 78 * p.scale, 24 * p.scale, '#ffd98a'); c.restore();
-          c.save(); c.globalAlpha = .95; oval(c, gx, gy, 9 * p.scale, 11 * p.scale, '#ffe9a0'); c.restore();
-        }
+        if (night) (this.bLamps || (this.bLamps = [])).push({ x: p.x, y: p.y - height * .8, s: p.scale });   // 불빛은 밤의 어두움을 덮은 뒤에 그린다
       }
     }
     coversPlayer(item, anchor, width, height, player) {
@@ -1018,9 +1012,9 @@
       const h = actor.id === 'sebastian' ? 74 : 61;
       c.save();
       c.translate(p.x, p.y); c.scale(s, s);
-      oval(c, 0, 0, 14, 5, window.FinnyDesktop?'#17231c84':'#192023a3');
+      oval(c, 0, 0, 14, 5, window.FinnyDesktop?'#121c17b0':'#121a1ccc');
       c.transform(1, 0, dx, dy * this.bView.pitch, 0, 0);
-      c.fillStyle = window.FinnyDesktop?'#17252280':'#17222ba0'; c.beginPath();
+      c.fillStyle = window.FinnyDesktop?'#121e1bac':'#111a22c8'; c.beginPath();
       c.moveTo(-9, 0); c.lineTo(-15, h * .63); c.lineTo(-9, h * .7);
       c.arc(0, h * .8, 12, Math.PI * 1.25, -Math.PI * .25, true);
       c.lineTo(15, h * .63); c.lineTo(8, 0); c.closePath(); c.fill(); c.restore();
@@ -1043,9 +1037,9 @@
         const span = item.w * pivot.scale;
         fill(c, pivot.x - span / 2, pivot.y - 3, span, 10 * pivot.scale, '#101c1d66');
       } else {
-        oval(c, pivot.x, pivot.y, item.w * pivot.scale * .35, 8 * pivot.scale, '#11241e60');
+        oval(c, pivot.x, pivot.y, item.w * pivot.scale * .35, 8 * pivot.scale, '#0d1d1888');
       }
-      c.globalAlpha *= window.FinnyDesktop ? (item.kind==='manor' ? .36 : .48) : (item.kind==='manor' ? .46 : .61);
+      c.globalAlpha *= window.FinnyDesktop ? (item.kind==='manor' ? .5 : .66) : (item.kind==='manor' ? .6 : .8);
       c.transform((b.x - a.x) / frame.w, (b.y - a.y) / frame.w, (d.x - a.x) / frame.h, (d.y - a.y) / frame.h, a.x, a.y);
       c.drawImage(frame.shadow, 0, 0); c.restore();
     }
@@ -1342,7 +1336,20 @@
       }
       c.restore();
       if (state.minutes >= 420 || state.weather === 'rain' || !this.presentation.lighting || this.presentation.quality === 'low') super.atmosphere(c, state, map, time);
-      this.sunlight(c, state); this.drawLabels(c, state);
+      this.sunlight(c, state);
+      // 밤의 가스등: 어두움 위에 따뜻한 불빛을 더한다.
+      if (this.bLamps?.length) {
+        c.save(); c.globalCompositeOperation = 'lighter';
+        for (const l of this.bLamps) for (const [rad, a0, a1] of [[330 * l.s, .22, .09], [120 * l.s, .42, .18], [30 * l.s, .7, .35]]) {
+          const g = c.createRadialGradient(l.x, l.y, 1, l.x, l.y, rad); g.addColorStop(0, `rgba(255,214,130,${a0})`); g.addColorStop(.35, `rgba(255,176,80,${a1})`); g.addColorStop(1, 'rgba(255,160,60,0)');
+          c.fillStyle = g; c.beginPath(); c.arc(l.x, l.y, rad, 0, Math.PI * 2); c.fill();
+        }
+        c.globalCompositeOperation = 'source-over';
+        for (const l of this.bLamps) { c.globalAlpha = .85; oval(c, l.x, l.y, 5 * l.s, 7 * l.s, '#fff3c4'); }
+        c.restore();
+      }
+      this.bLamps = [];
+      this.drawLabels(c, state);
       if(measuring){
         const t=this.frameTimings||(this.frameTimings={});
         t.floor=sceneStart-floorStart;t.scene=focusStart-sceneStart;t.focus=otherStart-focusStart;

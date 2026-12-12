@@ -317,12 +317,12 @@
 @media(prefers-reduced-motion:reduce) {#dialogue .stage-cast .portrait {animation:none!important}}
 
 /* 메이린의 그림은 얼굴이 크게 그려져 있어 피니안과 머리 크기를 맞춘다 */
-#dialogue .stage-cast .portrait.meyrin {transform:scale(1.0)}
+#dialogue .stage-cast .portrait.meyrin {transform:scale(0.9)}
 
 /* 대화 화면의 초상: 세바스찬의 얼굴 크기를 기준으로 다른 사람들을 맞춘다 */
 #dialogue .stage-cast .portrait.finnian {transform:scale(0.82);transform-origin:50% 100%}
 #dialogue .stage-cast .portrait.bard {transform:scale(0.98);transform-origin:50% 100%}
-#dialogue .stage-cast .portrait.meyrin {transform:scale(1.0);transform-origin:50% 100%}
+#dialogue .stage-cast .portrait.meyrin {transform:scale(0.9);transform-origin:50% 100%}
 #dialogue .stage-cast .portrait.tanaka {transform:scale(0.96);transform-origin:50% 100%}
 #dialogue .stage-cast .portrait.ciel {transform:scale(0.92);transform-origin:50% 100%}
 #dialogue .stage-cast .portrait.snake {transform:scale(1.15);transform-origin:50% 100%}
