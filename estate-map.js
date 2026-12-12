@@ -142,13 +142,11 @@
     }
     if(meadow) {
       out+=repeat(12,i=>use('flower',9.6+i*1.98+(i>=6?.76:0),8.25,.99));
-      out+=repeat(9,i=>use('flower',9.6+i*1.05,21.8,.84));
-
-      out+=rect(31.6,11.45,2.2,.79,'#a77349')+rect(31.66,11.51,2.08,.28,'#efc187');
-      out+=circle(14.7,20.2,1.05,'#c99463')+circle(14.7,20,1,'#fff4cf')+use('flower',14.7,20,.96)+use('crate',18.12,12.26,.95);
-      out+=rect(23.8,28.8,6.4,4.4,'#e4d9b8')+rect(24,29,6,4,'#c3a186');
-      out+=rect(7.8,28.8,8.4,7.4,S.quests?.gardenExtension?'#a67d54':'#89ac705e');
-      if(!S.quests?.gardenExtension)out+=icon(circle(0,0,.93,'#937c57')+use('lock',0,0),12,32.4,.95);
+      const { extension, flowers }=F.GARDEN_BEDS;
+      const [x,y,w,h]=extension;
+      out+=rect(x-.2,y-.2,w+.4,h+.4,S.quests?.gardenExtension?'#a67d54':'#89ac705e');
+      out+=rect(...flowers,'#d7b198');
+      if(!S.quests?.gardenExtension)out+=icon(circle(0,0,.93,'#937c57')+use('lock',0,0),x+w/2,y+h/2,.95);
       for(const spot of m.objects.filter(o=>o.kind==='orchard')){
         const tree=(S.orchard||[]).find(t=>t.id===spot.id),status=F.treeStatus?.(S,spot.id);
         const age=tree?.tree?Math.max(0,S.day-tree.plantedDay):0;
@@ -334,11 +332,11 @@
     if(m.interior)labels+=roomText(m,target?.id);
     for(const p of pins)if(p.label)caption(p.x,p.y,p.label,p.c,p.offsets);
     if(m.id==='garden'){
-      caption(13,13.53,'채소밭','#694328',[[0,0],[0,1.84]]);
-      caption(24.5,13.5,'온실 경작지','#5b7050',[[0,0],[0,1.84]],typeSize*.86);
-      caption(12,32.4,'채소밭','#694328',[[0,S.quests?.gardenExtension?0:2],[0,-2]],typeSize*.91);
-      caption(27,30.9,'화단','#985c73',[[0,0],[0,2.1]]);
-      caption(29,36.5,'과수원','#456d48',[[0,0],[0,2.15]]);
+      const { starter, extension, flowers }=F.GARDEN_BEDS;
+      for(const [[x,y,w,h],label,color] of [
+        [starter,'채소밭','#694328'], [extension,'확장 밭','#694328'], [flowers,'화단','#985c73']
+      ])caption(x+w/2,y+h/2,label,color,[[0,0],[0,1.84]],typeSize*.88);
+      caption(12,36.6,'과수원','#456d48',[[0,0],[0,2.15]]);
     }
     const compass=!m.interior?icon(circle(0,0,1.46,'#fffbe1ed')+
       shape('M0-1.22L.65.52 0 .23-.65.52Z','#be5239')+shape('M0 1.22L.47.44 0 .25-.47.44Z','#5b8b7a'),2.25,2.26):'';

@@ -39,7 +39,7 @@
       chat:['아까부터 정원에 웃음소리가 들리는군. ……그래, 즐거워 보이니 됐어.', '엘리자베스가 자네를 칭찬하더군. 장미에 가시 하나 남기지 않고 다듬어 준다고.', '시엘을 만나러 온 거야. 동생을 따라온 건…… 겸사겸사지.'],
       love:['rose','white_tart'], like:['tea','strawberry','violet'], thanks:'고맙네. 잘 받겠어.',
       requests:[], bonds:[] },
-    lizzy: { name: '엘리자베스', role: '시엘의 약혼녀', when: [2, 9], hours: [600, 1020], at: ['garden', 16.5, 21.7], rain: ['grandHall', 'reception'],
+    lizzy: { name: '엘리자베스', role: '시엘의 약혼녀', when: [2, 9], hours: [600, 1020], at: ['garden', 23.07, 20.38], rain: ['grandHall', 'reception'],
       style: { skin: '#f3d6c2', hair: '#f0cf6a', hairLight: '#f8e6a0', coat: '#e58aa6', coatLight: '#f4b9c9', pants: '#f7dfe6', height: 41 },
       hello: ['피니안! 오늘 정원도 너~무 귀여워!', '어머, 피니! 그 꽃 좀 보여 줘! 너~무 귀엽다!', '안녕, 피니안! 시엘은 오늘도 서재에 있어?'],
       chat: ['이 정원에 리본을 달면 훨씬 귀여울 것 같지 않아?', '시엘은 웃으면 귀여운데 맨날 찡그려. 피니가 간지럼이라도 태워 봐!', '어머님은 정원 검사할 때 자를 들고 오셔. 진짜야! 피니안, 고랑 똑바로!'],
@@ -152,7 +152,7 @@
   // 손님별 동선: [맑은 날, 비 오는 날]. 각 칸은 [지도, 방] 또는 [지도, x, y].
   const ROUTES = {
     edward: [[['grandHall','grandFoyer'], ['garden',20.6,15.3], ['hall2','study']], [['grandHall','grandFoyer'], ['grandHall', 'dining'], ['hall2','study']]],
-    lizzy: [[['grandHall', 'reception'], ['garden', 16.5, 21.7], ['hall2', 'privateLounge']], [['grandHall', 'reception'], ['grandHall', 'musicRoom'], ['hall2', 'privateLounge']]],
+    lizzy: [[['grandHall', 'reception'], ['garden', 23.07, 20.38], ['hall2', 'privateLounge']], [['grandHall', 'reception'], ['grandHall', 'musicRoom'], ['hall2', 'privateLounge']]],
     frances: [[['grandHall', 'grandFoyer'], ['garden', 20.6, 15.3], ['grandHall', 'dining']], [['grandHall', 'grandFoyer'], ['grandHall', 'musicRoom'], ['grandHall', 'dining']]],
     soma: [[['hall', 'kitchen'], ['garden', 24.4, 16.7], ['grandHall', 'musicRoom']], [['hall', 'kitchen'], ['grandHall', 'dining'], ['grandHall', 'musicRoom']]],
     agni: [[['hall', 'kitchen'], ['grandHall', 'dining'], ['hall', 'kitchen']], [['hall', 'kitchen'], ['grandHall', 'dining'], ['hall', 'kitchen']]],

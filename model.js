@@ -9,12 +9,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
   const STACK_SIZE = 20;
-  // The original single save is retained as a migration backup.
-  const SAVE_KEY = 'phantomhive-garden-v1';
+  // The rebuilt garden starts a new set of save slots. Earlier keys remain available to earlier builds.
+  const SAVE_VERSION = 2;
+  const SAVE_KEY = 'phantomhive-garden-v2';
   const SAVE_SLOT_COUNT = 3;
-  const SAVE_SLOT_PREFIX = 'phantomhive-garden-slot-v1-';
-  const AUTO_SAVE_KEY = 'phantomhive-garden-autosave-v1';
-  const SAVE_MIGRATION_KEY = 'phantomhive-garden-slots-migrated-v1';
+  const SAVE_SLOT_PREFIX = 'phantomhive-garden-slot-v2-';
+  const AUTO_SAVE_KEY = 'phantomhive-garden-autosave-v2';
+  const SAVE_MIGRATION_KEY = 'phantomhive-garden-slots-migrated-v2';
   const SAVE_FORMAT = 'phantomhive-garden-slot';
   const CROPS = {
     turnip: { id: 'turnip', name: '순무', days: 2, price: 14, sell: 42, color: '#e7ded2', leaf: '#72a34b', icon: '🥬', description: '나흘이면 자라는 첫 채소. 주방 납품에 필요합니다.' },
@@ -68,10 +69,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     prepare: { id: 'prepare', name: '밭 준비', title: '밭 준비', giver: '세바스찬', description: '땅 3칸을 갈고, 씨앗 3개를 심고, 물을 3번 주세요.', reward: '정원 예산 £60 · 순무 씨앗 6 · 장미 씨앗 4 · 빵 1', rewards: { gold: 60, items: { turnip_seed: 6, rose_seed: 4, bread: 1 } } },
     firstHarvest: { id: 'firstHarvest', name: '순무 납품', title: '순무 납품', giver: '세바스찬', prerequisite: 'prepare', costs: { turnip: 3 }, description: '순무 3개를 수확해 세바스찬에게 가져다주세요.', reward: '정원 예산 £216 · 새 씨앗 · 납품 이벤트', rewards: { gold: 216, items: { carrot_seed: 6, potato_seed: 4, herb_seed: 4 } } },
     gardenExtension: { id: 'gardenExtension', name: '남쪽 채소밭 정비', title: '남쪽 채소밭 정비', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { timber: 6, stone: 4, fiber: 4 }, description: '목재 6 · 돌 4 · 식물 섬유 4를 모아 남쪽 채소밭을 정비하세요.', reward: '채소밭 56칸 · 정원 예산 £84 · 당근 씨앗 8 · 감자 씨앗 8', rewards: { gold: 84, items: { carrot_seed: 8, potato_seed: 8 } } },
-    receptionFlowers: { id: 'receptionFlowers', name: '응접실의 꽃', title: '응접실의 꽃', giver: '세바스찬', prerequisite: 'prepare', costs: { rose: 3 }, description: '남쪽 화단에서 장미 3송이를 길러 응접실 꽃꽂이에 납품하세요.', reward: '정원 예산 £108 · 장미 씨앗 6 · 온실 복구 의뢰', rewards: { gold: 108, items: { rose_seed: 6 } } },
+    receptionFlowers: { id: 'receptionFlowers', name: '응접실의 꽃', title: '응접실의 꽃', giver: '세바스찬', prerequisite: 'prepare', costs: { rose: 3 }, description: '저택 오른쪽 화단에서 장미 3송이를 길러 응접실 꽃꽂이에 납품하세요.', reward: '정원 예산 £108 · 장미 씨앗 6 · 온실 복구 의뢰', rewards: { gold: 108, items: { rose_seed: 6 } } },
     pantryDelivery: { id: 'pantryDelivery', name: '주방 채소 납품', title: '주방 채소 납품', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { carrot: 3, potato: 3 }, description: '주방에서 쓸 당근 3개와 감자 3개를 세바스찬에게 납품하세요.', reward: '정원 예산 £180 · 허브 씨앗 6 · 딸기 씨앗 4 · 백딸기 씨앗 6', rewards: { gold: 180, items: { herb_seed: 6, strawberry_seed: 4, white_strawberry_seed: 6 } } },
     rareTrial: { id: 'rareTrial', name: '희귀 품종 시험 재배', title: '희귀 품종 시험 재배', giver: '세바스찬', prerequisite: 'pantryDelivery', costs: { white_strawberry: 3 }, description: '채소밭이나 온실에서 백딸기를 길러 시험 재배용 열매 3개를 세바스찬에게 납품하세요.', reward: '시험 재배 완료 · 정원 예산 £216 · 백딸기 씨앗 4', rewards: { gold: 216, items: { white_strawberry_seed: 4 } } },
-    orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 £144 · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 144, items: { apple_sapling: 2, pear_sapling: 2 } } },
+    orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남서쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 £144 · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 144, items: { apple_sapling: 2, pear_sapling: 2 } } },
     patrol: { id: 'patrol', name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 £240 · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
     camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: '정원 예산 £420 · 철 5 · 딸기 씨앗 6', rewards: { gold: 420, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
     greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '타나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 복구 · 정원 예산 £180 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
@@ -80,7 +81,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const rect = (x, y, w, h, kind) => ({ x, y, w, h, kind });
   const tree = (x, y) => rect(x, y, .9, .9, 'tree');
   const resource = (id, x, y, item, amount = 3) => ({ id, kind: 'gather', x, y, resource: item, amount, label: ITEMS[item].name + ' 모으기' });
-  const ORCHARD_SPOTS = [35, 38].flatMap((y, row) => [25, 29, 33].map((x, column) => ({ id: 'orchard-' + (row * 3 + column), x, y })));
+  const GARDEN_REVISION = 2;
+  const GARDEN_BEDS = {
+    starter: [10, 12, 8, 5],
+    extension: [10, 18, 8, 7],
+    flowers: [25, 11, 6, 4]
+  };
+  const ORCHARD_SPOTS = [34.8, 38.4].flatMap((y, row) => [8, 12, 16].map((x, column) => ({ id: 'orchard-' + (row * 3 + column), x, y })));
   // The roof/back of a sprite is elevated scenery. Only the lower footprint
   // blocks feet. Keep the visual rectangle and its front centre for sorting.
   const frontFootprint = (base, w, h) => ({
@@ -154,65 +161,63 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     ...[488,932].flatMap(x=>[hallRect(x,66,28,250,'wall'),hallRect(x,414,28,86,'wall')])
   ];
   function gardenPaths(map) {
-    const axis = 20.7;
+    const axis = HOUSE_AXIS;
     const routes = [
-      [[[axis, 7.8], [axis, 38.5]], 2.1],
+      [[[axis, 7.8], [axis, 33.75]], 2.1],
       [[[axis, 9.15], [38.45, 9.15]], 1.65],
-      [[[12, 29.15], [12, 27.45], [27, 27.45], [27, 29.15]], 1.32]
+      [[[axis, 11.05], [14, 11.05]], 1.06],
+      [[[6.1, 17.43], [axis, 17.43], [25.3, 17.43]], 1.1],
+      [[[9.6, 29.5], [axis, 29.5]], 1.26],
+      [[[axis, 32.6], [34.1, 32.6]], 1.23]
     ];
-    const object = id => map.objects.find(o => o.id === id);
-    const greenhouse = object('greenhouse');
-    if (greenhouse) {
-      const y = greenhouse.y + .55;
-      routes.push([[[axis, y], [greenhouse.x, y], [greenhouse.x, greenhouse.y]], 1.1]);
-    }
-    const shops = ['seedShop', 'workbench'].map(object).filter(o => o && o.x > 22);
-    const plaza = shops.length ? {
-      x: Math.min(...shops.map(o => o.x)) - 2.35,
-      right: Math.max(...shops.map(o => o.x)) + 3.2,
-      y: Math.min(...shops.map(o => o.y)) - .35,
-      bottom: Math.max(...shops.map(o => o.y)) + 1.2
-    } : null;
+    const greenhouse = map.objects.find(o => o.id === 'greenhouse');
+    if (greenhouse) routes.push([[[greenhouse.x, greenhouse.y], [greenhouse.x, 17.43]], 1.0]);
+    const plaza = { x: 23.2, y: 17.25, right: 27.8, bottom: 20.75 };
     return { routes, plaza };
   }
   const MAPS = {
     garden: {
       id: 'garden', name: '팬텀하이브 저택 · 뒤뜰', shortName: '뒤뜰 정원', w: 40, h: 42, ground: 'grass',
       solids: [
-        lamp(5.8,10.1), lamp(18.5,17.5), lamp(22.2,19), lamp(7.4,24.3), lamp(30,19.4),
-        // Close the house and both planted wings all the way up to the map edge.
+        lamp(19, 10), lamp(22.4, 10), lamp(19.1, 21.5), lamp(22.35, 21.5), lamp(22.35, 30.4),
         outdoorProp(HOUSE_AXIS-HOUSE_WIDTH/2,0,HOUSE_WIDTH,7.82,'mansion',0,7.82),
         rect(0,0,HOUSE_AXIS-HOUSE_WIDTH/2,7.82,'tree'),
         rect(HOUSE_AXIS+HOUSE_WIDTH/2,0,40-HOUSE_AXIS-HOUSE_WIDTH/2,7.82,'tree'),
-        outdoorProp(1.72,4.8,3.85,3.46,'shed',.28,1.15),
-        rect(28.4, 13.0, 7.8, 5.7, 'pond'), rect(27.5, 14.0, 9.0, 3.8, 'pond'),
-        outdoorProp(21.75, 10.3, 5.7, 5.1, 'greenhouse', .45, 1.25), outdoorProp(31.4, 19.7, 4.6, 3.5, 'shed', .48, 1.15),
-        rect(8.3, 11.2, .15, 4.8, 'fence'), rect(17.35, 11.2, .15, 4.8, 'fence'),
-        rect(8.5, 10.65, 3.1, .15, 'fence'), rect(14.1, 10.65, 3.25, .15, 'fence'),
-        rect(8.5, 16.1, 3.1, .15, 'fence'), rect(14.1, 16.1, 3.25, .15, 'fence'),
-        // The south vegetable garden has two-tile gates on both ends.
-        rect(7.35, 28.35, .15, 8.3, 'fence'), rect(16.5, 28.35, .15, 8.3, 'fence'),
-        rect(7.5, 28.35, 3.5, .15, 'fence'), rect(13, 28.35, 3.65, .15, 'fence'),
-        rect(7.5, 36.5, 3.5, .15, 'fence'), rect(13, 36.5, 3.65, .15, 'fence'),
-        rect(23.35, 28.35, .15, 5.3, 'fence'), rect(30.5, 28.35, .15, 5.3, 'fence'),
-        rect(23.5, 28.35, 2.5, .15, 'fence'), rect(28, 28.35, 2.65, .15, 'fence'),
-        rect(23.5, 33.5, 7.15, .15, 'fence'),
-        outdoorProp(31.6, 11.65, 2.2, .55, 'gardenBench', .18, .30), outdoorProp(13.2, 19.5, 3, 1.3, 'teaTable', .28, .55),
-        outdoorProp(10.45, 19.95, 1.1, .75, 'birdbath', .18, .36),
-        rect(19.1, 24.5, .35, .6, 'archPost'), rect(21.95, 24.5, .35, .6, 'archPost'),
-        rect(24.45, 24.45, .55, .55, 'orchardTree'), rect(27.25, 24.45, .55, .55, 'orchardTree'), rect(30.05, 24.45, .55, .55, 'orchardTree'),
-        rect(0, 10.0, 3.0, 6.1, 'tree'),
-        rect(37.3, 12.1, 2.7, 6.7, 'tree'), rect(0, 40.3, 17.4, 1.7, 'wall'), rect(22.7, 40.3, 17.3, 1.7, 'wall')
+        outdoorProp(3.05, 10.15, 5.7, 5.1, 'greenhouse', .45, 1.25),
+        outdoorProp(8.4, 24.75, 3.85, 3.46, 'shed', .28, 1.15),
+        outdoorProp(15.25, 24.7, 4.6, 3.5, 'shed', .48, 1.15),
+        rect(30.1, 16.0, 6.9, 5.7, 'pond'), rect(29.2, 17.0, 8.4, 3.75, 'pond'),
+        outdoorProp(24.0, 18.15, 2.85, 1.3, 'teaTable', .28, .55),
+        outdoorProp(26.4, 16.05, 1.05, .75, 'birdbath', .18, .36),
+        outdoorProp(31.6, 22.16, 2.2, .55, 'gardenBench', .18, .30),
+        // Two kitchen-garden beds open onto the same central crosswalk.
+        rect(9.52, 11.68, .15, 5.51, 'fence'), rect(9.52, 17.82, .15, 7.58, 'fence'), rect(18.38, 11.68, .15, 5.3, 'fence'),
+        rect(18.38, 17.86, .15, 7.5, 'fence'), rect(9.65, 11.68, 3.3, .15, 'fence'), rect(15.05, 11.68, 3.48, .15, 'fence'),
+        rect(9.65, 17.04, 3.3, .15, 'fence'), rect(15.05, 17.04, 3.48, .15, 'fence'),
+        rect(9.65, 17.82, 3.3, .15, 'fence'), rect(15.05, 17.82, 3.48, .15, 'fence'),
+        rect(9.65, 25.25, 3.3, .15, 'fence'), rect(15.05, 25.25, 3.48, .15, 'fence'),
+        // A single rail separates the pastures from the path without closing the yards.
+        rect(23.8, 33.4, .15, 3.95, 'fence'), rect(30.25, 33.4, .15, 3.95, 'fence'),
+        rect(37.23, 33.4, .15, 3.95, 'fence'), rect(23.8, 37.35, 13.58, .15, 'fence'),
+        // The formal east flower bed has a centred opening toward the house.
+        rect(24.57, 10.6, .15, 4.72, 'fence'), rect(31.35, 10.6, .15, 4.72, 'fence'),
+        rect(24.72, 10.6, 2.28, .15, 'fence'), rect(29, 10.6, 2.5, .15, 'fence'),
+        rect(24.72, 15.17, 6.78, .15, 'fence'),
+        ...[[1.15,11],[1.15,16.4],[1.15,21.1],[1.15,24.3],[1.15,29.2],[1.15,33.3],[1.15,37.1],
+          [38.35,12],[38.35,15.1],[38.35,22.6],[38.35,25.6],[38.35,31.7],[38.35,35.5],
+          [5.85,21.4],[7.55,21.4],[24.3,24.57],[27.2,24.57],[30.1,24.57],[33,24.57],
+          [5.35,34.4],[5.35,37.8],[18.25,34.4],[18.25,37.8]].map(([x,y])=>rect(x,y,.55,.55,'orchardTree')),
+        rect(0, 40.3, 17.4, 1.7, 'wall'), rect(22.7, 40.3, 17.3, 1.7, 'wall')
       ],
       objects: [
-        { id: 'sebastian', kind: 'npc', x: 19, y: 10, label: '세바스찬', portrait: 'sebastian', role: '집사', color: '#28313b' },
-        { id: 'seedShop', kind: 'shop', x: 3.65, y: 8.94, label: '씨앗과 물품', color: '#bc9258' },
-        { id: 'shipping', kind: 'ship', x: 18.1, y: 12.3, label: '출하 상자' },
-        { id: 'workbench', kind: 'workbench', x: 33.1, y: 23.7, label: '농기구 작업대' },
-        { id: 'greenhouse', kind: 'greenhouse', x: 24.6, y: 16.05, label: '오래된 온실' },
-        { id: 'pondBench', kind: 'inspect', x: 32.7, y: 12.75, rest:true, label: '연못 벤치 · 낮 휴식' },
+        { id: 'sebastian', kind: 'npc', x: 18.9, y: 10.15, label: '세바스찬', portrait: 'sebastian', role: '집사', color: '#28313b' },
+        { id: 'seedShop', kind: 'shop', x: 10.32, y: 28.85, label: '씨앗과 물품', color: '#bc9258' },
+        { id: 'shipping', kind: 'ship', x: 19.05, y: 13.2, label: '출하 상자' },
+        { id: 'workbench', kind: 'workbench', x: 17.55, y: 28.85, label: '농기구 작업대' },
+        { id: 'greenhouse', kind: 'greenhouse', x: 5.9, y: 15.9, label: '오래된 온실' },
+        { id: 'pondBench', kind: 'inspect', x: 32.7, y: 23.0, rest:true, label: '연못 벤치 · 낮 휴식' },
         ...ORCHARD_SPOTS.map(p => ({ ...p, kind: 'orchard', label: '과수원' })),
-        resource('gardenWood', 29.5, 23.7, 'timber', 3), resource('gardenStone', 26.2, 20.6, 'stone', 3), resource('gardenFiber', 23.5, 18.0, 'fiber', 3)
+        resource('gardenWood', 4.4, 24.5, 'timber', 3), resource('gardenStone', 36.6, 25.1, 'stone', 3), resource('gardenFiber', 27.95, 22.85, 'fiber', 3)
       ],
       portals: [
         { id: 'manorDoor', x: 19.9, y: 8.1, w: 1.6, h: 1.1, to: 'hall', spawn: hallSpawn(724, 919, 'up'), label: '저택 중앙 홀 후문' },
@@ -767,7 +772,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const DIALOGUE = {
     sebastian: [
       ['피니, 오늘부터 뒤뜰의 밭을 맡아 주세요.', '우선 땅을 세 칸 갈고 씨앗을 심으세요. 물 주는 것도 잊지 마시고요.', '순무가 자라면 세 개를 주방에 쓰겠습니다. 먼저 작은 밭부터 시작하지요.'],
-      ['잘 자라고 있습니까, 피니?', '물 준 작물은 밤사이 자랍니다. 서두른다고 줄기를 잡아당기지는 마세요.', '남쪽 화단에는 장미를 심어 주세요. 채소를 기르는 밭과 구분해 두었습니다.'],
+      ['잘 자라고 있습니까, 피니?', '물 준 작물은 밤사이 자랍니다. 서두른다고 줄기를 잡아당기지는 마세요.', '저택 오른쪽 화단에는 장미를 심어 주세요. 채소를 기르는 밭과 구분해 두었습니다.'],
       ['피니, 주방 채소와 응접실 꽃을 따로 준비해 주세요.', '남쪽 채소밭과 과수원 정비도 맡기겠습니다. 필요한 자재가 모이는 일부터 보고하세요.', '숲 순찰 보고는 별도로 받겠습니다. 정원에 쓸 자재는 뒤뜰에서도 모을 수 있습니다.'],
       ['피니, 정원 구역마다 필요한 일을 확인해 주세요.', '수확물은 주방 납품과 출하로 나누고, 다 쓴 자재도 점검해 두세요.']
     ],
@@ -796,27 +801,18 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function result(ok, text, extra) { return Object.assign({ ok, text }, extra || {}); }
   function num(n, fallback = 0) { return Number.isFinite(Number(n)) ? Number(n) : fallback; }
   function makePlots(x0, y0, w, h, zone = 'vegetables') { const out = []; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) out.push({ x, y, zone, tilled: false, crop: null, watered: false, growth: 0, quality: 1 }); return out; }
-  function plotZone(p) { return p.x >= 24 && p.x < 30 && p.y >= 29 && p.y < 33 ? 'flowers' : 'vegetables'; }
+  function plotZone(p) {
+    const [x,y,w,h]=GARDEN_BEDS.flowers;
+    return !p.greenhouse && p.x>=x && p.x<x+w && p.y>=y && p.y<y+h ? 'flowers' : 'vegetables';
+  }
   function ensurePlotRegion(s, x, y, width, height, zone = 'vegetables') {
     const present = new Set(s.plots.map(p => p.x + ',' + p.y));
     for (const p of makePlots(x, y, width, height, zone)) if (!present.has(p.x + ',' + p.y)) s.plots.push(p);
   }
   function syncGardenPlots(s) {
-    // The historic greenhouse is independent of the new southern annex.
     if (s.quests.greenhouse) { s.flags.gardenExpanded = true; s.flags.greenhouseRestored = true; }
-    // 바깥의 온실 밭(5×6)은 없앴다. 온실 밭은 온실 안에 따로 생긴다.
-    // 예전 저장에 남은 그 자리의 밭은 지우고, 심어 둔 작물은 씨앗으로 돌려준다(한 번만).
-    if ((s.flags.gardenExpanded || s.quests.greenhouse) && !s.greenhouseBedCleared) {
-      const [oldX,oldY]=s.greenhousePlotOrigin||[22,11];
-      s.plots=s.plots.filter(p=>{
-        const inBed=!p.greenhouse&&p.x>=oldX&&p.x<oldX+5&&p.y>=oldY&&p.y<oldY+6;
-        if(inBed&&p.crop&&ITEMS[p.crop+'_seed'])s.inventory[p.crop+'_seed']=(+s.inventory[p.crop+'_seed']||0)+1;
-        return !inBed;
-      });
-      s.greenhouseBedCleared=true; delete s.greenhousePlotOrigin;
-    }
-    ensurePlotRegion(s, 24, 29, 6, 4, 'flowers');
-    if (s.quests.gardenExtension) ensurePlotRegion(s, 8, 29, 8, 7);
+    ensurePlotRegion(s, ...GARDEN_BEDS.flowers, 'flowers');
+    if (s.quests.gardenExtension) ensurePlotRegion(s, ...GARDEN_BEDS.extension);
     for (const p of s.plots) p.zone = plotZone(p);
   }
   function makeOrchard() { return ORCHARD_SPOTS.map(p => ({ ...p, tree: null, plantedDay: 0, lastHarvestDay: 0 })); }
@@ -832,11 +828,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function newGame() {
     return {
-      version: 1, hallLayoutVersion: HALL_LAYOUT_VERSION, saveSlotId: null, day: 1, minutes: 390, weather: 'sunny', mapId: 'garden',
+      version: SAVE_VERSION, hallLayoutVersion: HALL_LAYOUT_VERSION, saveSlotId: null, day: 1, minutes: 390, weather: 'sunny', mapId: 'garden',
       player: { x: 13.5 * TILE, y: 10.5 * TILE, face: 'down', hp: 120, maxHp: 120, rp: 100, maxRp: 100, level: 1, xp: 0, attack: 25 },
       gold: 180, inventory: { turnip_seed: 12, carrot_seed: 3, herb_seed: 2, bread: 3 }, storage: {},
       quickSlots: ['carrot_seed','herb_seed',null,null], activeSlot: 0, selectedSeed: 'turnip_seed', selectedFood: 'bread',
-      plots: [...makePlots(9, 11, 8, 5), ...makePlots(24, 29, 6, 4, 'flowers')], orchard: makeOrchard(),
+      plots: [...makePlots(...GARDEN_BEDS.starter), ...makePlots(...GARDEN_BEDS.flowers, 'flowers')], orchard: makeOrchard(),
       skills: { farming: 1, combat: 1, foraging: 1, cooking: 1 }, skillXP: { farming: 0, combat: 0, foraging: 0, cooking: 0 },
       quests: { prepare: false, firstHarvest: false, gardenExtension: false, receptionFlowers: false, pantryDelivery: false, rareTrial: false, orchardStart: false, patrol: false, camp: false, greenhouse: false },
       flags: { introSeen: false, campUnlocked: false, campCleared: false, gardenExpanded: false, greenhouseRestored: false, orchardUnlocked: false, firstMealSeen: false, benchRestDay: 0 },
@@ -876,7 +872,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (bagUsed(s) > bagCapacity(s)) packLegacyBag(s);
     cleanHotbar(s);
     s.saveSlotId = validManualSlot(s.saveSlotId) ? s.saveSlotId : null;
-    s.version = 1; s.day = Math.max(1, Math.floor(num(s.day, 1))); s.minutes = Math.min(1440, Math.max(360, num(s.minutes, 390)));
+    s.version = SAVE_VERSION; s.day = Math.max(1, Math.floor(num(s.day, 1))); s.minutes = Math.min(1440, Math.max(360, num(s.minutes, 390)));
     s.gold = Math.max(0, Math.floor(num(s.gold, 0))); s.weather = s.weather === 'rain' ? 'rain' : 'sunny';
     s.mapId = MAPS[s.mapId] ? s.mapId : 'garden';
     s.player.hp = Math.max(1, Math.min(s.player.maxHp, num(s.player.hp, 120)));
@@ -893,9 +889,6 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.hallLayoutVersion = HALL_LAYOUT_VERSION;
     s.plots = s.plots.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map(p => Object.assign({ tilled: false, crop: null, watered: false, growth: 0, quality: 1 }, p, { crop: CROPS[p.crop] ? p.crop : null }));
     if (!s.plots.length) s.plots = defaults.plots;
-    if ((s.flags.gardenExpanded || s.quests.greenhouse) && !s.greenhousePlotOrigin && s.plots.some(p => p.x === 18 && p.y >= 11 && p.y < 17)) {
-      for (const p of s.plots) if (p.x >= 18 && p.x < 23 && p.y >= 11 && p.y < 17) p.x += 4;
-    }
     syncGardenPlots(s);
     normalizeOrchard(s);
     // An older save may stand inside a newly solid lamp. Step just outside
@@ -933,7 +926,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function record(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
   function validSaveState(s) {
     // Reject broken/foreign files before normalization can supply defaults.
-    return record(s) && s.version === 1 && record(s.player) && record(s.inventory)
+    return record(s) && s.version === SAVE_VERSION && record(s.player) && record(s.inventory)
       && Number.isFinite(s.day) && s.day >= 1 && Number.isFinite(s.minutes) && Number.isFinite(s.gold)
       && Number.isFinite(s.player.x) && Number.isFinite(s.player.y)
       && Number.isFinite(s.player.hp) && Number.isFinite(s.player.rp)
@@ -1269,7 +1262,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   const TASTINGS = [
     {name:'밭에서 온 첫 수프', costs:{turnip:2,carrot:1}, note:'순무와 당근으로 저택의 첫 시식 수프를 준비합니다.'},
-    {name:'응접실의 꽃과 차', costs:{rose:1,tea:1}, note:'남쪽 화단의 장미로 상을 꾸미고, 허브 두 잎으로 차를 끓이세요.'},
+    {name:'응접실의 꽃과 차', costs:{rose:1,tea:1}, note:'저택 오른쪽 화단의 장미로 상을 꾸미고, 허브 두 잎으로 차를 끓이세요.'},
     {name:'정원 딸기 시식', costs:{strawberry:2,bread:1}, note:'갓 거둔 딸기를 빵에 곁들여 팬텀 사의 시식상에 올립니다.'}
   ];
   function tastingStatus(s){
@@ -1355,7 +1348,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       const choice = seedId === undefined ? s.selectedSeed : seedId;
       const seed = ITEMS[choice] || ITEMS[choice + '_seed'];
       if (!seed || seed.type !== 'seed') return result(false, '심을 씨앗을 선택해 주세요.');
-      if (seed.crop === 'rose' && plotZone(p) !== 'flowers') return result(false, '장미는 남쪽 화단에 심어 주세요.');
+      if (seed.crop === 'rose' && plotZone(p) !== 'flowers') return result(false, '장미는 저택 오른쪽 화단에 심어 주세요.');
       if (seed.crop !== 'rose' && plotZone(p) === 'flowers') return result(false, '이곳은 꽃을 기르는 화단입니다. 채소와 허브, 딸기는 채소밭에 심어 주세요.');
       if (!num(s.inventory[seed.id])) return result(false, `${seed.name}이 없어요. 씨앗 상점에서 구입할 수 있습니다.`);
       if (!cropInSeason(s, seed.crop, p)) return result(false, `${josa(CROPS[seed.crop].name, '은', '는')} ${CROPS[seed.crop].seasons.map(i => ['봄','여름','가을','겨울'][i]).join('·')}에 바깥 밭에서 자랍니다. 지금은 복구한 온실 밭에 심어 주세요.`);
@@ -1494,7 +1487,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const recipient = id === 'greenhouse' ? 'tanaka' : 'sebastian';
     s.relationships[recipient] = Math.min(100, Math.round(((+s.relationships[recipient] || 0) + 2) * 100) / 100);
     const events = {
-      prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겼습니다. 남쪽 화단에서 길러 응접실에 쓸 꽃 세 송이를 준비하세요.'],
+      prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겼습니다. 저택 오른쪽 화단에서 길러 응접실에 쓸 꽃 세 송이를 준비하세요.'],
       firstHarvest: ['세바스찬', '피니, 모양도 단단함도 나쁘지 않군요. 오늘 저녁에 쓰겠습니다.', '다음 주방 납품은 당근과 감자입니다. 남쪽 채소밭 정비도 맡아 주세요.'],
       gardenExtension: ['세바스찬', '피니, 자재는 확인했습니다. 남쪽 채소밭 쉰여섯 칸을 사용하세요.', '북쪽과 남쪽 출입구를 비워 두었습니다. 작업이 끝나면 과수원도 준비합시다.'],
       receptionFlowers: ['세바스찬', '피니, 장미 세 송이는 응접실 꽃꽂이에 쓰겠습니다.', '새 씨앗은 화단에 심으세요. 타나카 씨에게 온실 복구에 필요한 자재도 확인해 두었습니다.'],
@@ -1603,7 +1596,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { hallAt, gardenPaths, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { hallAt, gardenPaths, GARDEN_BEDS, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     syncGardenPlots, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

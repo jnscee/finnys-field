@@ -640,7 +640,7 @@
     ['loach', 'woods', null, null, 35, 1], ['trout', 'woods', [0, 2, 3], null, 30, 2], ['perch', 'woods', [1], null, 30, 1],
     ['catfish', 'woods', null, s => s.weather === 'rain', 18, 3], ['eel', 'woods', null, s => s.minutes >= 1080, 14, 3]
   ];
-  F.MAPS.garden.objects.push({ id: 'pondFishing', kind: 'inspect', fishing: 'garden', x: 27.1, y: 16.7, label: '연못 · 낚시' });
+  F.MAPS.garden.objects.push({ id: 'pondFishing', kind: 'inspect', fishing: 'garden', x: 28.68, y: 18.85, label: '연못 · 낚시' });
   F.MAPS.woods.objects.push({ id: 'woodsFishing', kind: 'inspect', fishing: 'woods', x: 8.05, y: 8.6, label: '숲 연못 · 낚시' });
   function cast(s, spot) {
     const c = ensure(s);
@@ -745,11 +745,11 @@
     barn: { name: '외양간', price: 800, cost: { timber: 20, stone: 12, iron: 4 }, unlock: s => !!ensure(s).ranch.coop && ensure(s).ranch.animals.filter(a => a.kind === 'hen').length >= 2,
       goal: '닭장 완성 · 닭 2마리', desc: '젖소를 최대 2마리 기릅니다. 먹이를 준 다음 날 아침에 우유를 짭니다.' }
   };
-  // 닭장은 뒤뜰 남서쪽, 외양간은 화단 동쪽. 건물과 그림자는 정원 렌더러가 같은 충돌 영역을 기준으로 그린다.
+  // 닭장과 외양간은 뒤뜰 남동쪽 목장에 놓인다. 건물과 그림자는 정원 렌더러가 같은 충돌 영역을 기준으로 그린다.
   const T = 48;
   const SITES = {
-    coop: { solid: [2.6, 29.1, 2.8, 1.3], door: [4.0, 30.85], pen: [1.9, 31.2, 6.4, 34.6] },
-    barn: { solid: [32.0, 29.8, 4.4, 1.6], door: [34.2, 31.85], pen: [31.6, 32.2, 37.0, 33.4] }
+    coop: { solid: [25.1, 30.65, 2.8, 1.3], door: [26.5, 32.6], pen: [24.2, 33.5, 28.9, 36.8] },
+    barn: { solid: [31.9, 30.45, 4.4, 1.6], door: [34.1, 32.6], pen: [31.6, 33.5, 37.0, 37.1] }
   };
   const garden = F.MAPS.garden;
   const ranchSolids = {}, ranchDoors = {};
@@ -802,7 +802,7 @@
       if (s.gold < b.price || !has(s, b.cost)) return fail(`${coin(b.price)} · ${costText(b.cost)}${josa(costText(b.cost), '이', '가')} 필요합니다.`);
       s.gold -= b.price; spend(s, b.cost); r[arg] = s.day; syncRanchMap(r);
       if (s.mapId === 'garden' && !F.canStand('garden', s.player.x, s.player.y)) { s.player.x = SITES[arg].door[0] * T; s.player.y = (SITES[arg].door[1] + .6) * T; }
-      remember(s, `${b.name} 완성`, `${b.desc} ${arg === 'coop' ? '뒤뜰 남서쪽' : '화단 동쪽'}에 있다.`); F.save(s);
+      remember(s, `${b.name} 완성`, `${b.desc} 뒤뜰 남동쪽 목장에 있다.`); F.save(s);
       return ok(`${b.name}${josa(b.name, '을', '를')} 지었습니다.`);
     }
     if (key === 'buy') {

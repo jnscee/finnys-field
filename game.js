@@ -618,8 +618,8 @@
     let seb=npcs.find(n=>n.id==='sebastian');
     if(!seb){seb={...home,type:'npc',name:home.label,face:'down',walkTime:0,moving:false};npcs.push(seb);}
     const actors=[
-      {e:seb,path:[[20.7,8.45],[20.7,10.25],[15.4,10.25]],delay:1.7,face:'left'},
-      {e:S.player,path:[[20.55,8.2],[20.7,10.3],[13.35,10.3]],delay:2.5,face:'right'}
+      {e:seb,path:[[20.7,8.45],[20.7,11.02],[15.2,11.02]],delay:1.7,face:'left'},
+      {e:S.player,path:[[20.55,8.2],[20.7,11.16],[13.95,11.16]],delay:2.5,face:'right'}
     ].map(a=>({...a,leg:0,done:false}));
     for(const a of actors){a.e.x=a.path[0][0]*T;a.e.y=a.path[0][1]*T;a.e.face='down';a.e.moving=false;}
     const lines=[[2.9,S.player,'세바스찬 씨, 어디 가요?'],[4.1,seb,'따라오시면 압니다, 피니.']];
@@ -1132,8 +1132,12 @@
       return `<span class="${status}" role="img" aria-label="${desc}" title="${desc}">${c?itemIcon(c.id):''}</span>`;
     }).join('')}</div></section>`;
     const harvest=[...dates].sort(([a],[b])=>a-b).map(([d,row])=>`<div class="yield-row"><b>${d?shortDate(d):'오늘'}</b><div>${Object.entries(row).map(([id,n])=>`<span>${itemIcon(id)}${F.CROPS[id].name} ${n}칸</span>`).join('')}</div></div>`).join('');
-    const regions=[['뒤뜰 채소밭',8,p=>p.x<20&&p.y<24],['남쪽 채소밭',8,p=>p.x<20&&p.y>=24],['꽃 재배 화단',6,p=>p.zone==='flowers'],['온실 옆 재배지',5,p=>p.x>=20&&p.zone!=='flowers']];
-    const beds=regions.map(([label,cols,accept])=>{const plots=S.plots.filter(accept);return plots.length?table(plots,cols,label+' · '+plots.length+'칸'):'';}).join('');
+    const { starter, extension, flowers }=F.GARDEN_BEDS;
+    const regions=[['뒤뜰 채소밭',starter],['확장 채소밭',extension],['꽃 재배 화단',flowers]];
+    const beds=regions.map(([label,[x,y,w,h]])=>{
+      const plots=S.plots.filter(p=>!p.greenhouse&&p.x>=x&&p.x<x+w&&p.y>=y&&p.y<y+h);
+      return plots.length?table(plots,w,label+' · '+plots.length+'칸'):'';
+    }).join('');
     return `<div class="crop-book"><div class="crop-keys">${['dry','wet','ready','bare'].map(s=>`<span class="${s}">${labels[s]} <b>${counts[s]}</b></span>`).join('')}</div>
       <div class="crop-spread"><div class="all-beds">${beds}</div>
       <section class="crop-dates"><h3>수확 예정</h3>${harvest||'<p>갈아 둔 땅에 씨앗을 심으면 이곳에 수확일이 표시됩니다.</p>'}
@@ -2416,7 +2420,8 @@
     try{
       const raw=JSON.parse(await file.text());if(token!==importReadToken||modalType!=='saves')return;
       const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
-      if(!object(raw)||raw.version!==1||!object(raw.player)||!object(raw.inventory)
+      if(object(raw)&&raw.version===1){toast('새 뒤뜰부터 저장이 초기화되어 이전 버전 저장 파일은 사용할 수 없습니다.','error');return;}
+      if(!object(raw)||raw.version!==F.SAVE_VERSION||!object(raw.player)||!object(raw.inventory)
         ||!['day','minutes','gold'].every(k=>Number.isFinite(raw[k]))||raw.day<1
         ||!['x','y','hp','rp','maxHp','maxRp'].every(k=>Number.isFinite(raw.player[k]))||raw.player.maxHp<=0||raw.player.maxRp<=0
         ||!Array.isArray(raw.plots)||!raw.plots.length||!raw.plots.every(p=>object(p)&&Number.isFinite(p.x)&&Number.isFinite(p.y)))throw Error('잘못된 저장 파일');

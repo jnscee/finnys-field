@@ -220,15 +220,13 @@
         routes.push(...gardenRoutes);
         pave();
         if (plaza) this.gardenCourt(c, plaza.x * T, plaza.y * T, (plaza.right - plaza.x) * T, (plaza.bottom - plaza.y) * T);
-        // Independent terraces and planting beds within the lawn.
-        this.gardenCourt(c, 29.8 * T, 10.95 * T, 5.8 * T, 1.95 * T);
-        this.gardenCourt(c, 9.9 * T, 19.15 * T, 7.8 * T, 2.8 * T);
+        this.gardenCourt(c, 30.34 * T, 21.95 * T, 4.72 * T, 1.52 * T);
         for (const [x, y, w, h, color] of [
-          [9.45, 10.19, 8.0, .39, 'rose'], [29.9, 12.66, 5.55, .30, 'white'],
-          [9.9, 18.67, 3.2, .38, 'white'], [15.13, 18.67, 2.57, .38, 'white'],
-          [1.85, 11.3, 3.6, .46, 'herb'], [1.85, 13.1, 3.6, .46, 'herb'], [1.85, 14.9, 3.6, .46, 'herb'],
-          [2.15, 34.95, 3.9, .43, 'herb'], [31.95, 33.74, 4.8, .36, 'white'],
-          [24.3, 39.69, 9.2, .44, 'white']
+          [10.1, 10.24, 2.45, .34, 'rose'], [15.48, 10.24, 2.51, .34, 'rose'],
+          [24.9, 15.66, 1.14, .40, 'rose'], [28.55, 15.66, 2.33, .40, 'white'],
+          [23.3, 20.93, 4.5, .40, 'white'],
+          [3.25, 18.35, 4.65, .49, 'herb'], [3.25, 19.68, 4.65, .49, 'herb'],
+          [6.75, 39.6, 10.28, .47, 'white'], [24.35, 37.4, 4.4, .4, 'herb'], [31.7, 37.4, 5.2, .4, 'herb']
         ]) this.flowerBorder(c, x * T, y * T, w * T, h * T, color);
         // 장식 과일나무 밑동의 흙자리: 나무가 있는 자리에만 그린다(편집기에서 옮기면 따라간다).
         for (const t of map.solids.filter(o => o.kind === 'orchardTree')) {
@@ -237,16 +235,15 @@
           oval(c, x * T, y * T, 35, 22, '#ad9471');
           oval(c, x * T - 2, y * T - 2, 30, 18, '#bdab83');
         }
-        this.groundBed(c, 8.78 * T, 10.82 * T, 8.44 * T, 5.36 * T);
-        // The reserved extension is part of the same readable ground grid.
-        // Tint the future plot subtly while keeping its grass and groundcover.
-        const bed=map.greenhouseBed;
-        if(bed)fill(c,(bed.x-.15)*T,(bed.y-.15)*T,(bed.w+.3)*T,(bed.h+.3)*T,'#79904c28');
-        // Quiet rectangular beds leave soil states and the wide gates readable.
-        this.flowerBedEdge(c,23.8*T,28.8*T,6.4*T,4.4*T);
-        fill(c,7.8*T,28.8*T,8.4*T,7.4*T,'#71895426');
-        for(const [x,y] of [[7.8,28.8],[16,28.8],[7.8,36],[16,36]]){
-          fill(c,x*T,y*T,12,10,'#626f52');fill(c,x*T,y*T-2,12,6,'#c0b79a');
+        const { starter, extension, flowers } = this.model.GARDEN_BEDS;
+        const margin = ([x,y,w,h]) => [(x-.22)*T, (y-.18)*T, (w+.44)*T, (h+.36)*T];
+        this.groundBed(c, ...margin(starter));
+        this.flowerBedEdge(c, ...margin(flowers));
+        fill(c, ...margin(extension), '#71895426');
+        for (const x of [extension[0]-.2, extension[0]+extension[2]]) {
+          for (const y of [extension[1]-.2, extension[1]+extension[3]]) {
+            fill(c,x*T,y*T,12,10,'#626f52');fill(c,x*T,y*T-2,12,6,'#c0b79a');
+          }
         }
         for(const o of map.objects||[])if(o.kind==='orchard'){
           oval(c,o.x*T,o.y*T,30,19,'#64835c');
@@ -1031,7 +1028,10 @@
       c.scale(.5, .5);
       const bed=map.greenhouseBed;
       if(bed&&state.flags?.gardenExpanded)this.groundBed(c,(bed.x-.15)*T,(bed.y-.15)*T,(bed.w+.3)*T,(bed.h+.3)*T);
-      if(state.quests?.gardenExtension)this.groundBed(c,7.8*T,28.8*T,8.4*T,7.4*T);
+      if (state.quests?.gardenExtension) {
+        const [x,y,w,h]=this.model.GARDEN_BEDS.extension;
+        this.groundBed(c,(x-.22)*T,(y-.18)*T,(w+.44)*T,(h+.36)*T);
+      }
       this.plotLookup = new Map(state.plots.map(p => [p.x + ',' + p.y, p])); this.bakingGround = true;
       for (let i = 0; i < state.plots.length; i++) {
         const plot = state.plots[i];
@@ -1191,19 +1191,15 @@
           else for(const offset of [8.3,9.6])add('shrub',20.6+offset*side,8.42,68,46,2);
           for (const offset of [3.22,6.60,10.06,13.67]) estate('court',2,'pot',axis+offset*side,8.31,49);
         }
-        const eastShop=['seedShop','workbench'].some(id=>(map.objects.find(o=>o.id===id)?.x||0)>22);
-        for (const [x, y] of [[18.5, 10.45], [29.75, 12.55], [35.6, 12.55], [9.8, 21.6], [17.8, 21.6]]) {
+        for (const [x, y] of [[24.1, 16.5], [28.1, 20.55], [30.35, 23.0], [35.0, 23.0], [18.85, 25.75]]) {
           estate('court', 3, 'pot', x, y, 41);
         }
-        for (const [x, y] of [[8.2, 18.65], [36.8, 20.4], [2.35, 20.2], [6.15, 20.2]]) add('shrub', x, y, 72, 54, 2);
-        if (eastShop && this.bArt.kitchenGarden) {
-          estate('kitchenGarden', 2, 'ornament', 5.4, 16.33, 61, 'planter');
-          estate('kitchenGarden', 3, 'ornament', 4.9, 11.38, 67, 'pottingBench');
+        for (const [x, y] of [[3.65, 21.55], [7.9, 21.6], [24.2, 38.8], [37.15, 38.6]]) add('shrub', x, y, 84, 61, 2);
+        if (this.bArt.kitchenGarden) {
+          estate('kitchenGarden', 2, 'ornament', 3.55, 16.84, 70, 'planter');
+          estate('kitchenGarden', 3, 'ornament', 7.8, 16.8, 69, 'pottingBench');
         }
         for(const tree of window.GardenChop?.gardenTrees?.()||[])timberTree(...tree.deco,tree.chopId);
-        if (map.solids.some(o => o.kind === 'archPost')) estate('grounds',3,'ornament',20.7,25.1,184,'roseWalk');
-
-
         // Follow the actual boundary. The old south arch now leads to the beds.
         for(const wall of map.solids.filter(o=>o.kind==='wall'&&o.y>=map.h-3))
           items.push({kind:'fence',x:wall.x*T,y:(wall.y+.3)*T,w:wall.w*T,h:0});
@@ -1911,8 +1907,8 @@
         for(const o of map.objects||[])if(o.kind==='orchard')layers.push({y:o.y*T,draw:()=>this.orchardTree(c,o,state)});
         const annex=!!state.quests?.gardenExtension;
         for(const [x,y,text,kind,muted] of [
-          [16.9,28.4,annex?'채소밭':'채소밭 예정지','vegetables',!annex],
-          [31.1,28.5,'화단','flowers',false],[22.4,34.3,'과수원','trees',false]
+          [18.87,18.25,annex?'확장 밭':'확장 예정지','vegetables',!annex],
+          [31.85,14.05,'화단','flowers',false],[17.42,33.4,'과수원','trees',false]
         ])layers.push({y:y*T,draw:()=>this.gardenSign(c,x,y,text,kind,muted)});
       }
       for (const o of map.objects || []) {

@@ -45,7 +45,7 @@
     shop: s => [
       '피니, 씨앗이나 식량이 필요하면 밭 왼쪽 위의 물품 창고에 들르세요.',
       `지금 쓸 수 있는 정원 예산은 ${coin(number(s.gold))}입니다. 납품할 작물이 무엇인지만 먼저 살펴보세요. 어떤 씨앗부터 살지는 피니에게 맡기겠습니다.`,
-      '남쪽 화단에 심을 장미 씨앗도 이곳에 있습니다.'
+      '저택 오른쪽 화단에 심을 장미 씨앗도 이곳에 있습니다.'
     ],
     shipping: s => [
       '피니, 밭 오른쪽의 상자가 보이시지요? 팔 물건을 여기에 넣어 두면 다음 날 아침에 대금이 정원 예산에 들어옵니다.',
@@ -73,7 +73,7 @@
       '납품할 몫부터 챙기고 나머지를 출하하세요. 일을 마치면 제게 와 주시겠습니까?'
     ],
     flowers: () => [
-      '피니, 이쪽이 남쪽 화단입니다. 장미를 기르실 수 있게 스물네 칸을 따로 마련해 두었습니다.',
+      '피니, 이쪽이 저택 오른쪽 화단입니다. 장미를 기르실 수 있게 스물네 칸을 따로 마련해 두었습니다.',
       '장미 씨앗은 이 화단에 심으세요. 채소와 허브는 지금처럼 채소밭에 심어 주세요.',
       '응접실에 꽂을 장미가 필요합니다. 꽃이 피면 납품할 몫을 남겨 두고 제게 알려 주세요.'
     ]
@@ -116,7 +116,8 @@
     }
     // 첫 보고를 마치면 잠자리 안내를 뒤뜰에서 미리 듣는다(침대 앞에서 다시 나오지 않는다).
     if (s.quests?.prepare && !hasSeen(tutorial, 'bed')) return { id: 'bed', lines: explain(s, 'bed') };
-    if (s.quests?.prepare && !hasSeen(tutorial, 'flowers') && s.player?.x > 21 * F.TILE && s.player?.y > 28 * F.TILE) {
+    const [x,y,w,h] = F.GARDEN_BEDS.flowers, px=s.player.x/F.TILE, py=s.player.y/F.TILE;
+    if (s.quests?.prepare && !hasSeen(tutorial, 'flowers') && px>=x-1.5 && px<x+w+1.5 && py>=y-1.8 && py<y+h+1.5) {
       return { id: 'flowers', lines: explain(s, 'flowers') };
     }
     return null;

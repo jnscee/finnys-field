@@ -40,6 +40,7 @@
 
   /* ---------- 저장 ---------- */
   const draft = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } })();
+  if (draft.garden?.gardenRevision !== F.GARDEN_REVISION) delete draft.garden;
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(draft)); } catch (e) { say('브라우저에 저장하지 못했습니다: ' + e.message); } };
   const plain = o => { const c = { ...o }; if (c.furnitureBase) c.furnitureBase = { ...c.furnitureBase }; if(c.outdoorBase)c.outdoorBase={...c.outdoorBase}; for (const k of Object.keys(c)) if (typeof c[k] === 'function' || k === 'chopId') delete c[k]; return c; };
   const isOut = id => !F.MAPS[id]?.interior;
@@ -48,6 +49,7 @@
     if (isOut(id)) {
       const objects = {}; for (const o of map.objects || []) if (o.id && o.kind !== 'npc') objects[o.id] = [+o.x.toFixed(2), +o.y.toFixed(2)];
       draft[id] = { solids: map.solids.map(plain), objects };
+      if (id === 'garden') draft[id].gardenRevision = F.GARDEN_REVISION;
       if(map.greenhouseBed)draft[id].greenhouseBed=[map.greenhouseBed.x,map.greenhouseBed.y];
     } else {
       const d = D.decorate(id);

@@ -21,6 +21,7 @@
   const LAYOUT = window.ManorLayoutActive || {};   // manor-polish.js가 저장소 배치와 브라우저 초안을 합쳐 둔다
   for (const [id, saved] of Object.entries(LAYOUT)) {
     const map = F.MAPS[id]; if (!map || !saved) continue;
+    if (id === 'garden' && saved.gardenRevision !== F.GARDEN_REVISION) continue;
     if (!map.interior && Array.isArray(saved.solids)) { map.solids = saved.solids.map(o => ({ ...o })); map.edited = true; }
     if (!map.interior && saved.objects) for (const o of map.objects || []) { const p = saved.objects[o.id]; if (p) { o.x = p[0]; o.y = p[1]; } }
     const bed=map.greenhouseBed, position=saved.greenhouseBed;
