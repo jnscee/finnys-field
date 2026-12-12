@@ -106,7 +106,20 @@
     food('fish_pie', '생선 파이', '🥧', '#d4a86a', 260, 85, 75, '송어와 감자로 속을 채운 파이입니다.'),
     food('herb_omelet', '허브 오믈렛', '🍳', '#f0d070', 120, 45, 55, '달걀 두 개와 허브로 부친 오믈렛입니다.'),
     food('carrot_cake', '당근 케이크', '🍰', '#e49a50', 260, 60, 85, '당근과 달걀, 우유로 구운 케이크입니다.'),
-    food('cheese', '치즈', '🧀', '#efcf6a', 230, 30, 30, '우유를 굳혀 숙성한 치즈입니다.')
+    food('cheese', '치즈', '🧀', '#efcf6a', 230, 30, 30, '우유를 굳혀 숙성한 치즈입니다.'),
+    // 생선 요리
+    food('fish_soup', '붕어 당근 수프', '🍲', '#d9a35e', 120, 50, 50, '붕어와 당근을 넣고 맑게 끓였습니다.'),
+    food('fish_cake', '피시 케이크', '🧆', '#d8b072', 200, 65, 55, '붕어살과 감자를 동그랗게 빚어 구웠습니다.'),
+    food('carp_stew', '잉어 조림', '🍛', '#b9773e', 190, 80, 55, '잉어를 약한 불에 오래 조렸습니다.'),
+    food('loach_soup', '미꾸라지 탕', '🥘', '#a0864e', 150, 60, 60, '미꾸라지를 감자, 허브와 함께 푹 끓였습니다.'),
+    food('fish_and_chips', '피시 앤 칩스', '🍟', '#e8b45a', 230, 85, 60, '퍼치 튀김에 두툼한 감자튀김을 곁들였습니다.'),
+    food('fish_chowder', '생선 차우더', '🥣', '#efe0b8', 230, 85, 70, '퍼치와 감자를 우유에 뭉근히 끓였습니다.'),
+    food('kedgeree', '케저리', '🍚', '#e8c860', 210, 70, 70, '송어살과 달걀을 넣은 영국식 아침 요리입니다.'),
+    food('trout_meuniere', '송어 뫼니에르', '🐟', '#d79a52', 240, 80, 65, '밀가루를 묻혀 노릇하게 구운 송어입니다.'),
+    food('smoked_trout', '훈제 송어', '🐟', '#b06a3a', 220, 60, 40, '허브 연기에 하룻밤 걸어 둔 송어입니다.'),
+    food('catfish_fry', '메기 튀김', '🍤', '#d6a04a', 320, 110, 70, '소금으로 문질러 손질한 메기를 바삭하게 튀겼습니다.'),
+    food('jellied_eel', '장어 젤리', '🍮', '#9aa07a', 260, 70, 50, '이스트엔드 명물. 식으면 저절로 굳습니다.'),
+    food('eel_pie', '장어 파이', '🥧', '#c98a4a', 360, 120, 80, '토막 낸 장어를 넣어 구운 든든한 파이입니다.')
   ]);
 
   /* ---------------- 조리법 ----------------
@@ -176,14 +189,42 @@
     ['cheese', { milk: 2 }, 3, 'bard', ['milk'], null, '우유 수확',
       '우유에 식초를 조금 넣고 저어 봐. 덩어리가 생기면 천에 받쳐서 하룻밤 걸어 두는 거다.'],
     ['carrot_cake', { carrot: 2, egg: 1, milk: 1 }, 4, 'bard', ['egg', 'milk'], null, '달걀·우유 수확',
-      '당근은 곱게 갈아라. 케이크에서 당근이 씹히면 도련님이 바로 알아채신다.']
+      '당근은 곱게 갈아라. 케이크에서 당근이 씹히면 도련님이 바로 알아채신다.'],
+    // 생선 요리: 낚시로 잡은 물고기를 쓰는 조리법
+    ['fish_soup', { crucian: 1, carrot: 1 }, 2, 'bard', ['crucian'], null, '붕어 낚시',
+      '붕어 한 마리에 당근 하나. 이건 나도 안 태워. ……아마.'],
+    ['fish_cake', { crucian: 2, potato: 1, egg: 1 }, 3, 'meyrin', ['crucian', 'egg'], null, '붕어 낚시 · 달걀 수확',
+      '남은 생선살을 동그랗게 빚으면 됩니다요! 모양은…… 좀 찌그러져도 맛은 똑같습니다요.'],
+    ['carp_stew', { carp: 1, potato: 1, herb: 1 }, 3, 'tanaka', ['carp'], null, '잉어 낚시',
+      '호호호. 잉어는 약한 불에 오래 조리면 뼈까지 부드러워집니다. 서두르지 않는 것이 요령이지요.'],
+    ['loach_soup', { loach: 2, potato: 1, herb: 1 }, 3, 'tanaka', ['loach'], null, '미꾸라지 낚시',
+      '호호호. 미꾸라지는 소금을 한 줌 뿌려 두십시오. 펄떡거려도 놀라서 냄비를 엎지는 마시고요.'],
+    ['fish_and_chips', { perch: 1, potato: 2, sunflower_oil: 1 }, 4, 'bard', ['perch', 'sunflower_oil'], null, '퍼치 낚시 · 해바라기씨유 만들기',
+      '런던 노점 맛 그대로야. 반죽은 차갑게, 기름은 뜨겁게. 뚜껑 방패는 아까 말했지?'],
+    ['fish_chowder', { perch: 1, potato: 1, milk: 1 }, 4, 'sebastian', ['perch', 'milk'], null, '퍼치 낚시 · 우유 수확',
+      '우유는 끓이지 말고 데우기만 하세요, 피니. 끓어오르면 생선살이 퍽퍽해집니다.'],
+    ['kedgeree', { trout: 1, egg: 1, herb: 1 }, 3, 'sebastian', ['trout', 'egg'], null, '송어 낚시 · 달걀 수확',
+      '도련님의 아침 식탁에 오르는 케저리입니다. 가시는 남김없이 바르세요. 하나라도 남으면 제 실수가 됩니다.'],
+    ['trout_meuniere', { trout: 1, flour: 1, herb: 1 }, 4, 'sebastian', ['trout', 'flour'], null, '송어 낚시 · 밀가루 만들기',
+      '버터가 갈색이 되기 직전에 송어를 올립니다. ……피니, 지금 그건 갈색이 아니라 검은색입니다.'],
+    ['smoked_trout', { trout: 2, herb: 1 }, 2, 'tanaka', ['trout'], null, '송어 낚시',
+      '호호호. 허브를 태운 연기에 하룻밤 걸어 두면 됩니다. 저택 굴뚝을 빌리는 건 세바스찬 군에게 비밀로 하지요.'],
+    ['catfish_fry', { catfish: 1, flour: 1, sunflower_oil: 1 }, 4, 'bard', ['catfish'], null, '메기 낚시',
+      '메기는 미끌거리니까 소금으로 박박 문질러. 튀기면 살이 폭신해. 비 오는 날 잡았다며? 고생했네.'],
+    ['jellied_eel', { eel: 1, herb: 1 }, 3, 'meyrin', ['eel'], null, '뱀장어 낚시',
+      '이스트엔드 명물 장어 젤리입니다요! 식으면 저절로 탱글해집니다요. ……세바스찬 씨 표정이 조금 변하셨습니다요.'],
+    ['eel_pie', { eel: 1, flour: 1, egg: 1 }, 5, 'bard', ['eel', 'flour'], null, '뱀장어 낚시 · 밀가루 만들기',
+      '장어는 토막 내서 파이에 넣어. 런던 일꾼들 든든한 한 끼야. 이번엔 진짜 안 태운다.']
   ];
+  const FISH_DISHES = new Set(['fish_soup', 'fish_cake', 'carp_stew', 'loach_soup', 'fish_and_chips', 'fish_chowder', 'kedgeree', 'trout_meuniere', 'smoked_trout', 'catfish_fry', 'jellied_eel', 'eel_pie']);
   const TEACHERS = { sebastian: '세바스찬', tanaka: '타나카', meyrin: '메이린', bard: '바르도' };
   // 조리법은 가르치는 사람과 친해질수록 하나씩 열린다(스타듀밸리의 우정 편지처럼): 그 사람의 n번째 조리법은 친밀도 8 + 8n.
   // 원래 있던 조리법을 먼저, 새로 넣은 조리법을 뒤에 둔다. n번째 조리법은 친밀도 5 + 5n(최대 60).
   const LATE = new Set(['wheat_bread', 'garlic_bread', 'cauliflower_gratin', 'grape_tart', 'cranberry_scone', 'beet_soup', 'melon_sorbet', 'rhubarb_pie', 'pepper_stew', 'fried_chips']);
   const TEACH_N = {}, HEART = {};
-  for (const late of [false, true]) for (const [id, , , teacher] of RECIPES) if (LATE.has(id) === late) { const nth = TEACH_N[teacher] = (TEACH_N[teacher] ?? -1) + 1; HEART[id] = Math.min(60, 5 + nth * 5); }
+  // 생선 요리는 기존 조리법의 친밀도 순서를 바꾸지 않도록 맨 뒤에 배운다.
+  const phase = id => FISH_DISHES.has(id) ? 2 : LATE.has(id) ? 1 : 0;
+  for (const ph of [0, 1, 2]) for (const [id, , , teacher] of RECIPES) if (phase(id) === ph) { const nth = TEACH_N[teacher] = (TEACH_N[teacher] ?? -1) + 1; HEART[id] = Math.min(60, 5 + nth * 5); }
   for (let [id, ingredients, rp, teacher, need, when, hint, line] of RECIPES) {
     const old = /친밀도 (\d+)/.exec(hint || ''), heart = Math.max(HEART[id], old ? +old[1] : 0);
     hint = (hint || '').split(' · ').filter(x => !/친밀도 \d+/.test(x)).join(' · ');

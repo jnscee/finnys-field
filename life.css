@@ -190,3 +190,35 @@
 @media(max-height:550px){#hud.compact .extra-info{display:flex}#hud.compact .toolbar{gap:5px;padding:6px 9px}}
 @media(max-width:430px){#hudMode{display:none}.extra-info:has(#hudMode[aria-pressed=true]) #hudMode{display:flex}}
 @media(max-width:380px){#hud.compact .menu-rail{gap:4px}#hud.compact .menu-rail button{width:27px;height:27px}}
+/* 특상품: 별이 얹힌 아이콘도 일반 아이콘과 같은 크기로 칸을 채운다 */
+#modal .pocket-piece>.prime-wrap{width:83%;height:83%;display:block}
+#modal .pocket-piece>.prime-wrap>:first-child{width:100%!important;height:100%!important;display:block}
+#modal .pocket-piece>.prime-wrap .prime-star{right:-6%;top:-8%;width:42%;height:42%}
+#modal .pocket-piece>.prime-wrap .prime-star .item-art{width:100%!important;height:100%!important}
+
+/* 저장실 */
+.cl-wrap{max-width:820px;margin:0 auto}
+.cl-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:16px;background:#f3e6c6;margin-bottom:10px}
+.cl-top>div{display:grid;gap:2px}.cl-top b{font-size:17px;color:#5b3f24}.cl-top small{color:#8a6c48;font-size:13px}
+.cl-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;padding:14px;border-radius:16px;background:linear-gradient(#e0c28e,#d1ad74);box-shadow:inset 0 -6px 0 #b48a52}
+.cl-jar{display:grid;justify-items:center;gap:4px;padding:10px 8px;border-radius:14px;background:#fff7e4;box-shadow:0 3px 0 #b48a52;text-align:center;min-height:118px;align-content:center}
+.cl-jar b{font-size:13px;color:#5b3f24}.cl-jar small{font-size:12px;color:#8a6c48}
+.cl-jar.done{background:#e6f3d8;box-shadow:0 3px 0 #79a35a}.cl-jar.done small{color:#3f7a2e;font-weight:700}
+.cl-jar.empty{background:rgba(255,247,228,.55);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}.cl-jar.empty .cl-ico{color:#b59466;font-size:24px}
+.cl-jar.locked{background:rgba(255,247,228,.4);box-shadow:inset 0 0 0 2px dashed #fff}.cl-jar.locked .small-btn{padding:3px 10px;font-size:12px}
+.cl-ico{display:grid;place-items:center;width:46px;height:46px}.cl-ico .item-art,.cl-ico .emoji-icon,.cl-ico svg,.cl-ico .prime-wrap{width:44px;height:44px;font-size:32px}
+.cl-bar{display:block;width:90%;height:7px;border-radius:5px;background:#eadcbc;overflow:hidden}.cl-bar>i{display:block;height:100%;background:linear-gradient(90deg,#f0b24c,#e0823c)}.cl-jar.done .cl-bar>i{background:#79b35a}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.cl-tile{display:grid;gap:6px;padding:12px;border-radius:16px;background:#fff9ec;box-shadow:0 3px 0 #e4d2aa;align-content:start}
+.cl-tile.can{box-shadow:0 3px 0 #9cc27a,0 0 0 2px #cfe5b8}
+.cl-head{display:flex;align-items:center;justify-content:space-between}
+.cl-out{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#f4e8cc}
+.cl-out .item-art,.cl-out .emoji-icon,.cl-out svg,.cl-out .prime-wrap{width:40px;height:40px;font-size:30px}
+.cl-out em{position:absolute;right:-6px;bottom:-4px;font-style:normal;font-size:12px;font-weight:800;color:#fff;background:#6f9a4a;border-radius:8px;padding:0 5px}
+.cl-days{font-size:12px;font-weight:700;color:#8a5a2a;background:#f6dfb4;border-radius:10px;padding:2px 8px}
+.cl-tile h4{margin:0;font-size:14px;color:#4e3720}
+.cl-ings{display:flex;flex-wrap:wrap;gap:5px}
+.cl-ing{display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 3px;border-radius:12px;background:#f6e4dc}.cl-ing.ok{background:#e2efdc}
+.cl-ing .item-art,.cl-ing .emoji-icon,.cl-ing svg,.cl-ing .prime-wrap{display:inline-block;width:22px;height:22px;font-size:16px}
+.cl-ing em{font-style:normal;font-size:12px;font-weight:700;color:#6b5236}
+.cl-tile .small-btn{justify-self:stretch}

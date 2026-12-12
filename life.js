@@ -148,17 +148,25 @@
     }
   }
   const costLabel = cost => Object.entries(cost).map(([id, n]) => `${id === 'fish' ? '물고기' : I[id].name} ${n}개`).join(' · ');
+  // 저장실: 위에는 선반(병이 놓인 칸), 아래에는 맡길 수 있는 일을 작은 타일로.
   function cellarPanel(s, icon) {
-    const c = ensure(s).cellar, free = c.slots - c.jobs.length;
-    const jobs = c.jobs.map(j => { const p = PROCESS.find(x => x[0] === j.p), left = j.ready - s.day;
-      return `<div class="list-card ${left <= 0 ? 'completed' : ''}"><div class="row"><h3>${icon(Object.keys(p[4])[0])} ${p[1]}</h3><span class="tag ${left <= 0 ? 'complete' : ''}">${left <= 0 ? '완성' : left + '일 남음'}</span></div><p>${F.inventoryText(p[4])}</p></div>`; }).join('');
-    const ready = c.jobs.some(j => j.ready <= s.day);
-    const list = PROCESS.map(p => `<div class="list-card"><div class="row"><h3>${icon(Object.keys(p[4])[0])} ${p[1]}</h3><span class="tag">${p[2]}일</span></div>
-      <p>${costLabel(p[3])} → ${F.inventoryText(p[4])}</p><button class="small-btn" data-content="cellar:start:${p[0]}" ${free > 0 && canPay(s, p[3]) ? '' : 'disabled'}>맡기기</button></div>`).join('');
-    return `<div class="notice">주방 옆 저장실에 재료를 맡기면 며칠 뒤에 완성됩니다. 기력을 쓰지 않고, 주방에서 만들 때보다 많이 나옵니다.<br>선반 ${c.jobs.length} / ${c.slots}칸 사용 중</div>
-      ${ready ? '<div class="big-actions"><button class="primary" data-content="cellar:collect">완성품 모두 꺼내기</button></div>' : ''}${jobs}
-      ${c.slots < 5 ? `<div class="list-card"><div class="row"><h3>선반 늘리기</h3><span class="tag">${c.slots} → ${c.slots + 1}칸</span></div><p>£480 · 목재 10개</p><button class="small-btn" data-content="cellar:expand" ${s.gold >= 500 && num(s.inventory.timber) >= 10 ? '' : 'disabled'}>늘리기</button></div>` : ''}
-      <h3 class="book-heading">맡길 수 있는 일</h3>${list}`;
+    const c = ensure(s).cellar, free = c.slots - c.jobs.length, ready = c.jobs.some(j => j.ready <= s.day);
+    const have = id => id === 'fish' ? fishCount(s) : num(s.inventory[id]);
+    const shelf = [];
+    for (let i = 0, n = c.slots + (c.slots < 5 ? 1 : 0); i < n; i++) {
+      const j = c.jobs[i];
+      if (j) { const p = PROCESS.find(x => x[0] === j.p), left = j.ready - s.day, pct = Math.round(Math.max(0, Math.min(1, 1 - left / p[2])) * 100), out = Object.keys(p[4])[0];
+        shelf.push(`<div class="cl-jar ${left <= 0 ? 'done' : ''}"><span class="cl-ico">${icon(out)}</span><b>${p[1]}</b><i class="cl-bar"><i style="width:${left <= 0 ? 100 : pct}%"></i></i><small>${left <= 0 ? '완성!' : left + '일 남음'}</small></div>`); }
+      else if (i < c.slots) shelf.push('<div class="cl-jar empty"><span class="cl-ico">＋</span><small>빈 칸</small></div>');
+      else shelf.push(`<div class="cl-jar locked"><span class="cl-ico">🔒</span><small>£480 · 목재 ${num(s.inventory.timber)}/10</small><button class="small-btn" data-content="cellar:expand" ${s.gold >= 480 && num(s.inventory.timber) >= 10 ? '' : 'disabled'}>칸 늘리기</button></div>`);
+    }
+    const tiles = PROCESS.map(p => { const out = Object.keys(p[4])[0], okPay = canPay(s, p[3]);
+      const ings = Object.entries(p[3]).map(([id, n]) => `<span class="cl-ing ${have(id) >= n ? 'ok' : ''}">${id === 'fish' ? '<span class="emoji-icon">🐟</span>' : icon(id)}<em>${Math.min(99, have(id))}/${n}</em></span>`).join('');
+      return `<article class="cl-tile ${okPay && free > 0 ? 'can' : ''}"><div class="cl-head"><span class="cl-out">${icon(out)}<em>×${p[4][out]}</em></span><span class="cl-days">${p[2]}일</span></div><h4>${p[1]}</h4><div class="cl-ings">${ings}</div>
+        <button class="small-btn" data-content="cellar:start:${p[0]}" ${free > 0 && okPay ? '' : 'disabled'}>${free > 0 ? (okPay ? '맡기기' : '재료 부족') : '선반이 가득'}</button></article>`; }).join('');
+    return `<div class="cl-wrap"><div class="cl-top"><div><b>저장실 선반</b><small>기력 없이 며칠 뒤 더 많이 완성 · ${c.jobs.length}/${c.slots}칸 사용 중</small></div>${ready ? '<button class="primary" data-content="cellar:collect">완성품 꺼내기</button>' : ''}</div>
+      <div class="cl-shelf">${shelf.join('')}</div>
+      <h3 class="book-heading">맡길 수 있는 일</h3><div class="cl-grid">${tiles}</div></div>`;
   }
   function cellarAct(s, a, b) {
     const c = ensure(s).cellar;

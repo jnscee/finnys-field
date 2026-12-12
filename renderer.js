@@ -969,12 +969,15 @@
         // 말풍선: 처음에 톡 튀어나오고, 끝에 흐려진다.
         const pop=Math.min(1,e.age/.12),fade=Math.min(1,(e.maxAge-e.age)/.35),s=.7+.3*Math.sin(pop*Math.PI/2)+(pop<1?0:0);
         c.font='bold 15px "Noto Sans KR", sans-serif';c.textAlign='center';c.textBaseline='middle';
-        const w=Math.min(300,c.measureText(e.text).width+26),h=32,bx=x,by=y-Math.min(1,e.age*6)*6;
+        // 넉넉한 안쪽 여백, 길면 두 줄 이상으로 접는다.
+        const PX=20,PY=12,LH=20,MAXW=260,lines=[];let cur='';
+        for(const ch of String(e.text||'')){const t2=cur+ch;if(c.measureText(t2).width>MAXW&&cur){lines.push(cur);cur=ch.trim()?ch:'';}else cur=t2;}if(cur)lines.push(cur);
+        const w=Math.max(...lines.map(l=>c.measureText(l).width))+PX*2,h=lines.length*LH+PY*2,bx=x,by=y-Math.min(1,e.age*6)*6-(lines.length-1)*LH/2;
         c.globalAlpha=Math.max(0,fade);c.translate(bx,by);c.scale(s,s);
-        c.fillStyle='#22382f33';c.beginPath();c.roundRect(-w/2+2,-h/2+3,w,h,14);c.fill();
-        c.fillStyle='#fffaf0';c.strokeStyle='#5b4a35';c.lineWidth=2;c.beginPath();c.roundRect(-w/2,-h/2,w,h,14);c.fill();c.stroke();
+        c.fillStyle='#22382f33';c.beginPath();c.roundRect(-w/2+2,-h/2+3,w,h,16);c.fill();
+        c.fillStyle='#fffaf0';c.strokeStyle='#5b4a35';c.lineWidth=2;c.beginPath();c.roundRect(-w/2,-h/2,w,h,16);c.fill();c.stroke();
         c.beginPath();c.moveTo(-7,h/2-1);c.lineTo(0,h/2+9);c.lineTo(7,h/2-1);c.closePath();c.fill();c.beginPath();c.moveTo(-7,h/2);c.lineTo(0,h/2+9);c.lineTo(7,h/2);c.stroke();
-        c.fillStyle='#3d2f22';c.fillText(e.text,0,1);
+        c.fillStyle='#3d2f22';lines.forEach((l,i)=>c.fillText(l,0,1+(i-(lines.length-1)/2)*LH));
       }else if(e.kind==='text'||e.text){c.font='bold '+(e.big?22:16)+'px "Noto Sans KR", sans-serif';c.textAlign='center';c.strokeStyle='#22382fe0';c.lineWidth=4;c.strokeText(e.text||'',x,y-t*35);c.fillStyle=e.color||'#fff0b1';c.fillText(e.text||'',x,y-t*35);}
       else if(e.kind==='slash'||e.kind==='attack'){
         const r=24+t*25,ang=e.angle??({right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[e.face]||0);c.translate(x,y-18);c.rotate(ang);c.strokeStyle=e.color||'#f5e5b8';c.lineWidth=7*(1-t)+1;c.beginPath();c.arc(0,0,r,-1.1,.9);c.stroke();c.strokeStyle='#fffbe3';c.lineWidth=2;c.beginPath();c.arc(0,0,r+5,-.8,.6);c.stroke();
