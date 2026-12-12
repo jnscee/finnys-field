@@ -49,7 +49,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     ITEMS[c.id] = { id: c.id, name: c.name, icon: c.icon, color: c.color, type: 'crop', sell: c.sell, description: c.description };
     ITEMS[c.id + '_seed'] = { id: c.id + '_seed', name: c.name + ' 씨앗', icon: '✦', color: c.color, type: 'seed', crop: c.id, price: c.price, sell: Math.floor(c.price / 3), ...(c.unlockQuest ? { unlockQuest: c.unlockQuest } : {}), description: `물을 주고 ${c.days}일 재배합니다.${c.regrow ? ` 수확 후 ${c.regrow}일마다 다시 자랍니다.` : ''}` };
   }
-  ITEMS.box_seed={id:'box_seed',name:'삼나무 상자의 백딸기 씨앗',type:'seed',crop:'white_strawberry',icon:'✦',description:'표찰을 확인한 시험 종자. 채소밭에 심고 나흘간 물을 주세요.'};
+  ITEMS.box_seed={id:'box_seed',name:'삼나무 상자의 백딸기 씨앗',type:'seed',crop:'white_strawberry',icon:'✦',get description(){return `표찰을 확인한 시험 종자. 채소밭에 심고 ${CROPS.white_strawberry.days}일간 물을 주세요.`;}};
   ITEMS.box_sample={id:'box_sample',name:'시식용 백딸기',type:'material',icon:'🍓',description:'상자에서 찾은 씨앗으로 기른 첫 열매. 바르도에게 가져가세요.'};
   const RECIPES = {
     patrolLunch: {id:'patrolLunch',name:'순찰용 허브 도시락',ingredients:{potato:1,herb:1},output:{lunch:1},rp:3,tasting:true,description:'감자와 허브로 정원사의 도시락 1개를 만듭니다. 체력 80 · 기력 85 회복'},
@@ -922,6 +922,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.plots = s.plots.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map(p => Object.assign({ tilled: false, crop: null, watered: false, growth: 0, quality: 1 }, p, { crop: CROPS[p.crop] ? p.crop : null }));
     if (!s.plots.length) s.plots = defaults.plots;
     syncGardenPlots(s);
+    // 구버전에서 상자 씨앗만 사라진 경우에 한해 시험 재배를 다시 시작할 수 있게 한다.
+    if (s.flags.trailReported && s.flags.boxStage === 1 &&
+        !s.inventory.box_seed && !s.storage.box_seed && !s.inventory.box_sample && !s.storage.box_sample &&
+        !s.plots.some(p => p.boxTrial && p.crop === 'white_strawberry')) {
+      receiveItems(s, { box_seed: 1 });
+    }
     normalizeOrchard(s);
     // An older save may stand inside a newly solid lamp. Step just outside
     // its base on the same map before trying the general spawn fallback.
@@ -1379,19 +1385,22 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       if (p.crop) return result(false, '이미 작물이 자라고 있습니다.');
       const choice = seedId === undefined ? s.selectedSeed : seedId;
       const seed = ITEMS[choice] || ITEMS[choice + '_seed'];
-      if (!seed || seed.type !== 'seed') return result(false, '심을 씨앗을 선택해 주세요.');
+      if (seed?.type !== 'seed' || !Object.hasOwn(CROPS, seed.crop)) return result(false, '심을 씨앗을 선택해 주세요.');
+      const crop = CROPS[seed.crop];
       if (seed.crop === 'rose' && plotZone(p) !== 'flowers') return result(false, '장미는 저택 오른쪽 화단에 심어 주세요.');
       if (seed.crop !== 'rose' && plotZone(p) === 'flowers') return result(false, '이곳은 꽃을 기르는 화단입니다. 채소와 허브, 딸기는 채소밭에 심어 주세요.');
-      if (!num(s.inventory[seed.id])) return result(false, `${seed.name}이 없어요. 씨앗 상점에서 구입할 수 있습니다.`);
-      if (!cropInSeason(s, seed.crop, p)) return result(false, `${josa(CROPS[seed.crop].name, '은', '는')} ${CROPS[seed.crop].seasons.map(i => ['봄','여름','가을','겨울'][i]).join('·')}에 바깥 밭에서 자랍니다. 지금은 복구한 온실 밭에 심어 주세요.`);
-      removeItem(s, seed.id, 1);
+      if (!cropInSeason(s, seed.crop, p)) return result(false, `${josa(crop.name, '은', '는')} ${crop.seasons.map(i => ['봄','여름','가을','겨울'][i]).join('·')}에 바깥 밭에서 자랍니다. 지금은 복구한 온실 밭에 심어 주세요.`);
+      // 파종은 기력을 쓰지 않는다. 모든 조건을 통과한 뒤 씨앗 한 알만 사용한다.
+      if (!Number.isSafeInteger(num(s.inventory[seed.id])) || !removeItem(s, seed.id, 1)) {
+        return result(false, `${seed.name}이 없어요. 씨앗 상점에서 구입할 수 있습니다.`);
+      }
       p.boxTrial = seed.id === 'box_seed';
       p.crop = seed.crop;
       p.growth = 0;
       p.quality = s.skills.farming >= 4 ? 2 : 1;
       s.stats.planted++;
       gainSkill(s, 'farming', 2);
-      message = `${CROPS[p.crop].name} 씨앗을 심었습니다. 물을 주고 ${CROPS[p.crop].days}일 기다려 주세요.`;
+      message = `${crop.name} 씨앗을 심었습니다. 물을 주고 ${crop.days}일 기다려 주세요.`;
     } else if (tool === 'harvest' || tool === 'hand' || tool === 'interact') {
       if (!p.crop) return result(false, p.tilled ? '씨앗을 심을 수 있는 땅입니다.' : '괭이로 땅을 갈아 보세요.');
       const c = CROPS[p.crop];

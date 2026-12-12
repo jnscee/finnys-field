@@ -933,7 +933,7 @@
     if(place==='journal' && credit>=4 && flags.trailReported && S.mapId==='woods')action='<button class="small-btn" data-duty="cook">야외 취사</button>';
     if(flags.trailReported){
       const stage=flags.boxStage||0;
-      note+=' '+['세바스찬과 회수한 상자를 열어 보세요.','상자의 백딸기 씨앗을 채소밭에 심고 나흘간 물을 주세요.','첫 열매를 주방의 바르도에게 건네세요.','시식 예정일은 '+flags.boxDinner+'일째입니다. 당일 또는 이후 바르도에게 말을 거세요.','시엘에게 시식 결과를 보고하세요.','생과 견본 보고 완료.'][stage];
+      note+=' '+['세바스찬과 회수한 상자를 열어 보세요.',`상자의 백딸기 씨앗을 채소밭에 심고 ${F.CROPS.white_strawberry.days}일간 물을 주세요.`,'첫 열매를 주방의 바르도에게 건네세요.','시식 예정일은 '+flags.boxDinner+'일째입니다. 당일 또는 이후 바르도에게 말을 거세요.','시엘에게 시식 결과를 보고하세요.','생과 견본 보고 완료.'][stage];
     }
     return `<section class="list-card"><div class="row"><h3>저택 기여 · 종자 상자의 행방</h3><span class="tag">업무 보고 ${credit}건</span></div><p>${note}</p>${action}</section>`;
   }
@@ -1106,7 +1106,7 @@
   }
   function openSeeds(){
     modalTab='';
-    openModal('seeds','씨앗 고르기',`<div class="seed-catalog">${S.inventory.box_seed?`<button data-seed="box_seed">${itemIcon('box_seed')}<strong>상자의 백딸기 씨앗</strong><small>시식용 · 4일</small></button>`:''}${Object.values(F.CROPS).filter(c=>F.itemUnlocked(S,c.id+'_seed')).map(c=>{
+    openModal('seeds','씨앗 고르기',`<div class="seed-catalog">${S.inventory.box_seed?`<button data-seed="box_seed">${itemIcon('box_seed')}<strong>상자의 백딸기 씨앗</strong><small>시식용 · ${F.CROPS.white_strawberry.days}일</small></button>`:''}${Object.values(F.CROPS).filter(c=>F.itemUnlocked(S,c.id+'_seed')).map(c=>{
       const id=c.id+'_seed',qty=S.inventory[id]||0;
       return `<button data-seed="${id}" ${qty?'':'disabled'} aria-pressed="${S.selectedSeed===id}">${itemIcon(id)}<strong>${c.name} <b>×${qty}</b></strong><small>${c.days}일${c.regrow?` · 재수확 ${c.regrow}일`:''}</small><small>${qty?shortDate(c.days)+' 수확':'창고에서 '+coin(c.price)}</small></button>`;
     }).join('')}</div><p class="modal-footer-note">오늘 심고 매일 물을 줬을 때의 수확일입니다. 씨앗을 고르면 3번에 듭니다.</p>`);
