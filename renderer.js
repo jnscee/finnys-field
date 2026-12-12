@@ -680,6 +680,10 @@
       const corners=((mask&5)===5&&!adjacent(-1,-1)?1:0)|((mask&6)===6&&!adjacent(1,-1)?2:0)|((mask&9)===9&&!adjacent(-1,1)?4:0)|((mask&10)===10&&!adjacent(1,1)?8:0);
       c.save();c.imageSmoothingEnabled=false;c.drawImage(this.soilTile(mask,watered,(p.x+p.y)%2,corners,!!p.crop&&!(p.growth>0)),x,y,T,T);c.restore();
     }
+    cropBaseOffset(p) {
+      const days=this.model.CROPS[p.crop]?.days||3;
+      return p.growth<days?T/2:32;
+    }
     plotCrop(c,p,state) {
       if(!p.tilled||!p.crop||!(p.growth>0))return;
       const x=p.x*T,y=p.y*T;
@@ -687,14 +691,14 @@
       if(p.crop){
         const def=this.model.CROPS[p.crop]||{}; const days=def.days||def.growDays||def.growthDays||def.grow||3;
         const ratio=clamp((p.growth||0)/days,0,1);
-        const xx=x+T/2,yy=y+32;
+        const xx=x+T/2,yy=y+this.cropBaseOffset(p);
         shadow(c,xx,yy,12+ratio*4,5);
         if(this.art['crop_'+p.crop])this.crop(c,p.crop,xx,yy,ratio);
         else if(ratio<.25&&this.art.kitchenGoods){
           const f=this.atlasFrame('kitchenGoods',5,5,23),h=17+ratio*22,w=h*f.sw/f.sh;
-          this.drawInked(c,f.img,xx-w/2,yy-h+4,w,h,true);
+          this.drawInked(c,f.img,xx-w/2,yy-h,w,h,true);
         }else if(ratio<.25){
-          rect(c,xx-2,yy-8,4,10,'#548144');
+          rect(c,xx-2,yy-8,4,8,'#548144');
           rect(c,xx-10,yy-12,8,4,'#6e9e48');rect(c,xx-8,yy-8,8,4,'#81b153');
           rect(c,xx+2,yy-14,8,4,'#8bb858');rect(c,xx,yy-10,8,4,'#76a64e');
           rect(c,xx-8,yy-12,4,2,'#aecb73');rect(c,xx+6,yy-14,4,2,'#bdd47d');
@@ -707,7 +711,7 @@
       const def=this.model.CROPS[id];
       if(def&&this.art['crop_'+id]){
         const f=this.atlasFrame('crop_'+id,2,2,ratio>=1?3:2),h=({tall:46,vine:42,bush:36,ground:34,leafy:30}[def.look]||36)*(ratio<.25?.46+ratio:.62+ratio*.38),w=f.sw/f.sh*h;
-        c.save();c.imageSmoothingEnabled=true;this.drawInked(c,f.img,x-w/2,y-h+8,w,h,true);c.restore();return;
+        c.save();c.imageSmoothingEnabled=true;this.drawInked(c,f.img,x-w/2,y-h+(ratio>=1?8:0),w,h,true);c.restore();return;
       }
       if(def?.look&&!this.art['crop_'+id]){this.lookCrop(c,def,x,y,ratio);return;}
       if(this.art.tools&&ratio>.45&&id!=='white_strawberry'){

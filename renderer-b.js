@@ -1837,14 +1837,15 @@
     drawCrop(c,p,state,marks){
       const days=this.model.CROPS[p.crop]?.days||3,growth=clamp(p.growth||0,0,days);
       const key=p.crop+':'+growth+':'+!!this.art.kitchenGoods+':'+!!this.art['crop_'+p.crop]+':'+!!this.art.tools;
+      const base=this.cropBaseOffset(p);
       let img=this.bCropCache.get(key);
       if(!img){
-        img=canvas(64,64);const d=img.getContext('2d');d.translate(8,16);
+        img=canvas(64,64);const d=img.getContext('2d');d.translate(8,48-base);
         const baking=this.bakingGround;this.bakingGround=true;
         try{super.plotCrop(d,{...p,x:0,y:0,growth},state);}finally{this.bakingGround=baking;}
         this.bCropCache.set(key,img);
       }
-      const x=(p.x+.5)*T,y=p.y*T+32,q=project(this.bView,x,y);
+      const x=(p.x+.5)*T,y=p.y*T+base,q=project(this.bView,x,y);
       c.drawImage(img,q.x-32*q.scale,q.y-48*q.scale,64*q.scale,64*q.scale);
       if(marks&&Math.abs(p.x+.5-state.player.x/T)<=3.7&&Math.abs(p.y+.5-state.player.y/T)<=3.5)
         this.billboard(c,x,y,()=>this.cropMark(c,p,state));
@@ -1904,7 +1905,7 @@
         for (let i = 0; i < 7; i++) { const p = project(this.bView, (pond.x + pond.w * (.2 + noise(i, 73) * .6)) * T, (pond.y + pond.h * (.2 + noise(i, 82) * .6)) * T); fill(c, p.x + Math.sin(time * .0007 + i) * 4, p.y, (10 + (i % 3) * 6) * p.scale, 1.5, '#cce9df99'); }
       }
       const layers = [];
-      if (map.id === 'garden') for (const p of state.plots) if (p.crop && p.tilled && this.visible((p.x+.5)*T,(p.y+.5)*T,T)) layers.push({ y: (p.y + .7) * T, draw: () => this.drawCrop(c,p,state,visual.cropMarks) });
+      if (map.id === 'garden') for (const p of state.plots) if (p.crop && p.tilled && this.visible((p.x+.5)*T,(p.y+.5)*T,T)) layers.push({ y: p.y * T + this.cropBaseOffset(p), draw: () => this.drawCrop(c,p,state,visual.cropMarks) });
       if(map.id==='garden'){
         for(const o of map.objects||[])if(o.kind==='orchard')layers.push({y:o.y*T,draw:()=>this.orchardTree(c,o,state)});
         const annex=!!state.quests?.gardenExtension;
