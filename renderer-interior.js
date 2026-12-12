@@ -16,7 +16,9 @@
     hall3: { wall: '#c8cbb9', light: '#ede5cd', trim: '#9c8062', dark: '#555b4f', wood: ['#b3a083', '#baa58b', '#b09a7e'], rug: '#46685e' }
   };
   const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19, books:2, counter:9, china:6, linen:10, trunk:12, musicDesk:3, prepIsland:20, sink:21, crockery:22, baking:23, formalTable:24, displayHutch:25, diningChair:26, silverCart:27, giltSofa:28, salonChair:29, marbleTea:30, grandPiano:31, harp:32, scoreStand:33, earlDesk:34, globe:35, libraryCase:36, canopyBed:37, armoire:38, vivarium:39, roseBed:40, dressingTable:41, guestScreen:42, guestLuggage:43,
-    ridingBed:44, saddleRack:45, princeBed:46, marigoldChest:47, teakBed:48, spiceChest:49, campaignBed:50, uniformValet:51, silverBed:52, dessertCart:53, quiltBed:54, dressForm:55, lacquerBed:56, celadonCabinet:57, gothicBed:58, specimenCase:59, potRack:60, mangle:61, hallClock:62, bust:63, cloche:64, chaise:65, cello:66, mapCabinet:67, bookWheel:68, crestChest:69, gardenRack:70, sewingMachine:71, keyCabinet:72, teaBrazier:73, bootStand:74, cuttingTable:75 };
+    ridingBed:44, saddleRack:45, princeBed:46, marigoldChest:47, teakBed:48, spiceChest:49, campaignBed:50, uniformValet:51, silverBed:52, dessertCart:53, quiltBed:54, dressForm:55, lacquerBed:56, celadonCabinet:57, potRack:60, mangle:61, hallClock:62, bust:63, cloche:64, chaise:65, cello:66, mapCabinet:67, bookWheel:68, crestChest:69, gardenRack:70, sewingMachine:71, keyCabinet:72, teaBrazier:73, bootStand:74, cuttingTable:75,
+    emeraldSofa:76, divan:77, teakSeat:78, navySeat:79, silverSeat:80, berrySeat:81, jadeSeat:82,
+    roseSeat:83, mantel:84, cheval:85, craneScreen:86, oakArmoire:87 };
 
   // All material work is in two-world-unit pixels on the room's static canvas.
   // Even the window reflections therefore follow the floor's perspective.
@@ -134,7 +136,7 @@
         image.onerror = () => resolve();
         image.src = 'assets/manor-guest-suite.webp';
       });
-      const collections = ['guest-furniture','room-accents'].map(name=>new Promise(resolve=>{
+      const collections = ['guest-furniture','room-accents','suite-furnishings'].map(name=>new Promise(resolve=>{
         const image = new Image();
         image.onload=()=>resolve(image); image.onerror=()=>resolve(null);
         image.src='assets/'+name+'.webp';
@@ -142,7 +144,7 @@
       this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections]).then(results=>{
         this.interiorSheets = [
           [0,4,this.iArt],[16,2,this.iExtraArt],[20,2,this.iKitchenArt],[24,4,this.iNobleArt],
-          [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]]
+          [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]],[76,4,results[8]]
         ];
         if(this.iArt) for(let i=0;i<16;i++) this.iFrame(i);
       });
@@ -229,13 +231,14 @@
         placeRug(234, 269, 259, 145, '#768d89'); placeRug(1020, 277, 188, 138, '#9b907a');
         placeRug(240, 802, 192, 134, '#92937f'); placeRug(1088, 790, 190, 155, '#8498a0');
       } else if (map.id === 'upperGallery') {
-        const textiles = ['#597966','#805782','#a17c49','#485a73','#827583','#a35c72','#43776d','#5f566e','#ac647a'];
-        map.rooms.slice(0,9).forEach((r,i)=>carpet(c,(r.x+r.w*.21)*T,(r.y+r.h*.53)*T,r.w*.52*T,r.h*.26*T,textiles[i]));
-        placeRug(225,509,984,51,'#786477'); placeRug(701,618,48,218,'#786477');
+        for (const r of map.rooms.filter(r=>r.rug)) {
+          carpet(c,(r.x+r.w*.08)*T,(r.y+r.h*.51)*T,r.w*.83*T,r.h*.43*T,r.rug);
+        }
+        placeRug(86,539,1276,61,'#786477'); placeRug(701,633,48,332,'#786477');
       } else if (map.id === 'staffGallery') {
         placeRug(642,285,160,548); placeRug(236,384,163,299); placeRug(1005,440,185,234,map.floor===2?'#a65e70':theme.rug);
       } else if(map.id==='grandHall'){
-        placeRug(646,245,155,615,'#904957');
+        placeRug(646,161,155,812,'#904957');
         for(const x of [505,835]) for(const y of [320,596]) placeRug(x,y,106,158,'#61786e'); placeRug(995,395,224,242,'#537c70');
       } else {
         placeRug(667, 380, 118, 573); placeRug(118, 526, 1210, 48);
@@ -410,7 +413,13 @@
       } else if(map.id==='grandHall'){
         for(const x of [235,420,1028,1190])add(19,x,220,78,142);
         add(13,580,215,64,142);add(17,865,215,90,150);
-      } else if (map.id === 'upperGallery' || map.id === 'staffGallery') {
+      } else if (map.id === 'upperGallery') {
+        map.rooms.filter(r=>r.rug).forEach((room,i)=>{
+          const center=room.x*T + (i<4?room.w*T/2:80);
+          const y=room.y*T;
+          scene.push({type:'furniture', x:center, y:y-2, w:118,h:139,d:12,frame:[90,88,89,91,91,88,90,89][i],wallDecor:true});
+        });
+      } else if (map.id === 'staffGallery') {
         add(map.floor === 2 ? 17 : 10, 300, 210, 80, 102);
         add(map.floor === 2 ? 36 : 11, 1130, 210, 92, 110);
       } else {

@@ -114,7 +114,7 @@
       const frost = this.presentation.atmosphere === 'frost', key = map.id + ':' + map.w + 'x' + map.h + ':' + frost;
       if (this.bGroundCache.has(key)) return this.bGroundCache.get(key);
       const out = canvas(map.w * 24, map.h * 24), c = out.getContext('2d'); c.scale(.5, .5); c.imageSmoothingEnabled = false;
-      const forest = map.id !== 'garden';
+      const forest = map.id !== 'garden' && map.id !== 'forecourt';
       this.turf(c, out.width, out.height, forest, frost);
       const routes = [], path = (points, width) => routes.push([points, width]);
       const pave = () => this.paths(c, routes, out.width, out.height, forest, frost);
@@ -185,6 +185,17 @@
             fill(c, xx - ww / 2, yy + j * 7, ww, 8, '#766554');
             fill(c, xx - ww / 2, yy + j * 7, ww, 5, '#bea88b');
             fill(c, xx - ww / 2, yy + j * 7, ww, 2, '#e9d4ac');
+          }
+        }
+      } else if (map.id === 'forecourt') {
+        path([[14,0],[14,18]],3);
+        path([[5,8.8],[23,8.8]],1.65);
+        pave();
+        this.gardenCourt(c,11.8*T,13.2*T,4.4*T,4.8*T);
+        for (const x of [7,16.6]) {
+          for (const y of [4.6,11.5]) {
+            this.flowerBorder(c,x*T,y*T,4.4*T,.65*T,'rose');
+            this.flowerBorder(c,x*T,(y+.7)*T,4.4*T,.35*T,'white');
           }
         }
       } else if (map.id === 'woods') {
@@ -739,6 +750,16 @@
           sideForest(side,ranges);
         }
         southForest(map.h);
+      }
+      if (map.id === 'forecourt') {
+        add('ornament',14,2.6,175,155,2);
+        for (const x of [12,16]) {
+          for (const y of [3,9.5,16.5]) add('lamp',x,y,28,114,3);
+          add('pot',x,14.6,45,61,3);
+        }
+        for (const x of [7.4,8.9,10.4,17.6,19.1,20.6]) {
+          for (const y of [4.3,11.2]) add('shrub',x,y,79,56,2);
+        }
       }
       if (map.id === 'garden') {
         for (const [a, b] of [[9.8, 18.3], [23.0, 31]]) for (let x = a; x <= b; x += 1.7) add('shrub', x, 8.42, 79, 56, 2);
@@ -1304,7 +1325,10 @@
       if (map.id === 'camp') this.billboard(c, 18 * T, 12.5 * T, () => this.fire(c, 18 * T, 12.5 * T, time));
       for (const p of map.portals || []) {
         const x = (p.x + p.w / 2) * T, y = (p.y + p.h / 2) * T;
-        this.billboard(c, x, y, () => super.portal(c, p, map, time), false);
+        this.billboard(c, x, y, () => {
+          super.portal(c,p,map,time);
+          if (p.id === 'frontEntry' && this.interactionTarget?.to !== p.to) this.label(c,x,y-26,'대현관 ↓','#f6e7c0');
+        }, false);
       }
       for (const e of visual.effects || []) if (!['warning', 'shockwave'].includes(e.kind)) this.billboard(c, e.x || 0, e.y || 0, () => super.effect(c, e, time));
       if (this.interactionTarget && ['shop', 'greenhouse', 'inspect', 'orchard'].includes(this.interactionTarget.kind)) {

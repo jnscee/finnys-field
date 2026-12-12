@@ -138,6 +138,35 @@
     if (id === 'grey') return ['assets/guest-grey-portrait.webp?v=1', 1024, 1024, 560, 190, 350];
     return null;
   }
+  // Elapsed game minutes. Repeat a time at a threshold so changing maps
+  // never interpolates across two different coordinate systems.
+  function waypoint(minute, map, x, y) {
+    const pos = map === 'forecourt' ? {x,y} : F.hallAt(x,y);
+    return {minute,map,...pos};
+  }
+  const entranceWalk = [
+    waypoint(0,'forecourt',14,1.5), waypoint(15,'forecourt',14,16.5),
+    waypoint(15,'grandHall',724,110), waypoint(33,'grandHall',724,969),
+    waypoint(33,'hall',724,80), waypoint(40,'hall',724,355)
+  ];
+  const roseWalk = [...entranceWalk,
+    waypoint(42,'hall',654,355), waypoint(43,'hall',654,339),
+    waypoint(43,'hall2',655,350), waypoint(45,'hall2',724,350),
+    waypoint(52,'hall2',724,80), waypoint(52,'upperGallery',724,969),
+    waypoint(61,'upperGallery',724,570), waypoint(72,'upperGallery',1249,570),
+    waypoint(78,'upperGallery',1249,834), waypoint(90,'upperGallery',1249,834)
+  ];
+  function arriving(id, elapsed) {
+    const path = id === 'lizzy' ? roseWalk : entranceWalk;
+    if (elapsed < 0 || elapsed >= path.at(-1).minute) return null;
+    const i = path.findIndex(node=>node.minute>elapsed);
+    const a = path[i-1], b = path[i], t = (elapsed-a.minute)/(b.minute-a.minute);
+    const dx=b.x-a.x, dy=b.y-a.y;
+    // Companions arriving together use opposite sides of the drive.
+    const lane = ['frances','agni','grey'].includes(id) ? (a.map === "hall" ? .48 : .65) : 0;
+    const face = dx ? (dx>0?'right':'left') : (dy<0?'up':'down');
+    return [a.map, a.x+dx*t+lane, a.y+dy*t, {face,moving:!!(dx||dy)}];
+  }
   function present(s, id) {
     const g = GUESTS[id]; if ((!g.resident && !s.quests?.firstHarvest) || (g.gate && !g.gate(s))) return null;   // 저택에 사는 스네이크는 첫날부터 있다
     if (g.resident) {
@@ -150,6 +179,8 @@
       if (staysTonight || stayedLastNight) return ['upperGallery', 'roseGuestRoom'];
     }
     if (!g.when.includes(s.day % 14) || s.minutes < g.hours[0] || s.minutes >= g.hours[1]) return null;
+    const entry = arriving(id, s.minutes-g.hours[0]);
+    if (entry) return entry;
     const roomId = id + 'Room';
     if (id !== 'lizzy' && s.minutes >= g.hours[1] - 30 && F.MAPS.upperGallery.rooms.some(r=>r.id===roomId)) {
       return ['upperGallery', roomId];
@@ -173,8 +204,9 @@
     Object.keys(GUESTS).forEach((id, order) => {
       const w = present(s, id), o = (objects[id] ||= { id, kind: 'npc', guest: true, style: GUESTS[id].style, label: GUESTS[id].name, x: 0, y: 0 });
       const cur = Object.keys(F.MAPS).find(m => F.MAPS[m].objects.includes(o));
-      if (!w) { if (cur) { F.MAPS[cur].objects.splice(F.MAPS[cur].objects.indexOf(o), 1); changed = true; } return; }
-      const p = place(w[0], w, order);
+      if (!w) { o.arrival = null; if (cur) { F.MAPS[cur].objects.splice(F.MAPS[cur].objects.indexOf(o), 1); changed = true; } return; }
+      o.arrival = w[3] || null;
+      const p = o.arrival ? {x:w[1],y:w[2]} : place(w[0], w, order);
       if (cur === w[0] && Math.abs(o.x - p.x) < .01 && Math.abs(o.y - p.y) < .01) return;
       if (cur) F.MAPS[cur].objects.splice(F.MAPS[cur].objects.indexOf(o), 1);
       o.x = p.x; o.y = p.y; F.MAPS[w[0]].objects.push(o); changed = true;
@@ -190,6 +222,22 @@
     const tier = g.love.includes(k) ? 12 : g.like.includes(k) ? 8 : 4; F.removeItem(s, k, 1); st.gift = s.day; st.rel += tier; F.save(s);
     return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도 +${tier}`, { dialogue: [g.thanks], liked: tier > 4 });
   }
+  G.arrivalPose = (s,id,fraction) => {
+    const guest = GUESTS[id];
+    return arriving(id,s.minutes+fraction-guest.hours[0]);
+  };
+  let lastArrivalMinute;
+  G.advanceArrivals = s => {
+    if (lastArrivalMinute === s.minutes) return false;
+    lastArrivalMinute = s.minutes;
+    for (const [id,o] of Object.entries(objects)) {
+      if (!o.arrival) continue;
+      const step = arriving(id,s.minutes-GUESTS[id].hours[0]);
+      if (!step || !F.MAPS[step[0]].objects.includes(o)) return placeGuests(s);
+      o.x=step[1]; o.y=step[2]; o.arrival=step[3];
+    }
+    return false;
+  };
   const baseSchedule = G.schedule;
   G.schedule = s => { const a = baseSchedule(s), b = placeGuests(s); return a || b; };
 
