@@ -365,15 +365,30 @@
       const order={finnian:0,sebastian:1,ciel:2,meyrin:3,bard:4,tanaka:5};let frame;
       const bases={down:0,up:2,left:4,right:6};
       const cadence=p.following?135:isPlayer?145:id==='tanaka'?300:id==='sebastian'?220:245;
-      const step=p.moving?Math.floor((p.walkTime||0)/cadence)%2:0;
-      // 통통 걷기: 한 걸음마다 한 번 튀어 오른다. 달리면 더 높이, 도구를 쓸 때도 한 번 폴짝. 서 있을 때는 숨 쉬듯 아주 조금 움직인다.
+      // 걸음 묘사: 시트는 방향마다 두 장(선 자세·한 발)뿐이라, 몸의 움직임으로 네 박자 걸음을 만든다.
+      // 출발·정지를 부드럽게 잇고(blend), 걸음마다 좌우로 체중을 싣고, 발이 닿을 때 살짝 눌리고, 돌아설 때 몸을 한 번 튼다.
       const calm=this.reducedMotion??(this.reducedMotion=!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches);
-      const phase=p.moving?((p.walkTime||0)%cadence)/cadence:0,amp=isPlayer?(p.running?5.5:3):['sebastian','ciel','tanaka'].includes(id)?1.6:2.6;
-      let hop=p.moving?Math.sin(phase*Math.PI)*amp:0;
-      if(isPlayer&&p.attackT>0&&['hoe','water','seed'].includes(p.actionKind))hop=Math.max(hop,Math.sin(Math.min(1,p.attackT/.26)*Math.PI)*5);
-      if(calm)hop=p.moving&&step?1:0;
-      const breath=p.moving||calm?0:Math.sin(time*.0028+(p.x||0)*.013)*.011;
-      const sx=1-hop*.006-breath*.5,sy=1+hop*.009+breath;
+      const key=isPlayer?'finnian':id+'@'+(p.mapId||''),motion=this.motion||(this.motion=new Map());
+      let m=motion.get(key);if(!m){m={blend:p.moving?1:0,face:p.face,turn:-1e9,last:time,stop:-1e9,was:!!p.moving};motion.set(key,m);}
+      const dt=Math.min(.1,Math.max(0,(time-m.last)/1000));m.last=time;
+      if(m.was&&!p.moving)m.stop=time;m.was=!!p.moving;
+      m.blend+=((p.moving?1:0)-m.blend)*Math.min(1,dt*(p.moving?16:9));
+      if(p.face!==m.face){m.face=p.face;m.turn=time;}
+      const cyc=p.moving?(p.walkTime||0)/cadence:0,beat=Math.floor(cyc)%4,phase=cyc%1;
+      const step=p.moving?beat%2:0;
+      const amp=isPlayer?(p.running?4.6:2.6):['sebastian','ciel','tanaka'].includes(id)?1.3:2.2;
+      let hop=p.moving?Math.pow(Math.sin(phase*Math.PI),1.4)*amp*m.blend:0;
+      if(isPlayer&&p.attackT>0&&['hoe','water','seed','harvest'].includes(p.actionKind))hop=Math.max(hop,Math.sin(Math.min(1,p.attackT/.26)*Math.PI)*5);
+      const side=p.face==='left'?-1:p.face==='right'?1:0;
+      // 옆모습은 가는 쪽으로 조금 기울고(달리면 더), 앞뒤 모습은 걸음마다 좌우로 체중이 옮겨 간다.
+      let rot=side?side*(p.running?.075:.04)*m.blend+side*Math.sin(phase*Math.PI*2)*.012*m.blend:(beat<2?-1:1)*Math.sin(phase*Math.PI)*.05*m.blend;
+      const land=p.moving?Math.pow(1-Math.sin(phase*Math.PI),4)*m.blend:0;
+      const settle=Math.max(0,1-(time-m.stop)/240),settleS=Math.sin(settle*Math.PI)*.045;
+      const idle=1-m.blend,breath=Math.sin(time*.0028+(p.x||0)*.013)*.012*idle;
+      rot+=Math.sin(time*.0009+(p.x||0)*.007)*.014*idle;   // 서 있을 때 천천히 체중을 옮긴다
+      const turnK=Math.max(0,1-(time-m.turn)/150);
+      let sx=(1-hop*.005+land*.03+settleS*.5-breath*.5)*(1-Math.sin(turnK*Math.PI)*.12),sy=1+hop*.009-land*.035-settleS+breath;
+      if(calm){hop=p.moving&&step?1:0;rot=0;sx=1;sy=1;}
       const ground=(rx,ry)=>shadow(c,p.x,p.y,rx*(1-hop*.035),ry*(1-hop*.035));
       const fishing=isPlayer&&window.GardenContent?.fishFrame?.();
       if(fishing?.image){
@@ -396,7 +411,7 @@
       if(guestArt){
         const im=guestArt.img,cw=im.naturalWidth/4,ch=im.naturalHeight/2,i=(bases[p.face]||0)+step,sc=fit[0]/(ch*225/256);
         const pose=this.fittedActor(im,i,cw,ch,id==='ciel'?[66,1.11,.34]:fit,true,id==='lizzy');
-        ground(19,7);c.save();c.imageSmoothingEnabled=true;c.translate(p.x,p.y-hop);c.scale(sx,sy);
+        ground(19,7);c.save();c.imageSmoothingEnabled=true;c.translate(p.x,p.y-hop);c.rotate(rot);c.scale(sx,sy);
         this.drawInked(c,pose,-pose.width*sc/2,-ch*sc*(241/256),pose.width*sc,ch*sc);c.restore();return true;
       }
       if(isPlayer&&this.art.finnian)frame=this.atlasFrame('finnian',4,2,(bases[p.face]||0)+step);
@@ -406,7 +421,7 @@
       if(!frame)return false;
       const pose=fit[1]===1?frame.img:this.fittedActor(frame.img,0,frame.sw,frame.sh,fit,false);
       const h=fit[0],w=pose.width/pose.height*h;
-      ground(isPlayer?20:19,7);c.save();c.translate(Math.round(p.x),p.y-hop);c.scale(sx,sy);
+      ground(isPlayer?20:19,7);c.save();c.translate(Math.round(p.x),p.y-hop);c.rotate(rot);c.scale(sx,sy);
       if(p.invincible>0&&Math.sin(time*.035)>0)c.globalAlpha=.48;
       if(p.attackT>0){const direction=p.face==='left'?-1:1;c.translate(direction*4,0);c.rotate(direction*.09);}
       c.imageSmoothingEnabled=true;this.drawInked(c,pose,-w/2,-h,w,h);c.restore();

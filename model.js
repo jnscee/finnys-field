@@ -1218,8 +1218,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const obj = MAPS[mapId]?.objects.find(o => o.id === objectId); if (!obj || obj.kind !== 'gather') return result(false, '채집할 수 없습니다.');
     const key = mapId + ':' + objectId; if (s.gathered[key]) return result(false, '최근에 모은 곳입니다. 사흘마다 다시 쌓입니다.');
     if (roomFor(s, obj.resource) < obj.amount) return bagFull();
-    // 피니안은 괴력의 정원사: 풀은 힘들이지 않고 베고, 나무와 돌도 기력 1이면 충분하다.
-    if (!payRP(s, obj.resource === 'fiber' ? 0 : 1)) return result(false, '채집할 기력이 부족합니다.');
+    // 쌓인 재료를 줍는 일에는 기력이 들지 않는다(스타듀밸리의 채집처럼).
     s.gathered[key] = s.day; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6); advanceMinutes(s,4);
     const clue=mapId==='woods' && objectId==='woodsWoodA' && s.flags.patrolPacked && !s.flags.seedLabel;
     if(clue)s.flags.seedLabel=true;

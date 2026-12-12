@@ -335,6 +335,7 @@
         note(411,.10,.035,0,723);note(590,.115,.028,.042,982);note(382,.098,.026,.093,574);break;
       case 'harvest': rustle(4300,.12,.07);note(322,.094,.06,0,590);chime([659.25,880,1046.5],.044,.03);break;
       case 'quest': chime([523.25,659.25,784,1046.5],.082);note(1568,.4,.012,.246);break;
+      case 'accept': chime([783.99,987.77,1174.66,1567.98],.07,.045);note(2093,.42,.014,.29);break; // 띠로링: 의뢰를 받았을 때
       case 'hoe': rustle(3600,.07,.055,.105);rustle(1250,.08,.045,.15);rustle(2400,.145,.095);note(185,.132,.094,0,69,'triangle');note(94,.112,.044,.034,63);break;
       case 'seed': note(215,.057,.035,.09,140,'triangle');rustle(2300,.062,.044);note(480,.107,.042,0,681);note(864,.121,.029,.043,1032);break;
       case 'hit': note(140,.08,.08,0,94,'triangle');note(65,.1,.08,.02);break;
@@ -345,7 +346,7 @@
   }
   // A single action may close a panel, award an item and open another.
   // Play only its most relevant cue, never a generic click on top of it.
-  const cuePriority={cow:7,hen:7,sheep:7,cat:7,cook:7,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
+  const cuePriority={accept:7,cow:7,hen:7,sheep:7,cat:7,cook:7,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
   const cueDelay={tool:46,tab:54,error:240,talk:74,quest:500,confirm:240,harvest:126};
   const lastCue=Object.create(null);
   let queuedCue=null, lastSound=-Infinity, cueRequests=0;
@@ -368,6 +369,16 @@
     });
   }
   function toast(text,kind=''){if(!text)return;if(kind==='error'&&(started||audioContext||modalType))sfx('error');const el=document.createElement('div');el.className='toast '+kind;el.textContent=text;$('toastStack').append(el);while($('toastStack').children.length>4)$('toastStack').firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),300);},3400);}
+  // 시스템 안내: 대사와 구분되는 색의 띠로, 의뢰를 받았을 때 등에 잠깐 띄운다.
+  let noticeTimer=0;
+  function systemNotice(head,title,detail='',sound='accept'){
+    let el=$('systemNotice');if(!el){el=document.createElement('div');el.id='systemNotice';el.setAttribute('role','status');document.body.append(el);}
+    el.innerHTML=`<span class="sn-head">${esc(head)}</span><b>${esc(title)}</b>${detail?`<small>${esc(detail)}</small>`:''}`;
+    el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+    clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.classList.remove('show'),3200);
+    if(sound)sfx(sound);
+  }
+  window.systemNotice=systemNotice;
   function saved(show=false){
     const r=F.save(S);
     if(!r.ok){if(show)toast(r.text,'error');return r;}
@@ -596,7 +607,7 @@
       const r=c.start();
       if(!r.ok){toast(r.text,'error');openGuest(id,true);return;}
       updateHUD(true);miniDirty=true;sfx(r.short?'error':'quest');
-      showDialogue(id,r.lines,()=>{if(r.text)toast(r.text,r.short?'error':'good');if(r.ending)window.GardenContent.playEnding(S);else openGuest(id,true);},[],{sceneTitle:r.sceneTitle});
+      showDialogue(id,r.lines,()=>{if(r.accepted){focusWorld();systemNotice('의뢰를 받았습니다',r.accepted[0],r.accepted[1]);return;}if(r.text)toast(r.text,r.short?'error':'good');if(r.ending)window.GardenContent.playEnding(S);else openGuest(id,true);},[],{sceneTitle:r.sceneTitle});
     }});
     // 방문객도 첫 메뉴는 이야기 나누기 / 의뢰 / 대화 마치기 세 가지.
     const talk=g.choices.find(c=>c.text==='이야기 나누기'),end=g.choices.find(c=>c.end),tasks=g.choices.filter(c=>c!==talk&&c!==end),top=[];
@@ -1456,7 +1467,7 @@
     if(!repeat){sfx('error');toast('상호작용할 인물·시설·수확물이 가까이에 없습니다.');}
   }
   function mobileUse(){if(dialogue){nextDialogue();return;}const target=interactionTarget();if(target&&target.action!=='inspectCrop')interact();else useTool();}
-  function checkQuestNotice(){const ready=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).ready).join(',');if(ready&&ready!==lastQuestReady){toast('의뢰 조건 달성. 해당 인물에게 보고하세요.','good');sfx('quest');}lastQuestReady=ready;}
+  function checkQuestNotice(){{const seen=S.flags.questSeen||(S.flags.questSeen={}),first=!S.flags.questSeenInit;for(const q of Object.keys(F.QUESTS)){const st=F.getQuestStatus(S,q);if(st.active&&!S.quests[q]&&!seen[q]){seen[q]=S.day;if(!first&&S.quests.prepare)systemNotice('새 의뢰가 들어왔습니다',`${st.giver} · ${st.title}`,st.progress||st.description);}}S.flags.questSeenInit=true;}const ready=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).ready).join(',');if(ready&&ready!==lastQuestReady){toast('의뢰 조건 달성. 해당 인물에게 보고하세요.','good');sfx('quest');}lastQuestReady=ready;}
   function moveEntity(e,dx,dy){if(!dx&&!dy)return;const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/8)),sx=dx/steps,sy=dy/steps;for(let i=0;i<steps;i++){if(sx&&F.canStand(S.mapId,e.x+sx,e.y,10))e.x+=sx;if(sy&&F.canStand(S.mapId,e.x,e.y+sy,10))e.y+=sy;}}
   function attack(heavy=false){
     if(paused()||cooldown>0||(heavy&&heavyCooldown>0))return;
@@ -1954,9 +1965,10 @@
     }
     if(d.reorder){bagOrder=(bagOrder+1)%sortNames.length;storeSetting('garden-bag-sort',sortNames[bagOrder]);sfx('tab');openBag(modalTab);$('modalContent').querySelector('[data-reorder]')?.focus();return;}
     if(d.house&&modalType==='npc'){
-      const id=modalTab,r=window.Household.act(S,id,d.house);
-      applyResult(r,{sound:r.sound||'talk'});
-      if(r.ok){miniDirty=true;if(r.dialogue){closeModal();showDialogue(id,r.dialogue,()=>openNPC(id));}else openNPC(id);}
+      const id=modalTab,r=window.Household.act(S,id,d.house),took=r.ok&&(d.house==='accept'||d.house==='change');
+      applyResult(r,{sound:took?'talk':r.sound||'talk',silent:took});
+      const after=()=>{if(took)focusWorld();else openNPC(id);if(took){const f=window.Household.favor(S,id);systemNotice('의뢰를 받았습니다',`${F.NPC_NAMES[id]} · ${f.title}`,`${f.label} 0/${f.n} · 오른쪽 패널에서 진행을 볼 수 있습니다`);}};
+      if(r.ok){miniDirty=true;if(r.dialogue){closeModal();showDialogue(id,r.dialogue,after);}else after();}
       return;
     }
     if(d.presentation)return setPresentationOption(d.presentation);

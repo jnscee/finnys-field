@@ -5,9 +5,9 @@
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G) return;
   const { num, rec, ensure, hash } = G._, T = 48, MAP = 'garden', CAP = 60, START = 42;
   const KIND = {
-    weed: { label: '잡초 뽑기', hits: 1, rp: 1, min: 2, drop: (r) => ({ fiber: r < 35 ? 2 : 1 }), done: '잡초를 뽑았습니다.' },
+    weed: { label: '잡초 뽑기', hits: 1, rp: 0, min: 2, drop: (r) => ({ fiber: r < 35 ? 2 : 1 }), done: '잡초를 뽑았습니다.' },
     stone: { label: '돌 치우기', hits: 2, rp: 2, min: 5, drop: (r) => ({ stone: r < 50 ? 2 : 1 }), done: '돌을 들어 옮겼습니다.', more: '돌이 들썩입니다. 한 번만 더!' },
-    branch: { label: '잔가지 줍기', hits: 1, rp: 1, min: 2, drop: (r) => ({ timber: r < 40 ? 2 : 1 }), done: '잔가지를 주웠습니다.' },
+    branch: { label: '잔가지 줍기', hits: 1, rp: 0, min: 2, drop: (r) => ({ timber: r < 40 ? 2 : 1 }), done: '잔가지를 주웠습니다.' },
     log: { label: '통나무 치우기', hits: 3, rp: 3, min: 10, drop: (r) => ({ timber: r < 30 ? 6 : 5 }), done: '통나무를 번쩍 들어 장작 더미로 옮겼습니다.', more: '꿈쩍도 안 합니다…… 아니, 조금 움직였습니다!' }
   };
   // 길·밭·화단·과수원 자리를 피해 풀밭에만 생긴다. (renderer-b.js의 뒤뜰 길과 같은 좌표)

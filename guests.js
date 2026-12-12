@@ -509,7 +509,7 @@
       spend(s, rq.want); st.req++; st.asked = false; st.rel += 3; const got = grant(s, rq.reward);
       remember(s, `${g.name}의 부탁 · ${rq.title}`, `${costText(rq.want)}${josa(costText(rq.want), '을', '를')} 가져다주었다.`); F.save(s);
       return ok(`부탁 완료 · ${g.name} 친밀도 +8 · ${got}`, { lines: [rq.done], sceneTitle: rq.title });
-    } } : { text: `부탁 듣기 · ${rq.title}`, start: () => { st.asked = true; F.save(s); return ok(`부탁 · ${rq.title} · ${costText(rq.want)}`, { lines: [rq.ask], sceneTitle: rq.title }); } });
+    } } : { text: `부탁 듣기 · ${rq.title}`, start: () => { st.asked = true; F.save(s); return ok(`부탁 · ${rq.title} · ${costText(rq.want)}`, { lines: [rq.ask], sceneTitle: rq.title, accepted: [`${g.name} · ${rq.title}`, `${costText(rq.want)} · 오른쪽 패널에서 진행을 볼 수 있습니다`] }); } });
     const b = g.bonds[st.bond];
     if (b && st.rel >= b.rel) choices.push({ text: `일화 · ${b.title}`, start: () => {
       if (b.need && !b.need(s)) return fail(`${b.title} · 조건: ${b.hint}`);
