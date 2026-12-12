@@ -902,9 +902,9 @@
         for (const [x, y] of [[18.4, 10.5], [22.7, 10.5], [29.75, 12.55], [35.6, 12.55], [9.5, 21.45], [18.55, 21.45], [8.95, 23.2]]) estate('court',3,'pot',x,y,41);
         for (const [x, y] of [[5.8, 10.1], [18.5, 17.5], [22.2, 19], [7.4, 24.3], [30, 19.4]]) add('lamp', x, y, 28, 114, 3);
         for (const [x, y] of [[4.6, 14.4], [5.4, 15.7], [9.6, 25.1], [18.6, 25.1], [36.8, 20.4]]) add('shrub', x, y, 72, 54, 2);
-        for (const [x, y] of [[1.5, 26.7], [14.5, 27], [16, 26.6], [24, 27], [26, 26.8], [37, 26.7], [38.5, 26.6]]) add('tree', x, y, 153, 201, 0);
+        for (const [x, y] of [[1.5, 26.7], [14.5, 27], [16, 26.6], [24, 27], [26, 26.8], [37, 26.7], [38.5, 26.6]]) if (!window.GardenChop?.decoDown?.(x, y)) add('tree', x, y, 153, 201, 0);
         if (map.solids.some(o => o.kind === 'archPost')) estate('grounds',3,'ornament',20.7,25.1,184,'roseWalk');
-        for(const [x,y] of [[1.6,40.3],[4.1,40.6],[17.9,40.4],[36.8,40.5],[38.4,40.3]])add('tree',x,y,150,196,0);
+        for(const [x,y] of [[1.6,40.3],[4.1,40.6],[17.9,40.4],[36.8,40.5],[38.4,40.3]])if(!window.GardenChop?.decoDown?.(x,y))add('tree',x,y,150,196,0);
         sideForest(-1,[[17.2,39.6]]);sideForest(1,[[.8,6.6],[19.6,39.6]]);
         southForest(map.h);
         // Follow the actual boundary. The old south arch now leads to the beds.

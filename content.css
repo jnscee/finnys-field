@@ -413,3 +413,26 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 .sh-btn:disabled{background:#cfc6b2;color:#7a6e58;cursor:default}
 .sh-btn:hover:not(:disabled){filter:brightness(1.1)}
 .sh-empty{padding:18px;text-align:center;color:#7a6a52}
+
+/* 조작 안내 */
+.hp2 .hk-hero{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.hp2 .hk-hero section{display:grid;justify-items:center;align-content:start;gap:6px;padding:14px 12px;border-radius:18px;background:#2f6650;color:#fffdf2;text-align:center}
+.hp2 .hk-hero section h3{margin:2px 0 0;font-size:17px;color:#fffdf2!important}
+.hp2 .hk-hero section p{margin:0;font-size:12.5px;line-height:1.5;color:#e4f1e6!important;opacity:1!important;word-break:keep-all}
+.hp2 .hk-keys{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.hp2 .hk-keys kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:8px;background:#fffaf0;color:#3d2f22;font:700 13px/1 inherit;box-shadow:0 3px 0 #c9b88f,inset 0 -1px 0 #e6d7b6;border:1px solid #d9c9a0}
+.hp2 .hk-keys.big kbd{min-width:34px;height:34px;font-size:15px}
+.hp2 .hk-mouse{width:21px;height:28px}.hp2 .hk-keys.big .hk-mouse{width:26px;height:34px}
+.hp2 .hk-or{font-style:normal;font-size:11px;opacity:.7;margin:0 3px}
+.hp2 .hk-hero .hk-or{color:#cfe6d6}
+.hp2 .hk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.hp2 .hk-grid section{padding:0 0 10px;border-radius:16px;background:#fffdf6;border:1.5px solid #e6d7b6;overflow:hidden}
+.hp2 .hk-grid h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 12px;background:var(--hk);color:#fff;font-size:15px}
+.hp2 .hk-grid h3 span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffffff33;font-size:14px}
+.hp2 .hk-grid ul{list-style:none;margin:0;padding:0 12px;display:grid;gap:8px}
+.hp2 .hk-grid li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;color:#4a3d2c;line-height:1.35;word-break:keep-all}
+.hp2 .hk-mark{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:6px;background:#e8f5df;color:#1f5a3a;border:1.5px solid #2f6650;font-size:12px}
+.hp2 .hk-mark.ok{background:#ffd35a;color:#6b3d06;border-color:#8a5a12}
+@media (max-width:720px){.hp2 .hk-hero{grid-template-columns:1fr}}
+.hp2 .hk-grid li>span:last-child{flex:1 1 120px;min-width:120px}
+.hp2 .hk-grid h3{color:#fff!important}

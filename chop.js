@@ -9,23 +9,36 @@
     list.forEach((r, i) => { r.chopId = mapId + ':tree' + i; });
     if (list.length) ORIGINAL[mapId] = list;
   }
+  // 뒤뜰 장식 나무(renderer-b.js에 그려지는 자리): 베면 다시 자라지 않고, 그루터기는 한 번 더 치면 뽑힌다.
+  const GARDEN = [[1.5, 26.7], [14.5, 27], [16, 26.6], [24, 27], [26, 26.8], [37, 26.7], [38.5, 26.6], [1.6, 40.3], [4.1, 40.6], [17.9, 40.4], [36.8, 40.5], [38.4, 40.3]]
+    .map(([x, y], i) => ({ chopId: 'garden:deco' + i, deco: [x, y], x: x - .5, y: y - 1, w: 1, h: 1, garden: true }));
+  ORIGINAL.garden = (ORIGINAL.garden || []).concat(GARDEN);
+  const downDeco = new Set();
   const state = s => { const c = ensure(s); if (!rec(c.chop)) c.chop = {}; if (!rec(c.chop.cut)) c.chop.cut = {}; if (!rec(c.chop.hits)) c.chop.hits = {}; return c.chop; };
-  const isDown = (s, id) => { const d = state(s).cut[id]; return num(d) > 0 && s.day < num(d) + REGROW; };
+  const isDown = (s, id) => { const d = state(s).cut[id]; return num(d) > 0 && (id.startsWith('garden:deco') || s.day < num(d) + REGROW); };
+  const pulled = (s, id) => !!state(s).pulled?.[id];
   // 쓰러진 나무는 지나다닐 수 있게 지도에서 빼고, 다시 자라면 되돌린다.
   function sync(s) {
     for (const [mapId, list] of Object.entries(ORIGINAL)) {
       const m = F.MAPS[mapId], before = m.solids.length;
       m.solids = m.solids.filter(r => !r.chopId);
-      for (const r of list) if (!isDown(s, r.chopId)) m.solids.push(r);
+      for (const r of list) if (!r.garden && !isDown(s, r.chopId)) m.solids.push(r);
       if (m.solids.length !== before) window.GardenScene?.reset(mapId);
     }
+    let changed = false;
+    for (const r of GARDEN) { const k = r.deco.join(','), down = isDown(s, r.chopId); if (down !== downDeco.has(k)) { changed = true; down ? downDeco.add(k) : downDeco.delete(k); } }
+    if (changed) window.GardenScene?.reset('garden');
   }
   function facing(s, px, py) {
     sync(s);
-    return (ORIGINAL[s.mapId] || []).find(r => !isDown(s, r.chopId) && px > (r.x - .4) * T && px < (r.x + r.w + .4) * T && py > (r.y - .4) * T && py < (r.y + r.h + .6) * T) || null;
+    return (ORIGINAL[s.mapId] || []).find(r => (!isDown(s, r.chopId) || (r.garden && !pulled(s, r.chopId))) && px > (r.x - .4) * T && px < (r.x + r.w + .4) * T && py > (r.y - .4) * T && py < (r.y + r.h + .6) * T) || null;
   }
   function hit(s, tree) {
     const st = state(s), id = tree.chopId;
+    if (tree.garden && isDown(s, id)) {   // 그루터기 뽑기
+      if (!rec(st.pulled)) st.pulled = {}; st.pulled[id] = s.day; F.addItem(s, 'timber', 2); s.minutes += 5; F.save(s);
+      return { ok: true, fell: true, text: '그루터기를 뽑았습니다! 목재 2개 · 이 자리는 깨끗해졌습니다.' };
+    }
     if (num(s.player.rp) < 2) return { ok: false, text: '나무를 밀 기력이 부족합니다.' };
     s.player.rp -= 2; s.minutes += 10;
     const n = (st.hits[id]?.day === s.day ? num(st.hits[id].n) : 0) + 1;
@@ -35,7 +48,7 @@
     if (r < 25) got.mushroom = 2; else if (r < 40) got.apple_sapling = 1;
     const names = []; for (const [item, k] of Object.entries(got)) if (F.ITEMS[item] && F.addItem(s, item, k)) names.push(`${F.ITEMS[item].name} ${k}개`);
     s.stats.gathered = num(s.stats.gathered) + 8; F.gainSkill?.(s, 'foraging', 12); F.save(s);
-    return { ok: true, fell: true, text: `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 ${REGROW}일 뒤에 다시 자랍니다.` };
+    return { ok: true, fell: true, text: tree.garden ? `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑힙니다.` : `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 ${REGROW}일 뒤에 다시 자랍니다.` };
   }
   G.extend({
     ensure(c) { if (!rec(c.chop)) c.chop = { cut: {}, hits: {} }; },
@@ -43,7 +56,7 @@
     // 그루터기를 그린다.
     layers(s, map) {
       sync(s);
-      return (ORIGINAL[map.id] || []).filter(r => isDown(s, r.chopId)).map(r => {
+      return (ORIGINAL[map.id] || []).filter(r => isDown(s, r.chopId) && !pulled(s, r.chopId)).map(r => {
         const x = (r.x + r.w / 2) * T, y = (r.y + r.h * .8) * T;
         return { x, y, draw: g => {
           g.save(); g.fillStyle = 'rgba(27,48,44,.25)'; g.beginPath(); g.ellipse(x, y + 4, 26, 9, 0, 0, Math.PI * 2); g.fill();
@@ -53,5 +66,5 @@
       });
     }
   });
-  window.GardenChop = { facing, hit, sync, isDown };
+  window.GardenChop = { facing, hit, sync, isDown, decoDown: (x, y) => downDeco.has(x + ',' + y) };
 })();
