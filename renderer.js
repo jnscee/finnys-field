@@ -614,8 +614,8 @@
       }
       c.restore();c.restore();
     }
-    soilTile(mask,watered,variant=0,corners=0) {
-      const key=mask+':'+(watered?1:0)+':'+variant+':'+corners;
+    soilTile(mask,watered,variant=0,corners=0,seeded=false) {
+      const key=mask+':'+(watered?1:0)+':'+variant+':'+corners+':'+Number(seeded);
       if(this.soilTiles.has(key))return this.soilTiles.get(key);
       // Draw at a true 24px source resolution. Every visible pixel becomes 2x2 world pixels.
       const size=24,tile=document.createElement('canvas');tile.width=size;tile.height=size;
@@ -658,6 +658,17 @@
       for(const [x,y]of variant?[[10,3],[20,15]]:[[3,15],[13,9]]){
         pixel(x,y,light);pixel(x+1,y,high);pixel(x+1,y+1,shade);
       }
+      if(seeded){
+        // Staggered seeds are part of the ground tile so they follow its
+        // projection, wet soil and connected edges at every zoom level.
+        const seeds=variant?[[6,9],[16,7],[10,16],[18,17]]:[[6,7],[16,9],[6,17],[15,16]];
+        for(const [x,y] of seeds){
+          for(const [dx,dy] of [[-1,0],[0,-1],[1,-1],[2,0],[1,1],[0,1]])pixel(x+dx,y+dy,'#4d3329');
+          pixel(x,y,'#f0d79c');
+          pixel(x+1,y,'#cfaa68');
+          pixel(x+1,y-1,'#e3bf7b');
+        }
+      }
       this.soilTiles.set(key,tile);return tile;
     }
     plot(c,p,i,state) {
@@ -667,10 +678,10 @@
       const adjacent=(dx,dy)=>this.plotLookup?.get((p.x+dx)+','+(p.y+dy))?.tilled;
       const mask=(adjacent(-1,0)?1:0)|(adjacent(1,0)?2:0)|(adjacent(0,-1)?4:0)|(adjacent(0,1)?8:0);
       const corners=((mask&5)===5&&!adjacent(-1,-1)?1:0)|((mask&6)===6&&!adjacent(1,-1)?2:0)|((mask&9)===9&&!adjacent(-1,1)?4:0)|((mask&10)===10&&!adjacent(1,1)?8:0);
-      c.save();c.imageSmoothingEnabled=false;c.drawImage(this.soilTile(mask,watered,(p.x+p.y)%2,corners),x,y,T,T);c.restore();
+      c.save();c.imageSmoothingEnabled=false;c.drawImage(this.soilTile(mask,watered,(p.x+p.y)%2,corners,!!p.crop&&!(p.growth>0)),x,y,T,T);c.restore();
     }
     plotCrop(c,p,state) {
-      if(!p.tilled||!p.crop)return;
+      if(!p.tilled||!p.crop||!(p.growth>0))return;
       const x=p.x*T,y=p.y*T;
       if(!this.visible(x+T/2,y+T/2,T))return;
       if(p.crop){
@@ -678,7 +689,6 @@
         const ratio=clamp((p.growth||0)/days,0,1);
         const xx=x+T/2,yy=y+32;
         shadow(c,xx,yy,12+ratio*4,5);
-        // A young plant uses its own leaves even on the day it was sown.
         if(this.art['crop_'+p.crop])this.crop(c,p.crop,xx,yy,ratio);
         else if(ratio<.25&&this.art.kitchenGoods){
           const f=this.atlasFrame('kitchenGoods',5,5,23),h=17+ratio*22,w=h*f.sw/f.sh;

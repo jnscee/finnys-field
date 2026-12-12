@@ -15,8 +15,12 @@
     harp: '하프', cello: '첼로', scoreStand: '악보대', desk: '책상', earlDesk: '백작 책상', globe: '지구본', mantel: '벽난로', teaBrazier: '찻물 화로', guestLuggage: '트렁크',
     crestChest: '문장 함', dressingTable: '화장대', sewingMachine: '재봉틀', bed: '침대', canopyBed: '닫집 침대', shelf: '선반', trunk: '함', desk2: '책상', vivarium: '사육장',
     crate: '채소 상자', sack: '밀가루 자루', basket: '빨래 바구니', barrel: '나무통', bucket: '양동이', stool: '발받침', hatboxes: '모자 상자', towels: '수건 더미', boots: '장화',
-    broom: '빗자루', music: '악보 더미', sideLamp: '램프 탁자', umbrella: '우산꽂이', firewood: '장작 바구니', sewing: '반짇고리' };
-  const ART = ['풍경화', '초상화', '벽 촛대', '벽거울'];
+    broom: '빗자루', music: '악보 더미', sideLamp: '램프 탁자', umbrella: '우산꽂이', firewood: '장작 바구니', sewing: '반짇고리',
+    chessTable:'체스판 탁자', toyCabinet:'장난감 진열장', letterTable:'편지 탁자', armor:'장식 갑옷',
+    pottedTools:'화분과 정원 도구', stripedCrate:'줄무늬 상자', brokenChina:'깨진 그릇 상자', snakeBasket:'뱀 바구니',
+    catBasket:'검은 고양이 바구니', silverware:'은식기 세트', silverCandles:'은 촛대', cueRack:'당구 큐 거치대',
+    rockingHorse:'흔들목마', studyGlobe:'서재 지구본', ledgers:'장부 더미', toySoldiers:'장난감 병정', billiards:'당구대' };
+  const ART = {0:'풍경화',1:'초상화',2:'벽 촛대',3:'벽거울',10:'선대 백작 부부 초상화',11:'다트판',12:'문장 깃발',13:'방패와 장식 검'};
   const name = k => NAMES[k] || k;
   const josa = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
 
@@ -61,14 +65,14 @@
     const kinds = [...new Set(interiorMaps().flatMap(([, m]) => m.solids.filter(o => o.furnitureBase).map(o => o.kind)))].sort((a, b) => name(a).localeCompare(name(b), 'ko'));
     $('mePal').innerHTML = `<optgroup label="가구">${kinds.map(k => `<option value="f:${k}">${name(k)}</option>`).join('')}</optgroup>` +
       `<optgroup label="소품">${(D()?.PROP_CELLS || []).map(k => `<option value="p:${k}">${name(k)}</option>`).join('')}</optgroup>` +
-      `<optgroup label="벽 장식">${ART.map((n, i) => `<option value="a:${i}">${n}</option>`).join('')}</optgroup>`;
+      `<optgroup label="벽 장식">${Object.entries(ART).map(([i,n]) => `<option value="a:${i}">${n}</option>`).join('')}</optgroup>`;
   }
   function status() {
     const id = curMap(), m = F.MAPS[id];
     $('meMap').innerHTML = m?.interior ? `<b>${m.shortName || m.name}</b> <small>${draft[id] ? '· 고친 층' : '· 아직 그대로'}</small>` : '<small>저택 안에서 쓸 수 있습니다. 층 이동을 눌러 보세요.</small>';
     $('meCount').textContent = `고친 층 ${Object.keys(draft).length}개 · 브라우저에 자동 저장`;
     if (!sel) { $('meSel').innerHTML = '<small>가구나 소품을 클릭해서 고르세요. 끌면 옮겨집니다.</small>'; return; }
-    const label = sel.type === 'furn' ? name(sel.ref.kind) : sel.type === 'prop' ? name(sel.ref.kind) : ART[sel.ref.v % 4];
+    const label = sel.type === 'furn' ? name(sel.ref.kind) : sel.type === 'prop' ? name(sel.ref.kind) : ART[sel.ref.v < 10 ? sel.ref.v % 4 : sel.ref.v];
     const where = sel.type === 'furn' ? `${sel.ref.furnitureBase.x.toFixed(2)}, ${sel.ref.furnitureBase.y.toFixed(2)}칸 · ${sel.ref.facing || 'down'}${sel.ref.w ? ' · 부딪힘 있음' : ' · 부딪힘 없음'}` : `${(sel.ref.x / T).toFixed(2)}, ${(sel.ref.y / T).toFixed(2)}칸`;
     $('meSel').innerHTML = `<b>${label}</b><br><small>${where}</small>`;
   }
@@ -90,7 +94,7 @@
   }
   function move(item, dx, dy) {   // dx,dy: 칸
     if (item.type === 'furn') { const o = item.ref; o.x += dx; o.y += dy; o.furnitureBase.x += dx; o.furnitureBase.y += dy; }
-    else { item.ref.x += dx * T; item.ref.y += dy * T; if (item.ref.wy) item.ref.wy += dy * T; }
+    else { item.ref.x += dx * T; item.ref.y += dy * T; if (item.ref.wy) item.ref.wy += dy * T; if (item.ref.sortY != null) item.ref.sortY += dy * T; }
   }
   const snap = v => Math.round(v * 20) / 20;
 

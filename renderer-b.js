@@ -1036,7 +1036,7 @@
     }
     updatePlotGround(map, state) {
       if (map.id !== 'garden') return this.ground(map);
-      const stamp = map.w + 'x' + map.h + ':' + this.presentation.atmosphere + ':' + (state.weather === 'rain') + ':' + (state.flags?.gardenExpanded ? 1 : 0) + ':' + (state.quests?.gardenExtension ? 1 : 0) + ':' + state.plots.map(p => `${p.x},${p.y},${p.tilled ? 1 : 0},${p.watered ? 1 : 0}`).join(';');
+      const stamp = map.w + 'x' + map.h + ':' + this.presentation.atmosphere + ':' + (state.weather === 'rain') + ':' + (state.flags?.gardenExpanded ? 1 : 0) + ':' + (state.quests?.gardenExtension ? 1 : 0) + ':' + state.plots.map(p => `${p.x},${p.y},${p.tilled ? 1 : 0},${p.watered ? 1 : 0},${p.crop && !(p.growth > 0) ? 1 : 0}`).join(';');
       if (stamp === this.bPlotStamp && this.bPlotGround) return this.bPlotGround;
       const base = this.ground(map), out = this.bPlotGround || canvas(base.width, base.height);
       if(out.width!==base.width||out.height!==base.height){out.width=base.width;out.height=base.height;}

@@ -478,7 +478,8 @@
       const at=(x,y)=>planPixel(map,x,y);
       const phase = lightPhase(this.lastState);
       const glow = this.presentation.lighting && this.presentation.quality !== 'low';
-      const key = map.id + ':' + phase + ':' + glow;
+      const crestRug = map.id === 'grandHall' && window.ManorDecor?.largeCell(2);
+      const key = map.id + ':' + phase + ':' + glow + ':' + !!crestRug;
       if (this.iGroundCache.has(key)) return this.iGroundCache.get(key);
       const out = makeCanvas(map.w*T/2,map.h*T/2), c=out.getContext('2d');
       c.scale(.5, .5); c.imageSmoothingEnabled = false;
@@ -542,6 +543,7 @@
         textile(1,138,199,316,231);textile(4,980,197,351,281);
         textile(2,110,698,342,193);textile(0,943,829,265,150);
         textile(3,1179,694,199,146);
+        if(crestRug)window.ManorDecor.drawLarge(c,2,1152,652,276);
       }else{
         runner([[677,81,94,894],[647,340,279,66],[86,516,1274,70],[104,516,58,240],[1256,516,76,258]]);
         textile(2,260,816,275,143);textile(3,874,800,224,144);
@@ -722,6 +724,10 @@
           scene.push({type:'stairs',x:x+w/2,y:y+d,w:w+4,h:d,d,src:o,
             flight:this.iFrame(down?152:151),down:!!down});
         } else {
+          if(o.kind==='billiards'){
+            scene.push({type:'furniture',x:x+w/2,y:y+d,w,h:126,d,frame:15,src:o});
+            continue;
+          }
           const view=o.facing==='up'?directions[o.kind]?.up:
             (o.facing==='left'||o.facing==='right')?directions[o.kind]?.side:null;
           if(Number.isInteger(view) && this.iFrame(view)){
@@ -876,13 +882,19 @@
       return { p, top };
     }
     interiorSprite(c, item, state) {
+      const decor=window.ManorDecor;
+      if(item.src?.kind==='globe' && state.mapId==='hall2' && item.x<583 && item.y<548 &&
+        decor?.decorate('hall2').props.some(p=>p.kind==='studyGlobe'&&Math.hypot(item.x-p.x,item.y-p.y)<12) &&
+        decor.propCell('studyGlobe'))return;
       const anchorX = item.type === 'cutWall' ? item.x + item.w / 2 : item.x;
       const p = project(this.bView, anchorX, item.y), w = item.w * p.scale, h = item.h * p.scale;
       if (p.x + w / 2 < -20 || p.x - w / 2 > this.width + 20 || p.y < -30 || p.y - h > this.height + 30) return;
       const covered = this.coversPlayer(item, p, w, h, state.player);
       const alpha = !covered ? 1 : item.type === 'wall' ? .22 : item.type === 'sideSofa' || item.type === 'bench' ? .16 : .30;
       c.save(); c.globalAlpha = alpha; c.imageSmoothingEnabled = false;
-      if (item.type === 'wall') {
+      if(item.src?.kind==='billiards' && decor?.largeCell(3)){
+        decor.drawLarge(c,3,p.x,p.y,w);
+      } else if (item.type === 'wall') {
         c.drawImage(item.img, Math.round(p.x - w / 2), Math.round(p.y - h), Math.round(w), Math.round(h));
       } else if (item.type === 'cutWall') {
         const { top } = this.interiorBox(c, item.x, item.y, item.w, item.d, item.h, item.cap);
@@ -1183,7 +1195,7 @@
       for (const npc of npcs) if(this.visible(npc.x,npc.y))layers.push({ y: npc.y, draw: () => this.billboard(c, npc.x, npc.y, () => super.person(c, npc, time, state)) });
       const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, running: !!visual.running, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
-      for (const l of window.GardenContent?.worldLayers?.(state, map) || []) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.y, () => l.draw(c)) });
+      for (const l of window.GardenContent?.worldLayers?.(state, map) || []) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.anchorY??l.y, () => l.draw(c)) });
       this.drawDepthLayers(c,scene,layers,state,map,true);
       this.interiorNight(c, state, player, map, time);
       const focusStart=measuring?performance.now():0;

@@ -13,9 +13,13 @@
      벽 장식: assets/manor-wall-art.webp (2×2칸: 풍경화 · 초상화 · 벽 촛대 · 작은 벽거울). */
   const PROP_CELLS = ['crate', 'sack', 'basket', 'barrel', 'bucket', 'books', 'stool', 'hatboxes',
     'towels', 'boots', 'broom', 'music', 'sideLamp', 'umbrella', 'firewood', 'sewing'];
+  const PROP_CELLS2 = ['chessTable', 'toyCabinet', 'letterTable', 'armor', 'pottedTools', 'stripedCrate', 'brokenChina', 'snakeBasket',
+    'catBasket', 'silverware', 'silverCandles', 'cueRack', 'rockingHorse', 'studyGlobe', 'ledgers', 'toySoldiers'];
   // 세상 속 키(px, 피니안은 74px)
   const HEIGHT = { crate: 42, sack: 46, basket: 36, barrel: 52, bucket: 30, books: 28, stool: 28, hatboxes: 42,
-    towels: 34, boots: 32, broom: 64, music: 26, sideLamp: 66, umbrella: 58, firewood: 38, sewing: 28 };
+    towels: 34, boots: 32, broom: 64, music: 26, sideLamp: 66, umbrella: 58, firewood: 38, sewing: 28,
+    chessTable: 68, toyCabinet: 114, letterTable: 62, armor: 111, pottedTools: 48, stripedCrate: 37, brokenChina: 34, snakeBasket: 42,
+    catBasket: 34, silverware: 27, silverCandles: 37, cueRack: 91, rockingHorse: 48, studyGlobe: 78, ledgers: 27, toySoldiers: 32 };
   const SIZE = Object.fromEntries(PROP_CELLS.map(k => [k, Math.max(.8, HEIGHT[k] / 34)]));
   const sheets = {};
   function sheet(name, cols) {
@@ -34,16 +38,65 @@
     let out = null; if (x0 <= x1) { out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1; out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height); }
     sh.cells.set(index, out); return out;
   }
+  function sprite(g, im, x, y, w, h){
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(im, Math.round(x - w / 2), Math.round(y - h), Math.round(w), Math.round(h));
+    g.restore();
+  }
+  function propCell(kind) {
+    const i = PROP_CELLS2.indexOf(kind);
+    return i < 0 ? cell('manor-props', 4, PROP_CELLS.indexOf(kind)) : cell('manor-props2', 4, i);
+  }
   function drawProp(g, p) {
-    const im = cell('manor-props', 4, PROP_CELLS.indexOf(p.kind)); if (!im) return;
+    const im = propCell(p.kind); if (!im) return;
     const h = HEIGHT[p.kind] * p.s, w = im.width * h / im.height;
-    g.save(); g.imageSmoothingEnabled = false; g.fillStyle = 'rgba(30,20,14,.22)'; g.beginPath(); g.ellipse(p.x, p.y - 1, w * .42, w * .12, 0, 0, Math.PI * 2); g.fill();
-    g.drawImage(im, Math.round(p.x - w / 2), Math.round(p.y - h), Math.round(w), Math.round(h)); g.restore();
+    if(p.sortY == null){
+      g.fillStyle = 'rgba(30,20,14,.22)'; g.beginPath(); g.ellipse(p.x, p.y - 1, w * .42, w * .12, 0, 0, Math.PI * 2); g.fill();
+    }
+    sprite(g, im, p.x, p.y, w, h);
   }
   function wallArt(g, x, y, v) {
-    const im = cell('manor-wall-art', 2, v % 4); if (!im) return;
-    const h = [52, 70, 58, 50][v % 4], w = im.width * h / im.height;
-    g.save(); g.imageSmoothingEnabled = false; g.drawImage(im, Math.round(x - w / 2), Math.round(y - h / 2), Math.round(w), Math.round(h)); g.restore();
+    const h = [52, 70, 58, 50][v % 4];
+    const im = v < 10 ? cell('manor-wall-art', 2, v % 4) : cell('manor-wall-art2', 2, v - 10);
+    if(!im)return;
+    const height = v < 10 ? h : [99, 56, 114, 70][v - 10];
+    sprite(g, im, x, y + height / 2, im.width * height / im.height, height);
+  }
+  const largeCell = index => cell('manor-large', 2, index);
+  function drawLarge(g, index, x, y, width){
+    const im=largeCell(index); if(!im)return;
+    sprite(g, im, x, y, width, width * im.height / im.width);
+  }
+  // Pixels on the finished floor plans. A separate depth keeps tabletop
+  // pieces above the furniture while their artwork rests on its surface.
+  const signatures = {
+    hall2: [['chessTable',295,496], ['toyCabinet',536,333], ['letterTable',543,431], ['studyGlobe',294,361],
+      ['rockingHorse',455,528], ['ledgers',395,375,423], ['toySoldiers',477,438,484], ['armor',1092,526]],
+    hall3: [['pottedTools',340,447], ['stripedCrate',602,373], ['brokenChina',1269,425], ['snakeBasket',1565,379],
+      ['catBasket',548,1127], ['ledgers',452,1039,1096]],
+    grandHall: [['armor',984,628], ['armor',1321,628], ['silverware',322,1242,1320],
+      ['silverCandles',389,1242,1320], ['silverware',554,1242,1320], ['silverCandles',632,1242,1320], ['cueRack',2174,1140]]
+  };
+  const signatureArt = {
+    hall2: [[10,147,145,234], [13,1007,117,176]],
+    grandHall: [[12,982,150,247], [11,1466,872,957]]
+  };
+  const foyerBanners = [{index:1,x:1322,y:219,w:126,depth:248},{index:0,x:1152,y:462,w:176,depth:1370}];
+  function addSignatures(map, out, taken) {
+    for(const [kind,x,y,sortY] of signatures[map.id] || []){
+      out.props.push({kind,x,y,s:1,...(sortY==null?{}:{sortY})});
+      if(sortY==null)taken.push({x:(x-30)/T,y:(y-35)/T,w:60/T,h:35/T});
+    }
+    for(const [v,x,y,wy] of signatureArt[map.id] || [])out.art.push({v,x,y,wy});
+  }
+  function addBilliards(map) {
+    // Keep the established seating and entrance of the winter salon. The
+    // unused east bay becomes the games area, beside the wall-mounted rack.
+    const ground={x:2024/T,y:1338/T,w:168/T,h:62/T};
+    const box={x:ground.x+4/T,y:ground.y+3/T,w:ground.w-8/T,h:ground.h-6/T};
+    map.solids.push({...box,kind:'billiards',furnitureBase:ground});
+    map.rooms.find(r=>r.id==='winterSalon').name='겨울 살롱 · 오락실';
   }
 
   /* ---------- 테마 ---------- */
@@ -77,9 +130,11 @@
     // 맵 편집기에서 고친 층은 저장된 소품·액자를 그대로 쓴다(가구 그림을 빌린 소품은 가구 목록에 이미 들어 있다).
     const saved = window.ManorLayoutActive?.[mapId];
     if (map.edited && saved) { out.props = (saved.props || []).map(p => ({ ...p })); out.art = (saved.art || []).map(a => ({ ...a })); return (placed[mapId] = out); }
+    if(mapId==='grandHall')addBilliards(map);
     const furn = (map.solids || []).filter(o => o.furnitureBase).map(o => o.furnitureBase);
     const walls = (map.solids || []).filter(o => o.kind === 'wall');
     const taken = [];
+    addSignatures(map,out,taken);
     const free = (b, room, solid) => {
       if (b.x < room.x + .05 || b.x + b.w > room.x + room.w - .05 || b.y + b.h > room.y + room.h - .05) return false;
       if (furn.some(f => hit(b, f, .02)) || walls.some(w => hit(b, w, .02)) || taken.some(t => hit(b, t, -.15))) return false;
@@ -138,6 +193,7 @@
         for (let x = Math.max(room.x, w.x) + 1; x < Math.min(room.x + room.w, w.x + w.w) - 1; x += 2.2) {
           const slot = { x: x - .8, y: top - 2.6, w: 1.6, h: 2.8 };
           if (furn.some(f => hit(slot, { x: f.x, y: f.y - 1.4, w: f.w, h: f.h + 1.4 }, .05))) continue;
+          if (out.art.some(a=>a.v>=10&&Math.abs(a.x-x*T)<95&&Math.abs(a.wy-top*T)<30)) continue;
           if ((map.portals || []).some(p => hit(slot, { x: p.x - .8, y: p.y - 2, w: p.w + 1.6, h: p.h + 3 }))) continue;
           out.art.push({ x: x * T, y: (top - 1.9) * T, wy: top * T + 1, v: Math.floor(rnd(x * 5 | 0, top * 5 | 0, 9) * 9) });
         }
@@ -147,16 +203,21 @@
   }
 
   for (const [id, m] of Object.entries(F.MAPS)) if (m.interior) decorate(id);
-  sheet('manor-props', 4); sheet('manor-wall-art', 2);   // 미리 불러 둔다
+  for (const [name, cols] of [['manor-props', 4], ['manor-wall-art', 2], ['manor-props2', 4], ['manor-wall-art2', 2], ['manor-large', 2]]) sheet(name, cols);
   G.extend({
     layers(s, map) {
       if (!map?.interior) return [];
       const d = decorate(map.id), out = [];
       // 벽면 장식은 벽 높이에 두어 앞의 가구보다 먼저 그려진다
-      if (sheet('manor-wall-art', 2)) for (const a of d.art) out.push({ x: a.x, y: a.wy, draw: g => wallArt(g, a.x, a.y, a.v) });
-      if (sheet('manor-props', 4)) for (const p of d.props) out.push({ x: p.x, y: p.y - 2, draw: g => drawProp(g, p) });
+      for (const a of d.art) if(sheet(a.v<10?'manor-wall-art':'manor-wall-art2',2))
+        out.push({x:a.x,y:a.wy,draw:g=>wallArt(g,a.x,a.y,a.v)});
+      for (const p of d.props) if(sheet(PROP_CELLS2.includes(p.kind)?'manor-props2':'manor-props',4))
+        out.push({x:p.x,y:p.sortY??p.y-2,draw:g=>drawProp(g,p)});
+      if(map.id==='grandHall'&&sheet('manor-large',2)){
+        for(const a of foyerBanners)out.push({x:a.x,y:a.depth,anchorY:a.y,draw:g=>drawLarge(g,a.index,a.x,a.y,a.w)});
+      }
       return out;
     }
   });
-  window.ManorDecor = { PROP_CELLS, HEIGHT, cell, drawProp, wallArt, decorate, count: id => { const d = decorate(id); return d.props.length + d.art.length; } };
+  window.ManorDecor = { PROP_CELLS: [...PROP_CELLS, ...PROP_CELLS2], HEIGHT, cell, propCell, drawProp, wallArt, decorate, largeCell, drawLarge, count: id => { const d = decorate(id); return d.props.length + d.art.length; } };
 })();
