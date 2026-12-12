@@ -73,7 +73,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     pantryDelivery: { id: 'pantryDelivery', from: 6, name: '주방 채소 납품', title: '주방 채소 납품', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { carrot: 3, potato: 3 }, description: '주방에서 쓸 당근 3개와 감자 3개를 세바스찬에게 납품하세요.', reward: '정원 예산 £180 · 허브 씨앗 6 · 딸기 씨앗 4 · 백딸기 씨앗 6', rewards: { gold: 180, items: { herb_seed: 6, strawberry_seed: 4, white_strawberry_seed: 6 } } },
     rareTrial: { id: 'rareTrial', name: '희귀 품종 시험 재배', title: '희귀 품종 시험 재배', giver: '세바스찬', prerequisite: 'pantryDelivery', costs: { white_strawberry: 3 }, description: '채소밭이나 온실에서 백딸기를 길러 시험 재배용 열매 3개를 세바스찬에게 납품하세요.', reward: '시험 재배 완료 · 정원 예산 £216 · 백딸기 씨앗 4', rewards: { gold: 216, items: { white_strawberry_seed: 4 } } },
     orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남서쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 £144 · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 144, items: { apple_sapling: 2, pear_sapling: 2 } } },
-    patrol: { id: 'patrol', from: 8, name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 £240 · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
+    patrol: { id: 'patrol', from: 6, name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 £240 · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
     camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: '정원 예산 £420 · 철 5 · 딸기 씨앗 6', rewards: { gold: 420, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
     greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '타나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 복구 · 정원 예산 £180 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
   };
@@ -1624,7 +1624,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.relationships[recipient] = Math.min(100, Math.round(((+s.relationships[recipient] || 0) + 2) * 100) / 100);
     const events = {
       prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겨 두었습니다. 장미 기르는 법은 며칠 뒤에 따로 알려 드리지요.'],
-      firstHarvest: ['세바스찬', '피니, 모양도 단단함도 나쁘지 않군요. 오늘 저녁에 쓰겠습니다.', '다음 주방 납품은 당근과 감자입니다. 남쪽 채소밭 정비도 맡아 주세요.'],
+      firstHarvest: ['세바스찬', '피니, 모양도 단단함도 나쁘지 않군요. 오늘 저녁에 쓰겠습니다.', '앞으로 주방 납품과 남쪽 채소밭 정비도 차례로 부탁드리겠습니다. 의뢰가 들어오면 목록을 확인해 주세요.'],
       gardenExtension: ['세바스찬', '피니, 자재는 확인했습니다. 남쪽 채소밭 쉰여섯 칸을 사용하세요.', '북쪽과 남쪽 출입구를 비워 두었습니다. 작업이 끝나면 과수원도 준비합시다.'],
       receptionFlowers: ['세바스찬', '피니, 장미 세 송이는 응접실 꽃꽂이에 쓰겠습니다.', '새 씨앗은 화단에 심으세요. 타나카 씨에게 온실 복구에 필요한 자재도 확인해 두었습니다.'],
       pantryDelivery: ['세바스찬', '피니, 당근과 감자는 주방으로 보내겠습니다.', '허브와 딸기 씨앗에 시험 재배용 백딸기 씨앗 여섯 개도 넣었습니다. 채소밭이나 온실에서 길러 열매 세 개를 가져오세요.'],

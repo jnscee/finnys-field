@@ -430,5 +430,20 @@
           ${d.scene?`<details><summary>${a.story}</summary><p>${a.memory}</p><small>${a.boost}</small></details>`:''}</article>`;
       }).join('')}</div></div>`;
   }
-  window.Household={hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:()=>[],ids:()=>Object.keys(profile)};
+  // 튜토리얼로 시작한 첫 만남: 사용인들이 먼저 텃밭 일을 아는 척하며 말을 건다. 한 사람에 한 번.
+  const WELCOME={
+    bard:['어, 피니. 너 이제 뒤뜰 텃밭 보게 됐다며?','피니안|네! 세바스찬 씨가 맡겨 주셨어요!','잘됐네. 채소 나오면 주방에도 좀 넘겨 줘. 도와줄 거 있으면 말하고. ……불 쓰는 일은 빼고.'],
+    meyrin:['피니 씨! 이제 뒤뜰 텃밭을 맡게 되셨다면서요? 축하드립니다요!','피니안|헤헤, 고마워요, 메이린 씨!','도와드릴 일이 있으면 언제든 말씀해 주십시오요! 빨래 너는 틈틈이 달려가겠습니다요!'],
+    tanaka:['호호호. 피니안 씨, 이제 뒤뜰 텃밭을 맡으셨다지요.','피니안|네! 열심히 해 볼게요!','호호호. 이 늙은이도 정원 일이라면 조금은 압니다. 도울 일이 있으면 언제든 말씀하십시오.'],
+    ciel:['피니안. 세바스찬한테 들었어. 뒤뜰 텃밭을 맡았다며.','피니안|네, 도련님! 열심히 할게요!','……열심히 하는 건 당연하고. 필요한 게 있으면 말해. 예산은 세바스찬을 통해 내려보낼 테니까.'],
+    snake:['피니. 텃밭 맡았다며, 라고 에밀리가 말했어.','피니안|네! 스네이크도 놀러 와요!','……도울 거 있으면 말해, 라고 오스카가 말했어. ……이건 나도 하는 말이야.']
+  };
+  const canWelcome=(s,id)=>!!WELCOME[id]&&s?.tutorial?.enabled===true&&!!s.flags?.introSeen&&!get(s,id).welcomed;
+  function welcome(s,id){
+    if(!canWelcome(s,id))return null;
+    s.household={...record(s.household),[id]:{...get(s,id),welcomed:num(s.day)||1}};
+    return WELCOME[id].slice();
+  }
+  const sceneReady=(s,id)=>!!profile[id]&&rel(s,id)>=25&&!get(s,id).scene;
+  window.Household={canWelcome,welcome,sceneReady,hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:()=>[],ids:()=>Object.keys(profile)};
 })();

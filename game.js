@@ -695,7 +695,42 @@
     if(paused()||S.player.moving||field?.dragging||keys.KeyC||keys.KeyX||mouseHeld||interactHeld){tutorialIdle=0;return;}
     if((tutorialIdle+=dt)<.55)return;tutorialIdle=0;
     const step=window.GardenTutorial?.poll(S);
-    if(step){F.save(S);showDialogue('sebastian',step.lines,null,[],{tutorialMusic:true});}
+    if(step){F.save(S);showDialogue('sebastian',step.lines,null,[],{tutorialMusic:true});return;}
+  }
+  // 사용인이 맡은 안내(바르도·타나카·스네이크)를 들려준다. then: 끝난 뒤 할 일.
+  function playLesson(npc,lesson,then){
+    if(lesson.id==='fishing'){const c=window.GardenContent?.ensure?.(S);if(c&&!c.rod){c.rod=S.day;toast('낚싯대를 받았습니다. 뒤뜰 연못과 숲 연못에서 X로 낚시할 수 있습니다.','good');}}
+    F.save(S);startConversationMusic(npc);
+    showDialogue(npc,lesson.lines,()=>{const f=window.Household?.favor?.(S,npc);if(f&&!f.active&&!f.done)systemNotice('연습 의뢰가 들어왔습니다',`${names[npc]} · ${f.title}`,`${f.label} 0/${f.n} · 말을 걸어 「의뢰」에서 맡을 수 있습니다.`);then?.();},[],{sceneTitle:lesson.title,tutorialMusic:true});
+  }
+  // 그 사람이 있는 방에 들어가면 저절로: 첫 인사 → 그날의 안내 → 친밀도 이야기·일화.
+  let autoEventWait=0,autoEventAt=-1e9;
+  function roomAt(x,y){const r=(map().rooms||[]).find(r=>x>=r.x*T&&x<=(r.x+r.w)*T&&y>=r.y*T&&y<=(r.y+r.h)*T);return r?r.id:'';}
+  function sharesRoom(n){
+    const here=roomAt(S.player.x,S.player.y),d=Math.hypot(n.x-S.player.x,n.y-S.player.y);
+    if(map().rooms?.length&&here)return here===roomAt(n.x,n.y);
+    return d<240;
+  }
+  function pendingEvent(id){
+    const H=window.Household,G=window.GardenContent;
+    if(H?.canWelcome?.(S,id))return {kind:'welcome'};
+    const lesson=window.GardenTutorial?.npcLessonDue?.(S,id);if(lesson)return {kind:'lesson'};
+    const ev=(G?.npcScenes?.(S,id)||[]).find(x=>/^(친밀도 이야기|일화) · /.test(x.title));if(ev)return {kind:'scene',ev};
+    if(H?.sceneReady?.(S,id))return {kind:'story'};
+    return null;
+  }
+  function autoEventStep(dt,time){
+    if((autoEventWait-=dt)>0)return;autoEventWait=.4;
+    if(!started||cutscene||transition||paused()||!S.quests?.prepare||time-autoEventAt<6000)return;
+    for(const n of npcs){
+      if(!n.id||n.arrival?.departing||!sharesRoom(n))continue;
+      const p=pendingEvent(n.id);if(!p)continue;
+      autoEventAt=time;S.player.moving=false;clearInput();faceToward(n.x-S.player.x,n.y-S.player.y);
+      if(p.kind==='welcome'){const lines=window.Household.welcome(S,n.id);F.save(S);showDialogue(n.id,lines,null,[]);return;}
+      if(p.kind==='lesson'){const lesson=window.GardenTutorial.lessonFor(S,n.id);if(lesson)playLesson(n.id,lesson,focusWorld);return;}
+      if(p.kind==='scene'){const r=p.ev.start();if(!r?.ok){if(r?.text)toast(r.text,'error');return;}updateHUD(true);miniDirty=true;sfx('quest');showDialogue(n.id,r.lines||[],()=>{if(r.text)toast(r.text,'good');focusWorld();},[],{sceneTitle:r.sceneTitle});return;}
+      if(p.kind==='story'){const r=window.Household.act(S,n.id,'scene');if(!r?.ok)return;updateHUD(true);sfx('quest');showDialogue(n.id,r.dialogue||[],()=>{if(r.text)toast(r.text,'good');focusWorld();},[]);return;}
+    }
   }
   function showStory(scene,returnJournal=false){
     if(!scene?.lines?.length)return false;
@@ -902,14 +937,12 @@
   function talkNPC(npc){
     if(guestOnly(npc))return openGuest(npc);
     F.interactNPC(S,npc);updateHUD();
+    // 처음 말을 건 사용인이라면 인사부터 한다.
+    const hi=window.Household?.welcome?.(S,npc);
+    if(hi){F.save(S);startConversationMusic(npc);showDialogue(npc,hi,()=>talkNPC(npc),[]);return;}
     // 오늘 이 사람이 맡은 안내(바르도·타나카·스네이크)가 있으면 먼저 듣는다.
     const lesson=window.GardenTutorial?.lessonFor?.(S,npc);
-    if(lesson){
-      if(lesson.id==='fishing'){const c=window.GardenContent?.ensure?.(S);if(c&&!c.rod){c.rod=S.day;toast('낚싯대를 받았습니다. 뒤뜰 연못과 숲 연못에서 X로 낚시할 수 있습니다.','good');}}
-      F.save(S);startConversationMusic(npc);
-      showDialogue(npc,lesson.lines,()=>{const f=window.Household?.favor?.(S,npc);if(f&&!f.active&&!f.done)systemNotice('연습 의뢰가 들어왔습니다',`${names[npc]} · ${f.title}`,`${f.label} 0/${f.n} · 말을 걸어 「의뢰」에서 맡을 수 있습니다.`);npcConversation(npc,true);},[],{sceneTitle:lesson.title,tutorialMusic:true});
-      return;
-    }
+    if(lesson){playLesson(npc,lesson,()=>npcConversation(npc,true));return;}
     npcConversation(npc);
   }
   const boxScenes=[
@@ -2313,6 +2346,7 @@
     tick+=dt;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}/* 실제 1초에 게임 속 1분 */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
     tutorialStep(dt);
     storyStep(dt);
+    autoEventStep(dt,time);
     // Autosave during a pause in movement. Long continuous walks are still
     // checkpointed at most 60 seconds apart, and blur/exit save immediately.
     saveTick+=dt;if(saveTick>=22&&((!S.player.moving&&!field?.dragging)||saveTick>=60)){saved(true);saveTick=0;}
