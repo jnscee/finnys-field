@@ -217,7 +217,7 @@
   registerSheet('kitchen-goods.webp', 5, 'wheat_bread garlic_bread fried_chips pepper_stew beet_soup cauliflower_gratin rhubarb_pie grape_tart cranberry_scone melon_sorbet flour pepper_sauce sunflower_oil beet_pickle cranberry_jam rhubarb_jam melon_preserve ale wine guard_vest fine_gloves box_seed box_sample');
   const IMG = {};
   const img = name => { if (!IMG[name]) { const im = new Image(); im.src = `assets/${name}?v=1`; IMG[name] = im; } return IMG[name].complete && IMG[name].naturalWidth ? IMG[name] : null; };
-  ['sheep.webp','cat.webp','field-sprinkler.webp','forage-tuft.webp','deepwoods-sign.webp','ruins-props.webp','chicken-coop.webp', 'cow-barn.webp', 'hen.webp', 'cow.webp', 'bobber.webp', 'ripple.webp', 'finnian-fishing.webp', 'festival-vase.webp', 'festival-fruit.webp', 'festival-table.webp', 'festival-candelabrum.webp'].forEach(img);
+  ['sheep.webp','cat.webp','field-sprinkler.webp','forage-tuft.webp','deepwoods-sign.webp','ruins-props.webp','hen.webp', 'cow.webp', 'bobber.webp', 'ripple.webp', 'finnian-fishing.webp', 'festival-vase.webp', 'festival-fruit.webp', 'festival-table.webp', 'festival-candelabrum.webp'].forEach(img);
 
   /* ---------------- 상태 ---------------- */
   const TRACK = new Set(['crop', 'food', 'goods', 'forage', 'fish', 'animal']);
@@ -666,11 +666,11 @@
     barn: { name: '외양간', price: 800, cost: { timber: 20, stone: 12, iron: 4 }, unlock: s => !!ensure(s).ranch.coop && ensure(s).ranch.animals.filter(a => a.kind === 'hen').length >= 2,
       goal: '닭장 완성 · 닭 2마리', desc: '젖소를 최대 2마리 기릅니다. 먹이를 준 다음 날 아침에 우유를 짭니다.' }
   };
-  // 닭장은 뒤뜰 남서쪽, 외양간은 화단 동쪽 잔디밭. 건물은 320×304 그림을 240px 폭으로 그리고 발밑을 맞춘다.
+  // 닭장은 뒤뜰 남서쪽, 외양간은 화단 동쪽. 건물과 그림자는 정원 렌더러가 같은 충돌 영역을 기준으로 그린다.
   const T = 48;
   const SITES = {
-    coop: { cx: 4.0, base: 30.4, solid: [2.6, 29.1, 2.8, 1.3], door: [4.0, 30.85], pen: [1.9, 31.2, 6.4, 34.6], file: 'chicken-coop.webp' },
-    barn: { cx: 34.2, base: 31.4, solid: [32.0, 29.8, 4.4, 1.6], door: [34.2, 31.85], pen: [31.6, 32.2, 37.0, 33.4], file: 'cow-barn.webp' }
+    coop: { solid: [2.6, 29.1, 2.8, 1.3], door: [4.0, 30.85], pen: [1.9, 31.2, 6.4, 34.6] },
+    barn: { solid: [32.0, 29.8, 4.4, 1.6], door: [34.2, 31.85], pen: [31.6, 32.2, 37.0, 33.4] }
   };
   const garden = F.MAPS.garden;
   const ranchSolids = {}, ranchDoors = {};
@@ -681,13 +681,16 @@
   }
   let animalObjects = [];
   function syncRanchMap(r) {
+    let changed=false;
     for (const id of Object.keys(SITES)) {
       const want = !!r[id], solidAt = garden.solids.indexOf(ranchSolids[id]), doorAt = garden.objects.indexOf(ranchDoors[id]);
+      if (want !== (solidAt >= 0)) changed=true;
       if (want && solidAt < 0) garden.solids.push(ranchSolids[id]);
       if (!want && solidAt >= 0) garden.solids.splice(solidAt, 1);
       if (want && doorAt < 0) garden.objects.push(ranchDoors[id]);
       if (!want && doorAt >= 0) garden.objects.splice(doorAt, 1);
     }
+    if (changed) window.GardenScene?.reset?.('garden');
     for (const o of animalObjects) { const i = garden.objects.indexOf(o); if (i >= 0) garden.objects.splice(i, 1); }
     animalObjects = r.animals.map((a, i) => animalObject(a, i));
     garden.objects.push(...animalObjects);
@@ -780,33 +783,16 @@
     const cw = im.naturalWidth / cols, ch = im.naturalHeight / rows, sc = height / ch;
     c.drawImage(im, (index % cols) * cw, Math.floor(index / cols) * ch, cw, ch, x - cw * sc / 2, y - ch * sc * footY, cw * sc, ch * sc);
   }
-  // 해질녘 긴 그림자: 건물은 잘라 낸 실루엣을 renderer-b의 shadow()에 넘기고, 젖소는 인물 그림자를 쓴다.
-  const BOUNDS = { 'chicken-coop.webp': [63, 83, 257, 293], 'cow-barn.webp': [12, 36, 308, 293] }, silhouettes = {};
-  function silhouette(file) {
-    if (silhouettes[file]) return silhouettes[file];
-    const im = img(file); if (!im) return null;
-    const [x0, y0, x1, y1] = BOUNDS[file], cv = document.createElement('canvas'); cv.width = x1 - x0; cv.height = y1 - y0;
-    const g = cv.getContext('2d'); g.drawImage(im, x0, y0, cv.width, cv.height, 0, 0, cv.width, cv.height);
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#142525'; g.fillRect(0, 0, cv.width, cv.height);
-    return (silhouettes[file] = { shadow: cv, w: cv.width, h: cv.height });
-  }
+  // 젖소 그림자는 현재 보행 위치를 따른다.
   function worldShadows(s, map, now = performance.now()) {
     if (map.id !== 'garden') return [];
     const out = [], r = ensure(s).ranch;
-    for (const [id, site] of Object.entries(SITES)) if (r[id]) {
-      const frame = silhouette(site.file); if (!frame) continue;
-      out.push({ kind: 'building', x: site.cx * T, y: site.base * T, w: frame.w * .75, h: frame.h * .75, shadowFrame: frame });
-    }
     r.animals.forEach((a, i) => { if (a.kind === 'cow') { const p = animalPose(a, i, now); out.push({ actor: true, id: 'cow', x: p.x * T, y: p.y * T }); } });
     return out;
   }
   function worldLayers(s, map, now = performance.now()) {
     const out = [], c0 = ensure(s);
     if (map.id === 'garden') {
-      for (const [id, site] of Object.entries(SITES)) if (c0.ranch[id]) {
-        const im = img(site.file); if (!im) continue;
-        out.push({ x: site.cx * T, y: site.base * T, draw: c => { c.imageSmoothingEnabled = false; c.drawImage(im, site.cx * T - 120, site.base * T - 228 * 293 / 304, 240, 228); } });
-      }
       c0.ranch.animals.forEach((a, i) => {
         const p = animalPose(a, i, now);
         if (ANIMALS[a.kind].draw) { out.push({ x: p.x * T, y: p.y * T, draw: c => ANIMALS[a.kind].draw(c, p.x * T, p.y * T, p, now) }); return; }
