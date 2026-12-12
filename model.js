@@ -74,7 +74,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 £144 · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 144, items: { apple_sapling: 2, pear_sapling: 2 } } },
     patrol: { id: 'patrol', name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 £240 · 철 3 · 채소 수프 2', rewards: { gold: 240, items: { iron: 3, soup: 2 } } },
     camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: '정원 예산 £420 · 철 5 · 딸기 씨앗 6', rewards: { gold: 420, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
-    greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '다나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 밭 30칸 · 정원 예산 £180 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
+    greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '타나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 밭 30칸 · 정원 예산 £180 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 180, items: { strawberry_seed: 6, rose_seed: 6 } } }
   };
   const point = (x, y) => ({ x: x * TILE, y: y * TILE });
   const rect = (x, y, w, h, kind) => ({ x, y, w, h, kind });
@@ -219,7 +219,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       objects: [
         { id: 'bard', kind: 'npc', ...hallAt(430, 292), label: '바르도', portrait: 'bard', role: '요리사', color: '#d5bb79' },
         { id: 'meyrin', kind: 'npc', ...hallAt(770, 555), label: '메이린', portrait: 'meyrin', role: '하녀', color: '#805c71' },
-        { id: 'tanaka', kind: 'npc', ...hallAt(477, 911), label: '다나카', portrait: 'tanaka', role: '하우스 스튜어드', color: '#a99e91' },
+        { id: 'tanaka', kind: 'npc', ...hallAt(477, 911), label: '타나카', portrait: 'tanaka', role: '하우스 스튜어드', color: '#a99e91' },
         { id: 'stove', kind: 'stove', ...hallAt(345, 258), label: '주방 레인지 · 요리' },
         { id: 'pantry', kind: 'inspect', ...hallAt(117, 266), label: '식료품 선반' },
         { id: 'kitchenSeat', kind:'inspect', rest:true, ...hallAt(319,462), label:'주방 긴의자 · 낮 휴식' },
@@ -294,7 +294,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         { id: 'linenRoom', name: '린넨실', ...hallRect(55,739,250,248) },
         { id: 'workRoom', name: '사용인 작업실', ...hallRect(1135,739,257,248) },
         { id: 'butlerRoom', name: '상급 사용인실 · 세바스찬', ...hallRect(320,739,284,248) },
-        { id: 'stewardRoom', name: '상급 사용인실 · 다나카', ...hallRect(844,739,276,248) },
+        { id: 'stewardRoom', name: '상급 사용인실 · 타나카', ...hallRect(844,739,276,248) },
         { id: 'atticLanding', name: '3층 계단 홀', ...hallRect(636, 300, 180, 729) },
         { id: 'atticCrossHall', name: '3층 복도', ...hallRect(55, 503, 1337, 99) }
       ],
@@ -497,7 +497,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     portals:[{id:'frontEntry', x:12.6,y:16,w:2.8,h:1,to:'grandHall',
       spawn:hallSpawn(724,183,'down'),label:'정문 · 대현관 홀'}]
   };
-  const NPC_NAMES = { sebastian: '세바스찬', ciel: '시엘', bard: '바르도', meyrin: '메이린', tanaka: '다나카' };
+  const NPC_NAMES = { sebastian: '세바스찬', ciel: '시엘', bard: '바르도', meyrin: '메이린', tanaka: '타나카' };
   const DIALOGUE = {
     sebastian: [
       ['피니, 오늘부터 뒤뜰의 밭을 맡아 주세요.', '우선 땅을 세 칸 갈고 씨앗을 심으세요. 물 주는 것도 잊지 마시고요.', '순무가 자라면 세 개를 주방에 쓰겠습니다. 먼저 작은 밭부터 시작하지요.'],
@@ -1176,13 +1176,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겼습니다. 남쪽 화단에서 길러 응접실에 쓸 꽃 세 송이를 준비하세요.'],
       firstHarvest: ['세바스찬', '피니, 모양도 단단함도 나쁘지 않군요. 오늘 저녁에 쓰겠습니다.', '다음 주방 납품은 당근과 감자입니다. 남쪽 채소밭 정비도 맡아 주세요.'],
       gardenExtension: ['세바스찬', '피니, 자재는 확인했습니다. 남쪽 채소밭 쉰여섯 칸을 사용하세요.', '북쪽과 남쪽 출입구를 비워 두었습니다. 작업이 끝나면 과수원도 준비합시다.'],
-      receptionFlowers: ['세바스찬', '피니, 장미 세 송이는 응접실 꽃꽂이에 쓰겠습니다.', '새 씨앗은 화단에 심으세요. 다나카 씨에게 온실 복구에 필요한 자재도 확인해 두었습니다.'],
+      receptionFlowers: ['세바스찬', '피니, 장미 세 송이는 응접실 꽃꽂이에 쓰겠습니다.', '새 씨앗은 화단에 심으세요. 타나카 씨에게 온실 복구에 필요한 자재도 확인해 두었습니다.'],
       pantryDelivery: ['세바스찬', '피니, 당근과 감자는 주방으로 보내겠습니다.', '허브와 딸기 씨앗에 시험 재배용 백딸기 씨앗 여섯 개도 넣었습니다. 채소밭이나 온실에서 길러 열매 세 개를 가져오세요.'],
       rareTrial: ['세바스찬', '피니, 백딸기 세 개를 받았습니다. 크기와 상태를 확인한 뒤 주방 시식에 쓰겠습니다.', '시험 재배 결과를 장부에 적었습니다. 추가 예산과 씨앗을 받아 두세요. 수확한 포기에서는 사흘마다 다시 열매가 열립니다.'],
       orchardStart: ['세바스찬', '피니, 과수원 여섯 자리를 준비했습니다. 묘목을 한 그루씩 심으세요.', '일주일이면 첫 열매가 열립니다. 그 뒤에는 사흘마다 확인하세요. 나무에는 물을 주지 않아도 됩니다.'],
       patrol: ['세바스찬', '피니, 숲을 이용해 접근한 모양이군요. 수고했습니다.', '동쪽 오솔길에 남은 발자국이 있습니다. 충분히 준비하고 살펴보세요.'],
       camp: ['세바스찬', '피니, 이제 저택 주변도 조용해지겠군요.', '돌아오셨으니 오늘 수확물도 확인해 볼까요?'],
-      greenhouse: ['다나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '온실 밭 서른 칸을 열었습니다. 채소와 과일을 더 기를 수 있겠지요.']
+      greenhouse: ['타나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '온실 밭 서른 칸을 열었습니다. 채소와 과일을 더 기를 수 있겠지요.']
     };
     s.journal.unshift({ day: s.day, title: q.name, text: events[id].slice(1).join(' ') }); s.journal = s.journal.slice(0, 30);
     save(s);

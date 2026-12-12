@@ -43,7 +43,7 @@
     }).join('')).join('')}</div>`;
   }
 
-  /* ================= 2. 오늘의 운 (다나카의 찻잎 점) ================= */
+  /* ================= 2. 오늘의 운 (타나카의 찻잎 점) ================= */
   const LUCK = [[-.04, '찻잎이 가라앉았습니다. 오늘은 욕심내지 않는 편이 좋겠습니다.'], [-.02, '찻잎이 조금 흩어졌습니다. 차분히 일하면 됩니다.'], [0, '찻잎이 고르게 떴습니다. 평소 같은 하루입니다.'], [.03, '찻잎이 한쪽으로 모였습니다. 좋은 일이 있을 듯합니다.'], [.06, '찻잎이 똑바로 섰습니다. 호호호, 오늘은 운이 아주 좋습니다.']];
   const luckToday = s => s?.content?.luckStar === s.day ? LUCK[4] : LUCK[[0, 1, 1, 2, 2, 2, 2, 3, 3, 4][hash(s.day, 'tea-leaf') % 10]]; // 별똥별이 떨어진 다음 날은 운이 가장 좋다
   const roll = (s, key, chance) => (hash(s.day, s.minutes, key, s.stats?.harvested, s.stats?.gathered, s.stats?.cooked) % 1000) / 1000 < chance + luckToday(s)[0] + buffValue(s, 'luck');
@@ -67,7 +67,7 @@
   // HUD에 붙이는 작은 표시: 오늘의 운과 음식 효과.
   function statusChips(s) {
     const luck = luckToday(s)[0], kind = buffNow(s), unread = ensure(s).mail.filter(m => !m.read).length;
-    return `${luck ? `<span class="chip ${luck > 0 ? 'good' : 'low'}" title="다나카의 찻잎 점">${luck > 0 ? '운 좋음' : '운 낮음'}</span>` : ''}${kind ? `<span class="chip buff" title="${BUFFS[kind][1]}">${BUFFS[kind][0]}</span>` : ''}${unread ? `<span class="chip mail" title="일지의 기록에서 읽을 수 있습니다">편지 ${unread}</span>` : ''}`;
+    return `${luck ? `<span class="chip ${luck > 0 ? 'good' : 'low'}" title="타나카의 찻잎 점">${luck > 0 ? '운 좋음' : '운 낮음'}</span>` : ''}${kind ? `<span class="chip buff" title="${BUFFS[kind][1]}">${BUFFS[kind][0]}</span>` : ''}${unread ? `<span class="chip mail" title="일지의 기록에서 읽을 수 있습니다">편지 ${unread}</span>` : ''}`;
   }
 
   /* ================= 4. 편지 ================= */
@@ -79,7 +79,7 @@
       body: '피니, 네 밭에서 온 걸로 끓인 수프가 반응이 좋았다. 남은 빵을 넣어 둔다. 굳기 전에 먹어라.' },
     { id: 'meyrin_seed', from: '메이린', title: '린넨실에서 찾은 것', when: s => rel(s, 'meyrin') >= 20, gift: { rose_seed: 2 },
       body: '피니 씨! 지난번에 도와주신 덕분에 린넨을 한 장도 안 떨어뜨렸습니다요. 서랍에서 장미 씨앗을 찾아서 넣어 둡니다요!' },
-    { id: 'tanaka_tea', from: '다나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 20, gift: { tea: 2 },
+    { id: 'tanaka_tea', from: '타나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 20, gift: { tea: 2 },
       body: '호호호. 좋은 찻잎이 들어와서 조금 나눕니다. 일하다가 쉴 때 드시지요.' },
     { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 20, gold: 144,
       body: '지난주 장부는 봤어. 나쁘지 않았어. 예산을 조금 얹어 둔다. 낭비하지 마.' },
@@ -87,7 +87,7 @@
       body: '피니! 지난번 꽃 정말 고마웠어! 시엘 방에도 하나 꽂아 뒀어. 답례로 제비꽃을 보낼게. 귀여운 화단으로 만들어 줘!' },
     { id: 'soma_bun', from: '소마', title: '왕자의 하사품', when: s => grel(s, 'soma') >= 12, gift: { curry_bun: 1 },
       body: '피니! 벵골 향신료로 만든 카레빵이야! 맛있게 먹어! ……사실 아그니가 만들었어.' },
-    { id: 'tanaka_book', from: '다나카', title: '두꺼워진 도감', when: s => count(s) >= 20, gift: { fertilizer: 3 },
+    { id: 'tanaka_book', from: '타나카', title: '두꺼워진 도감', when: s => count(s) >= 20, gift: { fertilizer: 3 },
       body: '도감이 꽤 두꺼워졌더군요. 호호호. 옛 정원사가 쓰던 퇴비를 조금 드리지요.' },
     { id: 'ciel_ending', from: '시엘', title: '가든파티 건', when: s => !!ensure(s).saga?.ended, gold: 480,
       body: '가든파티 건은 끝났어. 인증서는 서재에 걸어 뒀다. ……상여금이다. 밭에 써.' },
@@ -219,7 +219,7 @@
     sleep(s, notes) {
       const got = deliver(s), luck = luckToday(s);
       if (got.length) notes.push(`편지 ${got.length}통이 왔습니다 (${got.map(l => l.from).join(', ')}). 일지의 기록에서 읽을 수 있습니다.`);
-      if (s.quests?.firstHarvest && luck[0]) notes.push(`다나카의 찻잎 점 · ${luck[1]}`);
+      if (s.quests?.firstHarvest && luck[0]) notes.push(`타나카의 찻잎 점 · ${luck[1]}`);
       F.save(s);
     },
   });

@@ -1224,7 +1224,7 @@
   }
   function openRanch(){modalTab='';openModal('ranch','닭장과 외양간',window.GardenContent.ranchTab(S,itemIcon));}
   function openFishing(obj){
-    if(!window.GardenContent.ensure(S).rod){showDialogue('finnian',['피니안|연못에 물고기가 잔뜩 있어! 낚싯대만 있으면 좋을 텐데……. 다나카 씨라면 창고에 있는 걸 아실지도 몰라.']);return;}
+    if(!window.GardenContent.ensure(S).rod){showDialogue('finnian',['피니안|연못에 물고기가 잔뜩 있어! 낚싯대만 있으면 좋을 텐데……. 타나카 씨라면 창고에 있는 걸 아실지도 몰라.']);return;}
     S.player.face=obj.fishing==='woods'?'left':'right';
     modalTab='';openModal('fishing',obj.label,'<div class="fishing-game"></div>');
     const box=$('modalContent').firstElementChild;

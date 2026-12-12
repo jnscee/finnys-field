@@ -819,7 +819,7 @@
       }
       if(id.includes('meyrin')){rect(c,-13,headY-7,26,5,'#f0e5c7');for(let i=0;i<5;i++)rect(c,-12+i*5,headY-10,4,4,'#f3ead4');}
       c.restore();
-      if(!isPlayer&&this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,x,y-h-30,'X · '+(p.name||p.label||({sebastian:'세바스찬',ciel:'시엘',bard:'바르도',meyrin:'메이린',tanaka:'다나카'}[id]||'')),'#f3e7c6');
+      if(!isPlayer&&this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,x,y-h-30,'X · '+(p.name||p.label||({sebastian:'세바스찬',ciel:'시엘',bard:'바르도',meyrin:'메이린',tanaka:'타나카'}[id]||'')),'#f3e7c6');
       if(isPlayer){c.fillStyle='#ead39b';c.beginPath();c.moveTo(x-4,y-67);c.lineTo(x+4,y-67);c.lineTo(x,y-62);c.fill();}
     }
     enemy(c,e,time) {
