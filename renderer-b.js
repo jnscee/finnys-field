@@ -294,35 +294,36 @@
         path([[x,-1],[x,18]],3);
         path([[5,8.8],[23,8.8]],1.65);
         pave();
-        // An uninterrupted processional avenue between two sunken gardens.
+        // A straight limestone approach, flanked by two quiet fountain terraces.
         this.gardenCourt(c,12.45*T,3*T,3.1*T,14.5*T);
         for(const x of [8.8,19.2]){
           this.gardenCourt(c,(x-1.87)*T,6.85*T,3.74*T,2.84*T);
-          this.inlaidStone(c,x*T,7.95*T,86,53);
-          for(const y of [5.65,12.9]){
-            this.flowerBedEdge(c,(x-2.26)*T,(y-1.72)*T,4.52*T,1.83*T);
-            this.flowerBorder(c,(x-2.23)*T,(y+.18)*T,4.46*T,.46*T,'white');
-          }
-          this.flowerBorder(c,(x-2.2)*T,15.08*T,4.4*T,.61*T,'rose');
         }
+        for(const bed of map.solids.filter(o=>o.kind==='parterre'))this.formalParterre(c,bed);
         for(const x of [3.34,24.66]){
-          for(const y of [5.17,10.58,14.98])this.flowerBorder(c,(x-1.51)*T,y*T,3.02*T,.94*T,'rose');
+          for(const y of [5.35,10.57,15.05])this.flowerBorder(c,(x-1.18)*T,y*T,2.36*T,.4*T,'herb');
         }
-        for(const dx of [-1,1]){
-          for(const [pad,w,tint] of [[68,8,'#305756'],[65,2,'#edb754'],[58,2,'#9b7255']])
-            fill(c,14*T+dx*pad-w/2,3*T,w,13.62*T,tint);
+        for(const side of [-1,1]){
+          fill(c,14*T+side*71-2,3*T,4,13.62*T,'#565b55');
+          fill(c,14*T+side*64-1,3*T,2,13.62*T,'#a99d84');
         }
-        for(const y of [4.32,8.86,13.24]){
-          const cx=14*T,cy=y*T;
-          for(const [r,colour] of [[50,'#70512f'],[46,'#dfb765'],[41,'#23454d'],[34,'#2a5962']]){
-            oval(c,cx,cy,r,r*.85,colour);
+        // One small slate-and-stone compass at the crossing.
+        const cx=14*T,cy=8.8*T;
+        for(const [radius,color] of [[34,'#706b5d'],[31,'#ded1b2'],[27,'#435753'],[24,'#b6ab91']]){
+          for(let dy=-radius;dy<radius;dy+=2){
+            const half=Math.floor(Math.sqrt(radius*radius-(dy+1)**2)/2)*2;
+            fill(c,cx-half,cy+dy,2*half,2,color);
           }
-          for(let i=0;i<8;i++){
-            const a=i*Math.PI/4;
-            oval(c,cx+Math.cos(a)*20,cy+Math.sin(a)*17,6,5,i%2?'#ddad55':'#fff0bf');
-          }
-          oval(c,cx,cy,11,10,'#ca9a4e');oval(c,cx,cy,7,6,'#ffd985');
         }
+        for(let dy=-22;dy<22;dy+=2){
+          const half=dy<0?(22+dy)/3:(22-dy)/3;
+          fill(c,cx-half,cy+dy,2*half,2,'#425854');
+        }
+        for(let dx=-20;dx<20;dx+=2){
+          const half=(20-Math.abs(dx+1))/4;
+          fill(c,cx+dx,cy-half,2,2*half,'#425854');
+        }
+        fill(c,cx-3,cy-3,6,6,'#e6dbc0');
       } else if (map.id === 'woods') {
         path([[0, 14.6], [8, 14.6], [13, 10], [21, 10], [26, 13], [40, 12.2]], 2);
         path([[14, 10], [15, 21], [29, 22]], 1.25); path([[26, 13], [29, 6], [34, 4]], 1.05);
@@ -402,6 +403,37 @@
           }
         }
       }
+    }
+    formalParterre(c,bed){
+      const x=Math.round(bed.x*T),y=Math.round(bed.y*T),w=Math.round(bed.w*T),h=Math.round(bed.h*T);
+      this.flowerBedEdge(c,x,y,w,h);
+      fill(c,x+7,y+7,w-14,h-14,'#756e61');
+      fill(c,x+9,y+9,w-18,h-18,'#a99d86');
+      // Clip the stippled leaf texture to a chamfered boxwood silhouette.
+      const hedge=(cx,cy,rx,ry,chamfer)=>{
+        const frost=this.presentation.atmosphere==='frost';
+        const leaves=frost?['#55746a','#68877b','#83a095']:['#355744','#4b7052','#6f9061'];
+        for(let dy=-ry;dy<ry;dy+=2){
+          const half=rx-Math.max(0,Math.abs(dy+1)-ry+chamfer);
+          fill(c,cx-half,cy+dy,2*half,2,'#294439');
+          if(dy<-ry+2||dy>=ry-4)continue;
+          fill(c,cx-half+2,cy+dy,2*half-4,2,leaves[0]);
+          for(let dx=-half+4;dx<half-4;dx+=4){
+            const n=noise(dx+cx,dy+cy);
+            if(n>.34)fill(c,cx+dx,cy+dy,n>.75?4:2,2,leaves[n>.8&&dy<ry*.4?2:1]);
+          }
+        }
+      };
+      const cx=Math.round(x+w/2),cy=Math.round(y+h/2);
+      for(const side of [-1,1]){
+        hedge(cx+side*56,cy,31,12,8);
+        fill(c,cx+side*56-18,cy-1,36,2,'#758c63');
+      }
+      hedge(cx,cy,15,15,15);
+      for(const [dx,dy] of [[0,-4],[-4,0],[4,0],[0,4]]){
+        fill(c,cx+dx-2,cy+dy-2,4,4,'#d8d0bc');
+      }
+      fill(c,cx-2,cy-2,4,4,'#c7ac7e');
     }
     flowerBedEdge(c,x,y,w,h){
       fill(c,x-4,y-3,w+8,h+7,'#5f785a');
@@ -1100,7 +1132,7 @@
           estate(cx<20?'shelters':'annex',cx<20?0:1,'building',cx,base,(cx<20?o.w:5.4)*T,cx<20?'pavilion':'shelter');
         else if(map.id==='camp'&&o.kind==='crates'&&this.bArt.shelters)
           estate('shelters',cx<20?2:3,'ornament',cx,base,o.w*T*1.04,'cargo');
-        else if(o.kind==='parterre')estate('heraldry',2,'shrub',cx,base,204,'roses');
+        else if(o.kind==='parterre')continue; // The bed is baked into the forecourt ground.
         else if(o.kind==='griffin')estate('heraldry',1,'ornament',cx,base,62,'griffin');
         else if(o.kind==='pennant')estate('heraldry',3,'ornament',cx,base,43,'pennant');
         else if(o.kind==='guidePost')estate('campGear',1,'ornament',cx,base,59,'sign');
@@ -1121,7 +1153,7 @@
           if(this.bArt.terrace)estate('terrace',1,'ornament',cx,base,105,'bench',cx>map.w/2);
           else estate('grounds',2,'ornament',cx,base,112,'bench',cx>map.w/2);
         } else if (o.kind === 'birdbath') {
-          if(map.id==='forecourt')estate('heraldry',0,'ornament',cx,base,147,'fountain');
+          if(map.id==='forecourt')estate('heraldry',0,'ornament',cx,base,132,'fountain');
           else if(this.bArt.terrace)estate('terrace',2,'ornament',cx,base,76,'fountain');
           else estate('court',1,'ornament',cx,base,77,'fountain');
         }
@@ -1155,12 +1187,10 @@
       if (map.id === 'forecourt') {
         estate('court',0,'ornament',14,16.95,204,'gate');
         for(const side of [-1,1]){
-          estate('terrace',3,'pot',14+side*3.2,16.61,118,'roses',side===1);
-          for(let j=0;j<4;j++)add('shrub',14+side*(5.2+j*1.82),16.58,96,68,2);
+          estate('court',2,'pot',14+side*3.2,16.61,59);
+          for(let j=0;j<4;j++)add('shrub',14+side*(5.2+j*1.82),16.58,90,63,2);
         }
-        for(const x of [6.14,21.86])for(const y of [5.6,12.85])estate('court',2,'pot',x,y,45);
-        for(const x of [3.15,24.85])for(const y of [4.5,10.4,14.68])estate('terrace',3,'pot',x,y,119,'roses');
-        for(const x of [7.25,8.9,10.48,17.52,19.1,20.75])add('shrub',x,14.95,82,58,2);
+        for(const x of [3.34,24.66])for(const y of [4.75,10.04,14.51])estate('court',2,'pot',x,y,43);
       }
       if (map.id === 'garden') {
         for (const side of [-1,1]) {

@@ -103,7 +103,9 @@
         for(let i=0;i<5;i++)out+=rect(x+.7+i*2.35,16.87,.53,.58,'#f7d58f');
       }
       for (const b of m.solids) {
-        if(b.kind==='parterre')out+=rect(b.x,b.y-.53,b.w,b.h+.53,'#427351',.22)+repeat(5,i=>use('flower',b.x+.42+i*.85,b.y,.56));
+        if(b.kind==='parterre')out+=rect(b.x,b.y,b.w,b.h,'#d7c8a9',.12)+rect(b.x+.1,b.y+.1,b.w-.2,b.h-.2,'#a99d86',.08)+
+          rect(b.x+.24,b.y+.22,1.34,b.h-.44,'#42624e',.09)+rect(b.x+b.w-1.58,b.y+.22,1.34,b.h-.44,'#42624e',.09)+
+          `<path d="M${b.x+b.w/2} ${b.y+.15}l.28 .31-.28 .31-.28-.31z" fill="#42624e"/>`;
         if(b.kind==='griffin')out+=circle(b.x+.33,b.y+.15,.44,'#f4d492');
         if (b.kind==='gardenBench') out+=rect(b.x,b.y,b.w,b.h,'#885f42',.1);
         if (b.kind==='birdbath') out+=circle(b.x+b.w/2,b.y+.65,1.23,'#fff4cc')+circle(b.x+b.w/2,b.y+.65,.99,'#74afc4');
