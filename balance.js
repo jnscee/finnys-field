@@ -91,7 +91,7 @@
   for (const g of Object.values(G?.GUESTS || {})) {
     for (const bd of g.bonds || []) if (bd.reward?.gold) { delete bd.reward.gold; if (!bd.reward.items) bd.reward.items = { fertilizer: 2 }; }
     // 손님 부탁의 돈은 가져다준 물건의 출하가와 똑같다(손해도 이득도 없이, 친밀도와 이야기가 덤). 값이 바뀌어도 따라가도록 그때그때 계산한다.
-    for (const rq of g.requests || []) if (rq.reward) Object.defineProperty(rq.reward, 'gold', { get: () => worth(rq.want), enumerable: true, configurable: true });
+    for (const rq of g.requests || []) if (rq.reward) { const extra = { ...(rq.reward.items || {}) }; Object.defineProperty(rq.reward, 'gold', { get: () => Math.max(0, worth(rq.want) - worth(extra)), enumerable: true, configurable: true }); }   // 덤 물건이 있으면 그 값만큼 돈을 빼서 합계를 출하가와 맞춘다
   }
   F.BALANCE = { eliteHpCap: 110, royalMarkup: 1.5 };
 })();

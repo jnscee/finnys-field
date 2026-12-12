@@ -128,7 +128,7 @@
       ],
       favors:[
         ['재배 장부','오늘 여섯 칸을 심고 나한테 알려 줘. 장부에는 내가 적을게.','planted',6,'확인했어. 다음번엔 수확한 날짜를 알려 줘.'],
-        ['다과 시간','갓 딴 딸기 여섯 알이면 돼.','strawberry',6,'……신맛은 이 정도면 됐어.'],
+        ['다과 시간','다과에 곁들일 허브 여섯 줄기면 돼. 딸기는 철이 지나면 없잖아.','herb',6,'……향은 이 정도면 됐어.'],
         ['수확량 확인','작물 아홉 칸을 수확하고 나한테 알려 줘.','harvested',9,'두 칸에서 이만큼이야? 단가는 손볼 필요가 없겠네.'],
         ['저택의 잼','차랑 같이 낼 딸기잼 다섯 병을 준비해 줘.','jam',5,'포장만 잘하면 시제품으로도 쓰겠네.']
       ],
@@ -336,7 +336,7 @@
     return `<div class="hh-wrap hh-simple">${head(s,id,true)}
       <p class="hh-say">${a.intro(s)}</p>
       <div class="hh-list">${rows.join('')}</div>
-      <p class="hh-gift-hint"><b>선물</b> 건넬 물건을 퀵슬롯에 들고 다가가 X(우클릭)를 누르세요. ${pill(gifted?'오늘 건넴':'하루 한 번',gifted)}</p>
+      <p class="hh-gift-hint"><b>선물</b> 말을 걸고 「선물하기」에서 건넬 물건을 고르세요. ${pill(gifted?'오늘 건넴':'하루 한 번',gifted)}</p>
       ${id==='sebastian'&&budgetCard(s)?`<details class="hh-more"><summary>정원 예산 장부</summary>${budgetCard(s)}</details>`:''}
     </div>`;
   }
