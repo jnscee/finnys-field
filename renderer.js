@@ -360,6 +360,17 @@
       const dx=sprite.pad*w/img.width,dy=sprite.pad*h/img.height;
       c.drawImage(sprite.canvas,x-dx,y-dy,w+2*dx,h+2*dy);
     }
+    // 머리 위 말풍선 표시: "!"는 금색(보고할 수 있음), "?"는 초록(새 의뢰·이벤트). 둥실둥실 뜬다.
+    questMark(c,x,y,mark,time){
+      const bob=Math.sin(time*.005+x*.01)*3,ready=mark==='!';
+      c.save();c.translate(Math.round(x),Math.round(y+bob));
+      c.fillStyle='#22382f40';c.beginPath();c.ellipse(1,14,9,3,0,0,Math.PI*2);c.fill();
+      c.fillStyle=ready?'#ffd35a':'#e8f5df';c.strokeStyle=ready?'#8a5a12':'#2f6650';c.lineWidth=2.5;
+      c.beginPath();c.roundRect(-12,-15,24,24,9);c.fill();c.stroke();
+      c.beginPath();c.moveTo(-5,8);c.lineTo(0,15);c.lineTo(5,8);c.closePath();c.fill();c.beginPath();c.moveTo(-5,9);c.lineTo(0,15);c.lineTo(5,9);c.stroke();
+      c.fillStyle=ready?'#6b3d06':'#1f5a3a';c.font='bold 18px "Noto Sans KR", sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(mark,0,-2);
+      c.restore();
+    }
     illustratedActor(c,p,time,state) {
       const id=(p.id||'').toLowerCase(),isPlayer=p.type==='player'||id==='finnian';
       const order={finnian:0,sebastian:1,ciel:2,meyrin:3,bard:4,tanaka:5};let frame;
@@ -432,6 +443,7 @@
         c.save();c.translate(p.x+side*22,p.y-27);c.rotate(side*(.3-p.attackT*3));c.drawImage(tool.img,tool.sx,tool.sy,tool.sw,tool.sh,-tw/2,-size/2,tw,size);c.restore();
       }
       if(!isPlayer&&this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,p.x,p.y-h-20,'X · '+(p.name||p.label||this.model.NPC_NAMES[id]), '#fff0c7');
+      if(!isPlayer&&p.mark)this.questMark(c,p.x,p.y-h-(this.interactionTarget?.id===p.id?52:26),p.mark,time);
       return true;
     }
 

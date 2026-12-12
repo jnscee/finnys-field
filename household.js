@@ -199,7 +199,8 @@
     const has=it?num(s.inventory[key]):active?Math.max(0,num(s.stats[key])-num(d.start)):0;
     const reward=it?it.sell*n+12:10+n*6;
     const label=it?it.name+' 전달':labels[key];
-    return {title,desc,key,index,n,end,it,reward,active,done,label,today,qty:done?n:Math.min(n,has),ready:active&&has>=n};
+    const direct=!active&&!done&&!!it&&has>=n;   // 맡지 않았어도 물건이 다 있으면 바로 건넬 수 있다
+    return {title,desc,key,index,n,end,it,reward,active,done,label,today,direct,qty:done?n:Math.min(n,has),ready:(active||direct)&&has>=n};
   }
   function aid(s,id){
     const k=get(s,id).scene?2:1,p=s.player;
@@ -262,7 +263,7 @@
       if(q.it&&!F.removeItem(s,q.key,q.n))return fail('건넬 물건이 부족합니다.');
       s.gold+=q.reward;s.relationships[id]=score+3;
       d.last=q.index;d.index=null;d.paid=s.day;d.count=num(d.count)+1;
-      return finish(`부탁 완료 · ${coin(q.reward)} · 친밀도 +4`,q.end,'quest');
+      return finish(`부탁 완료 · ${coin(q.reward)} · 친밀도 +4`,q.direct?[q.desc,'피니안|마침 딱 가지고 있어요!',q.end]:q.end,'quest');
     }
     if(action==='help'){
       if(score<10||d.help===s.day)return fail('친밀도 10부터 하루에 한 번 부탁할 수 있습니다.');
@@ -306,7 +307,7 @@
     const state=q.done?'완료':q.ready?'보고 가능':q.active?'진행 중':'새 부탁';
     const label=`${q.label} ${q.qty}/${q.n}`;
     if(!full)return `<div class="hh-line">${pill(state,q.done||q.ready)} <b>${q.title}</b> <span>${label}</span></div>`;
-    let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기'):button('accept','맡기');
+    let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기'):q.direct?button('finish','바로 전달하기'):button('accept','맡기');
     if(q.active&&q.today!==q.index&&!q.ready)cmd+=button('change','오늘 부탁으로 교체');
     return `<article><div class="hh-line"><h3>${q.title}</h3>${pill(state,q.done||q.ready)}</div>
       <p>${q.done?q.end:q.desc}</p><strong>${label}</strong>
@@ -324,7 +325,7 @@
     for(const t of commissions(s,id))rows.push(row(`${t.title} ${pill(t.ready?'보고 가능':'저택 의뢰',t.ready)}`,`${t.progress} · ${t.reward}`,t.ready||t.costs?`<button data-commission="${t.id}">${t.costs?'납품하기':'완료 보고하기'}</button>`:'',t.ready?'hh-ready':''));
     {
       const state=q.done?'완료':q.ready?'보고 가능':q.active?'진행 중':'새 부탁';
-      let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기'):button('accept','맡기');
+      let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기'):q.direct?button('finish','바로 전달하기'):button('accept','맡기');
       if(q.active&&q.today!==q.index&&!q.ready)cmd+=button('change','오늘 부탁으로 교체');
       rows.push(row(`${q.title} ${pill(state,q.done||q.ready)}`,`${q.done?q.end:q.desc}`,cmd,q.ready?'hh-ready':'',`<small class="hh-count">${q.label} ${q.qty}/${q.n} · ${coin(q.reward)} · 친밀도 +4</small>${meter(100*q.qty/q.n)}`));
     }

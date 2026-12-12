@@ -274,7 +274,7 @@
   // 창으로 드는 햇빛: 낮에만 또렷하고, 아침·저녁엔 옅게, 비 오는 날엔 흐리게, 밤에는 없다.
   function lightPhase(state) {
     const m = +state?.minutes || 600;
-    if (m < 360 || m >= 1110) return 'night';
+    if (m < 360 || m >= 1080) return 'night';
     if (state?.weather === 'rain') return 'rain';
     return m < 420 || m >= 1020 ? 'dusk' : 'day';
   }
@@ -884,41 +884,67 @@
     }
     // 실내의 시간: 저녁엔 노을빛으로 살짝, 밤엔 푸르게 어두워지고 피니안 둘레로 촛불빛이 남는다.
     interiorNight(c, state, player, map, time = 0) {
-      const m = +state.minutes || 600, phase = lightPhase(state);
-      const night = m >= 1110 || m < 330 ? 1 : m >= 1020 ? (m - 1020) / 90 : m < 390 ? (390 - m) / 60 : 0;
-      const rain = phase === 'rain' ? .12 : 0;
-      if (night <= 0 && !rain) return;
+      // 저녁: 실내는 촛불로 밝고 창밖만 어두워진다. 밤이 깊으면(21시~) 실내도 조금씩 가라앉는다.
+      const m = +state.minutes || 600, ramp = (a, b) => Math.max(0, Math.min(1, (m - a) / (b - a)));
+      const out = m < 360 ? 1 - ramp(330, 390) : ramp(1050, 1170);          // 창밖 어둠: 17:30~19:30에 깊어지고 새벽에 걷힌다
+      const dim = m < 360 ? 1 - ramp(300, 360) : ramp(1260, 1380);          // 실내 어둠: 21:00~23:00
+      const rain = lightPhase(state) === 'rain' ? .1 : 0;
+      if (out <= 0 && !rain) return;
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-      c.globalCompositeOperation = 'multiply';
-      c.fillStyle = night > 0 ? `rgba(${Math.round(255 - 150 * night)},${Math.round(236 - 130 * night)},${Math.round(214 - 60 * night)},1)` : 'rgba(214,220,226,1)';
-      c.fillRect(0, 0, this.width, this.height);
-      if (night > .05) {
+      if (dim > 0 || rain) {
+        c.globalCompositeOperation = 'multiply';
+        c.fillStyle = dim > 0 ? `rgb(${Math.round(255 - 95 * dim)},${Math.round(246 - 100 * dim)},${Math.round(232 - 56 * dim)})` : 'rgb(222,226,232)';
+        c.fillRect(0, 0, this.width, this.height);
+      }
+      // 창문 유리: 저녁 하늘에서 밤하늘로
+      if (out > 0 && map) {
+        for (const wall of (map.solids || []).filter(s => s.kind === 'wall')) {
+          const w = wall.w * T, d = wall.h * T;
+          if (w <= d || d <= 75 || wall.y * T >= 1050 || w <= 245) continue;
+          const n = Math.max(1, Math.floor(w / 260));
+          for (let i = 0; i < n; i++) {
+            const p = project(this.bView, wall.x * T + (i + .5) * w / n, wall.y * T), s = p.scale || 1;
+            if (p.x < -80 || p.y < -80 || p.x > this.width + 80 || p.y > this.height + 80) continue;
+            const gw = 74 * s, gh = 58 * s, sky = c.createLinearGradient(0, p.y - gh / 2, 0, p.y + gh / 2);
+            const dusk = Math.min(1, out * 1.6), deep = Math.max(0, out * 1.4 - .4);
+            sky.addColorStop(0, `rgba(${Math.round(60 - 35 * deep)},${Math.round(70 - 40 * deep)},${Math.round(130 - 50 * deep)},${.75 * dusk})`);
+            sky.addColorStop(1, `rgba(${Math.round(200 - 160 * deep)},${Math.round(120 - 80 * deep)},${Math.round(110 - 30 * deep)},${.7 * dusk})`);
+            // 가장자리를 부드럽게 흐려 창틀 그림과 자연스럽게 섞는다.
+            c.globalCompositeOperation = 'multiply'; c.fillStyle = sky; c.save();
+            c.filter = `blur(${Math.max(2, 6 * s)}px)`;
+            c.beginPath(); c.roundRect(p.x - gw * .42, p.y - gh * .42, gw * .84, gh * .84, 12 * s); c.fill(); c.restore();
+            if (deep > .3) { c.globalCompositeOperation = 'screen'; c.fillStyle = `rgba(190,205,255,${.35 * deep})`;
+              for (const [sx, sy] of [[-.28, -.22], [.18, -.3], [.3, .05], [-.1, .1]]) { c.beginPath(); c.arc(p.x + sx * gw, p.y + sy * gh, 1.3 * s, 0, Math.PI * 2); c.fill(); } }
+          }
+        }
+      }
+      if (dim > .05) {
         const p = project(this.bView, player.x, player.y - 30), s = p.scale || 1, r = 330 * s;
         c.globalCompositeOperation = 'screen';
         const g = c.createRadialGradient(p.x, p.y, 10 * s, p.x, p.y, r);
-        g.addColorStop(0, `rgba(255,196,120,${.34 * night})`); g.addColorStop(.45, `rgba(214,140,70,${.14 * night})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+        g.addColorStop(0, `rgba(255,196,120,${.28 * dim})`); g.addColorStop(.45, `rgba(214,140,70,${.12 * dim})`); g.addColorStop(1, 'rgba(0,0,0,0)');
         c.fillStyle = g; c.fillRect(0, 0, this.width, this.height);
       }
-      // 촛대·벽난로·화덕에 불이 들어온다. 해 질 녘부터 켜지고, 불꽃은 조금씩 일렁인다.
-      if (night > .05 && map) {
+      // 촛대·벽난로·화덕: 해 질 녘(창밖이 어두워지기 시작하면) 켠다.
+      const lit = Math.min(1, out * 1.5);
+      if (lit > .05 && map) {
         const lights = (map.solids || []).filter(o => ['candle', 'mantel', 'stove', 'teaBrazier'].includes(o.kind));
         for (const o of lights) {
           const bx = (o.x + o.w / 2) * T, by = (o.y + o.h) * T, p = project(this.bView, bx, by);
           if (p.x < -200 || p.y < -200 || p.x > this.width + 200 || p.y > this.height + 200) continue;
           const s = p.scale || 1, seed = (o.x * 7.1 + o.y * 3.3), flick = 1 + Math.sin(time * .013 + seed) * .06 + Math.sin(time * .031 + seed * 2) * .04;
-          const candle = o.kind === 'candle', fy = p.y - (candle ? 66 : o.kind === 'mantel' ? 28 : 22) * s;
+          const candle = o.kind === 'candle', fy = p.y - (candle ? 66 : o.kind === 'mantel' ? 28 : 22) * s, k = lit * (.55 + .45 * dim);
           c.globalCompositeOperation = 'screen';
           const r = (candle ? 120 : 150) * s * flick, g = c.createRadialGradient(p.x, fy, 2 * s, p.x, fy, r);
-          g.addColorStop(0, `rgba(255,214,140,${.55 * night})`); g.addColorStop(.35, `rgba(255,170,80,${.22 * night})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+          g.addColorStop(0, `rgba(255,214,140,${.55 * k})`); g.addColorStop(.35, `rgba(255,170,80,${.22 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)');
           c.fillStyle = g; c.fillRect(p.x - r, fy - r, r * 2, r * 2);
-          // 바닥에 비친 빛
-          c.fillStyle = `rgba(255,190,110,${.10 * night})`; c.beginPath(); c.ellipse(p.x, p.y + 2 * s, 46 * s * flick, 16 * s, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = `rgba(255,190,110,${.10 * k})`; c.beginPath(); c.ellipse(p.x, p.y + 2 * s, 46 * s * flick, 16 * s, 0, 0, Math.PI * 2); c.fill();
           if (candle) {
             c.globalCompositeOperation = 'source-over';
             for (const dx of [-7, 0, 7]) {
               const fx = p.x + dx * s, h = (7 + Math.sin(time * .02 + seed + dx) * 1.2) * s, top = fy - (dx ? 0 : 3 * s);
               const fl = c.createLinearGradient(fx, top - h, fx, top + 2 * s);
-              fl.addColorStop(0, `rgba(255,250,210,${night})`); fl.addColorStop(.6, `rgba(255,196,90,${night})`); fl.addColorStop(1, `rgba(230,120,40,${.8 * night})`);
+              fl.addColorStop(0, `rgba(255,250,210,${lit})`); fl.addColorStop(.6, `rgba(255,196,90,${lit})`); fl.addColorStop(1, `rgba(230,120,40,${.8 * lit})`);
               c.fillStyle = fl; c.beginPath(); c.ellipse(fx, top - h * .4, 2.2 * s, h * .6, 0, 0, Math.PI * 2); c.fill();
             }
           }

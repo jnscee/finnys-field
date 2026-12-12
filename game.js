@@ -1674,7 +1674,32 @@
       for(const p of F.MAPS[id]?.portals||[]){if(!p.to||seen.has(p.to)||!F.MAPS[p.to])continue;seen.add(p.to);queue.push([p.to,first||p]);}}
     return null;
   }
+  // 머리 위 표시: 보고·납품할 수 있으면 "!", 새 의뢰나 이벤트가 있으면 "?".
+  const REPEAT=/지금 뭐 하고|저녁|함께 시간|동행|물어보기|시식/;
+  let markAt=0;const markCache={};
+  function npcMark(id){
+    const G=window.GardenContent,H=window.Household,inv=k=>S.inventory[k]||0,enough=w=>Object.entries(w||{}).every(([k,n])=>inv(k)>=n);
+    if(!S.quests?.prepare)return '';
+    if(G?.GUESTS?.[id]){
+      const g=G.GUESTS[id],st=G.ensure(S).guests?.[id]||{},rq=g.requests?.[st.req||0],b=g.bonds?.[st.bond||0];
+      if(rq&&enough(rq.want))return '!';
+      if((rq&&!st.asked)||(b&&(+st.rel||0)>=b.rel))return '?';
+      return '';
+    }
+    const name=F.NPC_NAMES[id];
+    if(Object.keys(F.QUESTS).some(q=>{const st=F.getQuestStatus(S,q);return st.ready&&(st.giver===name||st.giver===id);}))return '!';
+    const f=H?.favor?.(S,id);
+    if(f?.ready)return '!';
+    if(f&&!f.active&&!f.done)return '?';
+    if((G?.npcScenes?.(S,id)||[]).some(x=>!x.social&&!REPEAT.test(x.title)))return '?';
+    return '';
+  }
+  function updateMarks(time){
+    if(time-markAt<700)return;markAt=time;
+    for(const n of npcs){if(!n?.id)continue;try{n.mark=npcMark(n.id);}catch(e){n.mark='';}}
+  }
   function updateNPCs(dt,time){
+    updateMarks(time||performance.now());
     for(const n of [...npcs,...buddies])if(n.flinch>0)n.flinch=Math.max(0,n.flinch-dt);
     const reschedule = schedulePhase !== Math.floor(S.minutes/30);
     schedulePhase = Math.floor(S.minutes/30);
