@@ -15,38 +15,43 @@
     description: `흠 하나 없는 특상품 ${c.name}입니다. 값이 높고, 요리할 때는 일반품처럼 쓸 수 있습니다.` };
   F.UPGRADES.wideHoe = { id: 'wideHoe', name: '넓은 괭이날', cost: 400, materials: { iron: 4, timber: 6 }, maxLevel: 1, description: '괭이질 한 번에 양옆 칸까지 함께 갑니다.' };
   F.UPGRADES.wideWater = { id: 'wideWater', name: '넓은 물뿌리개 주둥이', cost: 400, materials: { iron: 4, fiber: 8 }, maxLevel: 1, description: '물 주기 한 번에 양옆 칸까지 함께 줍니다.' };
+  // Equipment keys retain the numeric garden IDs used by existing saves.
+  const bedKey = (p, i) => p?.greenhouse ? 'gh:' + i : i;
+  function equipmentPlot(s, key) {
+    return key.startsWith('gh:') ? s.greenhousePlots?.[key.slice(3)] : s.plots[key];
+  }
   const primeChance = (s, i) => { const c = ensure(s); return Math.min(.8, .06 + (c.fert[i] ? .34 : 0) + (num(s.skills?.farming) - 1) * .02 + (c.snakeGuard ? .05 : 0)); };
   const farm = F.farmAction;
   F.farmAction = (s, i, tool, seedId) => {
-    const c = ensure(s), p = s.plots[i];
-    if (p && s.mapId === 'garden') {
-      if (c.sprinklers[i]) {
-        if (tool === 'hoe') { if (!F.addItem(s, 'sprinkler')) return fail('가방이 가득 찼습니다.'); delete c.sprinklers[i]; F.save(s); return ok('스프링클러를 거뒀습니다.'); }
+    const c = ensure(s), plots = F.activePlots(s), p = plots[i], key = bedKey(p, i);
+    if (p) {
+      if (c.sprinklers[key]) {
+        if (tool === 'hoe') { if (!F.addItem(s, 'sprinkler')) return fail('가방이 가득 찼습니다.'); delete c.sprinklers[key]; F.save(s); return ok('스프링클러를 거뒀습니다.'); }
         if (tool !== 'harvest') return fail('스프링클러가 놓인 칸입니다. 괭이로 거둘 수 있습니다.');
       }
       if (tool === 'seed' && seedId === 'fertilizer') {
         if (!p.tilled) return fail('먼저 괭이로 땅을 갈아 주세요.');
-        if (c.fert[i]) return fail('이미 퇴비를 준 칸입니다.');
+        if (c.fert[key]) return fail('이미 퇴비를 준 칸입니다.');
         if (!num(s.inventory.fertilizer)) return fail('퇴비가 없습니다. 씨앗 창고에서 살 수 있습니다.');
-        F.removeItem(s, 'fertilizer', 1); c.fert[i] = s.day; F.save(s); return ok('퇴비를 뿌렸습니다. 다음 수확에서 특상품이 잘 나옵니다.');
+        F.removeItem(s, 'fertilizer', 1); c.fert[key] = s.day; F.save(s); return ok('퇴비를 뿌렸습니다. 다음 수확에서 특상품이 잘 나옵니다.');
       }
       if (tool === 'seed' && seedId === 'sprinkler') {
         if (p.crop) return fail('작물이 없는 칸에 놓아 주세요.');
         if (!num(s.inventory.sprinkler)) return fail('스프링클러가 없습니다.');
-        F.removeItem(s, 'sprinkler', 1); c.sprinklers[i] = s.day; p.tilled = false; p.watered = false; F.save(s); return ok('스프링클러를 놓았습니다. 매일 아침 둘레 8칸에 물을 줍니다.');
+        F.removeItem(s, 'sprinkler', 1); c.sprinklers[key] = s.day; p.tilled = false; p.watered = false; F.save(s); return ok('스프링클러를 놓았습니다. 매일 아침 둘레 8칸에 물을 줍니다.');
       }
     }
     const crop = p?.crop, r = farm(s, i, tool, seedId);
     if (!r.ok || !p) return r;
     if (tool === 'harvest' && crop && I[crop + '_prime'] && num(s.inventory[crop]) > 0) {
-      const hit = Math.random() < primeChance(s, i); delete c.fert[i];
+      const hit = Math.random() < primeChance(s, key); delete c.fert[key];
       if (hit) { F.removeItem(s, crop, 1); if (F.addItem(s, crop + '_prime')) { F.save(s); return { ...r, text: `${r.text} 특상품입니다!`, prime: true }; } F.addItem(s, crop); }
       F.save(s);
     }
     const wide = tool === 'hoe' ? 'wideHoe' : tool === 'water' ? 'wideWater' : '';
     if (wide && num(s.upgrades[wide])) {
       const rp = s.player.rp;
-      s.plots.forEach((q, j) => { if (q.y === p.y && Math.abs(q.x - p.x) === 1 && !c.sprinklers[j]) farm(s, j, tool); });
+      plots.forEach((q, j) => { if (q.y === p.y && Math.abs(q.x - p.x) === 1 && !c.sprinklers[bedKey(q, j)]) farm(s, j, tool); });
       s.player.rp = rp; F.save(s);
     }
     return r;
@@ -188,8 +193,8 @@
     },
     sleep(s, notes) {
       const c = ensure(s); let wet = 0;
-      for (const i of Object.keys(c.sprinklers)) { const p = s.plots[i]; if (!p) { delete c.sprinklers[i]; continue; }
-        for (const q of s.plots) if (q !== p && Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1 && q.tilled && !q.watered) { q.watered = true; wet++; } }
+      for (const i of Object.keys(c.sprinklers)) { const p = equipmentPlot(s, i); if (!p) { delete c.sprinklers[i]; continue; }
+        for (const q of p.greenhouse ? s.greenhousePlots : s.plots) if (q !== p && Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1 && q.tilled && !q.watered) { q.watered = true; wet++; } }
       if (wet) notes.push(`스프링클러가 ${wet}칸에 물을 주었습니다.`);
     },
     caught(s, fish) {
@@ -217,9 +222,10 @@
         if (im) for (const [i,x,y,h] of props) out.push({x:x*T,y:y*T,draw:g=>H.cell(g,im,woods?1:4,1,i,x*T,y*T,h,.95)});
       }
       for (const [id, [mapId, x, y]] of Object.entries(FSPOTS)) if (mapId === map.id && c.foraged?.[id] !== s.day) out.push({ x: x * T, y: y * T, draw: g => drawTuft(g, x * T, y * T, id, season(s).index) });
-      if (map.id === 'garden') {
-        for (const i of Object.keys(c.sprinklers || {})) { const p = s.plots[i]; if (p) out.push({ x: (p.x + .5) * T, y: (p.y + .8) * T, draw: g => drawSprinkler(g, (p.x + .5) * T, (p.y + .8) * T, now) }); }
-        for (const i of Object.keys(c.fert || {})) { const p = s.plots[i]; if (p) out.push({ x: (p.x + .5) * T, y: (p.y + .05) * T, draw: g => { g.fillStyle = '#4a3524'; for (let k = 0; k < 6; k++) g.fillRect((p.x + .15 + ((k * 37) % 70) / 100) * T, (p.y + .2 + ((k * 53) % 60) / 100) * T, 3, 2); } }); }
+      if (map.id === 'garden' || map.id === 'greenhouse') {
+        const indoor = map.id === 'greenhouse';
+        for (const i of Object.keys(c.sprinklers || {})) { const p = equipmentPlot(s, i); if (p && !!p.greenhouse === indoor) out.push({ x: (p.x + .5) * T, y: (p.y + .8) * T, draw: g => drawSprinkler(g, (p.x + .5) * T, (p.y + .8) * T, now) }); }
+        for (const i of Object.keys(c.fert || {})) { const p = equipmentPlot(s, i); if (p && !!p.greenhouse === indoor) out.push({ x: (p.x + .5) * T, y: (p.y + .05) * T, draw: g => { g.fillStyle = '#4a3524'; for (let k = 0; k < 6; k++) g.fillRect((p.x + .15 + ((k * 37) % 70) / 100) * T, (p.y + .2 + ((k * 53) % 60) / 100) * T, 3, 2); } }); }
       }
       return out;
     }

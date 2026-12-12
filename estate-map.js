@@ -3,8 +3,9 @@
 (() => {
   'use strict';
   const order = ['garden', 'hall', 'grandHall', 'forecourt', 'hall2', 'upperGallery', 'hall3', 'staffGallery', 'woods', 'camp', 'deepwoods', 'ruins'];
-  const names = {forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'1층 북관', hall:'1층 본관', hall2:'2층 본관', hall3:'3층 본관', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
+  const names = {greenhouse:'온실',forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'1층 북관', hall:'1층 본관', hall2:'2층 본관', hall3:'3층 본관', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
   const exits = {
+    greenhouseDoor:['온실 입구',0], greenhouseExit:['뒤뜰 정원',180],
     frontDoor:['정문 · 앞마당',0], frontEntry:['정문 · 대현관',180],
     upperGalleryDoor:['2층 북관',0],upperGalleryReturn:['2층 본관',180],staffGalleryDoor:['3층 북관',0],staffGalleryReturn:['3층 본관',180],manorDoor:['중앙 홀 후문',0], woodsPath:['동쪽 오솔길',90], diningGallery:['흉상 회랑',180],musicSalon:['겨울 살롱',180],galleryDining:['연회 식당',0],salonMusic:['연주실',0],grandDoor:['북관 연결문',0],galleryReturn:['본관',180],hallExit:['중앙 홀 후문',180],
     hallStairsUp:['서쪽 계단 ↑',0], hall2StairsDown:['왼쪽 계단',180],
@@ -259,7 +260,11 @@
   function atlas(F,S,npcs,m,quest,target,points) {
     const here=S.mapId===m.id, unit=Math.min(40/m.w,30/m.h), margin=(32-m.h*unit)/2, left=(42-m.w*unit)/2, k=1/unit;
     const room=here?F.getRoom(S)?.name:'';
-    const base=m.interior?indoors(m,room,target?.id):outdoors(F,S,m);
+    let base=m.interior?indoors(m,room,target?.id):outdoors(F,S,m);
+    if(m.id==='greenhouse'){
+      for(const [x,y,w,h] of m.beds)base+=rect(x-.15,y-.15,w+.3,h+.3,'#956d49');
+      for(const p of S.greenhousePlots)base+=rect(p.x+.04,p.y+.04,.92,.92,p.crop?'#72a45f':p.watered?'#84624f':'#cdab79');
+    }
     let markers='', labels='', callouts='', player='';
     const blocks=[];
     const typeSize=window.matchMedia?.('(max-width:500px)').matches?1.54:1.31;
@@ -367,6 +372,11 @@
   function mount(host,F,S,npcs,desc,sfx){
     if(!host.querySelector)return;
     const current=S.mapId, room=F.getRoom(S)?.name;
+    // The garden door also handles the repair quest. Route to that interaction
+    // without adding a second, automatic travel trigger on top of it.
+    const garden=F.MAPS.garden, door=garden.objects.find(o=>o.kind==='greenhouse');
+    const entry={id:'greenhouseDoor',to:'greenhouse',x:door.x-.5,y:door.y-.25,w:1,h:.5,spawn:F.MAPS.greenhouse.entry};
+    const maps=S.flags.greenhouseRestored ? {...F.MAPS,garden:{...garden,portals:[...garden.portals,entry]}} : F.MAPS;
     const quest=Object.keys(F.QUESTS).map(id=>F.getQuestStatus(S,id)).find(q=>q.active&&!q.claimed);
     const home=quest&&order.find(id=>F.MAPS[id].objects.some(o=>o.kind==='npc'&&o.label===quest.giver));
     const currentName=names[current]+(room?' · '+room:'');
@@ -407,18 +417,18 @@
     let selected=current,target=null,overview=false;
     function show(id){
       selected=id;
-      const m=F.MAPS[id],floor=m?.floor;
+      const m=maps[id],floor=m?.floor;
       const tabs=[['__people','사람 찾기'],['forecourt','앞마당'],...floors.slice(1).map((pair,i)=>[pair.includes(current)?current:pair[0],(i+1)+'층']),['garden','뒤뜰'],['woods','외곽']];
       root.querySelector('nav').innerHTML=tabs.map(([zone,t])=>{
-        const matches=k=>k===zone||(FLOOR(zone)&&F.MAPS[k]?.floor===F.MAPS[zone].floor)||(zone==='woods'&&trail.includes(k));
+        const matches=k=>k===zone||(zone==='garden'&&k==='greenhouse')||(FLOOR(zone)&&F.MAPS[k]?.floor===F.MAPS[zone].floor)||(zone==='woods'&&trail.includes(k));
         return `<button type="button" data-estate="${zone}" class="${matches(current)?'em-home':''}" aria-pressed="${matches(id)}">${t}</button>`;
       }).join('');
       if(id==='__people'){people();return;}
-      const dest=target?.map||id,path=route(F.MAPS,current,dest),edges=path.slice(1).map((to,i)=>F.MAPS[path[i]].portals.find(p=>p.to===to));
+      const dest=target?.map||id,path=route(maps,current,dest),edges=path.slice(1).map((to,i)=>maps[path[i]].portals.find(p=>p.to===to));
       const blocked=edges.find(p=>p.requiredFlag&&!S.flags[p.requiredFlag]);
       const first=edges[0];
       const buttonTo=(zone,t,cls='')=>`<button type="button" class="${cls}" data-estate="${zone}">${t}</button>`;
-      const sub=floor?floors[floor]:trail.includes(id)?trail:[id];
+      const sub=floor?floors[floor]:trail.includes(id)?trail:S.flags.greenhouseRestored&&['garden','greenhouse'].includes(id)?['garden','greenhouse']:[id];
       const bar=sub.map(zone=>buttonTo(zone,area(zone),zone===id&&!overview?'em-on':'')).join('')+(floor?'<button type="button" class="'+(overview?'em-on':'')+'" data-full>층 전체</button>':'');
       const action=first?exits[first.id]?.[0]||first.label:'';
       const routeRow=path.map((zone,i)=>`<button type="button" class="em-step ${zone===id?'em-at':''}" data-stage="${zone}"><i>${i+1}</i><span>${names[zone]}</span><small>${edges[i]?(exits[edges[i].id]?.[0]||edges[i].label):target?.label||'도착'}</small></button>`).join('');

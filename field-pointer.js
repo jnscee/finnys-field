@@ -27,8 +27,8 @@
     function plotAt(point) {
       if (!point) return null;
       const x=Math.floor(point.x/T), y=Math.floor(point.y/T), s=state();
-      const index=s.plots.findIndex(p=>p.x===x && p.y===y);
-      return index<0 ? null : {index,plot:s.plots[index],x:(x+.5)*T,y:(y+.5)*T,kind:'plot',pointer:cursor};
+      const plots=model.activePlots(s), index=plots.findIndex(p=>p.x===x && p.y===y);
+      return index<0 ? null : {index,plot:plots[index],x:(x+.5)*T,y:(y+.5)*T,kind:'plot',pointer:cursor};
     }
     function ground(pos) {
       if (!pos) return null;
@@ -57,7 +57,7 @@
       return true;
     }
     function aim() {
-      if (state().mapId!=='garden') return null;
+      if (!model.activePlots(state()).length) return null;
       const target=plotAt(ground(currentCursor()));
       if (!reachable(target)) return null;
       return jobs.has(input().tool) || target.plot.crop || stroke ? target : null;
@@ -77,8 +77,8 @@
     }
     function apply(target,first=false) {
       const drag=stroke, s=state();
-      if (!target || !drag || drag.seen.has(target.index) || s.minutes>=1440 || paused() || s.mapId!=='garden' || !reachable(target,s)) return;
-      if (s.plots[target.index]!==target.plot) return;
+      if (!target || !drag || drag.seen.has(target.index) || s.minutes>=1440 || paused() || !model.activePlots(s).length || !reachable(target,s)) return;
+      if (model.activePlots(s)[target.index]!==target.plot) return;
       drag.seen.add(target.index);
       const p=target.plot, act=drag.action;
       // Do not issue repeated errors while passing through already worked
@@ -108,7 +108,7 @@
       cursor=localPosition(e);
       mouseFacing=!!cursor;
       updateFacing();
-      if (state().mapId!=='garden') return false;
+      if (!model.activePlots(state()).length) return false;
       const config=input(), harvest=e.button===2;
       if (!harvest && !jobs.has(config.tool)) return false;
       const hit=plotAt(ground(cursor));
@@ -134,7 +134,7 @@
     function move(e) {
       if (paused()) { reset();return; }
       if (stroke && stroke.id!==e.pointerId) return;
-      if (stroke && (state().mapId!=='garden' || stroke.slot!==input().selectedSlot || (e.buttons!=null && !(e.buttons & (stroke.button===0?1:2))))) cancelStroke();
+      if (stroke && (!model.activePlots(state()).length || stroke.slot!==input().selectedSlot || (e.buttons!=null && !(e.buttons & (stroke.button===0?1:2))))) cancelStroke();
       const prev=cursor;
       cursor=localPosition(e);
       // Synthetic moves at unchanged screen coordinates must not undo a

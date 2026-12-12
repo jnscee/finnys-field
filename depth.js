@@ -157,7 +157,7 @@
   /* ================= 연결: 기존 동작에 특기·효과를 얹는다 ================= */
   const farm = F.farmAction;
   F.farmAction = (s, i, tool, seedId) => {
-    const p = s.plots?.[i], crop = p?.crop, rp = s.player.rp, harvested = num(s.stats.harvested), before = crop ? [num(s.inventory[crop]), num(s.inventory[crop + '_prime'])] : null;
+    const p = F.activePlots(s)[i], crop = p?.crop, rp = s.player.rp, harvested = num(s.stats.harvested), before = crop ? [num(s.inventory[crop]), num(s.inventory[crop + '_prime'])] : null;
     const r = farm(s, i, tool, seedId);
     if (!r.ok) return r;
     const spent = rp - s.player.rp; let extra = '';

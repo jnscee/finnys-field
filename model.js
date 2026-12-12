@@ -832,6 +832,52 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   };
   function result(ok, text, extra) { return Object.assign({ ok, text }, extra || {}); }
   function num(n, fallback = 0) { return Number.isFinite(Number(n)) ? Number(n) : fallback; }
+  // The outdoor door can move with the garden layout. Resolve it on each trip.
+  const glassDoor = () => MAPS.garden.objects.find(o => o.kind === 'greenhouse');
+  MAPS.greenhouse = {
+    id: 'greenhouse', name: '뒤뜰 온실', shortName: '온실', ground: 'stone', interior: true,
+    w: 17, h: 12, entry: { ...point(8.5, 9.1), face: 'up' },
+    beds: [[2, 5, 5, 3], [10, 5, 5, 3]], rooms: [], objects: [],
+    solids: [
+      rect(0, 0, 17, 3.55, 'wall'), rect(0, 3.55, .8, 8.45, 'wall'), rect(16.2, 3.55, .8, 8.45, 'wall'),
+      rect(0, 10.8, 7.5, 1.2, 'wall'), rect(9.5, 10.8, 7.5, 1.2, 'wall'),
+      rect(.8, 3.55, 1.25, .72, 'planter'), rect(14.95, 3.55, 1.25, .72, 'planter'),
+      rect(.8, 9.35, 2, 1.45, 'planter'), rect(14.2, 9.35, 2, 1.45, 'planter')
+    ],
+    portals: [{ id: 'greenhouseExit', to: 'garden', label: '뒤뜰로 나가기', x: 7.5, y: 10.75, w: 2, h: .7,
+      get spawn() {
+        const door = glassDoor();
+        return { ...point(door.x, door.y + .35), face: 'down' };
+      }
+    }]
+  };
+  function activePlots(s) {
+    if (s.mapId === 'garden') return s.plots;
+    if (s.mapId === 'greenhouse' && s.flags.greenhouseRestored) return s.greenhousePlots || [];
+    return [];
+  }
+  function allPlots(s) {
+    return s.flags.greenhouseRestored && s.greenhousePlots ? s.plots.concat(s.greenhousePlots) : s.plots;
+  }
+  function plotWet(s, p) { return p.watered || (!p.greenhouse && s.weather === 'rain'); }
+  function syncGreenhouse(s) {
+    if (!s.flags.greenhouseRestored) {
+      if (s.mapId === 'greenhouse') {
+        s.mapId = 'garden';
+        Object.assign(s.player, MAPS.greenhouse.portals[0].spawn);
+      }
+      s.greenhousePlots = [];
+      return;
+    }
+    const old = Array.isArray(s.greenhousePlots) ? s.greenhousePlots : [];
+    s.greenhousePlots = MAPS.greenhouse.beds.flatMap(b => makePlots(...b)).map((p, i) => {
+      const saved = old[i], crop = Object.hasOwn(CROPS, saved?.crop) ? saved.crop : null;
+      const tilled = !!(crop || saved?.tilled);
+      return { ...p, greenhouse: true, tilled, crop, watered: tilled && !!saved?.watered,
+        growth: crop ? Math.max(0, Math.min(CROPS[crop].days, Math.floor(num(saved.growth)))) : 0,
+        quality: crop && saved.quality === 2 ? 2 : 1, boxTrial: crop === 'white_strawberry' && !!saved.boxTrial };
+    });
+  }
   function makePlots(x0, y0, w, h, zone = 'vegetables') { const out = []; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) out.push({ x, y, zone, tilled: false, crop: null, watered: false, growth: 0, quality: 1 }); return out; }
   function plotZone(p) {
     const [x,y,w,h]=GARDEN_BEDS.flowers;
@@ -846,6 +892,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     ensurePlotRegion(s, ...GARDEN_BEDS.flowers, 'flowers');
     if (s.quests.gardenExtension) ensurePlotRegion(s, ...GARDEN_BEDS.extension);
     for (const p of s.plots) p.zone = plotZone(p);
+    syncGreenhouse(s);
   }
   function makeOrchard() { return ORCHARD_SPOTS.map(p => ({ ...p, tree: null, plantedDay: 0, lastHarvestDay: 0 })); }
   function normalizeOrchard(s) {
@@ -864,7 +911,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       player: { x: 13.5 * TILE, y: 10.5 * TILE, face: 'down', hp: 120, maxHp: 120, rp: 100, maxRp: 100, level: 1, xp: 0, attack: 25 },
       gold: 180, inventory: { turnip_seed: 12, carrot_seed: 3, herb_seed: 2, bread: 3 }, storage: {},
       quickSlots: ['carrot_seed','herb_seed',null,null], activeSlot: 0, selectedSeed: 'turnip_seed', selectedFood: 'bread',
-      plots: [...makePlots(...GARDEN_BEDS.starter), ...makePlots(...GARDEN_BEDS.flowers, 'flowers')], orchard: makeOrchard(),
+      greenhousePlots: [], plots: [...makePlots(...GARDEN_BEDS.starter), ...makePlots(...GARDEN_BEDS.flowers, 'flowers')], orchard: makeOrchard(),
       skills: { farming: 1, combat: 1, foraging: 1, cooking: 1 }, skillXP: { farming: 0, combat: 0, foraging: 0, cooking: 0 },
       quests: { prepare: false, firstHarvest: false, gardenExtension: false, receptionFlowers: false, pantryDelivery: false, rareTrial: false, orchardStart: false, patrol: false, camp: false, greenhouse: false },
       flags: { introSeen: false, campUnlocked: false, campCleared: false, gardenExpanded: false, greenhouseRestored: false, orchardUnlocked: false, firstMealSeen: false, benchRestDay: 0 },
@@ -925,7 +972,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     // 구버전에서 상자 씨앗만 사라진 경우에 한해 시험 재배를 다시 시작할 수 있게 한다.
     if (s.flags.trailReported && s.flags.boxStage === 1 &&
         !s.inventory.box_seed && !s.storage.box_seed && !s.inventory.box_sample && !s.storage.box_sample &&
-        !s.plots.some(p => p.boxTrial && p.crop === 'white_strawberry')) {
+        !allPlots(s).some(p => p.boxTrial && p.crop === 'white_strawberry')) {
       receiveItems(s, { box_seed: 1 });
     }
     normalizeOrchard(s);
@@ -983,7 +1030,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       day: s.day, minutes: s.minutes, mapId: s.mapId, gold: s.gold,
       level: s.player.level, weather: s.weather, saveSlotId: s.saveSlotId,
       questsDone: Object.keys(QUESTS).filter(id => s.quests[id]).length,
-      cropCount: s.plots.filter(p => !!p.crop).length
+      cropCount: allPlots(s).filter(p => !!p.crop).length
     };
   }
   function readSlot(id) {
@@ -1344,15 +1391,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function sleep(s) {
     let grew = 0, ready = 0, income = 0;
-    for (const p of s.plots) {
-      if (p.crop && (p.watered || s.weather === 'rain') && cropInSeason(s, p.crop, p)) { const c = CROPS[p.crop]; if (p.growth < c.days) { p.growth++; grew++; } if (p.growth >= c.days) ready++; }
+    const plots = allPlots(s);
+    for (const p of plots) {
+      if (p.crop && plotWet(s, p) && cropInSeason(s, p.crop, p)) { const c = CROPS[p.crop]; if (p.growth < c.days) { p.growth++; grew++; } if (p.growth >= c.days) ready++; }
     }
     for (const [id, count] of Object.entries(s.shipping)) income += shippingPrice(s,id) * count;
     { let xp = 0; for (const [id, count] of Object.entries(s.shipping)) if (ITEMS[id]?.type === 'crop') xp += count; if (xp) gainSkill(s, 'farming', Math.min(60, xp)); }   // 출하한 작물만큼 농사 경험
     s.gold += income; s.stats.earned += income; s.shipping = {};
     const tastingReport=serveTasting(s);
     s.day++; s.minutes = 360; s.weather = hooks.weather ? hooks.weather(s) : (s.day % 7 === 3 || s.day % 7 === 6) ? 'rain' : 'sunny';
-    for (const p of s.plots) p.watered = s.weather === 'rain' && p.tilled;
+    for (const p of plots) p.watered = !p.greenhouse && s.weather === 'rain' && p.tilled;
     let irrigated=0;
     if(s.estate?.irrigation && s.weather!=='rain'){
       for(const p of s.plots) {
@@ -1367,14 +1415,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function payRP(s, amount) { if (s.player.rp < amount) return false; s.player.rp = Math.max(0, s.player.rp - amount); return true; }
   function farmAction(s, plotIndex, tool, seedId) {
-    const p = s.plots[plotIndex]; if (!p) return result(false, '밭 위에서 농기구를 사용해 주세요.');
-    if (s.mapId !== 'garden') return result(false, '뒤뜰의 밭에서 사용할 수 있습니다.');
+    const p = activePlots(s)[plotIndex]; if (!p) return result(false, '밭 위에서 농기구를 사용해 주세요.');
     let message;
     if (tool === 'hoe') {
       if (p.crop) return result(false, '작물이 자라고 있어요. 수확할 때까지 기다려 주세요.');
       if (p.tilled) return result(false, '이미 부드럽게 갈아 둔 땅입니다. 씨앗을 심어 주세요.');
       if (!payRP(s, Math.max(1, 3 - s.upgrades.hoe))) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
-      p.tilled = true; p.watered = s.weather === 'rain'; s.stats.tilled++; gainSkill(s, 'farming', 2); message = '땅을 부드럽게 갈았습니다.';
+      p.tilled = true; p.watered = !p.greenhouse && s.weather === 'rain'; s.stats.tilled++; gainSkill(s, 'farming', 2); message = '땅을 부드럽게 갈았습니다.';
     } else if (tool === 'water') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
       if (p.watered) return result(false, '오늘은 물을 충분히 주었습니다.');
@@ -1411,7 +1458,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       if(sample){s.flags.boxStage=2;p.boxTrial=false;}
       const more = sample ? 0 : Math.max(0, (c.yield || 1) - 1); for (let k = 0; k < more; k++) addItem(s, item);
       s.stats.harvested++; gainSkill(s, 'farming', 8);
-      if (c.regrow) { p.growth = c.days - c.regrow; p.watered = s.weather === 'rain'; } else { p.crop = null; p.growth = 0; p.watered = s.weather === 'rain'; }
+      if (c.regrow) p.growth = c.days - c.regrow;
+      else { p.crop = null; p.growth = 0; }
+      p.watered = !p.greenhouse && s.weather === 'rain';
       save(s); return result(true, `${josa(c.name, '을', '를')} 수확했습니다!`, { item, amount: 1 + (sample ? 0 : Math.max(0, (c.yield || 1) - 1)), quality: p.quality, harvested: true });
     } else return result(false, '이 도구는 밭에서 사용할 수 없습니다.');
     save(s); return result(true, message, { plotIndex, tool });
@@ -1537,7 +1586,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       orchardStart: ['세바스찬', '피니, 과수원 여섯 자리를 준비했습니다. 묘목을 한 그루씩 심으세요.', '일주일이면 첫 열매가 열립니다. 그 뒤에는 사흘마다 확인하세요. 나무에는 물을 주지 않아도 됩니다.'],
       patrol: ['세바스찬', '피니, 숲을 이용해 접근한 모양이군요. 수고했습니다.', '동쪽 오솔길에 남은 발자국이 있습니다. 충분히 준비하고 살펴보세요.'],
       camp: ['세바스찬', '피니, 이제 저택 주변도 조용해지겠군요.', '돌아오셨으니 오늘 수확물도 확인해 볼까요?'],
-      greenhouse: ['타나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '유리를 모두 갈아 끼웠습니다. 안쪽을 정리하면 철 지난 씨앗도 기를 수 있겠지요.']
+      greenhouse: ['타나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '유리를 모두 갈아 끼웠습니다. 이제 온실 안에서 철 지난 씨앗도 기를 수 있겠군요.']
     };
     s.journal.unshift({ day: s.day, title: q.name, text: events[id].slice(1).join(' ') }); s.journal = s.journal.slice(0, 30);
     save(s);
@@ -1640,5 +1689,5 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   window.FarmModel = { hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
-    syncGardenPlots, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
+    syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();
