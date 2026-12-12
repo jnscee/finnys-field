@@ -20,6 +20,15 @@
     emeraldSofa:76, divan:77, teakSeat:78, navySeat:79, silverSeat:80, berrySeat:81, jadeSeat:82,
     roseSeat:83, mantel:84, cheval:85, craneScreen:86, oakArmoire:87, fern:14, basin:11 };
 
+  // Back and side views share an atlas. The other side is mirrored at draw time.
+  const directions={
+    diningChair:{up:92,side:96}, salonChair:{up:93,side:97}, giltSofa:{up:94,side:98},
+    chair:{up:95,side:99}, books:{side:100}, libraryCase:{side:100}, desk:{side:101},
+    musicDesk:{side:101}, canopyBed:{side:102}, displayHutch:{side:103},
+    emeraldSofa:{up:104,side:105},sofa:{up:104,side:105},bench:{up:106},
+    tea:{side:107},table:{side:107}
+  };
+
   // All material work is in two-world-unit pixels on the room's static canvas.
   // Even the window reflections therefore follow the floor's perspective.
   function pool(c, x, y, w, h, tint) {
@@ -136,7 +145,7 @@
         image.onerror = () => resolve();
         image.src = 'assets/manor-guest-suite.webp';
       });
-      const collections = ['guest-furniture','room-accents','suite-furnishings'].map(name=>new Promise(resolve=>{
+      const collections = ['guest-furniture','room-accents','suite-furnishings','manor-directions'].map(name=>new Promise(resolve=>{
         const image = new Image();
         image.onload=()=>resolve(image); image.onerror=()=>resolve(null);
         image.src='assets/'+name+'.webp';
@@ -147,7 +156,7 @@
       this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections,...this.views.map(im=>im.decode().catch(()=>null))]).then(results=>{
         this.interiorSheets = [
           [0,4,this.iArt],[16,2,this.iExtraArt],[20,2,this.iKitchenArt],[24,4,this.iNobleArt],
-          [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]],[76,4,results[8]]
+          [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]],[76,4,results[8]],[92,4,results[9]]
         ];
         if(this.iArt) for(let i=0;i<16;i++) this.iFrame(i);
       });
@@ -410,6 +419,14 @@
         } else if (o.kind === 'stairs') {
           scene.push({ type: 'stairs', x: x + w / 2, y: y + d, w, h: d * .63 + 28, d, src: o });
         } else {
+          const view=o.facing==='up'?directions[o.kind]?.up:
+            (o.facing==='left'||o.facing==='right')?directions[o.kind]?.side:null;
+          if(Number.isInteger(view) && this.iFrame(view)){
+            const nominal=({chair:51,diningChair:61,salonChair:68,giltSofa:94,books:99,
+              displayHutch:106,desk:79,musicDesk:79,canopyBed:149,sofa:82,emeraldSofa:82,table:59,tea:59,bench:53})[o.kind];
+            scene.push({type:'furniture',x:x+w/2,y:y+d,w,h:nominal/1.18,d,frame:view,src:o,mirror:o.facing==='left'});
+            continue;
+          }
           if(o.fitted){
             const frame=o.kind==='formalTable'||o.kind.startsWith('painting')?o.kind:TYPE_FRAME[o.kind];
             scene.push({type:o.kind==='bench'?'bench':'furniture',x:x+w/2,y:y+d,w,h:150,d,frame,src:o});
@@ -589,7 +606,10 @@
         this.interiorBox(c, x + 4 * s, item.y - 6 * s, item.w - 8 * s, item.d - 11 * s, 6 * s, ['#c1cdb0', '#95ab94', '#738b77'], 33 * s);
       } else {
         const frame = item.type === 'furniture' ? this.iFrame(item.frame) : null;
-        if (frame) c.drawImage(frame.img, Math.round(p.x - w / 2), Math.round(p.y - h), Math.round(w), Math.round(h));
+        if(frame){
+          if(item.mirror){c.translate(2*p.x,0);c.scale(-1,1);}
+          c.drawImage(frame.img,Math.round(p.x-w/2),Math.round(p.y-h),Math.round(w),Math.round(h));
+        }
         else this.billboard(c, item.x, item.y, () => {
           const scale = item.visualScale || 1;
           // Native art includes fixed-size legs, trim and fire details. Draw
@@ -676,7 +696,7 @@
       if (!this.presentation.lighting || this.presentation.quality === 'low' || !['furniture', 'sideSofa', 'bench', 'fireplace'].includes(item.type)) return;
       const scale = item.visualScale || 1, p = project(this.bView, item.x + 8 * scale, item.y + 4 * scale);
       if (p.x < -item.w || p.x > this.width + item.w || p.y < -30 || p.y > this.height + 30) return;
-      oval(c, p.x, p.y, item.w * p.scale * .47, Math.min(15 * scale, item.d * .22 + 4 * scale) * p.scale, '#2e45312b');
+      oval(c, p.x, p.y, item.w * p.scale * .47, Math.min(15 * scale, item.d * .22 + 4 * scale) * p.scale, window.FinnyDesktop?'#2e45312b':'#291d3058');
     }
     draw(state, visual = {}) {
       const map = this.model.MAPS[state.mapId];

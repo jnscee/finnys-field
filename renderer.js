@@ -23,7 +23,7 @@
   function ellipse(c, x, y, rx, ry, color) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); }
   function poly(c, points, fill, stroke, width = 2) { c.beginPath(); points.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = width; c.stroke(); } }
   function line(c, x1, y1, x2, y2, color, w = 2) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
-  function shadow(c, x, y, rx = 18, ry = 8) { ellipse(c, x, y + 3, rx, ry, '#1b302c42'); }
+  function shadow(c, x, y, rx = 18, ry = 8) { ellipse(c, x, y + 3, rx, ry, window.FinnyDesktop?'#1b302c42':'#1b28325a'); }
   function roundRect(c, x, y, w, h, r, fill, stroke) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } }
 
   class WorldRenderer {
@@ -278,6 +278,37 @@
       const rc=raster.getContext('2d');rc.imageSmoothingEnabled=key!=='props';rc.imageSmoothingQuality='medium';rc.drawImage(img,ox+minX,oy+minY,rawW,rawH,0,0,raster.width,raster.height);
       const out={img:raster,sx:0,sy:0,sw:raster.width,sh:raster.height};this.spriteBounds.set(cacheKey,out);return out;
     }
+    // The Lizzy sheet has a pale matte both outside the silhouette and
+    // trapped between ringlets, sleeves and shoes. Key only connected paper
+    // regions before fitting a pose, keeping the lace and eye highlights.
+    lizzyCell(img,ox,oy,w,h,index){
+      const cell=document.createElement('canvas');cell.width=w;cell.height=h;
+      const g=cell.getContext('2d');g.drawImage(img,ox,oy,w,h,0,0,w,h);
+      const pixels=g.getImageData(0,0,w,h),a=pixels.data;
+      const queue=new Uint32Array(w*h),seen=new Uint8Array(w*h);
+      let count=0;
+      const visit=k=>{
+        if(seen[k])return;
+        seen[k]=1;
+        const offset=k*4,r=a[offset],b=a[offset+2],v=a[offset+1],alpha=a[offset+3];
+        const lo=Math.min(r,v,b),hi=Math.max(r,v,b);
+        if(alpha<75||(lo>163&&hi-lo<33)){
+          a[offset+3]=0;queue[count++]=k;
+        }
+      };
+      for(let i=0;i<seen.length;i++)if(a[4*i+3]<40)visit(i);
+      // Inner gaps in the two front and two back views are sealed by outlines.
+      if(index<4){
+        for(const x of [112,114,115,142,144,146,150,153,155])for(const y of [81,85,88])visit(y*w+x);
+        if(index!==1)for(const x of [109,111,147,149])visit(119*w+x);
+      }
+      for(let i=0;i<count;i++){
+        const k=queue[i];
+        if(k%w)visit(k-1);if(k%w<w-1)visit(k+1);
+        if(k>=w)visit(k-w);if(k+w<seen.length)visit(k+w);
+      }
+      g.putImageData(pixels,0,0);return cell;
+    }
     // Cache all eight poses lazily. The transition below the chin keeps
     // collars continuous, with the same foot anchor on every stride.
     fittedActor(img,index,cw,ch,fit,guest,outline=false) {
@@ -287,7 +318,8 @@
       const poses=this.fittedActors.get(img);
       if(poses[index])return poses[index];
       const out=document.createElement('canvas');
-      const ox=index%4*cw,oy=Math.floor(index/4)*ch;
+      let ox=index%4*cw,oy=Math.floor(index/4)*ch;
+      if(outline){img=this.lizzyCell(img,ox,oy,cw,ch,index);ox=oy=0;}
       out.width=Math.ceil(cw*Math.max(1,scale));out.height=ch;
       const ctx=out.getContext('2d'),top=guest?16:0,foot=guest?241:ch;
       const split=Math.round(top+(foot-top)*neck),end=split+Math.round((foot-top)*.10);

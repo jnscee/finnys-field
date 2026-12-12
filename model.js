@@ -119,11 +119,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     musicDesk:[75,35], desk:[76,36], earlDesk:[102,45], bookWheel:[64,34], globe:[44,24],
     canopyBed:[112,77], crestChest:[69,31], uniformValet:[49,24], mapCabinet:[44,25]
   };
+  // Short end toward the aisle. Keep the footprint under the rotated sprite.
+  const sideSize={books:[43,47],displayHutch:[47,47],desk:[45,50],musicDesk:[45,50],
+    sofa:[65,64],emeraldSofa:[65,64],tea:[38,36],table:[38,36]};
   function furnish(list) {
-    return list.map(([kind,cx,front])=>{
-      const [w,h]=kind.startsWith('painting')?[67,12]:furnishingSize[kind];
+    return list.map(([kind,cx,front,facing="down"])=>{
+      const side=facing==='left'||facing==='right';
+      const [w,h]=kind.startsWith('painting')?[67,12]:(side && sideSize[kind] || furnishingSize[kind]);
       const base=hallRect(cx-w/2,front-h,w,h);
-      return {...frontFootprint(base,base.w*.87,base.h*.84),kind,furnitureBase:base,fitted:true};
+      return {...frontFootprint(base,base.w*.87,base.h*.84),kind,facing,furnitureBase:base,fitted:true};
     });
   }
   const MAPS = {
@@ -199,16 +203,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
           // Mudroom storage runs along both sides of the rear door.
           ['gardenRack',78,672],['bootStand',135,739],['keyCabinet',77,818],['bootStand',135,903],
           // A conversation group and a separate tea alcove.
-          ['hallClock',908,254],['displayHutch',993,254],['giltSofa',1135,290],['displayHutch',1278,254],['fern',1360,250],
-          ['salonChair',1030,352],['marbleTea',1135,354],['salonChair',1240,352],
-          ['chaise',1135,449],['dessertCart',942,449],['fern',1001,453],['tea',1314,435],['chair',1368,444],
+          ['hallClock',908,254],['displayHutch',993,254,'right'],['giltSofa',1135,290],['displayHutch',1278,254,'left'],['fern',1360,250],
+          ['salonChair',1030,352,'right'],['marbleTea',1135,354],['salonChair',1240,352,'left'],
+          ['giltSofa',1135,449,'up'],['dessertCart',942,449],['fern',1001,453],['tea',1314,435,'left'],['chair',1368,444,'left'],
           // Each cover section includes its own upholstered chairs.
           ['formalTable',332,902],['candle',206,889],['candle',458,889],['fern',207,789],
-          ['displayHutch',524,796],['silverCart',533,865],['cloche',531,938],['fern',210,964],['dessertCart',426,965],
+          ['displayHutch',524,796,'left'],['silverCart',533,865],['cloche',531,938],['fern',210,964],['dessertCart',426,965],
           // Recital platform and two banks of chairs flanking a centre aisle.
           ['cello',925,830],['scoreStand',998,827],['grandPiano',1109,841],['scoreStand',1210,827],['harp',1290,835],
-          ['fern',1363,793],['musicDesk',1337,944],['chair',1276,941],['fern',909,954],
-          ...[891,953].flatMap(y=>[969,1018,1067,1153,1202,1251].map(x=>['diningChair',x,y])),
+          ['fern',1363,793],['musicDesk',1337,944,'left'],['chair',1276,941,'right'],['fern',909,954],
+          ...[891,953].flatMap(y=>[969,1018,1067,1153,1202,1251].map(x=>['diningChair',x,y,'up'])),
           ['hallClock',785,680],['fern',647,975],['fern',801,975]
         ])
       ],
@@ -253,18 +257,18 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         hallRect(27, 987, 600, 70, 'wall'), hallRect(822, 987, 601, 70, 'wall'),
         ...furnish([
           // Study, business papers and a small fireside reading group.
-          ['books',108,242],['books',184,242],['salonChair',346,293],['earlDesk',346,351],['globe',451,303],
-          ['keyCabinet',543,252],['fern',548,423],['emeraldSofa',140,350],['marbleTea',138,416],['chair',208,417],['crestChest',463,438],
+          ['books',108,242,'right'],['books',184,242],['salonChair',346,293],['earlDesk',346,351],['globe',451,303],
+          ['keyCabinet',543,252],['fern',548,423],['emeraldSofa',140,350],['marbleTea',138,416],['chair',208,417,'left'],['crestChest',463,438],
           // Library aisles open to the reference shelves and southern door.
           ...[898,985,1072,1159,1246,1333].map(x=>['libraryCase',x,237]),
-          ['bookWheel',919,330],['desk',1121,341],['chair',1049,343],['chair',1192,343],['globe',1330,325],
-          ...[900,980,1256,1336].map(x=>['books',x,437]),
+          ['bookWheel',919,330],['desk',1121,341],['chair',1049,343,'right'],['chair',1192,343,'left'],['globe',1330,325],
+          ...[900,980,1256,1336].map(x=>['books',x,437,x===900?'right':x===1336?'left':'down']),
           // Blue bedchamber. Separate the dressing area from the writing nook.
-          ['navySeat',918,820],['marbleTea',920,887],['fern',885,960],['desk',1019,940],['chair',1019,978],
-          ['canopyBed',1211,877],['candle',1134,858],['candle',1288,858],['crestChest',1211,952],
+          ['navySeat',918,820],['marbleTea',920,887],['fern',885,960],['desk',1019,940],['chair',1019,978,'up'],
+          ['canopyBed',1211,877,'right'],['candle',1134,858],['candle',1288,858],['crestChest',1211,952],
           ['armoire',1348,790],['cheval',1352,883],['uniformValet',1346,966],
-          ['sofa',149,828],['tea',148,903],['chair',214,900],['chair',293,877],['chair',391,877],
-          ['table',342,877],['books',512,816],['table',668,889]
+          ['sofa',149,828,'right'],['tea',208,830],['chair',208,900,'up'],['chair',293,877,'right'],['chair',391,877,'left'],
+          ['table',342,877,'right'],['books',512,816,'left'],['table',668,889]
         ])
       ],
       objects: [
@@ -383,15 +387,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         // Keep both the processional carpet and the cross passage open.
         ...[554,894].flatMap(x=>[
           ['fern',x,218],['candle',x,297],['bust',x,390],['emeraldSofa',x,596],['marbleTea',x,665],
-          ['salonChair',x,740],['candle',x,828],['fern',x,947]
+          ['salonChair',x,740,'up'],['candle',x,828],['fern',x,947]
         ]),
         ...[625,823].flatMap(x=>[['bust',x,234],['fern',x,405],['fern',x,752],['bust',x,919]]),
-        ...[236,421,659,878].flatMap(y=>[['bust',109,y],['bust',406,y],['bench',257,y+29]]),
+        ...[236,421,659,878].flatMap(y=>[['bust',109,y],['bust',406,y],['bench',257,y+29,'up']]),
         ['mirror',257,510],['fern',105,546],['fern',413,546],
         ['books',1017,249],['books',1096,249],['hallClock',1334,257],['fern',1225,235],
-        ['desk',1100,352],['chair',1174,355],['chaise',1321,381],
-        ['emeraldSofa',1148,511],['marbleTea',1148,586],['salonChair',1040,584],['salonChair',1256,584],['fern',1344,548],
-        ['desk',1056,739],['chair',1057,796],['cheval',1197,758],['displayHutch',1321,741],
+        ['desk',1100,352,'right'],['chair',1174,355,'left'],['emeraldSofa',1321,381,'left'],
+        ['emeraldSofa',1148,511],['marbleTea',1148,586],['salonChair',1040,584,'right'],['salonChair',1256,584,'left'],['fern',1344,548],
+        ['desk',1056,739],['chair',1057,796,'up'],['cheval',1197,758],['displayHutch',1321,741],
         ['fern',1015,936],['jadeSeat',1175,895],['tea',1175,962],['fern',1341,936]
       ])],
     objects:[{id:'salonSeat',kind:'inspect',rest:true,...hallAt(1148,521),label:'겨울 살롱 소파 · 낮 휴식'}],
@@ -461,6 +465,14 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     ['tub',120,804],['tub',226,804],['tub',403,803],
     ['bootStand',103,949],['bench',205,939],['linen',409,947]
   ]));
+  // In the service wing the chairs below the desks face the work surface.
+  for(const map of [MAPS.hall3,MAPS.staffGallery]){
+    for(const piece of map.solids)if(piece.kind==='chair'){
+      const x=piece.furnitureBase.x;
+      piece.facing=map===MAPS.staffGallery&&x<hallAt(900,0).x?'left':
+        map===MAPS.hall3&&x>hallAt(408,0).x&&x<hallAt(440,0).x?'left':'up';
+    }
+  }
   const roomAccents = {
     hall3:[[248,341,66,39,'gardenRack'],[861,299,56,40,'sewingMachine'],[492,768,61,44,'keyCabinet'],[875,912,58,39,'teaBrazier'],[75,383,65,40,'bootStand']],
     staffGallery:[[1100,735,94,52,'cuttingTable']]

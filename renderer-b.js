@@ -1018,9 +1018,9 @@
       const h = actor.id === 'sebastian' ? 74 : 61;
       c.save();
       c.translate(p.x, p.y); c.scale(s, s);
-      oval(c, 0, 0, 14, 5, '#17231c84');
+      oval(c, 0, 0, 14, 5, window.FinnyDesktop?'#17231c84':'#192023a3');
       c.transform(1, 0, dx, dy * this.bView.pitch, 0, 0);
-      c.fillStyle = '#17252280'; c.beginPath();
+      c.fillStyle = window.FinnyDesktop?'#17252280':'#17222ba0'; c.beginPath();
       c.moveTo(-9, 0); c.lineTo(-15, h * .63); c.lineTo(-9, h * .7);
       c.arc(0, h * .8, 12, Math.PI * 1.25, -Math.PI * .25, true);
       c.lineTo(15, h * .63); c.lineTo(8, 0); c.closePath(); c.fill(); c.restore();
@@ -1045,7 +1045,7 @@
       } else {
         oval(c, pivot.x, pivot.y, item.w * pivot.scale * .35, 8 * pivot.scale, '#11241e60');
       }
-      c.globalAlpha *= item.kind === 'manor' ? .36 : .48;
+      c.globalAlpha *= window.FinnyDesktop ? (item.kind==='manor' ? .36 : .48) : (item.kind==='manor' ? .46 : .61);
       c.transform((b.x - a.x) / frame.w, (b.y - a.y) / frame.w, (d.x - a.x) / frame.h, (d.y - a.y) / frame.h, a.x, a.y);
       c.drawImage(frame.shadow, 0, 0); c.restore();
     }
@@ -1273,7 +1273,7 @@
       const scene = this.scene(map);
       if (this.presentation.quality !== 'low' && this.presentation.lighting) {
         const sun = clamp((state.minutes - 390) / 690, 0, 1);
-        const dusk = window.FinnyDesktop ? window.FarmModel.duskLight(state) : 0;
+        const dusk = window.FarmModel.duskLight(state)*(window.FinnyDesktop?1:.58);
         const dx = .89 - sun * 1.62 - 1.52*dusk, dy = .28 + Math.abs(dx) * .2 + .40*dusk;
         c.save();
         // Projected shadows end at the retaining wall, even when a low
