@@ -4,11 +4,30 @@
 (() => {
   'use strict';
   const F = window.FarmModel; if (!F) return;
+  // These IDs identify the same facility even after it changes sides.
+  function fixtureId(piece){
+    if(piece.kind==='greenhouse')return 'greenhouse';
+    if(piece.kind==='shed')return (piece.outdoorBase||piece).w<4?'seedShop':'workbench';
+    if(piece.kind==='gardenBench'&&piece.outdoorBase)return 'pondBench';
+    return '';
+  }
+  function shiftFixture(map,piece,dx,dy){
+    piece.x+=dx;piece.y+=dy;
+    if(piece.outdoorBase){piece.outdoorBase.x+=dx;piece.outdoorBase.y+=dy;}
+    const id=fixtureId(piece), object=id&&map.objects.find(o=>o.id===id);
+    if(object){object.x+=dx;object.y+=dy;}
+  }
+  window.GardenLayout={fixtureId,shiftFixture};
   const LAYOUT = window.ManorLayoutActive || {};   // manor-polish.js가 저장소 배치와 브라우저 초안을 합쳐 둔다
   for (const [id, saved] of Object.entries(LAYOUT)) {
     const map = F.MAPS[id]; if (!map || !saved) continue;
     if (!map.interior && Array.isArray(saved.solids)) { map.solids = saved.solids.map(o => ({ ...o })); map.edited = true; }
     if (!map.interior && saved.objects) for (const o of map.objects || []) { const p = saved.objects[o.id]; if (p) { o.x = p[0]; o.y = p[1]; } }
+    const bed=map.greenhouseBed, position=saved.greenhouseBed;
+    if(bed&&Array.isArray(position)&&position.every(Number.isInteger)&&position.length===2){
+      const [x,y]=position;
+      if(x>=1&&y>=1&&x+bed.w<map.w&&y+bed.h<map.h)Object.assign(bed,{x,y});
+    }
     const s = +saved.actorScale; if (s > 0 && s !== 1) map.actorScale = s;
   }
   // 인물(피니안·사용인·손님) 그림 크기: 발 위치를 기준으로 키우거나 줄인다. 부딪힘과 걷는 길은 그대로다.

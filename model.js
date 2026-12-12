@@ -156,6 +156,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const MAPS = {
     garden: {
       id: 'garden', name: '팬텀하이브 저택 · 뒤뜰', shortName: '뒤뜰 정원', w: 40, h: 42, ground: 'grass',
+      greenhouseBed: {x:22,y:11,w:5,h:6},
       solids: [
         lamp(5.8,10.1), lamp(18.5,17.5), lamp(22.2,19), lamp(7.4,24.3), lamp(30,19.4),
         // Close the house and both planted wings all the way up to the map edge.
@@ -782,7 +783,17 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function syncGardenPlots(s) {
     // The historic greenhouse is independent of the new southern annex.
     if (s.quests.greenhouse) { s.flags.gardenExpanded = true; s.flags.greenhouseRestored = true; }
-    if (s.flags.gardenExpanded || s.quests.greenhouse) ensurePlotRegion(s, 22, 11, 5, 6);
+    if (s.flags.gardenExpanded || s.quests.greenhouse) {
+      const bed=MAPS.garden.greenhouseBed;
+      const [oldX,oldY]=s.greenhousePlotOrigin||[22,11];
+      if(oldX!==bed.x||oldY!==bed.y){
+        for(const p of s.plots)if(p.x>=oldX&&p.x<oldX+bed.w&&p.y>=oldY&&p.y<oldY+bed.h){
+          p.x+=bed.x-oldX;p.y+=bed.y-oldY;
+        }
+      }
+      s.greenhousePlotOrigin=[bed.x,bed.y];
+      ensurePlotRegion(s,bed.x,bed.y,bed.w,bed.h);
+    }
     ensurePlotRegion(s, 24, 29, 6, 4, 'flowers');
     if (s.quests.gardenExtension) ensurePlotRegion(s, 8, 29, 8, 7);
     for (const p of s.plots) p.zone = plotZone(p);
@@ -861,7 +872,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.hallLayoutVersion = HALL_LAYOUT_VERSION;
     s.plots = s.plots.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map(p => Object.assign({ tilled: false, crop: null, watered: false, growth: 0, quality: 1 }, p, { crop: CROPS[p.crop] ? p.crop : null }));
     if (!s.plots.length) s.plots = defaults.plots;
-    if ((s.flags.gardenExpanded || s.quests.greenhouse) && s.plots.some(p => p.x === 18 && p.y >= 11 && p.y < 17)) {
+    if ((s.flags.gardenExpanded || s.quests.greenhouse) && !s.greenhousePlotOrigin && s.plots.some(p => p.x === 18 && p.y >= 11 && p.y < 17)) {
       for (const p of s.plots) if (p.x >= 18 && p.x < 23 && p.y >= 11 && p.y < 17) p.x += 4;
     }
     syncGardenPlots(s);
@@ -1178,7 +1189,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return result(true, `30분 쉬었습니다. 기력 +${Math.round(recovered)}`, { recovered });
   }
   // Seasonal crops pause outdoors out of season; the restored greenhouse beds grow all year.
-  function greenhousePlot(p) { return p.x >= 22 && p.x < 27 && p.y >= 11 && p.y < 17; }
+  function greenhousePlot(p) {
+    const b=MAPS.garden.greenhouseBed;
+    return p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h;
+  }
   function cropInSeason(s, cropId, p) {
     const c = CROPS[cropId];
     if (!c || !Array.isArray(c.seasons)) return true;
@@ -1572,5 +1586,5 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   window.FarmModel = { hallAt, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
-    farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
+    syncGardenPlots, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

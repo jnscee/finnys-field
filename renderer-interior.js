@@ -764,19 +764,14 @@
           scene.push({ type: o.kind === 'sofa' && d > w * 1.3 ? 'sideSofa' : o.kind === 'bench' ? 'bench' : 'furniture', x: x + w / 2, y: y + d, w: targetW, h: height, d, frame, src: o });
         }
       }
-      const sconces=[];
       const add = (frame, sx, sy, w, h) => {
         const p=at(sx,sy);
-        if(frame===19){sconces.push(p);return;}
         scene.push({type:'furniture',x:p.x,y:p.y,w,h,d:18,frame,wallDecor:true});
       };
       // Wall-side fittings remain inside existing wall solids. They add room
       // identity without introducing invisible collision or narrowing passages.
       if (map.id === 'hall') {
         add(60,344,181,116,107);
-        add(19,1075,183,44,84);add(19,1290,183,44,84);
-        add(19,222,696,44,78);add(19,448,696,44,78);
-        add(19,1005,696,44,78);add(19,1298,696,44,78);
       } else if(map.id==='hall2'){
         add(84,341,196,153,136);add(62,441,195,62,144);
         add(14,958,727,67,84);add(14,1284,727,67,84);
@@ -786,7 +781,6 @@
         for(const x of [192,414])add(88,x,154,121,118);
         for(const x of [1036,1254])add(90,x,154,121,118);
         add(84,303,606,151,141);add(84,1206,605,138,132);
-        for(const x of [303,1145])add(19,x,147,48,82);
       } else if (map.id === 'upperGallery') {
         map.rooms.filter(r=>r.rug && Math.abs(r.y*T-at(0,154).y)<1).forEach((room,i)=>{
           const center=(room.x+room.w/2)*T;
@@ -795,12 +789,11 @@
         });
       } else if (map.id === 'staffGallery') {
         for (const x of [115,260,404]) add(17,x,612,58,84);
-        for (const x of [1060,1300]) add(19,x,604,44,84);
       } else {
         add(17,1125,175,60,90);add(3,492,744,94,74);add(15,1060,752,82,62);
         add(12, 126, 168, 64, 44); add(14, 570, 168, 38, 60);
         add(11, 1053, 168, 62, 75); add(10, 1330, 168, 76, 109);
-        add(10, 508, 737, 100, 111); add(10, 922, 737, 94, 106); add(19, 1216, 721, 39, 82);
+        add(10, 508, 737, 100, 111); add(10, 922, 737, 94, 106);
       }
       for (const item of scene) {
         if ((item.type === 'stairs' && !item.flight) || item.type === 'fireplace') {
@@ -845,17 +838,16 @@
           item.sortY = (wall.y + wall.h) * T + 1;
         }
       }
-      for(const a of window.ManorDecor?.decorate(map.id).art||[]){
-        if(a.v<10&&a.v%4===2)sconces.push({x:a.x,y:a.wy-1});
-      }
-      this.mountSconces(scene,sconces);
+      const art=window.ManorDecor?.decorate(map.id).art||[];
+      this.mountSconces(scene,art.filter(a=>a.v<10&&a.v%4===2));
       scene.sort((a,b)=>(a.sortY??a.y)-(b.sortY??b.y));
       this.iSceneCache.set(map.id, scene); return scene;
     }
     mountSconces(scene,sconces) {
       const walls=scene.filter(o=>o.type==='wall'&&o.h>=100);
       const fittings=scene.filter(o=>o.wallDecor);
-      for(const {x,y} of sconces){
+      for(const ref of sconces){
+        const {x}=ref,y=ref.manual?ref.y:ref.wy-1;
         // Pick from the rendered faces, since low cutaway walls have no
         // wallpaper area tall enough for a fixture.
         const wall=walls.find(o=>x>=o.x-o.w/2+36&&x<=o.x+o.w/2-36&&y>=o.y-o.h&&y<=o.y+4);
@@ -864,17 +856,21 @@
           .some(center=>Math.abs(center-x)<88);
         if(insideWindow||fittings.some(o=>Math.abs((o.sortY??o.y)-wall.y)<5&&Math.abs(o.x-x)<o.w/2+33))continue;
         wall.sconces??=[];
-        if(!wall.sconces.some(other=>Math.abs(other-x)<70))wall.sconces.push(x);
+        const height=Math.min(58,wallpaperRail(wall.h)-34);
+        const top=wall.y-wall.h;
+        const center=ref.manual?Math.max(16+height/2,Math.min(wallpaperRail(wall.h)-12-height/2,ref.y-top))
+          :wallpaperRail(wall.h)/2;
+        if(!wall.sconces.some(other=>Math.abs(other.x-x)<70))wall.sconces.push({ref,x,y:top+center,height});
       }
     }
     drawSconces(c,wall,p) {
       if(!wall.sconces?.length)return;
       const sprite=window.ManorDecor?.cell('manor-wall-art',2,2);
       if(!sprite)return;
-      const paperBottom=wallpaperRail(wall.h)-16, center=(16+paperBottom)/2;
-      const scale=p.scale,height=Math.min(58,paperBottom-18),width=height*sprite.width/sprite.height;
-      for(const x of wall.sconces){
-        const sx=p.x+(x-wall.x)*scale,sy=p.y+(center-wall.h)*scale;
+      const scale=p.scale;
+      for(const {x,y,height} of wall.sconces){
+        const width=height*sprite.width/sprite.height;
+        const sx=p.x+(x-wall.x)*scale,sy=p.y+(y-wall.y)*scale;
         const pw=Math.max(42,width+14)*scale,ph=(height+8)*scale;
         // A small inset panel replaces the busy pattern directly behind
         // the backplate. Both share the wall's transform and fade.

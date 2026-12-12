@@ -91,7 +91,8 @@
 
   function outdoors(F,S,m) {
     const meadow=m.id==='garden',woods=m.id==='woods';
-    const d=m.id==='forecourt'?`M0 ${m.coachStop.roadY}H28 M14 -1V18 M5 8.8H23`:meadow?'M20.7 7.8V39.25 M0 9.15H39.8 M7.1 9.15V18H33.1V23.7 M7.1 18V22.6H20.7 M13 9V18 M12 29.2V28H27V29.2 M20.7 37H12V35.8 M20.7 36.4H35 M23 33.9V39.25H35V33.9':
+    const shopPath=m.objects.find(o=>o.id==='workbench'), glassPath=m.objects.find(o=>o.id==='greenhouse');
+    const d=m.id==='forecourt'?`M0 ${m.coachStop.roadY}H28 M14 -1V18 M5 8.8H23`:meadow?`M20.7 7.8V39.25 M0 9.15H39.8 M7.1 9.15V18H20.7 M7.1 18V22.6H20.7 M13 9V18 M12 29.2V28H27V29.2 M20.7 37H12V35.8 M20.7 36.4H35 M23 33.9V39.25H35V33.9${shopPath?` M20.7 18H${shopPath.x}V${shopPath.y}`:''}${glassPath?` M7.1 22.6H${glassPath.x}V${glassPath.y}`:''}`:
       m.trails?m.trails.map(([pts])=>'M'+pts.map(([x,y])=>x+' '+y).join('L')).join(' '):
       woods?'M-1 14Q8 14 12 15T24 14T41 11.6M19 15Q23 20 29 22':'M-1 12.4Q8 12 13 13T24 12M16 13V8M19 13L24 18';
     let out=rect(-2,-2,m.w+4,m.h+4,meadow?'#b6d990':'#97c88b')+rect(-2,-2,m.w+4,m.h+4,'url(#estate-meadow)')+

@@ -26,7 +26,12 @@
   const ART_H = v => v < 10 ? [52, 70, 58, 50][v % 4] : [99, 56, 114, 70][v - 10] || 60;
   const OUTDOOR = ['garden', 'forecourt'];
   // 바깥 물건 중 땅 그림에 새겨져 있거나 그림 위치가 고정된 것은 옮기지 않는다.
-  const LOCKED = new Set(['mansion', 'wall', 'parterre', 'archPost', 'greenhouse', 'shed', 'boundaryTree']);
+  const LOCKED = new Set(['mansion', 'wall', 'parterre', 'archPost', 'boundaryTree']);
+  const layout=window.GardenLayout;
+  const sconce=a=>a.v<10&&a.v%4===2;
+  const facilityName={seedShop:'씨앗 상점 건물',workbench:'창고와 농기구 작업대',greenhouse:'온실 건물',pondBench:'연못 벤치'};
+  const fixtureLabel=o=>facilityName[layout.fixtureId(o)]||name(o.kind);
+  const protectedItem=it=>!it||['player','obj','bed'].includes(it.type)||it.type==='solid'&&!!layout.fixtureId(it.ref);
   const OUT_PALETTE = ['lamp', 'tree', 'orchardTree', 'gardenBench', 'birdbath', 'teaTable', 'griffin', 'pennant', 'fence'];
   const VIS = { tree: 3.3, orchardTree: 3.2, lamp: 2.3, gardenBench: 1.2, birdbath: 1.6, teaTable: 1.4, griffin: 1.7, pennant: 2.3, pond: 0, fence: .7 };
   const name = k => NAMES[k] || k;
@@ -36,19 +41,20 @@
   /* ---------- 저장 ---------- */
   const draft = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } })();
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(draft)); } catch (e) { say('브라우저에 저장하지 못했습니다: ' + e.message); } };
-  const plain = o => { const c = { ...o }; if (c.furnitureBase) c.furnitureBase = { ...c.furnitureBase }; for (const k of Object.keys(c)) if (typeof c[k] === 'function' || k === 'chopId') delete c[k]; return c; };
+  const plain = o => { const c = { ...o }; if (c.furnitureBase) c.furnitureBase = { ...c.furnitureBase }; if(c.outdoorBase)c.outdoorBase={...c.outdoorBase}; for (const k of Object.keys(c)) if (typeof c[k] === 'function' || k === 'chopId') delete c[k]; return c; };
   const isOut = id => !F.MAPS[id]?.interior;
   function save(id = cur) {
     const map = F.MAPS[id], keepScale = draft[id]?.actorScale;
     if (isOut(id)) {
       const objects = {}; for (const o of map.objects || []) if (o.id && o.kind !== 'npc') objects[o.id] = [+o.x.toFixed(2), +o.y.toFixed(2)];
       draft[id] = { solids: map.solids.map(plain), objects };
+      if(map.greenhouseBed)draft[id].greenhouseBed=[map.greenhouseBed.x,map.greenhouseBed.y];
     } else {
       const d = D.decorate(id);
-      draft[id] = { furniture: map.solids.filter(o => o.furnitureBase).map(plain), props: d.props.map(p => ({ ...p })), art: d.art.map(a => ({ ...a })) };
+      draft[id] = { furniture: map.solids.filter(o => o.furnitureBase).map(plain), props: d.props.map(p => ({ ...p })), art: d.art.map(a => ({ ...a })), sconcesEditable:true };
     }
     if (keepScale) draft[id].actorScale = keepScale;
-    map.edited = true; store(); refresh(true); status();
+    map.edited = true; store(); refresh(true); fillTargets(); status();
   }
 
   /* ---------- 그리기 준비 ---------- */
@@ -56,6 +62,7 @@
   const R = new window.WorldRenderer(canvas, F); await R.ready;
   R.setPresentation?.({ perspective: false, edgeBlur: 'off', lighting: false });
   const S = F.newGame(); S.minutes = 12 * 60; S.weather = 'clear';
+  S.flags.gardenExpanded=true; F.syncGardenPlots(S);
   const cam = { x: 0, y: 0, z: 1 };
   // 카메라는 플레이어를 따라가지 않고 편집기가 정한 자리를 본다.
   const view = function (map, state, visual) {
@@ -88,47 +95,70 @@
     S.mapId = id; const m = F.MAPS[id], sp = m.entry || m.spawn || m.spawns?.[0] || { x: m.w / 2, y: m.h / 2 };
     const px = sp.x > m.w ? sp.x : sp.x * T, py = sp.y > m.h ? sp.y : sp.y * T;   // 칸 또는 화소 좌표 모두 받는다
     Object.assign(S.player, { x: px, y: py, face: 'down', moving: false });
-    fillPalette(); fit(); status();
+    fillPalette(); fit(); fillTargets(); status();
   }
   function fit() {
     const m = F.MAPS[cur]; R.resize();
     cam.z = Math.max(.2, Math.min(2, Math.min(R.width / (m.w * T), R.height / (m.h * T)) * .96));
     cam.x = m.w * T / 2; cam.y = m.h * T / 2;
   }
+  function fillTargets() {
+    const list=items().filter(it=>it.type==='bed'||it.type==='art'&&sconce(it.ref)||
+      it.type==='solid'&&layout.fixtureId(it.ref));
+    const control=$('moveTarget');
+    control.replaceChildren(new Option('배치 대상 선택',''),...list.map((it,i)=>
+      new Option(it.type==='bed'?'온실 정원 밭':it.type==='art'?'벽 촛대 '+(i+1):fixtureLabel(it.ref),i)));
+    const selected=list.findIndex(it=>it.ref===sel?.ref);
+    if(selected>=0)control.value=String(selected);
+    control.onchange=e=>{
+      if(e.target.value==='')return;
+      sel=list[Number(e.target.value)];
+      status(); stage.focus();
+    };
+  }
   function status() {
     const m = F.MAPS[cur], out = isOut(cur);
-    $('mapInfo').textContent = `${draft[cur]?.solids || draft[cur]?.furniture ? '고친 지도입니다.' : draft[cur]?.original ? '처음 배치로 되돌린 지도입니다.' : '아직 고치지 않았습니다.'}${out ? ' 저택·온실·헛간·담장·화단은 땅 그림과 붙어 있어서 옮길 수 없습니다.' : ''}`;
+    $('mapInfo').textContent = `${draft[cur]?.solids || draft[cur]?.furniture ? '고친 지도입니다.' : draft[cur]?.original ? '처음 배치로 되돌린 지도입니다.' : '아직 고치지 않았습니다.'}${out ? ' 온실·창고·작업대를 선택해 옮길 수 있습니다.' : ''}`;
     $('count').textContent = `고친 지도 ${Object.values(draft).filter(v => v && !v.original).length}개 · 이 브라우저에 자동 저장`;
     // 인물 크기는 저택 안에서만 쓴다
     for (const k of ['actorHead', 'actorRow', 'actorNote']) $(k).style.display = out ? 'none' : '';
     const as = Math.round((m.actorScale || 1) * 100); $('actor').value = as; $('actorNum').value = as;
     const furn = sel?.type === 'furn', canSize = furn || sel?.type === 'prop';
-    $('rot').disabled = !furn; $('solid').disabled = !furn; $('dup').disabled = !sel || sel.type === 'player' || sel.type === 'obj'; $('del').disabled = !sel || sel.type === 'player' || sel.type === 'obj';
+    $('rot').disabled = !furn; $('solid').disabled = !furn; $('dup').disabled=$('del').disabled=protectedItem(sel);
     $('sizeRow').style.opacity = canSize ? 1 : .4; $('size').disabled = $('sizeNum').disabled = !canSize;
     if (canSize) { const p = Math.round(sizeOf(sel) * 100); $('size').value = p; $('sizeNum').value = p; }
     if (!sel) { $('selInfo').innerHTML = '<small>지도에서 물건을 클릭해서 고르세요.</small>'; return; }
     const r = sel.ref;
     if (sel.type === 'furn') $('selInfo').innerHTML = `<b>${name(r.kind)}</b><small>${r.furnitureBase.x.toFixed(2)}, ${r.furnitureBase.y.toFixed(2)}칸 · ${FACE_KO[r.facing || 'down']} · ${r.w ? '부딪힘 있음' : '부딪힘 없음'}</small>`;
-    else if (sel.type === 'solid') $('selInfo').innerHTML = `<b>${name(r.kind)}</b><small>${r.x.toFixed(2)}, ${r.y.toFixed(2)}칸 · 바깥 물건은 크기가 정해져 있습니다.</small>`;
+    else if(sel.type==='bed')$('selInfo').innerHTML='<b>온실 정원 밭</b><small>'+r.x+', '+r.y+'칸 · 5×6</small>';
+    else if (sel.type === 'solid') $('selInfo').innerHTML = `<b>${fixtureLabel(r)}</b><small>${r.x.toFixed(2)}, ${r.y.toFixed(2)}칸 · 바깥 물건은 크기가 정해져 있습니다.</small>`;
     else if (sel.type === 'obj') $('selInfo').innerHTML = `<b>${r.label || name(r.kind)}</b><small>상호작용 지점 · ${(+r.x).toFixed(2)}, ${(+r.y).toFixed(2)}칸 · 옮기기만 할 수 있습니다.</small>`;
     else if (sel.type === 'player') $('selInfo').innerHTML = '<b>피니안 (비교용)</b><small>크기를 비교하려고 세워 둔 것입니다. 저장되지 않습니다.</small>';
     else $('selInfo').innerHTML = `<b>${sel.type === 'art' ? artName(r.v) : name(r.kind)}</b><small>${(r.x / T).toFixed(2)}, ${(r.y / T).toFixed(2)}칸</small>`;
   }
 
   /* ---------- 고르기 ---------- */
+  const sconceMount=ref=>R.interiorScene(F.MAPS[cur]).flatMap(o=>o.sconces||[]).find(a=>a.ref===ref);
   function boxOf(it) {   // 세상 좌표(px)의 그림 영역
     const r = it.ref;
     if (it.type === 'furn') { const b = r.furnitureBase, h = Math.max(b.h, b.w * 1.15); return { x: b.x * T, y: (b.y + b.h - h) * T, w: b.w * T, h: h * T }; }
     if (it.type === 'prop') { const h = (D.HEIGHT[r.kind] || 40) * (r.s || 1); return { x: r.x - h * .45, y: r.y - h, w: h * .9, h }; }
-    if (it.type === 'art') { const h = ART_H(r.v); return { x: r.x - h * .45, y: r.y - h / 2, w: h * .9, h }; }
+    if (it.type === 'art') {
+      const mount=sconce(r)&&sconceMount(r);
+      const h=mount?.height??ART_H(r.v),y=mount?.y??r.y;
+      return {x:r.x-h*.55,y:y-h/2,w:h*1.1,h};
+    }
+    if(it.type==='bed')return{x:r.x*T,y:r.y*T,w:r.w*T,h:r.h*T};
     if (it.type === 'player') { const s = F.MAPS[cur].actorScale || 1; return { x: r.x - 20 * s, y: r.y - 64 * s, w: 40 * s, h: 66 * s }; }
     if (it.type === 'obj') return { x: r.x * T - 18, y: r.y * T - 18, w: 36, h: 36 };
-    const vis = VIS[r.kind] ?? r.h + .8, w = Math.max(r.w, r.kind.includes('ree') ? 2.4 : r.w), h = Math.max(r.h, vis);
-    return { x: (r.x + r.w / 2 - w / 2) * T, y: (r.y + r.h - h) * T, w: w * T, h: h * T };
+    const base=r.outdoorBase||r;
+    const h=Math.max(base.h,VIS[r.kind]??base.h+.8),w=Math.max(base.w,r.kind.includes('ree')?2.4:base.w);
+    return{x:(base.x+base.w/2-w/2)*T,y:(base.y+base.h-h)*T,w:w*T,h:h*T};
   }
   function items() {
     const m = F.MAPS[cur], list = [{ type: 'player', ref: S.player, y: S.player.y + 1 }];
     if (isOut(cur)) {
+      if(m.greenhouseBed)list.push({type:'bed',ref:m.greenhouseBed,y:-1});
       for (const o of m.solids) if (!LOCKED.has(o.kind)) list.push({ type: 'solid', ref: o, y: (o.y + o.h) * T });
       for (const o of m.objects || []) if (o.kind !== 'npc' && o.kind !== 'orchard' && o.id) list.push({ type: 'obj', ref: o, y: o.y * T + 999 });   // 표시가 작아서 먼저 잡히게 한다
       return list;
@@ -139,13 +169,33 @@
   }
   function pick(wx, wy) {
     const hits = items().filter(it => { const b = boxOf(it); return wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= b.y + b.h; });
-    hits.sort((a, b) => b.y - a.y); return hits[0] || null;
+    const priority=it=>it.type==='art'&&sconce(it.ref)?1:0;
+    hits.sort((a,b)=>priority(b)-priority(a)||b.y-a.y); return hits[0] || null;
   }
   function move(it, dx, dy) {   // 칸 단위
     const r = it.ref;
     if (it.type === 'furn') { r.x += dx; r.y += dy; r.furnitureBase.x += dx; r.furnitureBase.y += dy; }
-    else if (it.type === 'solid') { r.x = snap(r.x + dx); r.y = snap(r.y + dy); }
-    else if (it.type === 'obj') { r.x = snap(+r.x + dx); r.y = snap(+r.y + dy); }
+    else if (it.type==='solid')layout.shiftFixture(F.MAPS[cur],r,dx,dy);
+    else if(it.type==='bed'){
+      const m=F.MAPS[cur],x=r.x+Math.round(dx),y=r.y+Math.round(dy);
+      if(x===r.x&&y===r.y)return false;
+      const overlaps=o=>x<o.x+o.w&&x+r.w>o.x&&y<o.y+o.h&&y+r.h>o.y;
+      const blocked=[...m.solids,...m.portals,{x:8,y:29,w:8,h:7}].some(overlaps)
+        ||S.plots.some(p=>!F.greenhousePlot(p)&&overlaps({...p,w:1,h:1}));
+      if(blocked||x<1||y<1||x+r.w>=m.w||y+r.h>=m.h){say('기존 밭이나 시설과 겹치지 않는 빈 땅을 골라 주세요.');return false;}
+      Object.assign(r,{x,y}); F.syncGardenPlots(S); say('');
+    }
+    else if (it.type==='obj') {
+      const m=F.MAPS[cur],solid=m.solids.find(o=>layout.fixtureId(o)===r.id);
+      if(solid)layout.shiftFixture(m,solid,dx,dy);
+      else{r.x=snap(+r.x+dx);r.y=snap(+r.y+dy);}
+    }
+    else if(it.type==='art'&&sconce(r)){
+      if(!r.manual){const box=boxOf(it);r.y=box.y+box.h/2;}
+      r.x+=dx*T;r.y+=dy*T;r.wy=r.y;r.manual=true;
+      R.iSceneCache?.delete(cur);
+      say(sconceMount(r)?'':'촛대가 들어갈 벽지 면으로 옮겨 주세요.');
+    }
     else { r.x += dx * T; r.y += dy * T; if (r.wy) r.wy += dy * T; if (r.sortY != null) r.sortY += dy * T; }
   }
 
@@ -171,14 +221,15 @@
   /* ---------- 동작 ---------- */
   function rotate() { if (sel?.type !== 'furn') return; const o = sel.ref; o.facing = FACINGS[(FACINGS.indexOf(o.facing || 'down') + 1) % 4]; save(); say(`${name(o.kind)}의 방향을 ${FACE_KO[o.facing]}으로 바꿨습니다. 그 방향 그림이 없는 가구는 정면으로 보입니다.`); }
   function duplicate() {
-    if (!sel || ['player', 'obj'].includes(sel.type)) return;
+    if (protectedItem(sel)) return;
     if (sel.type === 'furn') { const c = plain(sel.ref); c.x += .6; c.furnitureBase.x += .6; F.MAPS[cur].solids.push(c); sel = { type: 'furn', ref: c }; }
+    else if(sel.type==='bed')$('selInfo').innerHTML='<b>온실 정원 밭</b><small>'+r.x+', '+r.y+'칸 · 5×6</small>';
     else if (sel.type === 'solid') { const c = plain(sel.ref); c.x += 1; F.MAPS[cur].solids.push(c); sel = { type: 'solid', ref: c }; }
     else { const list = sel.type === 'prop' ? D.decorate(cur).props : D.decorate(cur).art, c = { ...sel.ref, x: sel.ref.x + 30 }; list.push(c); sel = { type: sel.type, ref: c }; }
     save(); say('복제했습니다.');
   }
   function remove() {
-    if (!sel || ['player', 'obj'].includes(sel.type)) return;
+    if (protectedItem(sel)) return;
     if (sel.type === 'furn' || sel.type === 'solid') { const s = F.MAPS[cur].solids; s.splice(s.indexOf(sel.ref), 1); }
     else { const list = sel.type === 'prop' ? D.decorate(cur).props : D.decorate(cur).art; list.splice(list.indexOf(sel.ref), 1); }
     sel = null; save(); say('지웠습니다.');
@@ -209,7 +260,7 @@
       else { c.x = snap(wx / T - c.w / 2); c.y = snap(wy / T - c.h); sel = { type: 'solid', ref: c }; }
       F.MAPS[cur].solids.push(c);
     } else if (t === 'p') { const p = { kind: v, v: 0, x: wx, y: wy, s: 1 }; D.decorate(cur).props.push(p); sel = { type: 'prop', ref: p }; }
-    else { const a = { x: wx, y: wy, wy: wy + 60, v: +v }; D.decorate(cur).art.push(a); sel = { type: 'art', ref: a }; }
+    else { const a = { x: wx, y: wy, wy: wy + 60, v: +v }; if(sconce(a)){a.manual=true;a.wy=wy;} D.decorate(cur).art.push(a); sel = { type: 'art', ref: a }; }
     save(); say(`${josa(t === 'a' ? artName(+v) : name(v), '을', '를')} 놓았습니다.`);
   }
   // 동선 검사: 문과 계단(바깥은 출입구와 시작 지점)에서 반 칸 단위로 걸어서 닿는 땅을 찾고, 닿지 못하는 곳을 빨갛게 표시한다.
@@ -262,9 +313,9 @@
   stage.addEventListener('pointermove', e => {
     if (pan) { cam.x -= (e.clientX - pan.x) / cam.z; cam.y -= (e.clientY - pan.y) / cam.z; pan = { x: e.clientX, y: e.clientY }; return; }
     if (!drag || !sel) return;
-    const w = world(e), dx = snap((w.x - drag.x) / T), dy = snap((w.y - drag.y) / T);
+    const w=world(e), snapMove=sel.type==='bed'?Math.round:snap, dx=snapMove((w.x-drag.x)/T),dy=snapMove((w.y-drag.y)/T);
     if (!dx && !dy) return;
-    move(sel, dx, dy); drag.x += dx * T; drag.y += dy * T; drag.moved = true; dirtyGround = isOut(cur); refresh(false); status();
+    if(move(sel,dx,dy)===false)return; drag.x += dx * T; drag.y += dy * T; drag.moved = true; dirtyGround = isOut(cur); refresh(false); status();
   });
   stage.addEventListener('pointerup', () => {
     pan = null;
@@ -283,9 +334,9 @@
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return;
     if (e.code === 'Space') { space = true; stage.classList.add('pan'); e.preventDefault(); return; }
     if (!sel) return;
-    const step = e.shiftKey ? .5 : .1, arrows = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const step = sel.type==='bed'?1:e.shiftKey?.5:.1, arrows = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     let used = true;
-    if (arrows[e.code]) { move(sel, ...arrows[e.code]); if (sel.type !== 'player') save(); else status(); }
+    if (arrows[e.code]) { if(move(sel,...arrows[e.code])===false){e.preventDefault();return;} if (sel.type !== 'player') save(); else status(); }
     else if (e.code === 'Delete' || e.code === 'Backspace') remove();
     else if (e.code === 'KeyR') rotate();
     else if (e.code === 'KeyD') duplicate();

@@ -42,7 +42,7 @@
     <small id="mapInfo"></small>
 
     <h2>고른 것</h2>
-    <div class="sel" id="selInfo"></div>
+    <div class="row"><select id="moveTarget" aria-label="배치 대상"></select></div><div class="sel" id="selInfo"></div>
     <div class="row"><button id="rot">돌리기 <kbd>R</kbd></button><button id="dup">복제 <kbd>D</kbd></button><button id="del" class="warn">지우기 <kbd>Del</kbd></button></div>
     <div class="row"><button id="solid">부딪힘 켜기·끄기</button></div>
     <div class="row" id="sizeRow"><span>크기</span><input type="range" id="size" min="40" max="200" step="1"><input type="number" id="sizeNum" class="val" min="40" max="200">%</div>
@@ -66,7 +66,7 @@
     <div class="msg" id="msg"></div>
     <small id="count"></small>
   </aside>
-  <main id="stage"><canvas id="world"></canvas><canvas id="over"></canvas><div id="loading">편집기를 준비하고 있습니다…</div></main>
+  <main id="stage" tabindex="-1"><canvas id="world"></canvas><canvas id="over"></canvas><div id="loading">편집기를 준비하고 있습니다…</div></main>
 </div>
 <script>
 // index.html이 불러오는 게임 스크립트를 같은 순서·같은 버전으로 불러온다(게임 실행 파일과 데스크톱 전용 파일은 빼고).

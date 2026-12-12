@@ -78,6 +78,16 @@
     grandHall: [['armor',984,628], ['armor',1321,628], ['silverware',322,1242,1320],
       ['silverCandles',389,1242,1320], ['silverware',554,1242,1320], ['silverCandles',632,1242,1320], ['cueRack',2174,1140]]
   };
+  const fixedSconces = {
+    hall:[[1075,183],[1290,183],[222,696],[448,696],[1005,696],[1298,696]],
+    grandHall:[[303,147],[1145,147]],
+    staffGallery:[[1060,604],[1300,604]],
+    hall3:[[1216,721]]
+  };
+  const defaultSconces=map=>(fixedSconces[map.id]||[]).map(([x,y])=>{
+    const p=F.hallAt(x,y,map);
+    return {x:p.x*T,y:p.y*T-60,wy:p.y*T+1,v:2};
+  });
   const signatureArt = {
     hall2: [[10,147,145,234], [13,1007,117,176]],
     grandHall: [[12,982,150,247], [11,1466,872,957]]
@@ -129,7 +139,13 @@
     const map = F.MAPS[mapId], out = { props: [], art: [], solids: 0 };
     // 맵 편집기에서 고친 층은 저장된 소품·액자를 그대로 쓴다(가구 그림을 빌린 소품은 가구 목록에 이미 들어 있다).
     const saved = window.ManorLayoutActive?.[mapId];
-    if (map.edited && saved) { out.props = (saved.props || []).map(p => ({ ...p })); out.art = (saved.art || []).map(a => ({ ...a })); return (placed[mapId] = out); }
+    if(map.edited&&saved){
+      out.props=(saved.props||[]).map(p=>({...p}));
+      out.art=(saved.art||[]).map(a=>({...a}));
+      if(!saved.sconcesEditable)out.art.unshift(...defaultSconces(map));
+      return (placed[mapId]=out);
+    }
+    out.art.push(...defaultSconces(map));
     if(mapId==='grandHall')addBilliards(map);
     const furn = (map.solids || []).filter(o => o.furnitureBase).map(o => o.furnitureBase);
     const walls = (map.solids || []).filter(o => o.kind === 'wall');

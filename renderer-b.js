@@ -218,8 +218,12 @@
       if (map.id === 'garden') {
         path([[0, 9.15], [39.8, 9.15]], 1.9);
         path([[20.7, 7.8], [20.7, 39.25]], 1.85);
-        path([[7.1, 8.4], [7.1, 18], [20.7, 18], [33.1, 18], [33.1, 23.7]], 1.55);
-        path([[7.1, 18], [7.1, 22.6], [20.7, 22.6]], 1.4);
+        path([[7.1,8.4],[7.1,18],[20.7,18]],1.55);
+        const workbench=map.objects.find(o=>o.id==='workbench');
+        if(workbench)path([[20.7,18],[workbench.x,18],[workbench.x,workbench.y]],1.55);
+        path([[7.1,18],[7.1,22.6],[20.7,22.6]],1.4);
+        const greenhouse=map.objects.find(o=>o.id==='greenhouse');
+        if(greenhouse)path([[7.1,22.6],[greenhouse.x,22.6],[greenhouse.x,greenhouse.y]],1.05);
         path([[17.7, 12.3], [20.7, 12.3]], 1.05);
         // Small destinations sit beside the working routes, leaving crop cells
         // and the future expansion entirely available to the player.
@@ -257,7 +261,8 @@
         this.groundBed(c, 8.78 * T, 10.82 * T, 8.44 * T, 5.36 * T);
         // The reserved extension is part of the same readable ground grid.
         // Tint the future plot subtly while keeping its grass and groundcover.
-        fill(c, 21.85 * T, 10.85 * T, 5.3 * T, 6.3 * T, '#79904c28');
+        const bed=map.greenhouseBed;
+        fill(c,(bed.x-.15)*T,(bed.y-.15)*T,(bed.w+.3)*T,(bed.h+.3)*T,'#79904c28');
         // Quiet rectangular beds leave soil states and the wide gates readable.
         this.flowerBedEdge(c,23.8*T,28.8*T,6.4*T,4.4*T);
         fill(c,7.8*T,28.8*T,8.4*T,7.4*T,'#71895426');
@@ -278,7 +283,8 @@
           const glass=o.kind==='greenhouse',cx=(o.x+o.w/2)*T;
           const width=glass?281:o.w*T,edge=(o.y+o.h)*T;
           this.gardenCourt(c,cx-width/2,edge-65,width,66);
-          const entry = o.kind==='greenhouse' ? 5.4 : o.kind==='shed' && o.x>20 ? 33.1 : o.x+o.w/2;
+          const door=map.objects.find(v=>v.id===window.GardenLayout?.fixtureId(solid));
+          const entry=door?.x??o.x+o.w/2;
           const xx = entry*T, yy = (o.y + o.h) * T;
           if(o.kind==='mansion')continue;
           for (let j = 0; j < 3; j++) {
@@ -1044,7 +1050,8 @@
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, out.width, out.height);
       c.scale(.5, .5);
-      if (state.flags?.gardenExpanded) this.groundBed(c, 21.85 * T, 10.85 * T, 5.3 * T, 6.3 * T);
+      const bed=map.greenhouseBed;
+      if(state.flags?.gardenExpanded)this.groundBed(c,(bed.x-.15)*T,(bed.y-.15)*T,(bed.w+.3)*T,(bed.h+.3)*T);
       if(state.quests?.gardenExtension)this.groundBed(c,7.8*T,28.8*T,8.4*T,7.4*T);
       this.plotLookup = new Map(state.plots.map(p => [p.x + ',' + p.y, p])); this.bakingGround = true;
       for (let i = 0; i < state.plots.length; i++) {
@@ -1142,9 +1149,9 @@
         else if (o.kind === 'mansion') add('manor', cx, base, o.w * T, 440);
         else if (o.kind === 'greenhouse') {
           estate('pavilions',2,'building',cx,base,281,'greenhouse');
-          estate('court',2,'pot',7.85,base-.18,43);
+          estate('court',2,'pot',o.x+o.w-.95,base-.18,43);
         } else if (o.kind === 'shed') {
-          const west=o.x<10;
+          const west=(window.GardenLayout?.fixtureId(solid)||'seedShop')==='seedShop';
           estate('pavilions',west?0:1,'building',cx,base,o.w*T,west?'seedShop':'workbench');
         } else if (o.kind === 'ranch') {
           const coop=o.ranch==='coop';
