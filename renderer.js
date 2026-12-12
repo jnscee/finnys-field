@@ -911,29 +911,59 @@
       }
       if(map.id==='garden' && state.weather!=='rain')for(let i=0;i<3;i++){let x=(9+i*5)*T+Math.sin(time*.0006+i)*40,y=(16+i)*T+Math.cos(time*.0009+i)*25;const wing=2+Math.sin(time*.02+i)*2;ellipse(c,x-3,y,wing,3,i%2?'#eed79d':'#e8e6cc');ellipse(c,x+3,y,wing,3,i%2?'#eed79d':'#e8e6cc');}
     }
-    // 비: 흐린 하늘빛, 멀고 가까운 두 겹의 빗줄기, 땅에 튀는 물방울. 잘 보이도록 또렷하게.
+    // 비: 별도 레이어에 그린 뒤 합성한다. 화면 가운데(피니안 주변)는 옅게 비워 두고,
+    // 가장자리로 갈수록 진해지며 가장자리 빗줄기는 흐리게(블러) 번진다.
     rainFx(c,time){
-      const W=this.width,H=this.height,calm=this.reducedMotion;
-      c.save();
-      const sky=c.createLinearGradient(0,0,0,H);sky.addColorStop(0,'rgba(34,52,74,.46)');sky.addColorStop(.6,'rgba(40,60,76,.3)');sky.addColorStop(1,'rgba(52,74,86,.36)');
-      c.fillStyle=sky;c.fillRect(0,0,W,H);
-      const layer=(n,seed,speed,len,width,alpha,drift)=>{
-        c.strokeStyle=`rgba(214,232,240,${alpha})`;c.lineWidth=width;c.lineCap='round';c.beginPath();
-        for(let i=0;i<n;i++){const x=((noise(i,seed)*(W+120)+time*drift)%(W+120))-60,y=((noise(i,seed+5)*(H+80)+time*speed)%(H+80))-40;c.moveTo(x,y);c.lineTo(x-len*.28,y+len);}
-        c.stroke();
-      };
+      const W=this.width,H=this.height,calm=this.reducedMotion,canvas=(w,h)=>{const e=document.createElement('canvas');e.width=w;e.height=h;return e;};
+      if(W<32||H<32)return;
+      const R=this.rainBuf||(this.rainBuf={});
+      if(R.w!==W||R.h!==H){
+        R.w=W;R.h=H;R.layer=canvas(W,H);R.soft=canvas(Math.ceil(W/3),Math.ceil(H/3));
+        const mk=(stops)=>{const m=canvas(W,H),x=m.getContext('2d'),g=x.createRadialGradient(W/2,H*.52,0,W/2,H*.52,Math.hypot(W,H)*.55);for(const [o,a] of stops)g.addColorStop(o,`rgba(0,0,0,${a})`);x.fillStyle=g;x.fillRect(0,0,W,H);return m;};
+        R.sharpMask=mk([[0,.32],[.34,.5],[.58,1],[.8,.85],[1,.55]]);   // 가운데는 옅게, 중간 고리에서 또렷하게
+        R.softMask=mk([[0,0],[.5,0],[.72,.8],[1,1]]);                    // 가장자리에서만 흐린 빗줄기
+        R.tmp=canvas(W,H);
+      }
+      const L=R.layer.getContext('2d');L.setTransform(1,0,0,1,0,0);L.clearRect(0,0,W,H);L.lineCap='round';
       const area=W*H;
+      const layer=(n,seed,speed,len,width,alpha,drift)=>{
+        // 꼬리는 옅고 머리는 밝은 빗줄기: 넓고 옅은 획 + 가늘고 밝은 심
+        const pts=[];
+        for(let i=0;i<n;i++){const l=len*(.7+noise(i,seed+9)*.6),x=((noise(i,seed)*(W+160)+time*drift)%(W+160))-80,y=((noise(i,seed+5)*(H+120)+time*speed)%(H+120))-60;pts.push([x,y,l]);}
+        L.strokeStyle=`rgba(190,214,232,${alpha*.45})`;L.lineWidth=width*2.2;L.beginPath();
+        for(const [x,y,l] of pts){L.moveTo(x+l*.22,y-l*.8);L.lineTo(x,y);}L.stroke();
+        L.strokeStyle=`rgba(240,248,255,${alpha})`;L.lineWidth=width;L.beginPath();
+        for(const [x,y,l] of pts){L.moveTo(x+l*.1,y-l*.38);L.lineTo(x,y);}L.stroke();
+      };
       if(!calm){
-        layer(Math.min(260,Math.floor(area/4200)),2,.6,16,1.4,.5,.1);     // 먼 빗줄기
-        layer(Math.min(140,Math.floor(area/8000)),7,1.15,32,2.4,.8,.19); // 가까운 빗줄기
-        // 땅에 튀는 물방울
-        c.lineWidth=2;
-        for(let i=0;i<Math.min(70,Math.floor(area/15000));i++){
-          const cyc=(time*.0024+noise(i,31)*7)%1,x=noise(i,33+Math.floor(time*.0024+noise(i,31)*7))*W,y=H*.25+noise(i,37+Math.floor(time*.0024+noise(i,31)*7))*H*.72;
-          c.strokeStyle=`rgba(230,244,250,${.8*(1-cyc)})`;c.beginPath();c.ellipse(x,y,4+cyc*14,1.6+cyc*4.6,0,0,Math.PI*2);c.stroke();
-          if(cyc<.35){c.fillStyle=`rgba(236,248,252,${.9*(1-cyc/.35)})`;for(const s of [-1,1]){c.beginPath();c.arc(x+s*(2+cyc*14),y-4-cyc*12,1.8,0,Math.PI*2);c.fill();}}
+        layer(Math.min(320,Math.floor(area/3400)),2,.55,20,1.2,.7,-.08);    // 먼 빗줄기
+        layer(Math.min(160,Math.floor(area/7000)),7,1.1,36,2,1,-.16);  // 가까운 빗줄기
+        layer(Math.min(28,Math.floor(area/38000)),13,1.9,70,3.2,.8,-.28);   // 눈앞을 스치는 굵은 빗방울
+        // 땅에 튀는 물방울과 번지는 물결
+        for(let i=0;i<Math.min(80,Math.floor(area/13000));i++){
+          const t=time*.0022+noise(i,31)*7,cyc=t%1,k=Math.floor(t),x=noise(i,33+k)*W,y=H*.2+noise(i,37+k)*H*.78;
+          L.strokeStyle=`rgba(225,240,250,${.7*(1-cyc)})`;L.lineWidth=1.4;L.beginPath();L.ellipse(x,y,3+cyc*16,1.2+cyc*5,0,0,Math.PI*2);L.stroke();
+          if(cyc>.25){L.strokeStyle=`rgba(225,240,250,${.35*(1-cyc)})`;L.beginPath();L.ellipse(x,y,(cyc-.25)*14,(cyc-.25)*4.4,0,0,Math.PI*2);L.stroke();}
+          if(cyc<.3){L.fillStyle=`rgba(240,250,255,${.85*(1-cyc/.3)})`;for(const sd of [-1,1]){L.beginPath();L.arc(x+sd*(2+cyc*16),y-3-cyc*13,1.5,0,Math.PI*2);L.fill();}}
         }
-      }else{layer(Math.min(80,Math.floor(area/14000)),2,0,16,1.4,.45,0);}
+      }else layer(Math.min(90,Math.floor(area/12000)),2,0,18,1.2,.4,0);
+      c.save();c.setTransform(1,0,0,1,0,0);
+      // 흐린 하늘빛: 가운데는 거의 투명하게, 가장자리만 차분한 잿빛 푸른색
+      const sky=c.createRadialGradient(W/2,H*.52,Math.min(W,H)*.18,W/2,H*.52,Math.hypot(W,H)*.6);
+      sky.addColorStop(0,'rgba(40,60,82,.12)');sky.addColorStop(.55,'rgba(38,58,80,.3)');sky.addColorStop(1,'rgba(28,44,64,.55)');
+      c.fillStyle=sky;c.fillRect(0,0,W,H);
+      // 가장자리 물안개
+      const mist=c.createLinearGradient(0,H*.7,0,H);mist.addColorStop(0,'rgba(200,215,225,0)');mist.addColorStop(1,'rgba(200,215,225,.16)');c.fillStyle=mist;c.fillRect(0,H*.7,W,H*.3);
+      // 또렷한 빗줄기(가운데는 옅게)
+      const T2=R.tmp.getContext('2d');T2.setTransform(1,0,0,1,0,0);T2.globalCompositeOperation='copy';T2.drawImage(R.layer,0,0);
+      T2.globalCompositeOperation='destination-in';T2.drawImage(R.sharpMask,0,0);T2.globalCompositeOperation='source-over';
+      c.drawImage(R.tmp,0,0);
+      // 흐린 빗줄기(가장자리): 작게 줄였다 늘려 번지게 한다
+      const S=R.soft.getContext('2d');S.setTransform(1,0,0,1,0,0);S.imageSmoothingEnabled=true;S.globalCompositeOperation='copy';S.drawImage(R.layer,0,0,R.soft.width,R.soft.height);
+      S.globalCompositeOperation='source-over';
+      T2.globalCompositeOperation='copy';T2.imageSmoothingEnabled=true;T2.drawImage(R.soft,0,0,W,H);
+      T2.globalCompositeOperation='destination-in';T2.drawImage(R.softMask,0,0);T2.globalCompositeOperation='source-over';
+      for(let i=0;i<3;i++)c.drawImage(R.tmp,0,0);
       c.restore();
     }
     atmosphere(c,state,map,time) {

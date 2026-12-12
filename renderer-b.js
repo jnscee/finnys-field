@@ -1313,7 +1313,7 @@
           if(x+rx>0&&y+ry>0&&x-rx<w&&y-ry<h)holes.push({x,y,rx,ry});
         };
         const actor=p=>{const q=project(this.bView,p.x,p.y),z=Math.max(.82,q.scale);protect(q.x,q.y-42*z,86*z,105*z);};
-        actor(player);for(const p of npcs)actor(p);
+        actor(player); // 사용인·손님도 가장자리에서는 함께 흐려진다
         for(const e of visual.enemies||[])if(!e.dead&&e.hp>0)actor(e);
         if(this.interactionTarget)actor(this.interactionTarget);
         if(this.focusPlot)protect(this.focusPlot.x,this.focusPlot.y,64*this.focusPlot.scale,62*this.focusPlot.scale);
@@ -1360,7 +1360,7 @@
         const q=project(this.bView,p.x,p.y),z=Math.max(.82,q.scale);
         protect(q.x,q.y-42*z,86*z,105*z);
       };
-      actor(player);for(const p of npcs)actor(p);
+      actor(player); // 사용인·손님도 가장자리에서는 함께 흐려진다
       for(const e of visual.enemies||[])if(!e.dead&&e.hp>0)actor(e);
       if(this.interactionTarget)actor(this.interactionTarget);
       if(this.focusPlot)protect(this.focusPlot.x,this.focusPlot.y,64*this.focusPlot.scale,62*this.focusPlot.scale);

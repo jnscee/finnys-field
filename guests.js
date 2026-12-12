@@ -284,13 +284,37 @@
   }
   const rose = roomPaths.lizzy.at(-1);
   const overnightPose = [rose.map,rose.x,rose.y,{face:'down',moving:false}];
+  // 스네이크(풋맨)의 하루: 현관·식당 시중, 사용인 일 거들기, 뱀들 돌보기. 비 오는 날 바깥 일은 안에서 한다.
+  // [시작, 끝, 위치, 하는 일, 비 오는 날 위치, 비 오는 날 하는 일]
+  const SNAKE_DAY = [
+    [0, 390, ['hall3', 'snakeRoom'], '뱀들을 깨우는 중'],
+    [390, 480, ['garden', 7.3, 24.7], '밤사이 밭 순찰을 보고받는 중', ['hall3', 'workRoom'], '뱀들의 밤 순찰 보고를 듣는 중'],
+    [480, 570, ['hall3', 'workRoom'], '구두를 닦는 중'],
+    [570, 660, ['hall', 'foyer'], '현관에서 문을 지키는 중'],
+    [660, 720, ['hall', 'kitchen'], '은식기를 나르는 중'],
+    [720, 780, ['hall', 'dining'], '점심 시중을 드는 중'],
+    [780, 870, ['hall3', 'linenRoom'], '메이린의 이불 나르기를 돕는 중'],
+    [870, 960, ['garden', 7.3, 24.7], '뱀들을 볕에 쬐어 주는 중', ['hall', 'musicRoom'], '난롯가에서 뱀들을 데워 주는 중'],
+    [960, 1020, ['hall2', 'library'], '뱀들에게 책을 읽어 주는 중'],
+    [1020, 1140, ['hall', 'dining'], '저녁 시중을 드는 중'],
+    [1140, 1200, ['hall', 'foyer'], '현관 문단속을 하는 중'],
+    [1200, 1500, ['hall3', 'snakeRoom'], '뱀들 수를 세고 잘 준비하는 중']];
+  function snakeSlot(s) {
+    const m = s.minutes, e = SNAKE_DAY.find(r => m >= r[0] && m < r[1]) || SNAKE_DAY[0], wet = s.weather === 'rain' && e[4];
+    return [e[0], e[1], wet ? e[4] : e[2], wet ? e[5] : e[3]];
+  }
+  const baseWhereNow = G.whereNow;
+  G.whereNow = (s, id) => {
+    if (id !== 'snake') return baseWhereNow ? baseWhereNow(s, id) : '';
+    const e = snakeSlot(s), [mapId, room] = e[2], map = F.MAPS[mapId];
+    const name = typeof room === 'string' ? (map.floor ? map.floor + '층 ' : '') + (map.rooms?.find(r => r.id === room)?.name || '') : map.shortName;
+    return `${name} · ${e[3]}`;
+  };
+  G.SNAKE_DAY = SNAKE_DAY;
   function present(s,id,minute=s.minutes,includeExit=false) {
     const g=GUESTS[id];
     if (!g || (!g.resident && !s.quests?.firstHarvest)) return null;
-    if (g.resident) {
-      const m = s.minutes;
-      return m < 540 ? ['hall3', 'snakeRoom'] : m < 720 ? ['garden', 7.3, 24.7] : m < 780 ? ['hall', 'dining'] : m < 1020 ? ['garden', 7.3, 24.7] : m < 1200 ? ['hall', F.hallAt(440, 350).x, F.hallAt(440, 350).y] : ['hall3', 'snakeRoom'];
-    }
+    if (g.resident) { const e = snakeSlot(s); return e[2].slice(); }
     if (id==='lizzy' && g.when.includes((s.day-1)%14)) {
       if (minute<540) return overnightPose;
       return includeExit && minute<pickup ? sample(homeward,minute-540,true) : null;

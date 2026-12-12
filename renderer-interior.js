@@ -941,9 +941,9 @@
       }
       if (dim > .05) {
         const p = project(this.bView, player.x, player.y - 30), s = p.scale || 1, r = 330 * s;
-        c.globalCompositeOperation = 'screen';
+        c.globalCompositeOperation = 'overlay';
         const g = c.createRadialGradient(p.x, p.y, 10 * s, p.x, p.y, r);
-        g.addColorStop(0, `rgba(255,196,120,${.28 * dim})`); g.addColorStop(.45, `rgba(214,140,70,${.12 * dim})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+        g.addColorStop(0, `rgba(255,196,120,${.6 * dim})`); g.addColorStop(.45, `rgba(230,150,70,${.25 * dim})`); g.addColorStop(1, 'rgba(230,150,70,0)');
         c.fillStyle = g; c.fillRect(0, 0, this.width, this.height);
       }
       // 촛대·벽난로·화덕: 해 질 녘(창밖이 어두워지기 시작하면) 켠다.
@@ -955,11 +955,18 @@
           if (p.x < -200 || p.y < -200 || p.x > this.width + 200 || p.y > this.height + 200) continue;
           const s = p.scale || 1, seed = (o.x * 7.1 + o.y * 3.3), flick = 1 + Math.sin(time * .013 + seed) * .06 + Math.sin(time * .031 + seed * 2) * .04;
           const candle = o.kind === 'candle', fy = p.y - (candle ? 66 : o.kind === 'mantel' ? 28 : 22) * s, k = lit * (.55 + .45 * dim);
-          c.globalCompositeOperation = 'screen';
-          const r = (candle ? 120 : 150) * s * flick, g = c.createRadialGradient(p.x, fy, 2 * s, p.x, fy, r);
-          g.addColorStop(0, `rgba(255,214,140,${.55 * k})`); g.addColorStop(.35, `rgba(255,170,80,${.22 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+          // 촛불빛: overlay로 주변 색을 살려 밝히고(뿌옇게 뜨지 않게), 불꽃 근처만 lighter로 환하게.
+          const r = (candle ? 190 : 230) * s * flick;
+          c.globalCompositeOperation = 'overlay';
+          let g = c.createRadialGradient(p.x, fy, 4 * s, p.x, fy, r);
+          g.addColorStop(0, `rgba(255,200,110,${.95 * k})`); g.addColorStop(.3, `rgba(255,170,70,${.6 * k})`); g.addColorStop(.65, `rgba(240,140,50,${.22 * k})`); g.addColorStop(1, 'rgba(240,140,50,0)');
           c.fillStyle = g; c.fillRect(p.x - r, fy - r, r * 2, r * 2);
-          c.fillStyle = `rgba(255,190,110,${.10 * k})`; c.beginPath(); c.ellipse(p.x, p.y + 2 * s, 46 * s * flick, 16 * s, 0, 0, Math.PI * 2); c.fill();
+          c.globalCompositeOperation = 'lighter';
+          const r2 = (candle ? 62 : 80) * s * flick; g = c.createRadialGradient(p.x, fy, 1, p.x, fy, r2);
+          g.addColorStop(0, `rgba(255,220,150,${.5 * k})`); g.addColorStop(.4, `rgba(255,170,80,${.16 * k})`); g.addColorStop(1, 'rgba(255,150,60,0)');
+          c.fillStyle = g; c.fillRect(p.x - r2, fy - r2, r2 * 2, r2 * 2);
+          c.globalCompositeOperation = 'overlay';
+          c.fillStyle = `rgba(255,180,90,${.35 * k})`; c.beginPath(); c.ellipse(p.x, p.y + 2 * s, 70 * s * flick, 24 * s, 0, 0, Math.PI * 2); c.fill();
           if (candle) {
             c.globalCompositeOperation = 'source-over';
             for (const dx of [-7, 0, 7]) {
