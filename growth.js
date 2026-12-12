@@ -198,3 +198,62 @@
   };
   G.WEAPONS = WEAPONS;
 })();
+
+/* ================= 목장: 새 동물 · 애정도 ================= */
+(() => {
+  const F = window.FarmModel, G = window.GardenContent; if (!F || !G || !G.ANIMALS) return;
+  const { I, num, ok, fail, ensure, josa, add } = G._;
+  const A = G.ANIMALS;
+  add('animal', [
+    ['duck_egg', '오리알', '🥚', '#d8e8e0', 95, null, '연못가 오리가 낳은 푸르스름한 알입니다.'],
+    ['duck_feather', '오리 깃털', '🪶', '#f4f1e6', 250, null, '아끼는 오리가 떨어뜨린 매끈한 깃털입니다. 메이린이 모자 장식으로 탐냅니다.'],
+    ['rabbit_wool', '토끼털', '🐇', '#f6f2ec', 340, null, '빗질하다 모은 보드라운 토끼털입니다.'],
+    ['rabbit_foot', '토끼 발 부적', '🍀', '#e8ddd0', 565, null, '정말 아끼는 토끼가 남긴 행운의 부적입니다.'],
+    ['goat_milk', '염소젖', '🥛', '#fbf8f0', 225, null, '진하고 고소한 염소젖입니다.'],
+    ['large_goat_milk', '진한 염소젖', '🥛', '#fff6e0', 345, null, '정성껏 돌본 염소에게서 짠 진한 젖입니다.'],
+  ]);
+  add('goods', [['goat_cheese', '염소 치즈', '🧀', '#f4eedd', 400, null, '염소젖을 굳혀 만든 하얀 치즈입니다.']]);
+  G.PROCESS.push(['goat_cheese', '염소 치즈 만들기', 2, { goat_milk: 2 }, { goat_cheese: 1 }]);
+  // h: 화면 키(px). every: 며칠마다 산물을 내는지.
+  Object.assign(A, {
+    duck: { name: '오리', home: 'coop', price: 1200, max: 3, product: 'duck_egg', large: 'duck_feather', every: 2, h: 34, names: ['물방울', '노랑이', '꽥꽥'] },
+    rabbit: { name: '토끼', home: 'coop', price: 8000, max: 2, product: 'rabbit_wool', large: 'rabbit_foot', every: 4, h: 32, names: ['솜사탕', '단추코'] },
+    goat: { name: '염소', home: 'barn', price: 4000, max: 2, product: 'goat_milk', large: 'large_goat_milk', every: 2, h: 52, names: ['수염', '구름이'] },
+    pig: { name: '돼지', home: 'barn', price: 16000, max: 2, product: 'truffle', large: 'truffle', every: 1, h: 48, names: ['도토리', '분홍이'] },
+  });
+  for (const k of ['hen', 'cow', 'sheep']) if (A[k] && !A[k].h) A[k].h = k === 'cow' ? 74 : k === 'sheep' ? 46 : 34;
+
+  // 애정도: 하트 다섯 칸(20마다 한 칸). 간식(작물 하나, 하루 한 번)은 애정 +4.
+  // 애정 90 이상이면 산물을 낼 때 15% 확률로 하나 더.
+  const hearts = love => Math.min(5, Math.floor(num(love) / 20));
+  const TREAT = ['carrot', 'turnip', 'potato', 'pumpkin', 'kale', 'beet', 'corn'];
+  function treat(s, idx) {
+    const r = ensure(s).ranch, a = r.animals[num(idx)]; if (!a) return fail('알 수 없는 동물입니다.');
+    if (a.treatDay === s.day) return fail(`오늘은 이미 ‘${a.name}’에게 간식을 줬습니다.`);
+    const food = TREAT.find(k => num(s.inventory[k]) > 0); if (!food) return fail('간식으로 줄 채소(당근·순무·감자 등)가 없습니다.');
+    F.removeItem(s, food, 1); a.treatDay = s.day; a.love = Math.min(100, num(a.love) + 4); F.save(s);
+    return ok(`‘${a.name}’에게 ${I[food].name}${josa(I[food].name, '을', '를')} 줬습니다. 애정 +4`);
+  }
+  G.extend({ actions: { animal: (s, a, idx) => a === 'treat' ? treat(s, idx) : fail('알 수 없는 동작입니다.') } });
+  // 아침 산물: 애정 90 이상이면 15% 확률로 하나 더(앞 단계가 준 산물을 보고 더한다).
+  G.extend({ sleep(s, notes, yesterday) {
+    const r = ensure(s).ranch; let extra = 0;
+    for (const a of r.animals) if (num(a.love) >= 90 && a.fedDay === yesterday && num(a.fedN) % (A[a.kind]?.every || 1) === 0 && Math.random() < .15) { const id = A[a.kind]?.product; if (id && F.addItem(s, id)) extra++; }
+    if (extra) notes.push(`애정이 깊은 동물들이 산물을 ${extra}개 더 냈습니다.`);
+  } });
+  G.animalHearts = hearts;
+  // 목장 탭: 하트와 간식 버튼을 덧붙인다.
+  const tab = G.ranchTab;
+  G.ranchTab = (s, icon) => {
+    let html = tab(s, icon);
+    const r = ensure(s).ranch;
+    r.animals.forEach((a, i) => {
+      const mark = `data-content="ranch:pet:${i}"`, at = html.indexOf(mark); if (at < 0) return;
+      const end = html.indexOf('</button>', at) + 9;
+      const h = hearts(a.love), heartRow = `<span class="animal-hearts" aria-label="애정 하트 ${h}/5">${'♥'.repeat(h)}<i>${'♥'.repeat(5 - h)}</i></span>`;
+      const btn = ` <button class="small-btn" data-content="animal:treat:${i}" ${a.treatDay === s.day ? 'disabled' : ''}>${a.treatDay === s.day ? '오늘 간식 줌' : '간식 주기'}</button>${heartRow}`;
+      html = html.slice(0, end) + btn + html.slice(end);
+    });
+    return html.replace('애정이 60 이상이면 큰 산물을 냅니다.', '애정이 60 이상이면 큰 산물을 내고, 90 이상이면 가끔 하나를 더 냅니다. 쓰다듬기(+5)와 간식(+4, 채소 하나)은 하루 한 번씩입니다.');
+  };
+})();

@@ -482,6 +482,35 @@ def w_cane():
     i.shade(); return i
 ICONS.update({'w_rake':w_rake,'w_club':w_club,'w_spade':w_spade,'w_pestle':w_pestle,'w_cane':w_cane})
 
+# ─── 새 목장 산물 ───
+def egg(c, spots=None):
+    i=Ic(); i.el(16,17,8,10,c)
+    if spots:
+        for x,y in ((13,13),(18,16),(14,20),(19,22)): i.px(x,y,spots)
+    i.shade(); i.el(13,12,2,3,sh(c,1.3)); return i
+def feather():
+    i=Ic(); c=hx('#f4f1e6')
+    i.po([(8,26),(20,6),(25,9),(12,27)],c); i.ln([(7,28),(23,7)],hx('#c8b898'),1)
+    for k in range(4): i.ln([(13+k*3,19-k*3),(17+k*3,20-k*3)],sh(c,.9))
+    i.shade(); return i
+def fluff(c, tie=None):
+    i=Ic()
+    for x,y,r in ((12,18,6),(20,17,6),(16,13,6),(16,21,6),(10,13,4),(23,13,4)): i.el(x,y,r,r*.9,c)
+    if tie: i.rc(13,24,19,26,tie)
+    i.shade()
+    for x,y in ((13,15),(18,12),(21,19)): i.px(x,y,sh(c,1.1))
+    return i
+def bottle(milk, cap):
+    i=Ic(); i.rc(11,10,21,27,hx('#e6f0f4')); i.rc(12,14,20,26,milk); i.rc(13,5,19,10,hx('#e6f0f4'))
+    i.rc(12,3,20,6,cap); i.rc(12,18,20,22,hx('#f4e8c8')); i.shade(); i.rc(13,13,13,25,hx('#ffffff')); return i
+def cheese(c):
+    i=Ic(); i.po([(5,22),(27,22),(27,14),(12,8)],c); i.po([(12,8),(27,14),(22,9)],sh(c,1.15))
+    for x,y in ((10,18),(16,16),(21,19),(24,15)): i.el(x,y,1.5,1.2,sh(c,.8))
+    i.shade(); return i
+ICONS.update({'duck_egg':lambda: egg(hx('#d8e8e0'),hx('#a8c0b4')),'duck_feather':feather,'rabbit_wool':lambda: fluff(hx('#f6f2ec')),
+  'rabbit_foot':lambda: fluff(hx('#e8ddd0'),hx('#c8243a')),'goat_milk':lambda: bottle(hx('#fbf8f0'),hx('#8a7a62')),
+  'large_goat_milk':lambda: bottle(hx('#fff6e0'),hx('#e0b04a')),'goat_cheese':lambda: cheese(hx('#f4eedd'))})
+
 ids=list(ICONS); n=math.ceil(math.sqrt(len(ids))); S=4; cell=N*S
 sheet=Image.new('RGBA',(n*cell,n*cell),(0,0,0,0))
 for k,id in enumerate(ids):

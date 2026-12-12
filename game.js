@@ -37,7 +37,7 @@
   const artIndex={hoe:0,water:1,seed:2,hand:3,food:4,bread:4,turnip:5,carrot:6,strawberry:7,potato:8,herb:9,rose:10,bag:11};
   const orchardIcons={apple:0,pear:1,apple_sapling:2,pear_sapling:3};
   const goodsIndex={fiber:0,timber:1,stone:2,iron:3,soup:4,tea:5,lunch:6,jam:7,gift:8};
-  const artIcon = id => {const extra=window.GardenContent?.ART?.[id];if(extra)return `<span class="item-art content-art" aria-hidden="true" style="background-image:url('assets/${extra.file}?v=3');background-size:${extra.size||(extra.sheet?'200% 200%':'100% 100%')};background-position:${extra.pos||'0 0'}"></span>`;if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
+  const artIcon = id => {const extra=window.GardenContent?.ART?.[id];if(extra)return `<span class="item-art content-art" aria-hidden="true" style="background-image:url('assets/${extra.file}?v=4');background-size:${extra.size||(extra.sheet?'200% 200%':'100% 100%')};background-position:${extra.pos||'0 0'}"></span>`;if(orchardIcons[id]!=null){const p=orchardIcons[id];return `<span class="item-art orchard-items" aria-hidden="true" style="background-position:${p%2*100}% ${Math.floor(p/2)*100}%"></span>`;}const g=goodsIndex[id];if(g!=null)return `<span class="item-art estate-goods" aria-hidden="true" style="background-position:${(g%3)*50}% ${Math.floor(g/3)*50}%"></span>`;const i=artIndex[id];return i===undefined?icon(id):`<span class="item-art" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`;};
   // 특상품은 원래 아이콘에 별을 얹는다.
   const itemIcon = id => id.endsWith('_gold') && F.ITEMS[id]?.gold ? `<span class="prime-wrap gold">${itemIconBase(id.slice(0,-5))}<b class="prime-star" aria-label="최상품">${artIcon("prime_star")}</b></span>` : id.endsWith('_prime') && F.ITEMS[id] ? `<span class="prime-wrap">${itemIconBase(id.slice(0,-6))}<b class="prime-star" aria-label="특상품">${artIcon("prime_star")}</b></span>` : itemIconBase(id);
   window.itemIcon = id => itemIcon(id);
@@ -1833,7 +1833,7 @@
       if(Math.hypot(x-S.player.x,y-S.player.y)>=80)continue;
       const p=renderer.worldToScreen(x,y),scale=p.scale||renderer.scale||1;
       const kind=S.content?.ranch?.animals[o.animal]?.kind;
-      const height=kind==='cow'?74:kind==='sheep'?52:34;
+      const height=window.GardenContent?.ANIMALS?.[kind]?.h||(kind==='cow'?74:kind==='sheep'?52:34);
       if(y>front&&Math.abs(px-p.x)<height*.48*scale&&py>=p.y-height*scale&&py<=p.y+4*scale){match=o;front=y;}
     }
     return match;
