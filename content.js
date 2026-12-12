@@ -184,8 +184,10 @@
   const LATE = new Set(['wheat_bread', 'garlic_bread', 'cauliflower_gratin', 'grape_tart', 'cranberry_scone', 'beet_soup', 'melon_sorbet', 'rhubarb_pie', 'pepper_stew', 'fried_chips']);
   const TEACH_N = {}, HEART = {};
   for (const late of [false, true]) for (const [id, , , teacher] of RECIPES) if (LATE.has(id) === late) { const nth = TEACH_N[teacher] = (TEACH_N[teacher] ?? -1) + 1; HEART[id] = Math.min(60, 5 + nth * 5); }
-  for (const [id, ingredients, rp, teacher, need, when, hint, line] of RECIPES) {
-    const out = I[id], heart = HEART[id];
+  for (let [id, ingredients, rp, teacher, need, when, hint, line] of RECIPES) {
+    const old = /친밀도 (\d+)/.exec(hint || ''), heart = Math.max(HEART[id], old ? +old[1] : 0);
+    hint = (hint || '').split(' · ').filter(x => !/친밀도 \d+/.test(x)).join(' · ');
+    const out = I[id];
     R[id] = { id, name: out.name, ingredients, output: { [id]: 1 }, rp,
       description: out.type === 'food' ? `체력 ${out.hp} · 기력 ${out.rp} 회복` : out.type === 'goods' ? '선물하거나 출하하는 가공품입니다.' : out.description,
       learn: { teacher, need, when, hint: `${TEACHERS[teacher]}${josa(TEACHERS[teacher], '과', '와')}의 친밀도 ${heart}${hint ? ' · ' + hint : ''}`, line, heart } };
@@ -572,38 +574,70 @@
     return ok(`${I[fish].name}${josa(I[fish].name, '을', '를')} 낚았습니다!${extra}`, { item: fish });
   }
   let fishing = null;
+  // 낚시: 찌가 물릴 때까지 기다렸다가(!) 낚아채고, 막대를 들어 올려 물고기를 초록 칸 안에 붙잡아 둔다.
+  // 스페이스·X·클릭을 누르고 있으면 초록 칸이 올라가고, 떼면 내려간다. 오른쪽 게이지가 차면 낚인다.
   function fishingUI(box, s, spot, onDone) {
     stopFishing();
     const c = cast(s, spot);
     if (!c.ok) { onDone(c); return false; }
-    const zone = [30, 22, 15][c.difficulty - 1] + (ensure(s).rodLevel ? 6 : 0), speed = [55, 78, 105][c.difficulty - 1];
-    const start = 10 + Math.random() * (80 - zone);
-    box.innerHTML = `<div class="fishing-game"><p class="fishing-hint">찌가 흔들립니다! 표시가 초록 구간에 들어오면 <kbd>Space</kbd>·<kbd>X</kbd></p>
-      <div class="fishing-bar"><i class="fishing-zone" style="left:${start}%;width:${zone}%"></i><b class="fishing-mark"></b></div>
-      <div class="fishing-row"><button class="primary" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −4 · 10분 · 난이도 ${'★'.repeat(c.difficulty)}</span></div></div>`;
-    const mark = box.querySelector('.fishing-mark');
-    fishing = { pos: 0, dir: 1, last: performance.now(), done: false, zone: [start, start + zone], fish: c.fish, s, onDone, raf: 0 };
+    const d = c.difficulty, rod = ensure(s).rodLevel ? 6 : 0;
+    const barH = [34, 27, 21][d - 1] + rod, dart = [1.6, 1.05, .7][d - 1], swim = [26, 44, 66][d - 1];
+    box.innerHTML = `<div class="fishing-game fg2">
+      <div class="fg-water">
+        <div class="fg-scene"><div class="fg-float"></div><div class="fg-ripple"></div><b class="fg-bang">!</b></div>
+        <div class="fg-meter" aria-hidden="true"><div class="fg-bar"></div><div class="fg-fish">${window.itemIcon ? window.itemIcon(c.fish) : (I[c.fish]?.icon || '🐟')}</div></div>
+        <div class="fg-gauge" aria-hidden="true"><i></i></div>
+      </div>
+      <div class="fg-side"><p class="fishing-hint fg-say">찌를 던졌습니다. 입질을 기다리세요…</p>
+        <div class="fg-keys"><kbd>Space</kbd><kbd>X</kbd><span>또는 버튼을 <b>누르고 있으면</b> 초록 칸이 올라갑니다</span></div>
+        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −4 · 10분 · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
+    const $ = q => box.querySelector(q), say = $('.fg-say'), barEl = $('.fg-bar'), fishEl = $('.fg-fish'), gauge = $('.fg-gauge i'), root = $('.fg2'), btn = $('.fg-btn');
+    barEl.style.height = barH + '%';
+    fishing = { phase: 'wait', biteAt: performance.now() + 1200 + Math.random() * 2600, last: performance.now(), done: false, fish: c.fish, s, onDone, raf: 0,
+      bar: 10, v: 0, hold: false, fy: 30, ft: 30, nextDart: 0, prog: .3, clean: true, d };
     pose = { face: s.player.face === 'left' ? 'left' : 'right', stage: 0, t0: performance.now(), mapId: s.mapId };
+    const end = success => { const f = fishing; if (!f || f.done) return; f.done = true; cancelAnimationFrame(f.raf); cleanup();
+      if (pose) { pose.stage = 2; pose.t0 = performance.now(); pose.caught = success; const p = pose; setTimeout(() => { if (pose === p) pose = null; }, 1100); }
+      const r = reel(f.s, f.fish, success);
+      if (success && f.clean && r.ok) { F.gainSkill(f.s, 'foraging', 5); r.text += ' 완벽하게 낚았습니다!'; }
+      f.onDone(r); fishing = null; };
     const step = t => {
-      if (!fishing || fishing.done) return;
-      const dt = Math.min(.05, (t - fishing.last) / 1000); fishing.last = t;
-      fishing.pos += fishing.dir * speed * dt;
-      if (fishing.pos > 100) { fishing.pos = 100; fishing.dir = -1; } if (fishing.pos < 0) { fishing.pos = 0; fishing.dir = 1; }
-      mark.style.left = fishing.pos + '%';
-      fishing.raf = requestAnimationFrame(step);
+      const f = fishing; if (!f || f.done) return;
+      const dt = Math.min(.05, (t - f.last) / 1000); f.last = t;
+      if (f.phase === 'wait') { if (t >= f.biteAt) { f.phase = 'bite'; f.biteEnd = t + 900; root.classList.add('bite'); say.textContent = '입질! 지금 낚아채세요!'; } }
+      else if (f.phase === 'bite') { if (t > f.biteEnd) { say.textContent = '물고기가 미끼만 먹고 달아났습니다.'; return end(false); } }
+      else if (f.phase === 'reel') {
+        // 초록 칸: 누르면 위로 힘을 받고, 떼면 가라앉는다. 바닥과 천장에서 튕긴다.
+        f.v += (f.hold ? 150 : -120) * dt; f.v = Math.max(-90, Math.min(90, f.v)); f.bar += f.v * dt;
+        if (f.bar < 0) { f.bar = 0; f.v = -f.v * .35; } if (f.bar > 100 - barH) { f.bar = 100 - barH; f.v = -f.v * .3; }
+        // 물고기: 난이도만큼 자주, 멀리 튄다.
+        if (t > f.nextDart) { f.ft = Math.max(3, Math.min(92, f.fy + (Math.random() - .5) * swim * 2)); f.nextDart = t + (dart * (.5 + Math.random())) * 1000; }
+        f.fy += (f.ft - f.fy) * Math.min(1, dt * (2.2 + d));
+        const inside = f.fy >= f.bar - 2 && f.fy <= f.bar + barH + 2;
+        f.prog += (inside ? .3 : -.24 - .04 * d) * dt; if (!inside) f.clean = false;
+        barEl.style.bottom = f.bar + '%'; barEl.classList.toggle('on', inside); fishEl.style.bottom = f.fy + '%'; fishEl.classList.toggle('wiggle', !inside);
+        gauge.style.height = Math.max(0, Math.min(1, f.prog)) * 100 + '%'; gauge.style.background = f.prog > .66 ? '#6cc36a' : f.prog > .33 ? '#f2c14e' : '#e2735f';
+        if (f.prog >= 1) { say.textContent = '낚았다!'; return end(true); }
+        if (f.prog <= 0) { say.textContent = '줄이 풀렸습니다…'; return end(false); }
+      }
+      f.raf = requestAnimationFrame(step);
     };
+    const press = () => { const f = fishing; if (!f || f.done) return;
+      if (f.phase === 'wait') { say.textContent = '너무 일찍 당겼습니다! 조금 더 기다려 보세요.'; f.biteAt += 900; return; }
+      if (f.phase === 'bite') { f.phase = 'reel'; root.classList.remove('bite'); root.classList.add('reeling'); pose.stage = 1; say.textContent = '물고기를 초록 칸 안에 붙잡아 두세요!'; btn.textContent = '누르고 있기'; }
+      f.hold = true; };
+    const release = () => { if (fishing) fishing.hold = false; };
+    const keyUp = e => { if (['Space', 'KeyX', 'KeyC', 'Enter'].includes(e.code)) release(); };
+    const cleanup = () => { removeEventListener('keyup', keyUp); removeEventListener('pointerup', release); removeEventListener('blur', release); };
+    addEventListener('keyup', keyUp); addEventListener('pointerup', release); addEventListener('blur', release);
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
+    $('.fg-water').addEventListener('pointerdown', e => { e.preventDefault(); press(); });
+    fishing.press = press; fishing.cleanup = cleanup;
     fishing.raf = requestAnimationFrame(step);
-    box.querySelector('[data-fish-hook]').onclick = hook;
     return true;
   }
-  function hook() {
-    if (!fishing || fishing.done) return;
-    const f = fishing; f.done = true; cancelAnimationFrame(f.raf);
-    const success = f.pos >= f.zone[0] - 1 && f.pos <= f.zone[1] + 1;
-    if (pose) { pose.stage = 2; pose.t0 = performance.now(); pose.caught = success; const p = pose; setTimeout(() => { if (pose === p) pose = null; }, 1100); }
-    f.onDone(reel(f.s, f.fish, success)); fishing = null;
-  }
-  function stopFishing() { if (fishing) { cancelAnimationFrame(fishing.raf); fishing = null; } pose = null; }
+  function hook() { fishing?.press?.(); }
+  function stopFishing() { if (fishing) { cancelAnimationFrame(fishing.raf); fishing.cleanup?.(); fishing = null; } pose = null; }
   let pose = null;
   // 렌더러가 피니안을 그릴 때 묻는다: 낚시 중이면 finnian-fishing.webp의 칸 번호(0~5)를 돌려준다.
   function fishFrame(now = performance.now()) {
