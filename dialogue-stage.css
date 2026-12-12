@@ -324,23 +324,23 @@
 #dialogue .stage-cast .sebastian {--fit:1.02; --crop:2%}
 #dialogue .stage-cast .ciel      {--fit:1;    --crop:17%}
 #dialogue .stage-cast .finnian   {--fit:.795; --crop:1%}
-#dialogue .stage-cast .meyrin    {--fit:.97;  --crop:11%}
-#dialogue .stage-cast .bard      {--fit:1.19; --crop:13%}
+#dialogue .stage-cast .meyrin    {--fit:.93; --crop:8.3%}
+#dialogue .stage-cast .bard      {--fit:1.26; --crop:17.8%}
 #dialogue .stage-cast .tanaka    {--fit:.975; --crop:11%}
 #dialogue .stage-cast .snake     {--fit:1.12; --crop:22%}
 #dialogue .stage-cast .lizzy     {--fit:1.02; --crop:12%}
 #dialogue .stage-cast .frances   {--fit:1;    --crop:7%}
 #dialogue .stage-cast .soma      {--fit:1.11; --crop:19%}
-#dialogue .stage-cast .agni      {--fit:1.08; --crop:19%}
-#dialogue .stage-cast .phipps    {--fit:1.14; --crop:27%}
+#dialogue .stage-cast .agni      {--fit:1.145; --crop:24.2%}
+#dialogue .stage-cast .phipps    {--fit:1.21; --crop:32.8%}
 #dialogue .stage-cast .grey      {--fit:1.035;--crop:24%}
 #dialogue .stage-cast .nina      {--fit:1.07; --crop:19%}
-#dialogue .stage-cast .lau       {--fit:1.025;--crop:21%}
+#dialogue .stage-cast .lau       {--fit:1.085; --crop:25.7%}
 
 /* Each seasonal outfit has its own framing, including the hat. */
 body[data-ciel-outfit="spring_coat"]   #dialogue .stage-cast .ciel {--fit:.98; --crop:18%}
-body[data-ciel-outfit="summer_sailor"] #dialogue .stage-cast .ciel {--fit:1.04;--crop:22%}
-body[data-ciel-outfit="autumn_tweed"]  #dialogue .stage-cast .ciel {--fit:1.02;--crop:23%}
+body[data-ciel-outfit="summer_sailor"] #dialogue .stage-cast .ciel {--fit:1; --crop:19.2%}
+body[data-ciel-outfit="autumn_tweed"]  #dialogue .stage-cast .ciel {--fit:.98; --crop:20.1%}
 body[data-ciel-outfit="winter_cape"]   #dialogue .stage-cast .ciel {--fit:1;   --crop:21%}
 
 /* 대화창 안쪽 여백: 둥근 모서리에 글자가 붙지 않도록 넉넉히 */
