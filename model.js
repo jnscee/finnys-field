@@ -293,13 +293,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
           // Library aisles open to the reference shelves and southern door.
           ...[1008,1090,1172,1254,1336].map(x=>['libraryCase',x,237]),
           ['bookWheel',1001,313],['desk',1121,341],['chair',1049,343,'right'],['chair',1192,343,'left'],['globe',1330,325],
-          ...[1000,1256,1336].map(x=>['books',x,437,x===1000?'right':x===1336?'left':'down']),
+          ['books',980,439,'right'],['books',1372,438,'left'],
           // Blue bedchamber. Separate the dressing area from the writing nook.
           ['navySeat',918,820],['marbleTea',920,887],['fern',885,960],['desk',1019,940],['chair',1019,978,'up'],
           ['canopyBed',1211,877,'right'],['candle',1134,858],['candle',1288,858],['crestChest',1211,952],
           ['armoire',1348,790,'left'],['cheval',1352,883,'left'],['uniformValet',1346,966,'left'],
           ['sofa',149,828,'right'],['tea',208,830],['chair',208,858,'up'],['chair',293,877,'right'],['chair',391,877,'left'],
-          ['table',342,877,'right'],['books',512,816,'left'],['table',668,889]
+          ['table',342,877,'right'],['books',554,779]
         ])
       ],
       objects: [
@@ -346,16 +346,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         hallRect(24, 987, 612, 74, 'wall'), hallRect(816, 987, 608, 74, 'wall'),
         hallRect(244, 193, 36, 73, 'bed','right'), hallRect(984,185,48,78,'bed'), hallRect(415, 199, 44, 85, 'bed','left'), hallRect(341,748,49,90,'bed','right'), hallRect(915,748,49,90,'bed','right'),
         ...[305,1120].map(x=>hallRect(x,739,15,248,'wall')), hallRect(1201,194,48,84,'bed'), hallRect(1273,208,83,43,'vivarium'),
-        hallRect(488, 170, 46, 53, 'shelf'), hallRect(378, 177, 44, 45, 'shelf'),
+        hallRect(488, 170, 46, 53, 'shelf'), hallRect(373, 170, 44, 45, 'shelf'),
         hallRect(1035,812,59,45,'tea'), hallRect(342, 869, 64, 47, 'desk','right'),
         hallRect(60, 743, 39, 82, 'shelf','right'), hallRect(1150, 743, 69, 32, 'shelf'),
         hallRect(271, 739, 65, 8, 'shelf'), hallRect(399, 739, 64, 8, 'shelf'),
         hallRect(231,287,62,32,'trunk'),hallRect(410,294,64,32,'trunk'),
         hallRect(308,215,60,42,'desk'),hallRect(325,267,30,26,'chair'),
         hallRect(1092,192,54,42,'linen'),hallRect(1050,194,31,46,'mirror'),hallRect(1100,298,57,35,'desk'),hallRect(1112,349,33,28,'chair'),
-        hallRect(416,881,37,29,'chair'),hallRect(469,879,65,39,'books','left'),hallRect(479,930,55,30,'trunk'),
+        hallRect(416,881,37,29,'chair'),hallRect(544,879,49,42,'books','left'),hallRect(479,930,55,30,'trunk'),
         hallRect(975,823,52,35,'tea'),hallRect(964,877,42,34,'chair'),hallRect(1156,839,88,44,'counter'),
-        hallRect(82,860,56,40,'linen','right'),hallRect(140,867,48,34,'trunk')
+        hallRect(61,863,56,40,'linen'),hallRect(140,867,48,34,'trunk')
       ],
       objects: [
         { id: 'bed', kind: 'bed', ...hallAt(294, 263), label: '피니안의 침대 · 수면' },
@@ -565,10 +565,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     ['emeraldSofa',600,371,'right'],['tea',718,358],['emeraldSofa',838,371,'left'],
     ['fern',533,398],['fern',902,398],['mantel',721,224],
     ['fern',533,245],['books',614,252],['books',824,252],['fern',901,245],
-    ['books',590,610],['emeraldSofa',591,717],['marbleTea',592,785],
+    ['books',517,619,'right'],['emeraldSofa',591,717],['marbleTea',592,785],
     ['salonChair',545,850,'right'],['salonChair',644,850,'left'],
-    ['desk',846,725],['chair',846,752,'up'],['books',874,891],['hallClock',558,929],
-    ['teaBrazier',636,940],['fern',863,606],['books',791,606],['fern',804,944],
+    ['desk',846,725],['chair',846,752,'up'],['books',918,879,'left'],['hallClock',558,929],
+    ['teaBrazier',636,940],['fern',863,606],['books',918,621,'left'],['fern',804,944],
     // Tailoring room with a fitting screen, two machines and work seats.
     ['dressForm',1015,241],['cheval',1090,247],['guestScreen',1187,251],['linenPress',1326,253],
     ...[1083,1287].flatMap(x=>[['sewingMachine',x,356],['chair',x,382,'up']]),
@@ -659,10 +659,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       ['spiceChest',246,816], ['fern',547,946], ['gardenRack',1362,915], ['linen',1327,795]
     ],
     hall2: [
-      ['keyCabinet',121,287], ['fern',200,461], ['books',1156,278], ['urn',1320,281],
+      ['keyCabinet',121,287], ['fern',200,461], ['urn',1320,281],
       ['teaBrazier',106,910], ['fern',513,959], ['books',1193,779], ['fern',1360,949],
       ['fern',82,266], ['books',264,222], ['linen',1260,798], ['guestLuggage',1103,956],
-      ['teaBrazier',1370,381], ['fern',83,967], ['guestLuggage',533,896], ['bench',454,971]
+      ['teaBrazier',1370,381], ['fern',83,967], ['guestLuggage',559,925], ['bench',454,971]
     ],
     hall3: [
       ['keyCabinet',297,214], ['bootStand',463,246], ['linen',1002,217],
@@ -673,23 +673,23 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       ['fern',151,263], ['teaBrazier',368,428], ['keyCabinet',417,246],
       ['books',974,211], ['scoreStand',1306,268], ['cloche',147,730],
       ['fern',980,918], ['teaBrazier',1218,954],
-      ['urn',104,265], ['candle',327,266], ['books',345,484], ['urn',525,273],
+      ['urn',104,265], ['candle',327,266], ['books',80,453,'right'], ['urn',525,273],
       ['fern',963,283], ['candle',1291,331], ['linen',1271,642], ['urn',1248,855],
-      ['displayHutch',310,979], ['fern',341,939]
+      ['fern',341,939]
     ],
     upperGallery: [
       ['bootStand',321,469], ['fern',173,434], ['teaBrazier',471,429], ['guestLuggage',679,210],
-      ['books',993,271], ['fern',857,464], ['bootStand',1151,476], ['books',1311,412],
+      ['fern',857,464], ['bootStand',1151,476], ['books',1376,449,'left'],
       ['keyCabinet',84,968], ['teaBrazier',299,899], ['guestLuggage',422,962], ['fern',601,756],
-      ['books',858,889], ['guestLuggage',982,962], ['fern',1164,707], ['linen',1294,753],
+      ['books',816,761,'right'], ['guestLuggage',982,962], ['fern',1164,707], ['linen',1294,753],
       ['guestLuggage',90,412], ['keyCabinet',350,436], ['mapCabinet',435,240], ['guestLuggage',640,481],
       ['fern',778,217], ['guestLuggage',988,433], ['urn',1372,393], ['guestLuggage',1168,210],
       ['cloche',89,844], ['fern',319,939], ['keyCabinet',627,787], ['guestLuggage',617,825],
-      ['urn',818,870], ['mapCabinet',1047,934], ['cloche',1358,812], ['guestLuggage',1146,883]
+      ['urn',818,870], ['cloche',1358,812], ['guestLuggage',1146,883]
     ],
     staffGallery: [
       ['linen',118,308], ['fern',425,365], ['bench',171,950], ['linen',368,953],
-      ['books',625,738], ['teaBrazier',851,842], ['fern',527,497],
+      ['teaBrazier',851,842], ['fern',527,497],
       ['guestLuggage',989,439], ['linen',1160,447], ['linen',1060,723], ['guestLuggage',1260,735]
     ]
   };
@@ -702,22 +702,38 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   // Back panels of these pieces are placed against the wall face. Shift
   // their footprints by the same amount as their art.
   const wallStorage = new Set(['books','libraryCase','displayHutch','keyCabinet',
-    'crockery','oakArmoire','armoire','celadonCabinet','mapCabinet','linen',
-    'uniformValet','potRack','spiceChest','saddleRack']);
-  for (const id of ['hall','hall2','grandHall','upperGallery']) {
-    const map = MAPS[id];
-    for (const piece of map.solids) {
-      const base = piece.furnitureBase;
-      if (!base || !wallStorage.has(piece.kind) || piece.facing !== 'down') continue;
-      const center = base.x + base.w/2;
-      const nearest = map.solids.find(wall => wall.kind === 'wall' &&
-        center - base.w/2 >= wall.x - .015 && center + base.w/2 <= wall.x + wall.w + .015 &&
-        base.y >= wall.y + wall.h - .12 && base.y - wall.y - wall.h <= 1.38);
-      if (!nearest) continue;
-      const shift = nearest.y + nearest.h + .02 - base.y;
-      base.y += shift;
-      piece.y += shift;
+    'crockery','oakArmoire','armoire','celadonCabinet','mapCabinet','linen','linenPress',
+    'uniformValet','potRack','spiceChest','saddleRack','shelf']);
+  const sideStorage = new Set(['books','libraryCase','displayHutch']);
+  function setAgainstWall(map,piece) {
+    const base=piece.furnitureBase;
+    if (!base || !wallStorage.has(piece.kind)) return;
+    const side=sideStorage.has(piece.kind) && (piece.facing==='left' || piece.facing==='right');
+    const walls=map.solids.filter(o=>o.kind==='wall');
+    for (const wall of walls) {
+      let dx=0, dy=0;
+      if (side) {
+        if (base.y < wall.y-.015 || base.y+base.h > wall.y+wall.h+.015) continue;
+        dx=piece.facing==='right' ? wall.x+wall.w+.02-base.x : wall.x-.02-base.x-base.w;
+        if (Math.abs(dx)>1.27) continue;
+      } else {
+        if (base.x < wall.x-.015 || base.x+base.w > wall.x+wall.w+.015) continue;
+        dy=wall.y+wall.h+.02-base.y;
+        if (dy>.14 || dy< -1.45) continue;
+      }
+      const x=piece.x+dx, y=piece.y+dy;
+      const overlaps=o=>x+piece.w>o.x+.04 && x<o.x+o.w-.04 &&
+        y+piece.h>o.y+.04 && y<o.y+o.h-.04;
+      if (map.solids.some(o=>o!==piece && overlaps(o)) || map.portals.some(overlaps)) continue;
+      if (map.objects.some(o=>o.kind!=='npc' && o.x>x-.08 && o.x<x+piece.w+.08 &&
+          o.y>y-.08 && o.y<y+piece.h+.08)) continue;
+      base.x+=dx; base.y+=dy;
+      piece.x=x; piece.y=y;
+      break;
     }
+  }
+  for (const map of Object.values(MAPS)) {
+    if (map.interior) for (const piece of map.solids) setAgainstWall(map,piece);
   }
 
   // Non-directional pieces use their straight elevation. Only exact profiles

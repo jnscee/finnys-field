@@ -908,6 +908,14 @@
           }
         }
       } else if(item.flight){
+        if (!item.down) {
+          // Close the transparent corners of the up-flight against the side
+          // and back walls with the same dark timber as the stair rails.
+          const rail=p.scale*3, x=p.x-w/2, y=p.y-h;
+          fill(c,x,y,w,h,'#493932');
+          fill(c,x+rail,y+rail,w-rail*2,h-rail,'#755a43');
+          fill(c,x,y,w,rail,'#a38260');
+        }
         this.drawInked(c,item.flight.img,p.x-w/2,p.y-h,w,h,'prop');
       } else if (item.img) {
         const sc = (item.visualScale || 1) * p.scale;
