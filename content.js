@@ -548,7 +548,7 @@
     if (!r.ok || (mapId !== 'woods' && mapId !== 'camp')) return r;
     const roll = hash(s.day, mapId, objectId);
     if (roll % 100 >= 55) return r;
-    const pick = FORAGE[season(s).index][(roll >> 8) % 2];
+    const pick = FORAGE[season(s).index][(roll >>> 8) % 2];
     if (!F.addItem(s, pick)) return r;
     F.save(s);
     return { ...r, text: `${r.text} 근처에서 ${I[pick].name}${josa(I[pick].name, '을', '를')} 발견했습니다.`, forage: pick };
@@ -857,15 +857,15 @@
       for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) list.push({ kind: 'bday', title: `${F.NPC_NAMES[id]} 생일`, note: '선물 친밀도 두 배' });
       if (s.quests.firstHarvest && ((d.year - 1) * 112 + d.index * 28 + day) % 7 === 0) list.push({ kind: 'taste', title: '시식회', note: '주방의 바르도' });
       for (const x of EXT) { const t = strip(x.dayMarks?.(s, abs)); if (t) list.push({ kind: 'guest', title: `${t} 방문`, note: '저택에 손님이 옵니다' }); }
-      const sky = (day === d.day || day === d.day + 1) && F.hooks.sky ? F.hooks.sky(abs, s) : '';
-      if (sky && sky !== 'clear') list.push({ kind: 'rain', title: day === d.day ? skyName[sky] : `예보 · ${skyName[sky]}`, note: '밭에 물을 주지 않아도 됩니다' });
+      const sky = day === d.day && F.hooks.sky ? F.hooks.sky(abs, s) : '';   // 19세기라 예보는 없다: 오늘 날씨만
+      if (sky && sky !== 'clear') list.push({ kind: 'rain', title: skyName[sky], note: '밭에 물을 주지 않아도 됩니다' });
       return list;
     };
     const days = Array.from({ length: 28 }, (_, k) => ({ day: k + 1, events: eventsOn(k + 1) }));
     const label = { fest: '축제', bday: '생일', taste: '시식회', guest: '손님', rain: '날씨' };
     const cells = days.map(({ day, events }) => `<div class="cal2-day ${day === d.day ? 'today' : day < d.day ? 'past' : ''}" title="${esc(events.map(e => e.title).join(', '))}"><b>${day}</b><span>${[...new Set(events.map(e => e.kind))].map(k => `<i class="${k}"></i>`).join('')}</span></div>`).join('');
     const upcoming = days.filter(x => x.day >= d.day).flatMap(x => x.events.map(e => ({ ...e, day: x.day }))).slice(0, 8);
-    const today = F.hooks.sky ? F.hooks.sky(s.day, s) : (s.weather === 'rain' ? 'rain' : 'clear'), tomorrow = F.hooks.sky ? F.hooks.sky(s.day + 1, s) : '';
+    const today = F.hooks.sky ? F.hooks.sky(s.day, s) : (s.weather === 'rain' ? 'rain' : 'clear'), tomorrow = '';
     const crops = Object.values(C).filter(x => x.seasons?.includes(d.index)).map(x => x.name);
     const note = EXT.map(x => x.calendarNote?.(s) || '').join('').replace(/^(<br>)+/, '');
     return `<div class="cal2">

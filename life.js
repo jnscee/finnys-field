@@ -563,7 +563,6 @@
       if (was === 'storm') { const got = { timber: 3, fiber: 2 }; F.receiveItems(s, got); notes.push('간밤의 폭풍에 떨어진 가지와 덩굴을 주웠습니다 · 목재 3 · 식물 섬유 2.'); }
       if (sky === 'storm') notes.push('오늘은 폭풍이 붑니다. 비가 밭을 적시고, 연못에는 메기가 올라옵니다.');
       if (sky === 'snow') notes.push('눈이 내립니다. 눈은 밭에 물을 주지 못하니 물뿌리개를 챙기세요.');
-      const next = skyFor(s.day + 1); if (next !== 'clear') notes.push(`내일 예보 · ${({ rain: '비', storm: '폭풍', snow: '눈' })[next]}.`);
       const ready = c.cellar.jobs.filter(j => j.ready <= s.day).length; if (ready) notes.push(`저장실에 맡긴 것 ${ready}개가 완성되었습니다.`);
       if (c.cat.adopted && hash('catgift', s.day) % 5 === 0) { const id = FORAGE[season(s).index][hash('catpick', s.day) % 2]; F.receiveItems(s, { [id]: 1 }); notes.push(`‘${c.cat.name}’${josa(c.cat.name, '이', '가')} 문 앞에 ${I[id].name}${josa(I[id].name, '을', '를')} 물어다 놓았습니다.`); }
       if (season(s).year > c.audit.year) notes.push('한 해가 지났습니다. 시엘에게 가서 연간 정원 감사 결과를 들어 보세요.');

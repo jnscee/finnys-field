@@ -65,7 +65,7 @@
     if (s.weather === 'rain') pool.push(g.rain, g.rain);
     if (num(s.relationships?.[id]) >= 30) pool.push(g.close);
     if (ended(s)) pool.push(g.after);
-    return pool[(pick >> 8) % pool.length];
+    return pool[(pick >>> 8) % pool.length];
   }
   if (H?.hello) { const hello = H.hello; H.hello = (s, id) => greeting(s, id) || hello(s, id); }
 

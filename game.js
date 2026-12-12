@@ -1475,8 +1475,26 @@
     cooldown=heavy?.85:.34;S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=10;heavyCooldown=4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
     const d=DIR[S.player.face];let hits=0;
     enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158:84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0))*(heavy?1.8:1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);}});
-    if(hits)shake=heavy?8:3;updateHUD();
+    if(hits)shake=heavy?8:3;
+    // 사람을 치면: 맞은 사람이 한마디 한다(같은 사람은 잠깐 동안 한 번만).
+    {const now=performance.now();for(const n of [...npcs,...buddies]){if(!n?.id||n.arrival?.departing)continue;const dx=n.x-S.player.x,dy=n.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);
+      if(dist<(heavy?158:72)&&(heavy||dot>.2)&&now-(ouchAt[n.id]||0)>1400){ouchAt[n.id]=now;const l=OUCH[n.id]||['아야! 왜 때려요!'],k=(ouchN[n.id]=(ouchN[n.id]||0)+1);
+        addEffect('say',n.x,n.y-132,{text:l[(k-1)%l.length],maxAge:2.1});addEffect('dust',n.x,n.y-30);n.flinch=.3;sfx('hit');}}}
+    updateHUD();
   }
+  const ouchAt={},ouchN={};
+  const OUCH={
+    sebastian:['……피니. 방금 저를 치신 건가요?','장갑이 더러워졌군요. 피니 탓입니다.','훈련이 필요하시면 말로 하시죠.'],
+    bard:['아야! 왜 때려?!','야! 나 불 앞이야!','이 녀석, 힘 좀 빼!'],
+    meyrin:['꺄악! 왜 때리십니까요?!','아야야, 안경 날아갈 뻔했습니다요!','저 아무것도 안 깼습니다요!'],
+    tanaka:['호호호…… 아이고 허리야.','호호호. 젊은이는 힘이 넘치는군요.','호…… 차가 쏟아질 뻔했습니다.'],
+    ciel:['……피니안. 지금 뭐 한 거야?','아파! 당주를 치는 정원사가 어디 있어!','세바스찬! ……아니, 됐어.'],
+    snake:['아파, 라고 에밀리가 말했어. ……나도 아파.','왜 때려, 라고 오스카가 물었어.','물어 버린다, 라고 키츠가 말했어. ……농담이야.'],
+    lizzy:['꺄! 피니, 왜 때려!','리본이 풀렸잖아!'],frances:['……좋은 주먹이다. 다시 해 보겠나?','자세가 틀렸다. 다시.'],
+    soma:['아야! 왜 때려, 피니!','아그니! 피니가 때렸어!'],agni:['소마 님이 아니라 다행입니다.','좋은 힘입니다, 피니안 님.'],
+    phipps:['……소년. 방금 그건 못 본 걸로 하지.','소매가 터졌다. ……꿰매 주지.'],grey:['오, 한판 하자는 거냐고~?','아프잖아~! 백작한테 이를 거야.'],
+    nina:['어머! 옷에 주름 가잖아!','정원사 소년! 이건 실크라고!'],lau:['아야. ……방금 뭐였지?','이런, 손이 맵군.']
+  };
   function defeatEnemy(e){
     e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;for(const line of window.GardenContent?.partyWin?.(S,!!(e.boss||e.elite),Math.random())||[])toast(line,'good');F.gainSkill(S,'combat',e.boss?40:12);const xp=e.boss?100:25;S.player.xp+=xp;
     const money=e.boss?100:12;S.gold+=money;const loot=F.receiveItems(S,e.boss?{iron:3}:e.type==='raider'?{fiber:2,iron:1}:{fiber:2});
@@ -1656,6 +1674,7 @@
     return null;
   }
   function updateNPCs(dt,time){
+    for(const n of [...npcs,...buddies])if(n.flinch>0)n.flinch=Math.max(0,n.flinch-dt);
     const reschedule = schedulePhase !== Math.floor(S.minutes/30);
     schedulePhase = Math.floor(S.minutes/30);
     const changed = reschedule && window.GardenContent?.schedule?.(S);

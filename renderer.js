@@ -388,6 +388,7 @@
       rot+=Math.sin(time*.0009+(p.x||0)*.007)*.014*idle;   // 서 있을 때 천천히 체중을 옮긴다
       const turnK=Math.max(0,1-(time-m.turn)/150);
       let sx=(1-hop*.005+land*.03+settleS*.5-breath*.5)*(1-Math.sin(turnK*Math.PI)*.12),sy=1+hop*.009-land*.035-settleS+breath;
+      if(p.flinch>0){const f=p.flinch/.3;rot+=Math.sin(time*.09)*.09*f;sx*=1+.06*f;sy*=1-.07*f;}   // 맞았을 때 움찔
       if(calm){hop=p.moving&&step?1:0;rot=0;sx=1;sy=1;}
       const ground=(rx,ry)=>shadow(c,p.x,p.y,rx*(1-hop*.035),ry*(1-hop*.035));
       const fishing=isPlayer&&window.GardenContent?.fishFrame?.();
@@ -863,6 +864,16 @@
         c.globalAlpha=1-t;c.strokeStyle=color;c.lineWidth=7*(1-t)+1;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();
         c.strokeStyle='#fff0c1';c.lineWidth=2;c.beginPath();c.arc(x,y,Math.max(1,r-9),0,Math.PI*2);c.stroke();
         for(let i=0;i<12;i++){const a=i*Math.PI/6+.15;this.sparkle(c,x+Math.cos(a)*r,y+Math.sin(a)*r,4*(1-t)+1,color);}
+      }else if(e.kind==='say'){
+        // 말풍선: 처음에 톡 튀어나오고, 끝에 흐려진다.
+        const pop=Math.min(1,e.age/.12),fade=Math.min(1,(e.maxAge-e.age)/.35),s=.7+.3*Math.sin(pop*Math.PI/2)+(pop<1?0:0);
+        c.font='bold 15px "Noto Sans KR", sans-serif';c.textAlign='center';c.textBaseline='middle';
+        const w=Math.min(300,c.measureText(e.text).width+26),h=32,bx=x,by=y-Math.min(1,e.age*6)*6;
+        c.globalAlpha=Math.max(0,fade);c.translate(bx,by);c.scale(s,s);
+        c.fillStyle='#22382f33';c.beginPath();c.roundRect(-w/2+2,-h/2+3,w,h,14);c.fill();
+        c.fillStyle='#fffaf0';c.strokeStyle='#5b4a35';c.lineWidth=2;c.beginPath();c.roundRect(-w/2,-h/2,w,h,14);c.fill();c.stroke();
+        c.beginPath();c.moveTo(-7,h/2-1);c.lineTo(0,h/2+9);c.lineTo(7,h/2-1);c.closePath();c.fill();c.beginPath();c.moveTo(-7,h/2);c.lineTo(0,h/2+9);c.lineTo(7,h/2);c.stroke();
+        c.fillStyle='#3d2f22';c.fillText(e.text,0,1);
       }else if(e.kind==='text'||e.text){c.font='bold '+(e.big?22:16)+'px "Noto Sans KR", sans-serif';c.textAlign='center';c.strokeStyle='#22382fe0';c.lineWidth=4;c.strokeText(e.text||'',x,y-t*35);c.fillStyle=e.color||'#fff0b1';c.fillText(e.text||'',x,y-t*35);}
       else if(e.kind==='slash'||e.kind==='attack'){
         const r=24+t*25,ang=e.angle??({right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[e.face]||0);c.translate(x,y-18);c.rotate(ang);c.strokeStyle=e.color||'#f5e5b8';c.lineWidth=7*(1-t)+1;c.beginPath();c.arc(0,0,r,-1.1,.9);c.stroke();c.strokeStyle='#fffbe3';c.lineWidth=2;c.beginPath();c.arc(0,0,r+5,-.8,.6);c.stroke();

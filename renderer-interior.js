@@ -271,9 +271,18 @@
     }
     pool(c, x + w * .32, y + h * .6, w * .65, h * .6, '#ffe3951c');
   }
-  function windowLight(c, wall) {
-    const w = wall.w * T, d = wall.h * T;
-    if (w <= d || d <= 75 || wall.y * T >= 1050 || w <= 245) return;
+  // 창으로 드는 햇빛: 낮에만 또렷하고, 아침·저녁엔 옅게, 비 오는 날엔 흐리게, 밤에는 없다.
+  function lightPhase(state) {
+    const m = +state?.minutes || 600;
+    if (m < 360 || m >= 1110) return 'night';
+    if (state?.weather === 'rain') return 'rain';
+    return m < 420 || m >= 1020 ? 'dusk' : 'day';
+  }
+  const LIGHT = { day: 1, dusk: .45, rain: .3, night: 0 };
+  function windowLight(c, wall, phase = 'day') {
+    const w = wall.w * T, d = wall.h * T, k = LIGHT[phase] ?? 1;
+    if (!k || w <= d || d <= 75 || wall.y * T >= 1050 || w <= 245) return;
+    c.save(); c.globalAlpha = k;
     const n = Math.max(1, Math.floor(w / 260)), y = (wall.y + wall.h) * T;
     for (let i = 0; i < n; i++) {
       const x = wall.x * T + (i + .5) * w / n;
@@ -286,6 +295,7 @@
       }
       c.restore();
     }
+    c.restore();
   }
 
   class ManorRenderer extends Base {
@@ -392,7 +402,8 @@
       return super.background(map);
     }
     interiorGround(map) {
-      if (this.iGroundCache.has(map.id)) return this.iGroundCache.get(map.id);
+      const phase = lightPhase(this.lastState), key = map.id + ':' + phase;
+      if (this.iGroundCache.has(key)) return this.iGroundCache.get(key);
       const out = makeCanvas(map.w*T/2,map.h*T/2), c=out.getContext('2d');
       c.scale(.5, .5); c.imageSmoothingEnabled = false;
       fill(c, 0, 0, map.w * T, map.h * T, '#414c49');
@@ -438,14 +449,14 @@
         const x = wall.x * T, y = wall.y * T, w = wall.w * T, h = wall.h * T;
         fill(c, x, y, w, h, '#667267'); fill(c, x + 3, y + 3, Math.max(1, w - 6), Math.max(1, h - 6), '#a8b3a1');
         for (const d of [36, 18, 8]) fill(c, x - d, y - d, w + 2 * d, h + 2 * d, '#28183119');
-        windowLight(c, wall);
+        windowLight(c, wall, phase);
       }
       // Furniture footings are on the ground and cannot drift away from solids.
       for (const o of (map.solids || []).filter(s => s.kind !== 'wall' && s.kind !== 'stairs')) {
         const scale = o.furnitureBase ? this.model.MANOR_FURNITURE_SCALE : 1;
         fill(c, o.x * T + 2 * scale, o.y * T + 4 * scale, o.w * T - 4 * scale, o.h * T - 2 * scale, '#403f3730');
       }
-      this.iGroundCache.set(map.id, out); return out;
+      this.iGroundCache.set(key, out); return out;
     }
     // Long structural walls often span two or more rooms. Divide the art at
     // the partition centres, preserving the original wall and doorway geometry.
@@ -871,6 +882,50 @@
       if (p.x < -item.w || p.x > this.width + item.w || p.y < -30 || p.y > this.height + 30) return;
       oval(c, p.x, p.y, item.w * p.scale * .47, Math.min(15 * scale, item.d * .22 + 4 * scale) * p.scale, window.FinnyDesktop?'#2e45312b':'#291d3058');
     }
+    // 실내의 시간: 저녁엔 노을빛으로 살짝, 밤엔 푸르게 어두워지고 피니안 둘레로 촛불빛이 남는다.
+    interiorNight(c, state, player, map, time = 0) {
+      const m = +state.minutes || 600, phase = lightPhase(state);
+      const night = m >= 1110 || m < 330 ? 1 : m >= 1020 ? (m - 1020) / 90 : m < 390 ? (390 - m) / 60 : 0;
+      const rain = phase === 'rain' ? .12 : 0;
+      if (night <= 0 && !rain) return;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'multiply';
+      c.fillStyle = night > 0 ? `rgba(${Math.round(255 - 150 * night)},${Math.round(236 - 130 * night)},${Math.round(214 - 60 * night)},1)` : 'rgba(214,220,226,1)';
+      c.fillRect(0, 0, this.width, this.height);
+      if (night > .05) {
+        const p = project(this.bView, player.x, player.y - 30), s = p.scale || 1, r = 330 * s;
+        c.globalCompositeOperation = 'screen';
+        const g = c.createRadialGradient(p.x, p.y, 10 * s, p.x, p.y, r);
+        g.addColorStop(0, `rgba(255,196,120,${.34 * night})`); g.addColorStop(.45, `rgba(214,140,70,${.14 * night})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g; c.fillRect(0, 0, this.width, this.height);
+      }
+      // 촛대·벽난로·화덕에 불이 들어온다. 해 질 녘부터 켜지고, 불꽃은 조금씩 일렁인다.
+      if (night > .05 && map) {
+        const lights = (map.solids || []).filter(o => ['candle', 'mantel', 'stove', 'teaBrazier'].includes(o.kind));
+        for (const o of lights) {
+          const bx = (o.x + o.w / 2) * T, by = (o.y + o.h) * T, p = project(this.bView, bx, by);
+          if (p.x < -200 || p.y < -200 || p.x > this.width + 200 || p.y > this.height + 200) continue;
+          const s = p.scale || 1, seed = (o.x * 7.1 + o.y * 3.3), flick = 1 + Math.sin(time * .013 + seed) * .06 + Math.sin(time * .031 + seed * 2) * .04;
+          const candle = o.kind === 'candle', fy = p.y - (candle ? 66 : o.kind === 'mantel' ? 28 : 22) * s;
+          c.globalCompositeOperation = 'screen';
+          const r = (candle ? 120 : 150) * s * flick, g = c.createRadialGradient(p.x, fy, 2 * s, p.x, fy, r);
+          g.addColorStop(0, `rgba(255,214,140,${.55 * night})`); g.addColorStop(.35, `rgba(255,170,80,${.22 * night})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = g; c.fillRect(p.x - r, fy - r, r * 2, r * 2);
+          // 바닥에 비친 빛
+          c.fillStyle = `rgba(255,190,110,${.10 * night})`; c.beginPath(); c.ellipse(p.x, p.y + 2 * s, 46 * s * flick, 16 * s, 0, 0, Math.PI * 2); c.fill();
+          if (candle) {
+            c.globalCompositeOperation = 'source-over';
+            for (const dx of [-7, 0, 7]) {
+              const fx = p.x + dx * s, h = (7 + Math.sin(time * .02 + seed + dx) * 1.2) * s, top = fy - (dx ? 0 : 3 * s);
+              const fl = c.createLinearGradient(fx, top - h, fx, top + 2 * s);
+              fl.addColorStop(0, `rgba(255,250,210,${night})`); fl.addColorStop(.6, `rgba(255,196,90,${night})`); fl.addColorStop(1, `rgba(230,120,40,${.8 * night})`);
+              c.fillStyle = fl; c.beginPath(); c.ellipse(fx, top - h * .4, 2.2 * s, h * .6, 0, 0, Math.PI * 2); c.fill();
+            }
+          }
+        }
+      }
+      c.restore();
+    }
     draw(state, visual = {}) {
       const map = this.model.MAPS[state.mapId];
       if (!map?.interior) { this.iActive = false; super.draw(state, visual); return; }
@@ -897,6 +952,7 @@
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
       for (const l of window.GardenContent?.worldLayers?.(state, map) || []) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.y, () => l.draw(c)) });
       this.drawDepthLayers(c,scene,layers,state,map,true);
+      this.interiorNight(c, state, player, map, time);
       const focusStart=measuring?performance.now():0;
       this.edgeFocus(c,visual,player,npcs);
       c=this.focusForeground(c);
