@@ -3,7 +3,7 @@
   --menu-width: clamp(170px, 20vw, 306px);
   --row-height: clamp(34px, 5.7vh, 54px);
   --menu-gap: clamp(4px, .85vh, 10px);
-  background: #faf5ea url("assets/title-estate-cast.webp?v=2") center / cover no-repeat;
+  background: #fbf5ec;
 }
 #startScreen:not(.hidden) {
   display: grid;
@@ -46,14 +46,14 @@
   content:"";display:block;position:absolute;left:9%;top:calc(50% - 4px);width:8px;height:8px;
   background:#f8db7e;border:1px solid #fff4c5;border-radius:1px;transform:rotate(45deg)
 }
-#startScreen .past-game {left:1.4vw;right:auto;bottom:max(9px,env(safe-area-inset-bottom));font-size:clamp(11px,1.1vw,15px);background:#fff9edee;color:#354e3c;padding:4px 12px}
-#startScreen.title-duo {--menu-x:50%;background-image:url("assets/title-estate-duo.webp?v=2")}
+#startScreen .past-game {left:max(1.4vw, 156 * var(--frame-unit, 0px));right:auto;bottom:max(9px,env(safe-area-inset-bottom));font-size:clamp(11px,1.1vw,15px);background:#fff9edee;color:#354e3c;padding:4px 12px}
+#startScreen.title-duo {--menu-x:50%;background:#faf5ea url("assets/title-estate-duo.webp?v=2") center / cover no-repeat}
 @media(max-aspect-ratio:1/1) {
   #startScreen,#startScreen.title-duo {--menu-x:50%;--menu-width:min(70vw,320px);--row-height:clamp(36px,5.2vh,48px);
     background-color:#faf5ea;background-size:auto 51%;background-position:82% top}
   #startScreen:not(.hidden){grid-template-rows:minmax(0,1fr) auto auto auto minmax(40px,.07fr);align-content:end}
   #startScreen h1 {width:min(68vw,36vh,350px);margin-bottom:1vh}
-  #startScreen .past-game {left:50%;transform:translateX(-50%);white-space:nowrap}
+  #startScreen .past-game {left:50%;translate:none;transform:translateX(-50%);white-space:nowrap}
 }
 @media(max-height:450px) and (min-aspect-ratio:1/1) {
   #startScreen {--row-height:32px;--menu-gap:3px}
@@ -64,3 +64,48 @@
 #startScreen .title-ambient{display:none}
 /* 낮은 가로 화면에서 아래 링크 띠가 세로로 늘어나 메뉴를 가리지 않게 한다 */
 #startScreen .past-game{top:auto;height:auto}
+
+/* 단체 원화 왼쪽의 종이 여백에만 메뉴를 놓고, 가로·세로 배율을 맞춘다. */
+#startScreen:not(.title-duo)::before {
+  display:block;
+  z-index:-1;
+  inset:50% 0 auto auto;
+  transform:translateY(-50%);
+  width:100%;
+  aspect-ratio:1672 / 941;
+  background:url("assets/title-estate-cast.webp?v=3") right center / contain no-repeat;
+  box-shadow:none;
+}
+@media (aspect-ratio > 1/1) {
+  #startScreen:not(.title-duo) {
+    --menu-x:max(16.5%, 50% - 58vh);
+    --menu-width:clamp(112px, 18vw, 306px);
+  }
+  #startScreen:not(.title-duo) h1 {width:min(31vw, 60vh, 570px)}
+}
+@media (min-aspect-ratio:16/9) {
+  #startScreen:not(.title-duo)::before {
+    height:100%; width:auto;
+    mask-image:linear-gradient(to right, transparent, black 12%);
+  }
+}
+@media (aspect-ratio < 16/9) {
+  #startScreen:not(.title-duo)::before {
+    mask-image:linear-gradient(transparent .25%, black 2.5%, black 91%, transparent);
+  }
+}
+@media (max-aspect-ratio:1/1) {
+  #startScreen:not(.title-duo) {
+    background-color:#fbf5ec;
+    padding-block:min(46vh, 71vw) 40px;
+    grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr);
+  }
+  #startScreen:not(.title-duo)::before {
+    top:0; transform:none;
+    width:auto; height:min(52%, 73vw);
+    mask-image:linear-gradient(black 85%, transparent);
+  }
+}
+@media (max-height:450px) and (aspect-ratio > 1/1) {
+  #startScreen:not(.title-duo) h1 {width:min(30vw, 48vh)}
+}
