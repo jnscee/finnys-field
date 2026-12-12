@@ -1,0 +1,93 @@
+// node --test tests/music.cjs
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'../game.js'),'utf8');
+const section=source.slice(source.indexOf('  const titleMusicFile'),source.indexOf('  function mixAudio()'));
+function game(){
+  const tracks=[];
+  class Audio extends EventTarget {
+    constructor(){super();this.paused=true;this.currentTime=0;tracks.push(this);}
+    play(){this.paused=false;return new Promise(resolve=>{this.ready=resolve;});}
+    pause(){this.paused=true;}
+    removeAttribute(){this.src='';}
+    load(){this.currentTime=0;this.error=null;this.paused=true;}
+    fail(){this.error={code:4};this.dispatchEvent(new Event('error'));}
+  }
+  const ctx={Audio,document:new EventTarget(),localStorage:{getItem:()=>null},$:id=>id==='musicNotice'?{}:null,
+    F:{getSeason:()=>({index:0,day:1})},S:{day:1,musicSeed:42},started:true,dialogue:null,
+    modalType:'',musicOn:true,soundOn:true,map:()=>ctx.area,area:{}};
+  ctx.window=ctx;
+  vm.runInNewContext(section+';this.current=()=>musicRequest?.track;',ctx);
+  const choose=(area={},npc=null,modal='')=>{
+    ctx.area=area;ctx.dialogue=npc?{cast:npc}:null;ctx.modalType=modal;
+    ctx.syncMusic();return ctx.current();
+  };
+  return {ctx,choose,tracks};
+}
+
+test('Handoff waits for playback, keeps the outgoing position and cancels obsolete loads',async()=>{
+  const {ctx,choose,tracks}=game();
+  const farm=choose();await farm.ready();farm.currentTime=27;
+  const woods=choose({ground:'forest'});
+  assert(!farm.paused);
+  assert.equal(choose(),farm);
+  await woods.ready();
+  assert(woods.paused && !farm.paused);
+  assert.equal(choose({ground:'forest'}),woods);
+  await woods.ready();woods.currentTime=12;
+  assert(farm.paused);
+  await choose().ready();
+  assert.equal(farm.currentTime,27);
+  assert.equal(choose({ground:'forest'}).currentTime,12);
+  ctx.document.hidden=true;ctx.syncMusic();
+  assert(tracks.every(t=>t.paused));
+  ctx.document.hidden=false;ctx.syncMusic();
+  assert.equal(ctx.current().currentTime,12);
+});
+
+test('Conversation and cooking resume separately even after old audio buffers are released',async()=>{
+  const {choose,tracks}=game();
+  const farm=choose();await farm.ready();farm.currentTime=21;
+  const theme=choose({},'bard');await theme.ready();theme.currentTime=8;
+  const cook=choose({},'bard','cook');await cook.ready();cook.currentTime=17;
+  await choose({},'bard').ready();assert.equal(theme.currentTime,8);
+  await choose().ready();
+  await choose({},null,'cook').ready();assert.equal(cook.currentTime,17);
+  for(const npc of ['meyrin','tanaka','ciel','lizzy','soma','agni','snake'])await choose({},npc).ready();
+  assert(!farm.src);
+  assert.equal(choose().currentTime,21);
+  await choose({},'bard').ready();
+  assert.equal(choose({},'bard').currentTime,8);
+  assert.equal(tracks.filter(t=>!t.paused).length,1);
+});
+
+test('Broken overlays fall back and the manor advances when the song ends',async()=>{
+  const {choose,ctx}=game();
+  const farm=choose();await farm.ready();farm.currentTime=10;
+  choose({},'nina').fail();
+  assert.equal(ctx.current(),farm);
+  choose({},null,'cook').fail();
+  assert.equal(ctx.current(),farm);
+  assert.equal(farm.currentTime,10);
+  const manor=choose({interior:true});await manor.ready();
+  assert.equal(manor.loop,false);
+  manor.paused=true;manor.dispatchEvent(new Event('ended'));
+  assert.notEqual(ctx.current(),manor);
+  const next=ctx.current();await next.ready();
+  next.fail();
+  assert.equal(ctx.current(),manor);
+  assert.equal(manor.loop,true);
+});
+
+test('Meyrin uses the Southern Sea track, distinct from the manor playlist',async()=>{
+  const {choose}=game();
+  const manor=choose({interior:true});await manor.ready();manor.currentTime=19;
+  const meyrin=choose({interior:true},'meyrin');await meyrin.ready();
+  assert.equal(meyrin.src,'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/Suikoden%20Tierkreis%20OST%20-%20D1%20-%2021.%20Maw%20Entrance%20of%20the%20Southern%20Sea.m4a');
+  meyrin.currentTime=24;
+  await choose({interior:true}).ready();
+  assert.equal(manor.currentTime,19);
+  assert.equal(choose({interior:true},'meyrin').currentTime,24);
+});

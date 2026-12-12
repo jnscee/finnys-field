@@ -6,7 +6,7 @@
   const { num, rec, ok, fail, josa } = G._, T = F.TILE, I = F.ITEMS;
   const PER = 36, MAX = 6, COST = { timber: 40, stone: 10 };
   // 작업대 문 앞 한 줄에 늘어놓는다. 작업대를 옮기면(맵 편집기) 상자도 따라간다.
-  const SPOT_DX = [1.75, 2.8, -1.45, -2.3, 3.85, -4.95];
+  const SPOT_DX = [1.75, 2.8, -1.45, -2.5, 3.85, -4.95];
   const spot = i => { const wb = F.MAPS.garden.objects.find(o => o.id === 'workbench') || { x: 33.1, y: 23.7 }; return [+(wb.x + SPOT_DX[i]).toFixed(2), +(wb.y + .95).toFixed(2)]; };
   const st = s => { const c = s.content || (s.content = {}); if (!rec(c.chests)) c.chests = { n: 1 }; c.chests.n = Math.max(1, Math.min(MAX, Math.floor(num(c.chests.n)) || 1)); return c.chests; };
   const cap = s => st(s).n * PER;
@@ -23,9 +23,17 @@
       if (i >= n && at >= 0) list.splice(at, 1);
     }
   }
-  function drawChest(g, x, y) {
+  function drawChest(g, x, y, renderer) {
     g.save();
     g.fillStyle = 'rgba(40,30,20,.28)'; g.beginPath(); g.ellipse(x, y + 2, 24, 7, 0, 0, Math.PI * 2); g.fill();
+    const frame = renderer?.bFrame?.('pondProps', 0);
+    if (frame) {
+      const w = 48, h = Math.round(w * frame.h / frame.w);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(frame.img, Math.round(x - w/2), Math.round(y - h), w, h);
+      g.restore();
+      return;
+    }
     g.fillStyle = '#8a5a30'; g.fillRect(x - 21, y - 26, 42, 26);
     g.fillStyle = '#a66d3a'; for (let i = 0; i < 3; i++) g.fillRect(x - 21, y - 24 + i * 8, 42, 5);
     g.fillStyle = '#b57a42'; g.beginPath(); g.moveTo(x - 23, y - 26); g.lineTo(x - 21, y - 38); g.quadraticCurveTo(x, y - 44, x + 21, y - 38); g.lineTo(x + 23, y - 26); g.closePath(); g.fill();
@@ -39,7 +47,7 @@
     layers(s, map) {
       if (map.id !== 'garden') return [];
       sync(s);
-      return F.MAPS.garden.objects.filter(o => /^storeChest\d$/.test(o.id)).map(({ x, y }) => ({ x: x * T, y: y * T + 6, draw: g => drawChest(g, x * T, y * T + 6) }));
+      return F.MAPS.garden.objects.filter(o => /^storeChest\d$/.test(o.id)).map(({ x, y }) => ({ x: x * T, y: y * T + 6, draw: (g, renderer) => drawChest(g, x * T, y * T + 6, renderer) }));
     },
     actions: {
       chest(s, a, id, q) {

@@ -1180,5 +1180,5 @@
 
   window.GardenContent = { learnTaste, knownTastes, tasteLine, tasteBookHtml, TIER_NAME, BUILDINGS, ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
     fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon),
-    extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, FISH, festivalKey, nextBond, animalPose, seen, known } };
+    extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, FISH, SITES, festivalKey, nextBond, animalPose, seen, known } };
 })();

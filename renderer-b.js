@@ -108,7 +108,7 @@
       this.measurePerformance=false; this.frameTimings=null;
       const files = {
         shelters:'camp-shelters.webp',campGear:'camp-gear.webp',timber:'timber-trees.webp', fittings:'estate-fittings.webp', terrace:'garden-terrace.webp', manor: 'estate-manor.webp', pavilions:'garden-buildings.webp', heraldry:'court-heraldry.webp', annex:'estate-annex.webp', crowns:'forest-crowns.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
-        kitchenGarden: 'kitchen-garden.webp', gardenBotany: 'garden-botany.webp', garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
+        kitchenGarden: 'kitchen-garden.webp', gardenBotany: 'garden-botany.webp', pondProps:'garden-pond.webp', garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
       };
       const loading = Object.entries(files).map(([key, file]) => new Promise(resolve => {
         const img = new Image(); img.onload = () => { this.bArt[key] = img; resolve(true); }; img.onerror = () => resolve(false);
@@ -231,7 +231,7 @@
         const margin = ([x,y,w,h]) => [(x-.22)*T, (y-.18)*T, (w+.44)*T, (h+.36)*T];
         this.groundBed(c, ...margin(starter));
         this.flowerBedEdge(c, ...margin(flowers));
-        this.plantedBorder(c, ...margin(extension), 'cover', frost);
+        // The extension's grass lives in GardenDebris so clearing it is permanent.
         for (const x of [extension[0]-.2, extension[0]+extension[2]]) {
           for (const y of [extension[1]-.2, extension[1]+extension[3]]) {
             fill(c,x*T,y*T,12,10,'#626f52');fill(c,x*T,y*T-2,12,6,'#c0b79a');
@@ -274,9 +274,7 @@
           this.gardenCourt(c,(x-1.87)*T,6.85*T,3.74*T,2.84*T);
         }
         for(const bed of map.solids.filter(o=>o.kind==='parterre'))this.formalParterre(c,bed);
-        for(const x of [3.34,24.66]){
-          for(const y of [5.35,10.57,15.05])this.flowerBorder(c,(x-1.18)*T,y*T,2.36*T,.4*T,'herb');
-        }
+        for(const [x,y,w,h,kind] of this.model.FORECOURT_BORDERS)this.flowerBorder(c,x*T,y*T,w*T,h*T,kind);
         for(const side of [-1,1]){
           fill(c,14*T+side*71-2,3*T,4,13.62*T,'#565b55');
           fill(c,14*T+side*64-1,3*T,2,13.62*T,'#a99d84');
@@ -426,10 +424,10 @@
       }
     }
     plantedBorder(c,x,y,w,h,kind,frost) {
-      const turf=['fern','pasture','cover'].includes(kind);
+      const turf=['fern','pasture'].includes(kind);
       const garden={
         pink:[0,7], white:[1,8], lavender:[2,4], herb:[3,4], nursery:[3,2], fern:[4,8],
-        reed:[5,4], orchard:[4,8], pasture:[4,3], cover:[4,3]
+        reed:[5,4], orchard:[4,8], pasture:[4,3]
       };
       const [first,second]=garden[kind];
       const frames=[this.bFrame('gardenBotany',first),this.bFrame('gardenBotany',second)];
@@ -447,7 +445,7 @@
       }
       c.save();
       if(frost)c.globalAlpha=.68;
-      const step=kind==='cover'?29:kind==='orchard'?36:32;
+      const step=kind==='orchard'?36:32;
       for(let yy=y+Math.min(h-3,21);yy<y+h+7;yy+=step){
         for(let xx=x+Math.min(w-5,17);xx<x+w-3;xx+=step){
           const n=noise(xx,yy);
@@ -677,61 +675,86 @@
     pool(c, ponds, frost) {
       const left = Math.floor(Math.min(...ponds.map(p => p.x)) * 24), top = Math.floor(Math.min(...ponds.map(p => p.y)) * 24);
       const right = Math.ceil(Math.max(...ponds.map(p => p.x + p.w)) * 24), bottom = Math.ceil(Math.max(...ponds.map(p => p.y + p.h)) * 24);
-      const w = right - left, h = bottom - top, pool = canvas(w + 12, h + 12), d = pool.getContext('2d');
-      const shade = [0x274849,0x2b5557,0x326667,0x367576,0x418789,0x4d9895,0x57a19d,0x6eada0];
-      const water = d.createImageData(w, h);
-      const bounds = ponds.map(p => ({ x: p.x * 24 - left, y: p.y * 24 - top, r: (p.x + p.w) * 24 - left, b: (p.y + p.h) * 24 - top }));
-      d.translate(6, 6);
-      for (let x = 0; x < w; x++) {
-        let start = h, end = 0;
-        for (const o of bounds) {
-          const gap = Math.min(x - o.x, o.r - x);
-          if (gap < -1) continue;
-          const cut = Math.max(0, 7 - gap);
-          start = Math.min(start, o.y + cut); end = Math.max(end, o.b - cut);
+      // Bake into the half-resolution terrain once. Keep the bank on the collision footprint.
+      const w=right-left,h=bottom-top,pad=24;
+      const pool=canvas(w+pad*2,h+pad*2), d=pool.getContext('2d');
+      d.translate(pad,pad);
+      const bounds=ponds.map(p=>[p.x*24-left,p.y*24-top,p.w*24,p.h*24]);
+      const water=frost?['#b5d9d9','#8ebfc9','#649eb2','#5388a0','#4a7891']:
+        ['#9bdcc0','#66c2ae','#47a7a5','#378da0','#397990'];
+      const shore=frost?['#eff5ed','#bed4d3','#8bafae']:['#c6d778','#84ae59','#527e4e'];
+      const tops=[],bottoms=[];
+      for(let x=0;x<w;x++){
+        let a=h,b=0;
+        for(const [u,v,width,height] of bounds){
+          const gap=Math.min(x-u,u+width-x);
+          if(gap< -1)continue;
+          const r=Math.min(14,height/4), cut=gap>=r?0:r-Math.sqrt(Math.max(0,r*r-(r-gap)**2));
+          a=Math.min(a,v+cut);b=Math.max(b,v+height-cut);
         }
-        const z = noise(x >> 2, 821), startY = Math.floor(start + z * 3), endY = Math.floor(end - z * 2);
-        const wallH = 12 + Math.round(z * 4);
-        if (water) for (let y = startY + wallH; y < endY; y++) {
-          const dist = Math.min(x, w - x, y - startY - wallH, endY - y);
-          const wave = noise(x >> 3, y >> 1);
-          const reflection = noise((x + Math.floor(wave * 4)) >> 4, y >> 5);
-          const shadeId = Math.floor(clamp(1.15 + dist / 7 + (reflection - .5) * 2.25 + (wave - .5) * 1.85, 0, 7));
-          const tone = wave > .96 && noise(x >> 1, y) < .36 ? 0xb2e3cb : shade[shadeId];
-          const i = (y * w + x) * 4;
-          water.data[i] = tone >> 16; water.data[i + 1] = tone >> 8 & 255; water.data[i + 2] = tone & 255; water.data[i + 3] = 255;
-        }
-        fill(d, x, startY - 2, 1, wallH + 2, '#3b4d3e');
-        for (let row = 0; row < 3; row++) {
-          const yy = startY + row * 5, n = noise((x + row * 7) >> 4, row);
-          if ((x + row * 7) % 16 === 1) continue;
-          fill(d, x, yy, 1, 4, n < .5 ? '#56624e' : '#6c7359');
-          fill(d, x, yy, 1, 1, row === 0 ? '#c4ac7d' : '#8f8767');
-        }
-        const drop = 1 + Math.floor(noise(x >> 3, 852) * noise(x, 84) * 14);
-        fill(d, x, startY - 2, 1, drop + 1, '#516d39');
-        fill(d, x, startY - 3, 1, 1 + Math.floor(drop / 3), frost ? '#dbece4' : '#bbca5c');
-        fill(d, x, endY - 3, 1, 4, '#3b5d46'); fill(d, x, endY, 1, 3, frost ? '#e0ebe2' : '#9bb555');
-        if (x % 9 === 0 && z > .36) {
-          fill(d, x - 2, endY - 6, 6, 5, '#576c58'); fill(d, x - 1, endY - 7, 5, 4, '#aba98a');
-          fill(d, x, endY - 7, 3, 1, '#ded3a8');
+        const z=noise(x>>2,821),top=tops[x]=Math.round(a+z*2),bottom=bottoms[x]=Math.round(b-noise(x>>2,58)*2);
+        const lip=top+6+Math.floor(z*3);
+        fill(d,x,top-2,1,bottom-top+5,shore[2]);
+        fill(d,x,top-3,1,3,shore[1]);fill(d,x,top-3,1,1,shore[0]);
+        fill(d,x,top+2,1,lip-top,'#685946');
+        fill(d,x,top+2,1,2,z>.35?'#aa8860':'#926e4b');
+        fill(d,x,bottom-2,1,4,shore[1]);fill(d,x,bottom-1,1,1,shore[0]);
+        for(let y=lip;y<bottom-2;y++){
+          const ripple=noise(x>>3,y>>1), sky=noise((x+(ripple*6|0))>>4,y>>4);
+          const edge=Math.min(x,w-1-x,(y-lip)*.84,bottom-3-y);
+          const depth=edge+ripple*4+sky*5;
+          const band=depth<6?0:depth<11?1:depth<18?2:depth<29?3:4;
+          let col=water[band];
+          if(y<lip+2 || x<2 || x>=w-2)col='#345f61';
+          else if(y<lip+6+Math.floor(noise(x>>3,42)*6))col=sky>.48?'#367580':'#356975';
+          else if(ripple>.91 && y%2===0)col=band<2?'#ccedd1':'#7ac6bf';
+          else if(y===bottom-4)col='#c1ead3';
+          fill(d,x,y,1,1,col);
         }
       }
-      if (water) {
-        const waves = canvas(w, h); waves.getContext('2d').putImageData(water, 0, 0);
-        d.globalCompositeOperation = 'destination-over'; d.drawImage(waves, 0, 0); d.globalCompositeOperation = 'source-over';
+      // Break up the reflected sky with groups of short, stepped ripples.
+      for(let i=0;i<Math.floor(w*h/480);i++){
+        const x=Math.floor(9+noise(i,391)*(w-18)), y=Math.floor(12+tops[x]+noise(i,453)*(bottoms[x]-tops[x]-20));
+        fill(d,x-4,y,5+i%5,1,'#ccfff293');fill(d,x+1,y+2,4,1,'#8edddaa8');
+        if(i%4===1)fill(d,x-7,y,2,1,'#e5ffedbb');
       }
-      for (let i = 0; i < 4; i++) {
-        const xx = Math.floor((i % 2 ? .78 : .2) * w), yy = Math.floor((i < 2 ? .41 : .75) * h);
-        for (let j = 0; j < 5; j++) {
-          const x = xx + Math.round(noise(i, j) * 28 - 14), y = yy + Math.round(noise(j + 215, i) * 12 - 6);
-          fill(d, x - 6, y, 13, 4, '#285954'); fill(d, x - 5, y - 2, 10, 5, '#549455');
-          fill(d, x - 6, y - 1, 12, 2, '#659f57'); fill(d, x - 4, y - 3, 6, 1, '#b5cf68');
-          fill(d, x + 2, y, 4, 1, '#2c6b52');
-          if (j === 4 && i % 3 === 0) { fill(d, x - 3, y - 5, 7, 4, '#db7892'); fill(d, x - 1, y - 7, 3, 5, '#fff0e8'); fill(d, x - 3, y - 4, 4, 2, '#ffb2bd'); }
-        }
+      const stamp=(index,x,y,size,flip=false)=>{
+        const frame=this.bFrame('pondProps',index);
+        if(!frame)return;
+        const height=Math.round(size*frame.h/frame.w);
+        d.save();d.translate(Math.round(x),Math.round(y));if(flip)d.scale(-1,1);
+        d.imageSmoothingEnabled=false;
+        d.drawImage(frame.img,-Math.floor(size/2),-height,size,height);d.restore();
+      };
+      const scale=clamp(w/195,.68,1);
+      for(const [u,far,index,size] of [[.09,1,3,28],[.17,1,2,31],[.34,1,3,18],[.72,1,2,26],[.84,1,3,29],[.95,1,2,19],
+        [.07,0,2,23],[.15,0,3,24],[.59,0,3,18],[.81,0,2,28],[.91,0,3,25]]){
+        const x=Math.round(u*w),y=far?tops[x]+8:bottoms[x]+4;
+        stamp(index,x,y,Math.round(size*scale),u>.5);
       }
-      c.drawImage(pool, (left - 6) * 2, (top - 6) * 2, pool.width * 2, pool.height * 2);
+      for(const [u,v,size] of [[.23,.45,32],[.34,.37,19],[.78,.79,30],[.88,.68,18]]){
+        const x=Math.round(u*w),y=Math.round(v*h),sw=Math.round(size*scale);
+        oval(d,x,y-sw*.18,sw*.52,sw*.21,'#194d5477');
+        stamp(1,x,y,sw,u>.5);
+      }
+      c.drawImage(pool,(left-pad)*2,(top-pad)*2,pool.width*2,pool.height*2);
+    }
+    // A pair of koi circle in the clear middle of the estate pond.
+    pondFish(c,pond,time) {
+      for(let i=0;i<2;i++){
+        const t=time*(i ? .00031 : .00039)+i*3.2, dx=Math.cos(t),dy=Math.sin(t);
+        const p=project(this.bView,(pond.x+pond.w*(.48+.18*dy))*T,(pond.y+pond.h*(.54-.09*dx+i*.065))*T);
+        const tail=Math.round(1.4*Math.sin(t*13)),gold=i?'#ffd36b':'#ffe8cb',patch=i?'#f59d3c':'#ef6a41';
+        c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.scale,p.scale*this.bView.pitch);
+        c.rotate(Math.atan2(dy*.09*pond.h,dx*.18*pond.w));
+        c.globalAlpha=.7+.17*Math.sin(2*t);
+        fill(c,-10,1,20,5,'#23576c');
+        fill(c,-14,tail-3,4,6,gold);fill(c,-11,tail-1,7,3,patch);
+        fill(c,-6,-3,14,7,gold);fill(c,-2,-5,4,11,gold);
+        fill(c,-4,-3,5,6,patch);fill(c,5,-2,5,5,patch);
+        fill(c,0,-2,6,2,'#fff8de');fill(c,7,-2,2,1,'#754938');
+        c.restore();
+      }
     }
     groundBed(c, x, y, w, h) {
       // A low, irregular earthen berm, feathered into the lawn on both sides.
@@ -1852,10 +1875,8 @@
         const cursor = this.gardenPoint(target.pointer.x, target.pointer.y);
         if (!cursor) return;
         const tx = Math.floor(cursor.x / T), ty = Math.floor(cursor.y / T);
-        const px=Math.floor(this.lastState.player.x/T),py=Math.floor(this.lastState.player.y/T);
-        if(Math.max(Math.abs(tx-px),Math.abs(ty-py))>1)return;
         const plot = this.lastState.plots.find(q => q.x === tx && q.y === ty);
-        if (!plot) return;
+        if (!plot || !this.model.canReachPlot(this.lastState,plot)) return;
         target = { x: (tx + .5) * T, y: (ty + .5) * T, pointer: target.pointer, plot };
       }
       const x = Math.floor(target.x / T) * T, y = Math.floor(target.y / T) * T;
@@ -1955,8 +1976,21 @@
       if (this.interactionTarget && !['plot', 'portal'].includes(this.interactionTarget.kind)) {
         const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.interactionMarker(c, t), true);
       }
-      if (this.presentation.quality !== 'low') for (const pond of (map.solids || []).filter(o => o.kind === 'pond').slice(0, 1)) {
-        for (let i = 0; i < 7; i++) { const p = project(this.bView, (pond.x + pond.w * (.2 + noise(i, 73) * .6)) * T, (pond.y + pond.h * (.2 + noise(i, 82) * .6)) * T); fill(c, p.x + Math.sin(time * .0007 + i) * 4, p.y, (10 + (i % 3) * 6) * p.scale, 1.5, '#cce9df99'); }
+      if(this.presentation.quality!=='low'){
+        const pond=map.solids.find(o=>o.kind==='pond');
+        if(pond && this.visible((pond.x+pond.w/2)*T,(pond.y+pond.h/2)*T,pond.w*T)){
+          if(map.id==='garden' && this.presentation.atmosphere!=='frost')this.pondFish(c,pond,time);
+          for(let i=0;i<9;i++){
+            const phase=(time*.00034+i*.37)%1;
+            const p=project(this.bView,(pond.x+pond.w*(.18+noise(i,73)*.64))*T,(pond.y+pond.h*(.25+noise(i,82)*.53))*T);
+            const k=p.scale,r=(4+phase*13)*k;
+            c.save();c.globalAlpha=.72*Math.sin(Math.PI*phase);
+            fill(c,p.x-r,p.y,r*.46,2*k,'#dcfff2');fill(c,p.x+r*.54,p.y,r*.46,2*k,'#dcfff2');
+            fill(c,p.x-r*.55,p.y+r*.23,r*1.1,2*k,'#c2f9fa');
+            if(i%3===0){fill(c,p.x-3*k,p.y-4*k,8*k,2*k,'#fffbe0');fill(c,p.x,p.y-7*k,2*k,8*k,'#fffbe0');}
+            c.restore();
+          }
+        }
       }
       const layers = [];
       if (map.id === 'garden') for (const p of state.plots) if (p.crop && p.tilled && this.visible((p.x+.5)*T,(p.y+.5)*T,T)) layers.push({ y: p.y * T + this.cropBaseOffset(p), draw: () => this.drawCrop(c,p,state,visual.cropMarks) });

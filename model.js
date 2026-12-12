@@ -160,8 +160,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     hallRect(516,70,174,75,'wall'),hallRect(758,70,174,75,'wall'),
     ...[488,932].flatMap(x=>[hallRect(x,66,28,250,'wall'),hallRect(x,414,28,86,'wall')])
   ];
-  // Low plantings frame the play areas. These are soil and groundcover,
-  // so they do not create invisible barriers or occupy cultivable tiles.
+  // The renderer and movement share the raised border footprints.
   const GARDEN_PLANTINGS = [
     [2.0, 10.1, 1.15, 5.7, 'pink'], [3.0, 15.9, 1.65, 1.1, 'white'],
     [7.7, 15.9, 1.35, .82, 'pink'], [2.9, 18.15, 5.15, .78, 'herb'],
@@ -187,6 +186,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     [24.13, 34.92, 4.59, 2.14, 'pasture'], [31.62, 34.82, 5.33, 2.24, 'pasture'],
     [24.15, 37.49, 6.08, .98, 'lavender'], [30.42, 37.49, 6.5, .98, 'white']
   ];
+  const FORECOURT_BORDERS = [3.34,24.66].flatMap(x =>
+    [5.35,10.57,15.05].map(y => [x-1.18,y,2.36,.4,'herb']));
+  // Fixed beds are baked into the ground, separate from editable props and fences.
+  const flowerBeds = {
+    garden: [...GARDEN_PLANTINGS.filter(p=>['pink','white','lavender','herb','nursery'].includes(p[4])), GARDEN_BEDS.flowers],
+    forecourt: FORECOURT_BORDERS
+  };
   function gardenPaths(map) {
     const axis = HOUSE_AXIS;
     const routes = [
@@ -249,7 +255,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         { id: 'greenhouse', kind: 'greenhouse', x: 5.9, y: 15.9, label: '오래된 온실' },
         { id: 'pondBench', kind: 'inspect', x: 32.7, y: 23.0, rest:true, label: '연못 벤치 · 낮 휴식' },
         ...ORCHARD_SPOTS.map(p => ({ ...p, kind: 'orchard', label: '과수원' })),
-        resource('gardenWood', 4.4, 24.5, 'timber', 3), resource('gardenStone', 36.6, 25.1, 'stone', 3), resource('gardenFiber', 27.95, 22.85, 'fiber', 3)
+        resource('gardenWood', 4.4, 25.35, 'timber', 3), resource('gardenStone', 36.6, 25.1, 'stone', 3), resource('gardenFiber', 27.95, 22.85, 'fiber', 3)
       ],
       portals: [
         { id: 'manorDoor', x: 19.9, y: 8.1, w: 1.6, h: 1.1, to: 'hall', spawn: hallSpawn(724, 919, 'up'), label: '저택 중앙 홀 후문' },
@@ -894,6 +900,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function plotZone(p) {
     const [x,y,w,h]=GARDEN_BEDS.flowers;
     return !p.greenhouse && p.x>=x && p.x<x+w && p.y>=y && p.y<y+h ? 'flowers' : 'vegetables';
+  }
+  function canReachPlot(s,p) {
+    const px=s.player.x/TILE, py=s.player.y/TILE;
+    const dx=Math.abs(p.x-Math.floor(px)), dy=Math.abs(p.y-Math.floor(py));
+    if (Math.max(dx,dy)<=1) return true;
+    if (s.mapId!=='garden' || plotZone(p)!=='flowers') return false;
+    // Reach down a row from its rim. Leave ordinary fields and the greenhouse at 3x3.
+    const [x,y,w,h]=GARDEN_BEDS.flowers;
+    return (dx<=1 && ((py<=y && py>=y-1.75) || (py>=y+h && py<=y+h+1.75))) ||
+           (dy<=1 && ((px<=x && px>=x-1.75) || (px>=x+w && px<=x+w+1.75)));
   }
   function ensurePlotRegion(s, x, y, width, height, zone = 'vegetables') {
     const present = new Set(s.plots.map(p => p.x + ',' + p.y));
@@ -1656,6 +1672,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function canStand(mapId, x, y, radius = 10) {
     const map = MAPS[mapId]; if (!map || !Number.isFinite(x) || !Number.isFinite(y)) return false;
     if (x < TILE * .6 || y < TILE * .6 || x > map.w * TILE - TILE * .6 || y > map.h * TILE - TILE * .6) return false;
+    if (flowerBeds[mapId]?.some(([bx,by,w,h]) => x+radius>bx*TILE && x-radius<(bx+w)*TILE &&
+        y+radius>by*TILE && y-radius<(by+h)*TILE)) return false;
     return !map.solids.some(r => x + radius > r.x * TILE && x - radius < (r.x + r.w) * TILE && y + radius > r.y * TILE && y - radius < (r.y + r.h) * TILE);
   }
   // Lamp bases can fall between two adjacent tile centres. Sample a finer
@@ -1699,7 +1717,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

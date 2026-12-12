@@ -1,5 +1,5 @@
 /* Mouse facing uses the displayed world transform. Field work is limited to
- * the 3×3 tiles centered on the player's feet; the model owns costs and saves. */
+ * adjacent tiles or the raised flower bed from its rim. */
 (function () {
   'use strict';
   const jobs = new Set(['hoe','seed','water']);
@@ -20,9 +20,7 @@
       return cursor&&!paused()?cursor:null;
     }
     function reachable(target,s=state()) {
-      if (!target) return false;
-      const dx=Math.abs(target.plot.x-Math.floor(s.player.x/T)),dy=Math.abs(target.plot.y-Math.floor(s.player.y/T));
-      return Math.max(dx,dy)<=1;
+      return !!target && model.canReachPlot(s,target.plot);
     }
     function plotAt(point) {
       if (!point) return null;
@@ -122,7 +120,7 @@
       }
       start();
       if (!reachable(hit)) {
-        toast('서 있는 칸을 포함한 주변 9칸에서만 작업할 수 있습니다. 가까이 이동해 주세요.','error');
+        toast(hit.plot.zone==='flowers'?'화단 가장자리에서 같은 줄의 꽃을 돌볼 수 있습니다.':'서 있는 칸을 포함한 주변 9칸에서만 작업할 수 있습니다. 가까이 이동해 주세요.','error');
         refresh();return true;
       }
       stroke={id:e.pointerId,button:e.button,slot:config.selectedSlot,

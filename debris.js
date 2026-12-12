@@ -30,8 +30,10 @@
     [[[27, 28], [27, 29.2]], 1.35], [[[20.7, 36.4], [35, 36.4]], 1.4], [[[23, 33.9], [23, 39.25], [35, 39.25], [35, 33.9]], 1.0],
     [[[20.7, 37], [12, 37], [12, 35.8]], 1.3]
   ];
+  const sites = { extension: F.GARDEN_BEDS.extension };
+  for (const [id, site] of Object.entries(G._.SITES || {})) sites[id] = site.solid;
   const KEEP_OUT = [ // [x, y, w, h] 타일 단위
-    [8.3, 10.3, 9.5, 6.4], [21.4, 10.4, 6.2, 7.2], [29.3, 10.4, 6.8, 3.1], [9.1, 18.5, 9.8, 3.8],
+    [8.3, 10.3, 9.5, 6.4], [21.4, 10.4, 6.2, 7.2], [29.3, 10.4, 6.8, 3.1], [9.1, 17.9, 9.8, 7.5], ...Object.values(sites),
     [1.7, 21.8, 3.2, 1.4], [7.5, 22.8, 11.4, 2.8], [23.3, 23.6, 8.6, 2.6], [23.3, 28.3, 7.4, 5.4], [7.3, 28.3, 9.4, 8.4]
   ];
   const segDist = (px, py, [ax, ay], [bx, by]) => {
@@ -137,16 +139,36 @@
       }
     }
   }
+  // The building lots have one saved crop of weeds, independent of nightly wild spawns.
+  function seedLots(s, st) {
+    for (const [site, [left, top, w, h]] of Object.entries(sites)) {
+      if (site==='extension' ? s.quests.gardenExtension : s.content.ranch[site]) continue;
+      for (let y=Math.ceil(top-.5)+.5; y<top+h; y++) {
+        for (let x=Math.ceil(left-.5)+.5; x<left+w; x++) {
+          const roll=hash(site,x,y);
+          if (site==='extension' && roll%10<4) continue;
+          if (!F.canStand(MAP,x*T,y*T) || st.list.some(d=>mapOf(d)===MAP && Math.hypot(x-d.x,y-d.y)<.9)) continue;
+          st.list.push({id:`lot-${site}-${x}-${y}`,site,k:'weed',x,y,v:(roll>>>9)%4});
+        }
+      }
+    }
+    st.lotsSeeded=true;
+  }
   function fresh(s) {
     const st = state(s);
     if (!st.seeded) { st.seeded = s.day || 1; spawn(s, START, 'seed'); }
+    if (!st.lotsSeeded) seedLots(s,st);
     if (!rec(st.wild)) st.wild = {};
     if (st.wild.ruins && !st.ruinsTreesUpdated) {
       relocateRuinsDebris(st.list.filter(item => mapOf(item) === 'ruins'));
       st.ruinsTreesUpdated = true;
     }
     for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map] && !st.wild[map]) { st.wild[map] = s.day || 1; spawn(s, AREA[map].start, 'seed-' + map, map); }
-    st.list = st.list.filter(d => KIND[d.k] && (mapOf(d) !== MAP || !plotNear(s, d.x, d.y)));
+    st.list = st.list.filter(d => {
+      if (!KIND[d.k]) return false;
+      if (d.site) return d.site==='extension' ? !s.quests.gardenExtension : !s.content.ranch[d.site];
+      return mapOf(d)!==MAP || !plotNear(s,d.x,d.y);
+    });
     return st;
   }
   function facing(s, px, py) {
@@ -266,7 +288,7 @@
     ensure(c) { if (!rec(c.debris)) c.debris = { list: [] }; },
     sleep(s) {
       const st = fresh(s), season = F.getSeason(s).index;
-      const here = map => st.list.filter(d => mapOf(d) === map).length;
+      const here = map => st.list.filter(d => !d.site && mapOf(d) === map).length;
       const n = Math.max(0, Math.min(CAP - here(MAP), [6, 6, 5, 2][season] + ((hash(s.day, 'debris') >>> 0) % 3)));
       spawn(s, n, 'night');
       for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map]) spawn(s, Math.max(0, Math.min(AREA[map].cap - here(map), AREA[map].night[season] + ((hash(s.day, 'wild', map) >>> 0) % 5))), 'night-' + map, map);

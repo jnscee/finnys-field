@@ -195,7 +195,7 @@
     soma: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 4 Intentions of the Imperial Family.m4a',
     agni: 'Suikoden Tierkreis OST - D1 - 18. Janamu Sorcery Empire.m4a',
     snake: 'Suikoden Tierkreis OST - D1 - 22. Village in the Mountains.m4a',
-    meyrin: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 2 Frontier Hamlet.m4a',
+    meyrin: 'Suikoden Tierkreis OST - D1 - 21. Maw Entrance of the Southern Sea.m4a',
     bard: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 3 Wandering Caravan(1).m4a',
     tanaka: 'Suikoden Tierkreis OST - D3 - 02. Peaceful Sidro.m4a',
     sebastian: 'Suikoden Tierkreis OST - D2 - 03. One Who Watches Over the Stars.m4a',
@@ -231,24 +231,23 @@
     }
     return 'piano/'+seasonalMusic(S);
   }
-  // Pause the active track for an overlay so it can resume at the same position.
-  const backgroundMusic = new Audio(), themeMusic = new Audio(), cookingMusic = new Audio();
-  const musicTracks = [backgroundMusic, themeMusic, cookingMusic];
-  backgroundMusic.preload = 'auto';
-  themeMusic.preload = cookingMusic.preload = 'none';
-  themeMusic.loop = cookingMusic.loop = true;
+  // Keep recent songs ready for a round trip. Older songs need only a timestamp.
+  const musicTracks = new Map(), musicPositions = new Map();
+  const MUSIC_CACHE_SIZE = 6;
+  let playingMusic = null, musicRequest = null;
   const MUSIC_VOLUME_KEY='finny-music-volume';
   const savedMusicVolume=()=>{try{const v=parseFloat(localStorage.getItem(MUSIC_VOLUME_KEY));return Number.isFinite(v)?Math.max(0,Math.min(1,v)):0.45;}catch{return 0.45;}};
-  for(const track of musicTracks)track.volume=savedMusicVolume();
+  let musicVolume=savedMusicVolume();
   document.addEventListener('input',e=>{
     const el=e.target;if(!el||el.id!=='musicVolume')return;
     const v=Math.max(0,Math.min(1,el.value/100));
-    for(const track of musicTracks)track.volume=v;
+    musicVolume=v;
+    for(const track of musicTracks.values())track.volume=v;
     try{localStorage.setItem(MUSIC_VOLUME_KEY,String(v));}catch{}
     const out=$('musicVolumeValue');if(out)out.textContent=Math.round(v*100)+'%';
   });
   const musicNotice = $('musicNotice');
-  let musicScene = '', themeScene = '', conversationMusic = null, cookingMusicFailed = false;
+  let conversationMusic = null, cookingMusicFailed = false;
   function startConversationMusic(npc){
     if(conversationMusic?.npc!==npc)conversationMusic={npc};
   }
@@ -260,91 +259,94 @@
   function musicURL(scene, folder=''){
     return scene.startsWith('https://') ? scene : musicRoot+folder+scene.split('/').map(encodeURIComponent).join('/');
   }
-  function playTrack(track){
-    if(!track.paused)return;
-    const url=track.src;
-    track.play().catch(error=>{
-      if(!musicAllowed()||track.src!==url||error.name==='AbortError')return;
-      if(error.name!=='NotAllowedError'){
-        if(track===themeMusic && themeScene)return themeFallback();
-        if(track===cookingMusic)return cookingFallback();
+  function trackFor(url){
+    let track=musicTracks.get(url);
+    if(track){
+      musicTracks.delete(url);
+    }else{
+      if(musicTracks.size>=MUSIC_CACHE_SIZE){
+        for(const [key,old] of musicTracks){
+          if(old===playingMusic)continue;
+          musicTracks.delete(key);
+          if(!old.ended && old.currentTime>0)musicPositions.set(key,old.currentTime);
+          else musicPositions.delete(key);
+          old.removeAttribute('src');
+          old.load();
+          break;
+        }
       }
-      if(error.name==='NotAllowedError' && musicTracks.every(music=>music.paused))
-        musicStatus('화면을 누르면 음악이 시작됩니다.');
-    });
-  }
-  function themeFallback(){
-    const context=conversationMusic||dialogue;
-    if(!themeScene||!context)return;
-    context.failedTheme=themeScene;
-    syncMusic();
-  }
-  themeMusic.addEventListener('error',()=>{if(themeMusic.error)themeFallback();});
-  function cookingFallback(){
-    if(modalType!=='cook'||cookingMusicFailed)return;
-    cookingMusicFailed=true;
-    syncMusic();
-  }
-  cookingMusic.addEventListener('error',()=>{
-    if(cookingMusic.error)cookingFallback();
-  });
-  for(const track of musicTracks)track.addEventListener('playing',()=>musicStatus(''));
-  backgroundMusic.addEventListener('ended',()=>{
-    if(manorTracks.includes(musicScene)){
-      manorIndex=(manorIndex+1)%manorTracks.length;
-      syncMusic();
+      track=new Audio();
+      track.volume=musicVolume;
+      track.addEventListener('error',()=>{
+        if(track.error && track===musicRequest?.track)musicFailed(musicRequest);
+      });
+      track.addEventListener('ended',()=>{
+        if(track!==musicRequest?.track || !manorTracks.includes(musicRequest.scene))return;
+        manorIndex=1-manorIndex;
+        syncMusic();
+      });
+      track.src=url;
+      const position=musicPositions.get(url);
+      if(position)track.currentTime=position;
     }
-  });
-  backgroundMusic.addEventListener('error',()=>{
-    if(!backgroundMusic.error)return;
-    if(musicScene===festivalTrack || (manorTracks.includes(musicScene) && !unavailableScenes.has(manorTracks[1-manorIndex]))){
-      unavailableScenes.add(musicScene);
-      if(manorTracks.includes(musicScene))manorIndex=1-manorIndex;
-      syncMusic();
-    }else if(musicAllowed()&&!themeScene)musicStatus('음악을 불러오지 못했습니다. 화면을 누르면 다시 시도합니다.');
-  });
+    musicTracks.set(url,track);
+    return track;
+  }
+  function musicFailed(request){
+    if(request!==musicRequest)return;
+    const {scene,theme,cooking}=request, context=conversationMusic||dialogue;
+    if(cooking)cookingMusicFailed=true;
+    else if(theme && context)context.failedTheme=theme;
+    else if(scene===festivalTrack || (manorTracks.includes(scene) && !unavailableScenes.has(manorTracks[1-manorIndex]))){
+      unavailableScenes.add(scene);
+      if(manorTracks.includes(scene))manorIndex=1-manorIndex;
+    }else{
+      musicStatus('음악을 불러오지 못했습니다. 화면을 누르면 다시 시도합니다.');
+      return;
+    }
+    syncMusic();
+  }
   function syncMusic(event){
     if(!dialogue&&!modalType)conversationMusic=null;
+    if(modalType!=='cook')cookingMusicFailed=false;
+    if(!musicAllowed()){
+      musicRequest=playingMusic=null;
+      for(const track of musicTracks.values())track.pause();
+      musicStatus('');return;
+    }
     const speaker=conversationMusic?.npc??dialogue?.cast;
     const quietTutorial=dialogue?.tutorialMusic || (speaker==='sebastian' && S.day<=7);
     const file=started && !$('endingCard') && !quietTutorial ? characterMusic[speaker] : null;
     const requested=file ? musicURL(file,'character/') : '';
     const theme=requested===(conversationMusic||dialogue)?.failedTheme ? '' : requested;
-    const cooking=started && modalType==='cook';
-    if(!cooking)cookingMusicFailed=false;
-    if(!musicAllowed()){
-      for(const track of musicTracks)track.pause();
-      musicStatus('');return;
+    const cooking=started && modalType==='cook' && !cookingMusicFailed;
+    const scene=cooking ? cookingTrack : theme || musicPath();
+    const url=musicURL(scene);
+    const previous=musicRequest;
+    if(previous?.url===url && !previous.track.paused && !previous.track.error)return;
+    // Cancel only an unfinished handoff. A slow download must not silence the old song.
+    if(previous && previous.track!==playingMusic)previous.track.pause();
+    const track=trackFor(url);
+    track.loop=!manorTracks.includes(scene)||manorTracks.some(t=>unavailableScenes.has(t));
+    const request=musicRequest={url,track,scene,theme,cooking};
+    if(track.error){
+      if(previous?.url===url && !event?.isTrusted)return;
+      const position=track.currentTime;
+      track.load();
+      if(position>0)track.currentTime=position;
     }
-    if(cooking && !cookingMusicFailed){
-      themeMusic.pause();
-      backgroundMusic.pause();
-      if(!cookingMusic.src)cookingMusic.src=musicURL(cookingTrack);
-      else if(cookingMusic.error)cookingMusic.load();
-      playTrack(cookingMusic);
-      return;
-    }
-    cookingMusic.pause();
-    const scene=musicPath();
-    backgroundMusic.loop=!manorTracks.includes(scene)||manorTracks.some(t=>unavailableScenes.has(t));
-    if(musicScene!==scene){
-      musicScene=scene;
-      backgroundMusic.src=musicURL(scene);
+    musicStatus('');
+    if(track===playingMusic && !track.paused)return;
+    track.play().then(()=>{
+      if(request!==musicRequest)return;
+      if(playingMusic!==track)playingMusic?.pause();
+      playingMusic=track;
       musicStatus('');
-    }
-    if(theme){
-      backgroundMusic.pause();
-      if(theme!==themeScene){
-        themeScene=theme;
-        themeMusic.src=theme;
-        musicStatus('');
-      }
-      playTrack(themeMusic);
-    }else{
-      if(themeScene){themeMusic.pause();themeScene='';musicStatus('');}
-      if(backgroundMusic.error&&event?.isTrusted)backgroundMusic.load();
-      playTrack(backgroundMusic);
-    }
+    },error=>{
+      if(request!==musicRequest || error.name==='AbortError')return;
+      if(error.name==='NotAllowedError')musicStatus('화면을 누르면 음악이 시작됩니다.');
+      else musicFailed(request);
+    });
   }
   document.addEventListener('garden-ending-changed', syncMusic);
   document.addEventListener('click', syncMusic, true);
@@ -1506,13 +1508,13 @@
       else await document.documentElement.requestFullscreen();
     }catch{toast('이 브라우저에서 전체화면으로 전환할 수 없습니다.');}
   });
-  function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${Math.round(backgroundMusic.volume*100)}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${Math.round(backgroundMusic.volume*100)}%</output></span></div><div class="setting-line"><span><b>화면 시점</b><small>도트 탑뷰와 원근 보기 전환 · F8</small></span><button data-presentation="perspective">${presentation.perspective?'원근 보기':'도트 탑뷰'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>햇빛과 시간대에 따른 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${!presentation.perspective?'도트 탑뷰에서는 화면 전체가 선명합니다.':presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${!presentation.perspective||presentation.quality==='low'?'disabled':''}>${!presentation.perspective||presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
+  function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${Math.round(musicVolume*100)}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${Math.round(musicVolume*100)}%</output></span></div><div class="setting-line"><span><b>화면 시점</b><small>도트 탑뷰와 원근 보기 전환 · F8</small></span><button data-presentation="perspective">${presentation.perspective?'원근 보기':'도트 탑뷰'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>햇빛과 시간대에 따른 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${!presentation.perspective?'도트 탑뷰에서는 화면 전체가 선명합니다.':presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${!presentation.perspective||presentation.quality==='low'?'disabled':''}>${!presentation.perspective||presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
   function openViewSettings(){modalTab='';openModal('view','화면 설정',`<p class="notice">정원·외곽과 저택 1~3층의 시점과 조명을 조절합니다. 새 게임은 봄 1일의 초록 정원에서 시작합니다.</p>${webFullscreenControl()}${presentationControls()}<div class="view-footer"><kbd>F8</kbd><span>플레이 중 원근 바로 전환</span><button class="small-btn" data-command="close">게임 화면으로</button></div>`);}
   function openSettings(){modalTab='';
     const M=window.msIcon||(()=>''),on=v=>`<span class="set-pill ${v?'on':''}">${v?'켜짐':'꺼짐'}</span>`;
     const tog=(key,icon,name,desc,v)=>`<button class="set-tile" data-setting="${key}" aria-pressed="${v}">${M(icon)}<span><b>${name}</b><small>${desc}</small></span>${on(v)}</button>`;
     const go=(attr,icon,name,desc)=>`<button class="set-tile" ${attr}>${M(icon)}<span><b>${name}</b><small>${desc}</small></span>${M('chevron_right','go')}</button>`;
-    const vol=Math.round(backgroundMusic.volume*100);
+    const vol=Math.round(musicVolume*100);
     openModal('settings','설정',`<div class="set-page">
       <section class="set-group"><h3>${M('volume_up')}소리</h3>
         <div class="set-volume">${M('music_note')}<span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${vol}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${vol}%</output></span></div>
@@ -1750,11 +1752,28 @@
     modalTab='';
     openModal('slotAssign','퀵슬롯 등록',`<div class="assign-note">${itemIcon(itemId)} <strong>${item.name}</strong> 등록할 칸을 고르세요.</div><div class="slot-sheet">${S.quickSlots.map((id,i)=>`<div><button data-assign="${i}:${itemId}"><b>${i+6}</b>${id?itemIcon(id):'<strong>+</strong>'}<span>${esc(F.ITEMS[id]?.name||'빈 칸')}</span></button>${id?`<button data-clear-slot="${i}:${itemId}" aria-label="${i+6}번 등록 해제">해제</button>`:''}</div>`).join('')}</div><p class="modal-footer-note">이미 사용 중인 칸을 고르면 등록한 물건을 교체합니다.</p><button data-open="bag">가방으로</button>`);
   }
-  function activePlot(){
+  function activePlot(action=tool){
     const plots=F.activePlots(S);
     if(!plots.length)return null;
     const p=S.player,d=DIR[p.face]||DIR.down,tx=Math.floor(p.x/T)+d.x,ty=Math.floor(p.y/T)+d.y;
-    const i=plots.findIndex(q=>q.x===tx&&q.y===ty);
+    let i=plots.findIndex(q=>q.x===tx&&q.y===ty);
+    // Keyboard and mobile controls work from the edge, nearest unfinished tile first.
+    if(S.mapId==='garden' && (i<0 || plots[i].zone==='flowers')){
+      const [x,y,w,h]=F.GARDEN_BEDS.flowers;
+      const along=d.y ? tx>=x && tx<x+w : ty>=y && ty<y+h;
+      if(along && tx>=x-1 && tx<=x+w && ty>=y-1 && ty<=y+h){
+        for(let j=0;j<=(d.y?h:w);j++){
+          const col=tx+d.x*j,row=ty+d.y*j;
+          const k=plots.findIndex(q=>q.x===col&&q.y===row&&q.zone==='flowers');
+          if(k<0)continue;
+          const q=plots[k];
+          if(!F.canReachPlot(S,q))break;
+          if(i<0)i=k;
+          if(action==='hoe'?!q.tilled:action==='seed'?q.tilled&&!q.crop:
+             action==='water'?q.tilled&&!q.watered:q.crop&&q.growth>=F.CROPS[q.crop].days){i=k;break;}
+        }
+      }
+    }
     return i>=0?{index:i,plot:plots[i],x:(plots[i].x+.5)*T,y:(plots[i].y+.5)*T,kind:'plot'}:null;
   }
   function nearby(){
@@ -1776,7 +1795,7 @@
     return true;
   }
   function interactionTarget(){
-    const plot=activePlot(),crop=plot&&F.CROPS[plot.plot.crop];
+    const plot=activePlot('harvest'),crop=plot&&F.CROPS[plot.plot.crop];
     // Harvest the front tile deliberately, even when an NPC walks alongside it.
     if(crop&&plot.plot.growth>=crop.days)return{...plot,action:'harvest',label:crop.name+' 수확'};
     return nearby()||(crop?{...plot,action:'inspectCrop',label:crop.name}:null);
