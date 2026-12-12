@@ -628,3 +628,15 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 #modal[data-view="bag"] .pocket-art .seed-packet .item-art:first-child{width:64px!important;height:64px!important}
 #modal[data-view="bag"] .pocket-art .seed-packet .item-art:last-child{width:32px!important;height:32px!important}
 #modal[data-view="bag"] .expansion-tip .item-art{width:32px;height:32px}
+/* 가방 아래 단축칸: 1~9번을 한 줄에 */
+#modal[data-view="bag"] .quick-row{grid-template-columns:repeat(5,minmax(0,1fr)) 6px repeat(4,minmax(0,1fr));gap:6px}
+#modal[data-view="bag"] .quick-row .rack-gap{align-self:center;height:28px;width:2px;justify-self:center;background:#e3d5b0;border-radius:2px}
+#modal[data-view="bag"] .quick-row [data-hot]{position:relative;display:grid;place-items:center;height:48px;border-radius:16px;padding:2px;background:#e9efd9;box-shadow:0 3px #d3dcbc;color:#a59464;font-size:20px}
+#modal[data-view="bag"] .quick-row [data-hot]>*{pointer-events:none}
+#modal[data-view="bag"] .quick-row [data-hot]:is(:hover,.drop-to){background:#ffdf80;box-shadow:0 3px #d1ac50}
+#modal[data-view="bag"] .quick-row [data-rack]{border-radius:16px}
+#modal[data-view="bag"] .quick-row :is([data-hot],[data-rack]).on{box-shadow:0 0 0 3px #3dba9d}
+#modal[data-view="bag"] .quick-row :is(b,i){font-size:11px;padding:0 4px}
+#modal[data-view="bag"] .quick-row [data-hot] :is(.item-art,.seed-packet){width:32px!important;height:32px!important}
+#modal[data-view="bag"] .quick-row [data-hot] .seed-packet .item-art:last-child{width:16px!important;height:16px!important;left:auto;right:-4px;top:-4px}
+@media (max-width:520px){#modal[data-view="bag"] .quick-row{gap:4px}#modal[data-view="bag"] .quick-row :is([data-hot],[data-rack]){height:40px;border-radius:12px}}

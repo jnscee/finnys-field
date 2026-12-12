@@ -1035,9 +1035,14 @@
     ${actions||giftable(id)?`<div class="pocket-use">${actions}<button data-register="${id}">퀵슬롯 등록</button></div>`:''}`;
   }
   function pocketRack(){
-    return `<div class="pocket-rack"><div><b>퀵슬롯</b><span>씨앗·음식·선물을 끌어 놓으세요</span></div><div class="quick-row">${S.quickSlots.map((id,i)=>{
+    // 1~5번(도구·씨앗·음식)과 6~9번(퀵슬롯)을 한 줄에 보여 준다. 3번엔 씨앗, 5번엔 음식을 끌어 놓을 수 있다.
+    const hot=[0,1,2,3,4].map(i=>{
+      const slot=slotInfo(i),t=tools[i],drop=i===2?'seed':i===4?'food':'';
+      return `<button class="hot ${selectedSlot===i?'on':''} ${slot.empty?'empty':''}" data-hot="${i}" ${drop?`data-drop="${drop}"`:''} title="${t.key}번 · ${esc(slot.name)}" aria-label="${t.key}번 ${esc(slot.name)} 들기"><i>${t.key}</i>${slot.empty?'':slot.iconHTML}${slot.count!=null?`<b>${slot.count}</b>`:''}</button>`;
+    }).join('');
+    return `<div class="pocket-rack"><div><b>단축칸 1~9</b><span>씨앗은 3번, 음식은 5번, 6~9번엔 씨앗·음식·선물을 놓으세요</span></div><div class="quick-row">${hot}<span class="rack-gap" aria-hidden="true"></span>${S.quickSlots.map((id,i)=>{
       const qty=S.inventory[id]||0,num=i+6;
-      return `<button data-rack="${i}" title="${num}번 · ${id?F.ITEMS[id].name+' 들기':'선택한 물건 등록'}" aria-label="${num}번 ${id?F.ITEMS[id].name+' 들기':'빈 칸에 등록'}"><i>${num}</i>${id?itemIcon(id)+`<b>${qty}</b>`:'+'}</button>`;
+      return `<button data-rack="${i}" class="${selectedSlot===i+5?'on':''}" title="${num}번 · ${id?F.ITEMS[id].name+' 들기':'선택한 물건 등록'}" aria-label="${num}번 ${id?F.ITEMS[id].name+' 들기':'빈 칸에 등록'}"><i>${num}</i>${id?itemIcon(id)+`<b>${qty}</b>`:'+'}</button>`;
     }).join('')}</div></div>`;
   }
   function registerPocket(i,id){
@@ -1060,22 +1065,32 @@
   });
   pocketHost.addEventListener('dragover',e=>{
     if(!carried)return;
-    const slot=e.target.closest('[data-rack]');
-    if(!slot)return;
+    const slot=e.target.closest('[data-rack],[data-drop]');
+    if(!slot||(slot.dataset.drop&&slot.dataset.drop!==F.ITEMS[carried]?.type))return;
     e.preventDefault();e.dataTransfer.dropEffect='copy';
     if(!slot.classList.contains('drop-to')){
       pocketHost.querySelector('.quick-row .drop-to')?.classList.remove('drop-to');
       slot.classList.add('drop-to');
     }
   });
-  pocketHost.addEventListener('dragleave',e=>e.target.closest('[data-rack]')?.classList.remove('drop-to'));
+  pocketHost.addEventListener('dragleave',e=>e.target.closest('[data-rack],[data-drop]')?.classList.remove('drop-to'));
   pocketHost.addEventListener('dragend',dragEnd);
   pocketHost.addEventListener('drop',e=>{
     if(!carried)return;
     e.preventDefault();
-    const slot=e.target.closest('[data-rack]'),id=carried;
-    dragEnd();if(slot)registerPocket(+slot.dataset.rack,id);
+    const slot=e.target.closest('[data-rack],[data-drop]'),id=carried;
+    dragEnd();if(!slot)return;
+    if(slot.dataset.drop){holdFixed(+slot.dataset.hot,id);return;}
+    registerPocket(+slot.dataset.rack,id);
   });
+  // 3번(씨앗)·5번(음식) 칸에 가방 물건을 넣는다. 창은 닫지 않고 바로 다시 그린다.
+  function holdFixed(i,id){
+    const type=F.ITEMS[id]?.type;
+    if(!(S.inventory[id]>0))return false;
+    if(i===2&&type==='seed')S.selectedSeed=id;else if(i===4&&type==='food')S.selectedFood=id;else return false;
+    bagItem=id;syncSelectedTool();updateHUD(true);saved();sfx('tool');openBag(modalTab);
+    $('modalContent').querySelector(`[data-hot="${i}"]`)?.focus();return true;
+  }
   let bagPos=-1;
   function bagTip(){
     const n=F.bagCapacity(S),lv=S.upgrades.satchel||0,u=F.UPGRADES.satchel;
@@ -2439,6 +2454,12 @@
     if(d.pickTree&&modalType==='orchard'){
       const r=F.harvestTree(S,d.pickTree);applyResult(r,{sound:'harvest'});
       if(r.ok){miniDirty=true;openOrchard(d.pickTree);}return;
+    }
+    if(d.hot!=null){
+      const i=+d.hot,id=bagItem,type=F.ITEMS[id]?.type;
+      // 고른 물건이 그 칸에 맞으면 넣고, 아니면 그 칸을 손에 든다
+      if((i===2&&type==='seed'||i===4&&type==='food')&&slotInfo(i).item!==id){holdFixed(i,id);return;}
+      selectTool(tools[i].id);closeModal();return;
     }
     if(d.rack!=null){
       if(S.quickSlots[+d.rack]){selectTool('quick'+d.rack);closeModal();}
