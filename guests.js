@@ -1,4 +1,4 @@
-// 인물 확장 1.9: 풋맨 스네이크, 방문객 9명, 본편 ‘로열 워런트’과 엔딩, 시엘의 옷 선물.
+// 인물 확장 1.9: 풋맨 스네이크, 방문객 8명, 본편 ‘로열 워런트’과 엔딩, 시엘의 옷 선물.
 // 방문객의 친밀도와 부탁은 s.content.guests 아래에, 본편 진행은 s.content.saga 아래에 저장한다.
 (function () {
   'use strict';
@@ -106,10 +106,34 @@
         'lau|정원사 군. 이 밭에서 제일 값진 것이 뭔지 알아?', '피니안|백딸기요! 아니면…… 호박? 엄청 크니까요!',
         'lau|후후. 내가 보기엔 매일 물을 주는 그 손이야. 물건은 흉내 낼 수 있어도 손은 못 훔치거든.', '피니안|라우 씨, 눈을 감고 계신데 어떻게 보셨어요?', 'lau|흠, 감고 있는 걸로 보이나?'] }] }
   };
-  // 그림이 들어온 인물: 걷기 시트와 초상화. 나머지는 색만 다른 기본 인물로 그린다.
-  const ART = { snake: 84, grey: 72 }, sprites = {};
-  for (const id of Object.keys(ART)) { const im = new Image(); im.src = `assets/guest-${id}-walk.webp?v=1`; sprites[id] = im; }
-  const guestSprite = id => ART[id] && sprites[id].complete && sprites[id].naturalWidth ? { img: sprites[id], h: ART[id] } : null;
+  // 키, 지도용 얼굴 중심과 자르기 크기 (1024px 초상화 기준)
+  const ART = {
+    snake:[84,512,185,350], grey:[72,560,190,350],
+    lizzy:[66,514,322,428], frances:[82,522,264,390], soma:[79,511,269,368],
+    agni:[90,501,218,370], phipps:[88,513,185,350], nina:[79,531,245,385], lau:[82,519,207,355],
+    spring_coat:[66,520,270,396], summer_sailor:[66,500,296,420],
+    autumn_tweed:[66,517,258,396], winter_cape:[66,511,255,405]
+  };
+  const sprites = new Map();
+  let worn = '';
+  function loadArt(key) {
+    if (sprites.has(key)) return;
+    const base = 'assets/' + (GUESTS[key] ? 'guest-' : 'ciel-') + key;
+    const img = new Image();
+    img.src = base + '-walk.webp?v=1';
+    sprites.set(key,{img,h:ART[key][0],portrait:base+'-portrait.webp?v=1'});
+  }
+  for (const id of Object.keys(GUESTS)) if (ART[id]) loadArt(id);
+  function applyOutfit(s) {
+    const k=s.content?.cielOutfit;
+    worn=Object.hasOwn(OUTFITS,k)?k:'';
+    if (worn) loadArt(worn);
+    document.body.dataset.cielOutfit=worn;
+  }
+  function guestSprite(id) {
+    const a=sprites.get(id==='ciel'?worn:id);
+    return a?.img.complete && a.img.naturalWidth ? a : null;
+  }
   const ALL_NAMES = { ...F.NPC_NAMES }; for (const [id, g] of Object.entries(GUESTS)) ALL_NAMES[id] = g.name;
   // "id|대사" 형식의 줄을 대화창이 읽는 { speaker, text }로 바꾼다. "피니안|"으로 시작하는 줄은 그대로 둔다.
   const cast = lines => lines.map(l => { const m = typeof l === 'string' && /^([a-z]+)\|(.*)$/s.exec(l); return m && ALL_NAMES[m[1]] ? { speaker: m[1], text: m[2] } : l; });
@@ -133,9 +157,9 @@
   // 지도에 얼굴로 표시할 그림 조각: [그림, 전체 폭, 전체 높이, 머리 중심 x, y, 한 변].
   const HEADS = { finnian: [0, 0, .50, .245, .43], sebastian: [1, 0, .486, .277, .337], ciel: [2, 0, .454, .269, .329], meyrin: [0, 1, .483, .275, .42], bard: [1, 1, .466, .309, .30], tanaka: [2, 1, .479, .275, .30] };
   function mapFace(id) {
+    const key=id==='ciel'?worn:id;
+    if (sprites.has(key)) return [sprites.get(key).portrait,1024,1024,...ART[key].slice(1)];
     if (HEADS[id]) { const [c, r, cx, cy, size] = HEADS[id]; return ['assets/dialogue-portraits.webp?v=faces2', 2304, 1536, (c + cx) * 768, (r + cy) * 768, size * 1.22 * 768]; }
-    if (id === 'snake') return ['assets/guest-snake-portrait.webp?v=1', 1024, 1024, 512, 185, 350];
-    if (id === 'grey') return ['assets/guest-grey-portrait.webp?v=1', 1024, 1024, 560, 190, 350];
     return null;
   }
   // Elapsed game minutes. Repeat a time at a threshold so changing maps
@@ -400,7 +424,7 @@
       const out = [], c = ensure(s), story = sagaScene(s, npc);
       if (story) out.push({ title: story.text, start: story.start });
       if (npc === 'ciel') for (const [k, o] of Object.entries(OUTFITS)) if (c.outfits[k] === 'made') out.push({ title: `옷 선물하기 · ${o[0]}`, start: () => {
-        c.outfits[k] = 'given'; c.cielOutfit = k; s.relationships.ciel = num(s.relationships.ciel) + 10;
+        c.outfits[k] = 'given'; c.cielOutfit = k; applyOutfit(s); s.relationships.ciel = num(s.relationships.ciel) + 10;
         remember(s, `도련님께 드린 옷 · ${o[0]}`, '니나 씨에게 맞춘 옷을 도련님께 드렸다.'); F.save(s);
         return ok(`${o[0]}${josa(o[0], '을', '를')} 선물했습니다 · 시엘 친밀도 +10`, { lines: ['피니안|도련님, 니나 씨께 부탁해서 맞췄어요! 정원 예산으로요!', o[2]], sceneTitle: '도련님의 새 옷' });
       } });
@@ -418,5 +442,5 @@
       if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.`);
     }
   });
-  Object.assign(G, { mapFace, guestGift, guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
+  Object.assign(G, { applyOutfit, mapFace, guestGift, guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
 })();

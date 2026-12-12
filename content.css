@@ -54,9 +54,32 @@
 @media (prefers-reduced-motion:reduce){#skyfx.snow,#skyfx.storm{animation:none}}
 
 /* 1.9 인물·본편·밭 확장 */
-.portrait.lizzy,.portrait.frances,.portrait.soma,.portrait.agni,.portrait.phipps,.portrait.nina,.portrait.lau{background-image:none!important;background:none!important}
-.portrait.snake,.portrait.grey{background-size:contain!important;background-position:50% 100%!important;background-repeat:no-repeat!important}
-.portrait.snake{background-image:url('assets/guest-snake-portrait.webp?v=1')!important}.portrait.grey{background-image:url('assets/guest-grey-portrait.webp?v=1')!important}
+.portrait.lizzy,
+.portrait.frances,
+.portrait.soma,
+.portrait.agni,
+.portrait.phipps,
+.portrait.nina,
+.portrait.lau,
+.portrait.snake,
+.portrait.grey,
+body[data-ciel-outfit="spring_coat"] .portrait.ciel,
+body[data-ciel-outfit="summer_sailor"] .portrait.ciel,
+body[data-ciel-outfit="autumn_tweed"] .portrait.ciel,
+body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-size:contain!important;background-position:50% 100%!important;background-repeat:no-repeat!important}
+.portrait.lizzy{background-image:url("assets/guest-lizzy-portrait.webp?v=1")!important}
+.portrait.frances{background-image:url("assets/guest-frances-portrait.webp?v=1")!important}
+.portrait.soma{background-image:url("assets/guest-soma-portrait.webp?v=1")!important}
+.portrait.agni{background-image:url("assets/guest-agni-portrait.webp?v=1")!important}
+.portrait.phipps{background-image:url("assets/guest-phipps-portrait.webp?v=1")!important}
+.portrait.nina{background-image:url("assets/guest-nina-portrait.webp?v=1")!important}
+.portrait.lau{background-image:url("assets/guest-lau-portrait.webp?v=1")!important}
+.portrait.snake{background-image:url("assets/guest-snake-portrait.webp?v=1")!important}
+.portrait.grey{background-image:url("assets/guest-grey-portrait.webp?v=1")!important}
+body[data-ciel-outfit="spring_coat"] .portrait.ciel{background-image:url("assets/ciel-spring_coat-portrait.webp?v=1")!important}
+body[data-ciel-outfit="summer_sailor"] .portrait.ciel{background-image:url("assets/ciel-summer_sailor-portrait.webp?v=1")!important}
+body[data-ciel-outfit="autumn_tweed"] .portrait.ciel{background-image:url("assets/ciel-autumn_tweed-portrait.webp?v=1")!important}
+body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets/ciel-winter_cape-portrait.webp?v=1")!important}
 .prime-wrap{position:relative;display:inline-block;line-height:0}.prime-star{position:absolute;right:-3px;top:-5px;font-size:13px;line-height:1;color:#f2b632;text-shadow:0 0 2px #5a3b22,0 1px 0 #5a3b22}
 #modal .item-card .prime-star{font-size:20px}
 .cal-guest{background:#d9d2ee;color:#3f2f6a}

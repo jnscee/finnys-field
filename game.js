@@ -363,6 +363,7 @@
     faceToward(input.x,input.y);
   }
   function resetRuntime(){
+    if(S)window.GardenContent?.applyOutfit?.(S);
     nearbyMap='';lastPaintKey='';movementTiming.last=0;
     effects=[];projectiles=[];clearInput();miniDirty=true;cooldown=0;dodgeTime=0;invincible=.8;S.player.moving=false;S.player.attackT=0;
     selectedSlot=Math.max(0,Math.min(tools.length-1,S.activeSlot||0));syncSelectedTool();
