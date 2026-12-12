@@ -227,12 +227,6 @@
         for (const [x,y,w,h,kind] of this.model.GARDEN_PLANTINGS) this.plantedBorder(c,x*T,y*T,w*T,h*T,kind,frost);
         this.gardenCourt(c, 9.2*T, 28.52*T, 9.62*T, 1.89*T);
         this.inlaidStone(c, 35.36*T, 13.08*T, 35, 29);
-        // Keep the small mulch patches at the actual trunks.
-        for (const t of map.solids.filter(o => o.kind === 'orchardTree')) {
-          const x = (t.x + t.w / 2) * T, y = (t.y + t.h * .87) * T;
-          oval(c, x, y, 30, 18, frost ? '#bacfc4' : '#6b8a61');
-          oval(c, x, y, 23, 12, frost ? '#a6a08a' : '#917455');
-        }
         const { starter, extension, flowers } = this.model.GARDEN_BEDS;
         const margin = ([x,y,w,h]) => [(x-.22)*T, (y-.18)*T, (w+.44)*T, (h+.36)*T];
         this.groundBed(c, ...margin(starter));
@@ -1187,6 +1181,7 @@
         else if (o.kind === 'orchardTree') {
           if (map.id === 'garden' && this.bArt.kitchenGarden) estate('kitchenGarden', 0, 'tree', cx, base, o.crownWidth || 123, 'gardenPear');
           else add('tree', cx, base, 119, 152, 0);
+          if (o.chopId) items[items.length - 1].chopId = o.chopId;
         }
         else if (o.kind === 'archPost'||o.kind==='boundaryTree') continue; // Both posts share one rose walk.
         else if (o.kind === 'tree') {
@@ -1320,6 +1315,12 @@
       c.save(); c.globalAlpha = alpha; c.imageSmoothingEnabled = false;
       if (item.flip) { c.translate(2*p.x,0); c.scale(-1,1); }
       this.drawInked(c,frame.img,p.x-width/2,p.y-height,width,height,item.kind==='tree'?'foliage':'prop');
+      if (item.feature === 'gardenPear' && item.chopId) {
+        const scale = p.scale;
+        const y = p.y - 11 * scale;
+        fill(c, p.x - 5 * scale, y, 10 * scale, 3 * scale, '#98612c');
+        fill(c, p.x - 4 * scale, y, 8 * scale, 2 * scale, '#eac173');
+      }
       if (item.feature === 'greenhouse' && !state.flags?.greenhouseRestored) c.drawImage(this.greenhouseDamage(item), Math.round(p.x - width / 2), Math.round(p.y - height), Math.round(width), Math.round(height));
       c.restore();
       if (covered || !this.presentation.lighting || (state.minutes>=400 && state.minutes<1050)) return;

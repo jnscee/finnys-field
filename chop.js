@@ -14,12 +14,23 @@
   // 가운데 길(x 20.7)을 축으로 좌우가 마주 보게 심는다. 번호는 저장된 벌목 기록과 이어지므로 뒤에만 더한다.
   const GARDEN = [[2.6, 26.7], [14.8, 27], [16.5, 26.6], [24.9, 26.6], [26.6, 27], [37.3, 26.6], [38.8, 26.7], [1.6, 40.3], [4.1, 40.6], [17.9, 40.4], [36.8, 40.5], [38.4, 40.3], [4.1, 26.6]]
     .map(([x, y], i) => ({ chopId: 'garden:deco' + i, deco: [x, y], x: x - .5, y: y - 1, w: 1, h: 1, garden: true }));
-  ORIGINAL.garden = (ORIGINAL.garden || []).concat(GARDEN);
+  const seasonal = F.MAPS.garden.solids.filter(r => r.kind === 'orchardTree');
+  const seen = new Set();
+  for (const r of seasonal) {
+    const position = `${r.x.toFixed(2)},${r.y.toFixed(2)}`;
+    const name = r.seasonalId || position;
+    let id = 'garden:seasonal:' + name;
+    for (let n = 1; seen.has(id); n++) id = `garden:seasonal:${name}:${position}:${n}`;
+    seen.add(id);
+    r.chopId = id;
+  }
+  ORIGINAL.garden = (ORIGINAL.garden || []).concat(GARDEN, seasonal);
+  const permanent = id => id.startsWith('garden:deco') || id.startsWith('garden:seasonal:');
   const downDeco = new Set();
   const state = s => { const c = ensure(s); if (!rec(c.chop)) c.chop = {}; if (!rec(c.chop.cut)) c.chop.cut = {}; if (!rec(c.chop.hits)) c.chop.hits = {}; return c.chop; };
-  const isDown = (s, id) => { const d = state(s).cut[id]; return num(d) > 0 && (id.startsWith('garden:deco') || s.day < num(d) + REGROW); };
+  const isDown = (s, id) => { const d = state(s).cut[id]; return num(d) > 0 && (permanent(id) || s.day < num(d) + REGROW); };
   // 숲의 나무는 다시 자라므로, 이번에 벤 그루터기를 뽑은 경우에만 '뽑힘'으로 본다.
-  const pulled = (s, id) => { const p = state(s).pulled?.[id]; return !!p && (id.startsWith('garden:deco') || num(p) >= num(state(s).cut[id])); };
+  const pulled = (s, id) => { const p = state(s).pulled?.[id]; return !!p && (permanent(id) || num(p) >= num(state(s).cut[id])); };
   // 쓰러진 나무는 지나다닐 수 있게 지도에서 빼고, 다시 자라면 되돌린다.
   function sync(s) {
     for (const [mapId, list] of Object.entries(ORIGINAL)) {
@@ -44,7 +55,7 @@
       if (num(s.player.rp) < 2) return { ok: false, text: '그루터기를 뽑을 기력이 부족합니다.' };
       s.player.rp -= 2;
       if (!rec(st.pulled)) st.pulled = {}; st.pulled[id] = s.day; F.addItem(s, 'timber', 2); F.save(s);
-      return { ok: true, fell: true, text: tree.garden ? '그루터기를 뿌리째 뽑았습니다! 목재 2개 · 이 자리는 깨끗해졌습니다.' : `그루터기를 뿌리째 뽑았습니다! 목재 2개 · ${REGROW}일쯤 뒤에 새 나무가 자랍니다.` };
+      return { ok: true, fell: true, text: permanent(id) ? '그루터기를 뿌리째 뽑았습니다! 목재 2개 · 이 자리는 깨끗해졌습니다.' : `그루터기를 뿌리째 뽑았습니다! 목재 2개 · ${REGROW}일쯤 뒤에 새 나무가 자랍니다.` };
     }
     if (num(s.player.rp) < 2) return { ok: false, text: '나무를 밀 기력이 부족합니다.' };
     s.player.rp -= 2;
@@ -55,7 +66,7 @@
     if (r < 25) got.mushroom = 2; else if (r < 40) got.apple_sapling = 1;
     const names = []; for (const [item, k] of Object.entries(got)) if (F.ITEMS[item] && F.addItem(s, item, k)) names.push(`${F.ITEMS[item].name} ${k}개`);
     s.stats.gathered = num(s.stats.gathered) + 8; F.gainSkill?.(s, 'foraging', 12); F.save(s);
-    return { ok: true, fell: true, text: tree.garden ? `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑힙니다.` : `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑히고, ${REGROW}일 뒤에 다시 자랍니다.` };
+    return { ok: true, fell: true, text: permanent(id) ? `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑힙니다.` : `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑히고, ${REGROW}일 뒤에 다시 자랍니다.` };
   }
   G.extend({
     ensure(c) { if (!rec(c.chop)) c.chop = { cut: {}, hits: {} }; },
@@ -64,10 +75,10 @@
     layers(s, map) {
       sync(s);
       return (ORIGINAL[map.id] || []).filter(r => isDown(s, r.chopId) && !pulled(s, r.chopId)).map(r => {
-        const x = (r.x + r.w / 2) * T, y = (r.y + r.h * (r.garden ? 1 : .8)) * T;
+        const x = (r.x + r.w / 2) * T, y = (r.y + r.h * (permanent(r.chopId) ? 1 : .8)) * T;
         const days = s.day - state(s).cut[r.chopId];
         // Garden stumps stay until pulled. Only woodland stumps sprout.
-        const frame = r.garden ? 0 : Math.min(3, Math.floor(days * 4 / REGROW));
+        const frame = permanent(r.chopId) ? 0 : Math.min(3, Math.floor(days * 4 / REGROW));
         return { x, y, draw: (g, renderer) => {
           if (!renderer?.art?.stumps) return;
           g.save(); g.imageSmoothingEnabled=false;

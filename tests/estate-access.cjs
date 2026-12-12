@@ -42,6 +42,35 @@ assert(GardenChop.facing(s,14.5*T,26.5*T));
 assert(GardenChop.hit(s,tree).ok);
 assert(!GardenChop.facing(s,14.5*T,26.5*T));
 console.log('OK · 3F workbench, Lau access, Snake companion, garden stump');
+const garden = F.MAPS.garden;
+const seasonTrees = garden.solids.filter(tree => tree.seasonalId);
+assert.equal(seasonTrees.length, 6);
+assert.equal(new Set(seasonTrees.map(tree => tree.chopId)).size, 6);
+const plantedSave = F.newGame();
+assert(F.saveSlot(plantedSave, 1).ok);
+const clearing = F.newGame();
+const removed = seasonTrees[0];
+const x = (removed.x + removed.w / 2) * T, y = (removed.y + removed.h / 2) * T;
+assert.equal(GardenChop.facing(clearing, x, y), removed);
+assert(!F.canStand('garden', x, y));
+for (let n = 0; n < 3; n++) {
+  const r = GardenChop.hit(clearing, removed);
+  assert(r.ok);
+  assert.equal(!!r.fell, n === 2);
+}
+assert.equal(clearing.inventory.timber, 8);
+assert(F.canStand('garden', x, y));
+assert.equal(GardenChop.facing(clearing, x, y), removed); // stump
+assert(GardenChop.hit(clearing, removed).ok);
+assert.equal(clearing.inventory.timber, 10);
+assert(F.saveSlot(clearing, 2).ok);
+const restored = F.loadSlot(2);
+restored.day += 30;
+assert.equal(GardenChop.facing(restored, x, y), null);
+assert(F.canStand('garden', x, y));
+assert.equal(GardenChop.facing(F.loadSlot(1), x, y), removed);
+assert(!F.canStand('garden', x, y));
+console.log('OK · seasonal trees, timber, stump clearance and save slots');
 const fs=require('node:fs'),path=require('node:path');
 const asset=name=>assert(fs.existsSync(path.join(__dirname,'../assets',name)),name);
 for(const id of Object.keys(F.CROPS)){

@@ -228,10 +228,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         rect(37.23, 33.4, .15, 3.95, 'fence'), rect(23.8, 37.35, 13.58, .15, 'fence'),
         outdoorProp(34.81, 12.55, 1.1, .75, 'birdbath', .18, .36),
         // Seasonal specimens are grouped at the greenhouse, pond and orchard.
-        ...[[1.72,14.5,126],[2.8,17.08,99],
-          [37.62,15.65,139],[28.46,22.08,108],
-          [5.05,34.25,126],[18.04,38.12,112]]
-          .map(([x,y,crownWidth])=>({...rect(x-.27,y-.55,.54,.55,'orchardTree'),crownWidth})),
+        ...[['glasshouse-west',1.72,14.5,126],['glasshouse-south',2.8,17.08,99],
+          ['pond-east',37.62,15.65,139],['pond-west',28.46,22.08,108],
+          ['orchard-west',5.05,34.25,126],['orchard-east',18.04,38.12,112]]
+          .map(([seasonalId,x,y,crownWidth])=>({...rect(x-.27,y-.55,.54,.55,'orchardTree'),seasonalId,crownWidth})),
         // The formal east flower bed has a centred opening toward the house.
         rect(24.57, 10.6, .15, 4.72, 'fence'), rect(31.35, 10.6, .15, 4.72, 'fence'),
         rect(24.72, 10.6, 2.28, .15, 'fence'), rect(29, 10.6, 2.5, .15, 'fence'),
