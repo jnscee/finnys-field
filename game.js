@@ -622,7 +622,7 @@
     clearTimeout(nightTimer);nightPending=false;tutorialIdle=0;storyIdle=0;$('dayTransition')?.classList.remove('show');
     gameSession++;importReadToken++;pendingSaveAction=null;pendingImport=null;dialogue=null;transition=false;
     $('dialogue').classList.add('hidden');$('fade').classList.remove('show');closeModal();
-    bagItem='';S=state;window.GardenContent?.gardenDeco?.sync(S);renderer?.bSceneCache?.clear?.();renderer?.bShadowCache?.clear?.();tick=0;saveTick=0;hudTick=0;miniTick=0;walkTime=0;shake=0;lastQuestReady='';defeatPending=false;
+    bagItem='';S=state;tick=0;saveTick=0;hudTick=0;miniTick=0;walkTime=0;shake=0;lastQuestReady='';defeatPending=false;
     window.GardenStory?.init(S,{legacy:!!S.flags.introSeen});
     cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
     if(!F.canStand(S.mapId,S.player.x,S.player.y)){const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}
@@ -822,6 +822,19 @@
     updateHUD();miniDirty=true;sfx(r.sound||'talk');
     showDialogue(npc,r.dialogue||r.text,done);
   }
+  // 오른쪽 클릭 = 뒤로 가기. 선택지에서는 '뒤로가기'(없으면 '대화 마치기')를 고르고, 창에서는 Esc처럼 닫는다.
+  function goBack(){
+    if(dialogue&&$('dialogue').dataset.phase==='choices'&&Array.isArray(dialogue.choices)){
+      const list=dialogue.choices;let i=list.findIndex(c=>/뒤로가기/.test(c.text||''));
+      if(i<0)i=list.findIndex(c=>/대화 마치기|이제 돌아가도|그만두기|닫기/.test(c.text||''));
+      if(i>=0){chooseReply(i);return true;}
+      const done=dialogue.cancel||dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();syncMusic();if(!modalType)focusWorld();return true;
+    }
+    if(!dialogue&&modalType){closeModal();return true;}
+    return false;
+  }
+  window.addEventListener('pointerdown',e=>{if(e.button!==2||!started)return;if((dialogue&&$('dialogue').dataset.phase==='choices')||(!dialogue&&modalType)){e.preventDefault();e.stopPropagation();goBack();}},true);
+  window.addEventListener('contextmenu',e=>{if(started&&(dialogue||modalType))e.preventDefault();},true);
   $('dialogueChoices').onclick=e=>{
     e.stopPropagation?.();
     const b=e.target.closest('[data-reply]');if(b)chooseReply(+b.dataset.reply);
@@ -1390,52 +1403,7 @@
     const can=lv<u.maxLevel&&(u.id==='satchel'||S.gold>=cost&&Object.entries(materials).every(([k,n])=>(S.inventory[k]||0)>=n));   // 가방은 모자라도 눌러서 메이린에게 필요한 재료를 듣는다
     return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${u.description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${coin(cost)} · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
   }
-  // 정원 꾸미기 모드: 아래 막대에서 장식을 고르고 정원을 눌러 놓는다. 치우기 모드에서는 놓은 장식을 눌러 치운다.
-  let decor=null;
-  const DG=()=>window.GardenContent?.gardenDeco;
-  function decoBar(){
-    let bar=$('decoBar');if(!bar){bar=document.createElement('div');bar.id='decoBar';document.body.appendChild(bar);
-      bar.onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled||!decor)return;const d=t.dataset;
-        if(d.decoend){endDecor();return;}
-        if(d.decoremove){decor.remove=!decor.remove;sfx('tab');decoBar();decoGhost();return;}
-        if(d.decopick){decor.kind=d.decopick;decor.remove=false;sfx('tab');decoBar();decoGhost();return;}
-        if(d.decobuy){const r=DG().buy(S,d.decobuy);toast(r.text,r.ok?'good':'error');if(r.ok){decor.kind=d.decobuy;decor.remove=false;sfx('tool');updateHUD(true);saved();}decoBar();}};}
-    const d=DG().st(S);
-    bar.innerHTML=`<div class="db-head"><b>정원 꾸미기</b><span>${decor.remove?'치울 장식을 누르세요':'고른 장식을 놓을 자리를 누르세요'} · 예산 ${coin(S.gold)}</span><button data-decoremove="1" aria-pressed="${!!decor.remove}">${decor.remove?'놓기로':'치우기'}</button><button class="primary" data-decoend="1">끝내기 (Esc)</button></div>
-      <div class="db-list">${DG().CATALOG.map(([k,name,price])=>{const own=+(d.owned[k]||0),used=DG().placedOf(S,k),left=own-used;
-        return `<div class="db-item ${decor.kind===k&&!decor.remove?'on':''}"><button class="db-pick" data-decopick="${k}" ${left>0?'':'disabled'}><b>${name}</b><small>${left>0?`남은 ${left}개`:own?'모두 놓음':'없음'}</small></button><button class="db-buy" data-decobuy="${k}" ${S.gold>=price?'':'disabled'}>사기 ${coin(price)}</button></div>`;}).join('')}</div>`;
-    let ghost=$('decoGhost');if(!ghost){ghost=document.createElementNS('http://www.w3.org/2000/svg','svg');ghost.id='decoGhost';$('world').parentNode.appendChild(ghost);}
-  }
-  function startDecor(){
-    if(S.mapId!=='garden'){toast('뒤뜰 정원에서만 꾸밀 수 있습니다. 작업대는 뒤뜰에 있습니다.','error');return;}
-    closeModal();const d=DG().st(S),first=DG().CATALOG.find(([k])=>(d.owned[k]||0)>DG().placedOf(S,k));
-    decor={kind:first?.[0]||'',remove:false,at:null};document.body.classList.add('decorating');decoBar();sfx('open');
-  }
-  function endDecor(){decor=null;document.body.classList.remove('decorating');$('decoBar')?.remove();$('decoGhost')?.remove();sfx('close');}
-  function decoPoint(e){
-    const box=$('world').getBoundingClientRect(),px=(e.clientX-box.left)*renderer.width/box.width,py=(e.clientY-box.top)*renderer.height/box.height;
-    const w=renderer.gardenPoint?.(px,py);return w?{x:w.x/T,y:w.y/T}:null;
-  }
-  function decoGhost(){
-    const g=$('decoGhost');if(!g||!decor)return;
-    if(!decor.at||decor.remove||!decor.kind){g.innerHTML='';return;}
-    const o=DG().solidAt(decor.kind,Math.round(decor.at.x*20)/20,Math.round(decor.at.y*20)/20);if(!o){g.innerHTML='';return;}
-    const b=DG().boxOf(o),why=DG().check(S,decor.kind,o.outdoorBase?o.outdoorBase.x+o.outdoorBase.w/2:o.x+o.w/2,(o.outdoorBase||o).y+(o.outdoorBase||o).h);
-    const box=$('world').getBoundingClientRect(),k=box.width/renderer.width;
-    const pts=[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]].map(([x,y])=>{const p=renderer.worldToScreen(x*T,y*T);return `${(p.x+(renderer.bShiftX||0))*k},${(p.y+(renderer.bShiftY||0))*k}`;}).join(' ');
-    const top=renderer.worldToScreen((b.x+b.w/2)*T,b.y*T),name=DG().CATALOG.find(c=>c[0]===decor.kind)?.[1]||'';
-    g.setAttribute('width',box.width);g.setAttribute('height',box.height);g.style.left=$('world').offsetLeft+'px';g.style.top=$('world').offsetTop+'px';
-    g.innerHTML=`<polygon points="${pts}" class="${why?'bad':'good'}"/><text x="${(top.x+(renderer.bShiftX||0))*k}" y="${(top.y+(renderer.bShiftY||0))*k-10}" class="${why?'bad':'good'}">${esc(why||name)}</text>`;
-  }
-  function decoClick(e){
-    const p=decoPoint(e);if(!p)return;
-    const r=decor.remove?DG().take(S,p.x,p.y):decor.kind?DG().put(S,decor.kind,p.x,p.y):{ok:false,text:'먼저 아래에서 장식을 고르세요. 없으면 사세요.'};
-    if(r.ok){renderer.bSceneCache?.clear?.();renderer.bShadowCache?.clear?.();miniDirty=true;sfx('tool');updateHUD(true);saved();}
-    toast(r.text,r.ok?'good':'error');
-    if(r.ok&&!decor.remove&&!(DG().st(S).owned[decor.kind]>DG().placedOf(S,decor.kind)))decor.kind=DG().CATALOG.find(([k])=>(DG().st(S).owned[k]||0)>DG().placedOf(S,k))?.[0]||decor.kind;
-    decoBar();decoGhost();
-  }
-  function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${coin(S.gold)}</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${window.GardenContent?.chestBench?.(S,itemIcon)||''}${window.GardenContent?.weaponBench?.(S,itemIcon)||''}${window.GardenContent?.trapBench?.(S,itemIcon)||''}<section class="weapon-bench"><h3>정원 꾸미기 <small>장식을 사서 뒤뜰 어디든 놓고 치울 수 있습니다</small></h3><div class="big-actions"><button class="primary" data-decostart="1">정원 꾸미기 시작</button></div></section>${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
+  function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${coin(S.gold)}</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${window.GardenContent?.chestBench?.(S,itemIcon)||''}${window.GardenContent?.weaponBench?.(S,itemIcon)||''}${window.GardenContent?.trapBench?.(S,itemIcon)||''}${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
   function questRatio(id){if(S.quests[id])return 1;switch(id){case'prepare':return(Math.min(3,S.stats.tilled)+Math.min(3,S.stats.planted)+Math.min(3,S.stats.watered))/9;case'firstHarvest':return Math.min(3,S.inventory.turnip||0)/3;case'patrol':return Math.min(3,S.stats.enemiesDefeated)/3;case'camp':return S.flags.campCleared?1:0;case'greenhouse':{
       const {costs,goldCost}=F.QUESTS.greenhouse;
       const ratios=Object.entries(costs).map(([item,n])=>Math.min(1,(S.inventory[item]||0)/n));
@@ -1450,8 +1418,8 @@
       const field=S.plots.filter(p=>p.crop==='turnip');
       if(field.some(p=>p.growth>=F.CROPS.turnip.days))return '익은 순무를 우클릭해서 수확하세요.';
       if(field.some(p=>!p.watered)&&S.weather!=='rain')return '오늘 물을 주지 않은 순무가 있습니다. 2번을 들고 밭을 드래그하세요.';
-      if(field.length+(S.inventory.turnip||0)<3)return '납품할 순무를 조금 더 심어 주세요. 씨앗은 밭 왼쪽 물품 창고에 있습니다.';
-      return S.estate?.cart?'순무가 자라는 동안 저택 1층에서 사용인들의 부탁을 들어 보세요.':'뒤뜰 남동쪽에서 목재와 식물 섬유를 주워 수레를 만드세요. 잠은 저택 3층에서 잡니다.';
+      if(field.length+(S.inventory.turnip||0)<3)return '납품할 순무를 조금 더 심어 주세요. 씨앗은 밭 남쪽, 작업대 옆 물품 창고에 있습니다.';
+      return S.estate?.cart?'순무가 자라는 동안 저택 1층에서 사용인들의 부탁을 들어 보세요.':'뒤뜰 남서쪽에서 목재를, 연못 아래 풀밭에서 식물 섬유를 주워 수레를 만드세요. 잠은 저택 3층에서 잡니다.';
     }
     return '의뢰는 담당자에게 보고하세요. 저택 사람들의 부탁과 시설 정비는 별도로 진행할 수 있습니다.';
   }
@@ -1507,7 +1475,7 @@
       ['🪓','정원 청소','#8a5a2c',[[['ML','C','X'],'잡초 · 돌 · 잔가지 치우기'],[['ML','C','X'],'금색 띠 나무는 세 번 · 뒤뜰 밑동은 한 번 더'],[['W+A+S+D'],'연두색 잎과 금색 띠가 벌목 표시']]],
       ['💬','사람과 물건','#5b6fae',[[['MR','X'],'말 걸기 → 이야기 · 선물하기 · 의뢰'],[['5+6+7+8+9'],'음식 · 씨앗 들기'],[['MR'],'음식을 들고 우클릭하면 먹기']]],
       ['⚔️','순찰과 전투','#a8453a',[[['J','ML'],'공격 (맨손)'],[['K'],'괴력 충격 · 기력 10'],[['Space'],'회피']]],
-      ['📖','창 열기','#6b5a42',[[['E','I'],'가방'],[['F','L'],'일지'],[['M'],'지도'],[['Esc'],'창 닫기 · 설정']]],
+      ['📖','창 열기','#6b5a42',[[['E','I'],'가방'],[['F','L'],'일지'],[['M'],'지도'],[['Esc'],'창 닫기 · 설정'],[['우클릭'],'선택지·창에서 뒤로']]],
       ['🖥️','화면','#2f6650',[[['H'],'간편 화면'],[['F8'],'도트 탑뷰 · 원근 보기 전환']]]
     ];
     const first=!S.quests?.prepare||!started;
@@ -2361,7 +2329,7 @@
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
       if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,minute:S.minutes+tick,running:!cutscene&&!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddies.length?[...npcs,...buddies]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       hudTick+=dt;miniTick+=dt;
-      if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;for(const n of window.GardenContent?.growth?.notices?.()||[])toast(n,'good');if(decor){if(S.mapId!=='garden')endDecor();else decoGhost();}}
+      if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;for(const n of window.GardenContent?.growth?.notices?.()||[])toast(n,'good');}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}
       recordMovingFrame(time,performance.now()-frameStart,!isPaused&&S.player.moving);
     }catch(e){if(!window.__reportedGameError){window.__reportedGameError=true;console.error(e);toast('화면 오류가 발생했습니다. 저장 후 새로고침하세요.','error');}}
@@ -2522,7 +2490,6 @@
       const r=F.harvestTree(S,d.pickTree);applyResult(r,{sound:'harvest'});
       if(r.ok){miniDirty=true;openOrchard(d.pickTree);}return;
     }
-    if(d.decostart){startDecor();return;}
     if(d.rackswap){rackSwap=!rackSwap;rackFrom=-1;sfx('tab');openBag(modalTab);return;}
     if(d.rackreset){S.hotbarOrder=tools.map((_,i)=>i);rackFrom=-1;updateHUD(true);saved();sfx('tool');openBag(modalTab);return;}
     if(rackSwap&&d.pos!=null&&modalType==='bag'){
@@ -2618,7 +2585,6 @@
     start:()=>{pendingTool=null;pendingInteraction=null;mouseHeld=false;interactHeld=false;}
   });
   $('world').addEventListener('pointerdown',e=>{
-    if(decor){e.preventDefault();if(e.button===2)endDecor();else if(e.button===0)decoClick(e);return;}
     if(e.button!==0&&e.button!==2)return;e.preventDefault();focusWorld();
     if(dialogue){nextDialogue();return;}if(paused())return;initAudio();
     const animal=animalAtPointer(e);
@@ -2630,7 +2596,6 @@
   const endPointer=e=>{const cancel=e.type==='pointercancel'||e.type==='lostpointercapture';if(e.button===0||cancel){mouseHeld=false;lastToolTarget='';}if(e.button===2||cancel){interactHeld=false;lastInteractionTarget='';}};
   window.addEventListener('pointerup',endPointer);window.addEventListener('pointercancel',endPointer);$('world').addEventListener('lostpointercapture',endPointer);
   $('world').addEventListener('contextmenu',e=>e.preventDefault());
-  $('world').addEventListener('pointermove',e=>{if(!decor)return;decor.at=decoPoint(e);decoGhost();});
   $('game').addEventListener('wheel',e=>{
     if(paused()||!e.deltaY)return;e.preventDefault();const now=performance.now(),delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?120:1);
     if(now-wheelTick>220||Math.sign(delta)!==Math.sign(wheelAmount))wheelAmount=0;wheelTick=now;wheelAmount+=delta;
@@ -2644,7 +2609,6 @@
     if(e.code==='F8'){e.preventDefault();if(!e.repeat&&!transition)setPresentationOption('perspective');return;}
     if(modalType==='fishing'&&window.GardenContent?.fishingActive()&&['Space','Enter','KeyX','KeyC'].includes(e.code)){e.preventDefault();if(!e.repeat)window.GardenContent.hook();return;}
     if(modalType==='panel'&&window.GardenContent?.panelKey?.(e))return;
-    if(decor&&e.code==='Escape'){e.preventDefault();endDecor();return;}
     if(modalType){if(pocketKeys(e))return;if(e.code==='Escape'||e.code==='KeyE'||(modalType==='map'&&e.code==='KeyM')||(modalType==='journal'&&e.code==='KeyF')){e.preventDefault();if(!e.repeat)closeModal();}return;}
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','KeyW','KeyA','KeyS','KeyD','KeyC','KeyX','KeyE','KeyF'].includes(e.code)&&started&&!modalType&&!dialogue)e.preventDefault();
     if(e.code==='Escape'||e.code==='KeyE'){

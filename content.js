@@ -1145,7 +1145,7 @@
       r.animals.map((a, i) => `<div class="list-card"><div class="row"><h3>${icon(ANIMALS[a.kind].product)} ${esc(a.name)} <small>${ANIMALS[a.kind].name}</small></h3><span class="tag">${a.fedDay === s.day ? '먹이 완료' : '배고픔'}</span></div>
         <div class="relationship-bar"><i style="width:${num(a.love)}%"></i></div><small class="progress-copy">애정 ${num(a.love)}</small>
         <button class="small-btn" data-content="ranch:pet:${i}" ${a.pettedDay === s.day ? 'disabled' : ''}>${a.pettedDay === s.day ? '오늘 쓰다듬음' : '쓰다듬기'}</button></div>`).join('') : '';
-    return `<div class="notice">저택 뒤뜰 한쪽에 닭장과 외양간을 지어 동물을 기릅니다. 현재 정원 예산 ${coin(s.gold)}<br><small>닭장은 뒤뜰 남서쪽, 외양간은 화단 동쪽에 있습니다. 문 앞에서 X로 먹이를 주고, 동물 곁에서 X로 쓰다듬을 수 있습니다.</small></div>${buildings}${shop ? `<div class="big-actions">${shop}</div>` : ''}${herd}`;
+    return `<div class="notice">저택 뒤뜰 한쪽에 닭장과 외양간을 지어 동물을 기릅니다. 현재 정원 예산 ${coin(s.gold)}<br><small>닭장과 외양간은 뒤뜰 남동쪽 목장에 있습니다. 문 앞에서 X로 먹이를 주고, 동물 곁에서 X로 쓰다듬을 수 있습니다.</small></div>${buildings}${shop ? `<div class="big-actions">${shop}</div>` : ''}${herd}`;
   }
   function tab(s, id, icon) {
     ensure(s);
