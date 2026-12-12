@@ -153,6 +153,44 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     hallRect(516,70,174,75,'wall'),hallRect(758,70,174,75,'wall'),
     ...[488,932].flatMap(x=>[hallRect(x,66,28,250,'wall'),hallRect(x,414,28,86,'wall')])
   ];
+  // Working paths between the rear garden's permanent enclosures. Tile coordinates.
+  const GARDEN_LOOPS = [
+    [[[7.1, 22.6], [6.85, 22.6], [6.85, 37.35], [20.7, 37.35]], 1.35],
+    [[[6.85, 27.15], [36.9, 27.15], [36.9, 31.85], [34.2, 31.85]], 1.42],
+    [[[6.85, 30.85], [4, 30.85]], 1.04],
+    [[[12, 27.15], [12, 29.2]], 1.27],
+    [[[27, 27.15], [27, 29.2]], 1.27],
+    [[[12, 37.35], [12, 35.8]], 1.25],
+    [[[20.7, 36.5], [35.5, 36.5]], 1.34],
+    [[[23.25, 36.5], [23.25, 34.25], [35.5, 34.25], [35.5, 39.2], [23.25, 39.2], [23.25, 36.5]], 1.0],
+    [[[35.5, 34.25], [37.95, 34.25], [37.95, 27.15], [36.9, 27.15]], 1.06]
+  ];
+  function gardenPaths(map) {
+    const routes = [];
+    const path = (points, width) => routes.push([points, width]);
+    const object = id => map.objects.find(o => o.id === id);
+    const workbench = object('workbench'), shop = object('seedShop');
+    const greenhouse = object('greenhouse'), chest = object('storeChest0');
+    const eastSheds = [shop, workbench].filter(o => o && o.x > 22);
+    const plaza = eastSheds.length ? {
+      x0: Math.min(...eastSheds.map(o => o.x)) - 2.35,
+      x1: Math.max(...eastSheds.map(o => o.x)) + 3.2
+    } : null;
+    path([[0, 9.15], [39.8, 9.15]], 1.9);
+    path([[20.7, 7.8], [20.7, 39.25]], 1.85);
+    path([[7.1,8.4],[7.1,18],[plaza?plaza.x0-.5:20.7,18]],1.55);
+    if(workbench&&!plaza)path([[20.7,18],[workbench.x,18],[workbench.x,workbench.y]],1.55);
+    path([[7.1,18],[7.1,22.6],[plaza?plaza.x1-.6:20.7,22.6]],1.4);
+    if(plaza)for(const d of eastSheds)path([[d.x,d.y],[d.x,22.6]],1.0);
+    if(greenhouse)path(greenhouse.x>20.7?[[greenhouse.x,greenhouse.y],[greenhouse.x,18]]:[[7.1,22.6],[greenhouse.x,22.6],[greenhouse.x,greenhouse.y]],1.05);
+    path([[17.7, 12.3], [20.7, 12.3]], 1.05);
+    path([[33, 9.15], [33, 11.2]], 1.05);
+    path([[14.7, 18], [14.7, 19.25]], 1.1);
+    if(chest&&!plaza)path([[30.3, 23.8], [30.3, 25.5], [24.7, 25.5]], .8);
+    if(shop&&shop.x<8)path([[3.65,8],[3.65,9.2]],1.55);
+    for (const [points, width] of GARDEN_LOOPS) path(points, width);
+    return { routes, plaza };
+  }
   const MAPS = {
     garden: {
       id: 'garden', name: '팬텀하이브 저택 · 뒤뜰', shortName: '뒤뜰 정원', w: 40, h: 42, ground: 'grass',
@@ -1581,7 +1619,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { hallAt, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { hallAt, gardenPaths, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     syncGardenPlots, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
