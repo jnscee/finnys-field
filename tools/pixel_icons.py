@@ -454,6 +454,34 @@ ICONS = {
  'ui_book': ui_book, 'ui_cutlery': ui_cutlery, 'ui_energy': ui_energy, 'ui_heart': ui_heart,
 }
 
+
+# ─── 무기 ───
+def w_rake():
+    i=Ic(); i.ln([(6,27),(22,9)],hx('#a8743f'),3)
+    i.po([(17,6),(28,6),(29,9),(18,9)],hx('#9aa0a8'))
+    for x in (18,21,24,27): i.ln([(x,9),(x+1,14)],hx('#7a8088'),1)
+    i.shade(); return i
+def w_club():
+    i=Ic(); c=hx('#9a6a3a')
+    i.ln([(7,27),(14,19)],hx('#7a5230'),3); i.po([(12,18),(17,13),(28,4),(30,8),(20,21)],c)
+    for x,y in ((20,12),(24,9),(22,15)): i.px(x,y,sh(c,.7))
+    i.shade(); return i
+def w_spade():
+    i=Ic(); i.ln([(9,24),(20,8)],hx('#a8743f'),3); i.ln([(7,26),(10,29)],hx('#a8743f'),3)
+    i.po([(18,10),(26,3),(30,7),(23,14)],hx('#a8b0b8')); i.ln([(19,10),(24,5)],hx('#d8e0e8'))
+    i.shade(); return i
+def w_pestle():
+    i=Ic(); c=hx('#a8a098')
+    i.ln([(8,25),(20,12)],c,6); i.el(22,10,6,6,c); i.el(7,26,3,3,c)
+    for x,y in ((14,18),(19,13),(23,8)): i.px(x,y,sh(c,.75))
+    i.shade(); return i
+def w_cane():
+    i=Ic(); i.ln([(9,29),(21,8)],hx('#2a2a2a'),2)
+    i.el(22,6,4,4,hx('#e0b04a')); i.px(22,6,hx('#7a2a3a')); i.px(21,5,hx('#fff0a0'))
+    i.ln([(8,29),(10,29)],hx('#c0a050'),2)
+    i.shade(); return i
+ICONS.update({'w_rake':w_rake,'w_club':w_club,'w_spade':w_spade,'w_pestle':w_pestle,'w_cane':w_cane})
+
 ids=list(ICONS); n=math.ceil(math.sqrt(len(ids))); S=4; cell=N*S
 sheet=Image.new('RGBA',(n*cell,n*cell),(0,0,0,0))
 for k,id in enumerate(ids):

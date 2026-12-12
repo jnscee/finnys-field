@@ -142,3 +142,59 @@
     fishWeight: (s, diff) => has(s, 'bigfish') && diff >= 3 ? 2 : 1,
   };
 })();
+
+/* ================= 무기 ================= */
+// 피니안의 무기는 정원 도구와 둔기. 가방 칸을 차지하지 않고, 작업대에서 만들고 하나를 손에 든다.
+(() => {
+  const F = window.FarmModel, G = window.GardenContent; if (!F || !G || !G.growth) return;
+  const { I, num, ok, fail, ensure, josa, esc } = G._;
+  // [id, 이름, 공격력, 필요 전투 숙련, 비용(£), 재료, 설명, 특수]
+  const WEAPONS = [
+    ['w_rake', '정원 갈퀴', 4, 1, 350, { timber: 6 }, '낙엽을 긁던 갈퀴입니다. 맨손보다는 낫습니다.', ''],
+    ['w_club', '참나무 몽둥이', 9, 2, 600, { timber: 15, iron: 3 }, '쓰러진 참나무 가지를 깎았습니다. 맞은 상대가 더 멀리 밀려납니다.', 'push'],
+    ['w_spade', '무쇠 삽', 15, 4, 1200, { iron: 8, timber: 6, stone: 10 }, '땅도 파고 침입자도 쫓습니다. 제압하면 식물 섬유를 하나 더 얻습니다.', 'loot'],
+    ['w_pestle', '돌절구 공이', 22, 6, 2400, { stone: 30, iron: 12 }, '바르도가 버린 돌절구 공이입니다. 괴력 충격의 범위가 넓어집니다.', 'wide'],
+    ['w_cane', '팬텀하이브 문장 지팡이', 32, 8, 4800, { iron: 20, old_coin: 3, amber: 2 }, '세바스찬이 맡긴 지팡이입니다. 15% 확률로 두 배 피해를 줍니다.', 'crit'],
+  ];
+  const W = Object.fromEntries(WEAPONS.map(w => [w[0], w]));
+  const st = s => { const c = ensure(s); if (!c.weapons || typeof c.weapons !== 'object') c.weapons = {}; if (c.weapon && !c.weapons[c.weapon]) c.weapon = null; return c; };
+  const held = s => W[st(s).weapon] || null;
+  const lvC = s => G.growth.lv(s, 'combat');
+  function make(s, id) {
+    const w = W[id]; if (!w) return fail('없는 무기입니다.');
+    const c = st(s); if (c.weapons[id]) return fail('이미 가지고 있습니다.');
+    if (lvC(s) < w[3]) return fail(`전투 숙련 ${w[3]}이 필요합니다.`);
+    if (num(s.gold) < w[4]) return fail('예산이 모자랍니다.');
+    const short = Object.entries(w[5]).filter(([k, n]) => num(s.inventory[k]) < n);
+    if (short.length) return fail(`재료가 모자랍니다: ${short.map(([k, n]) => `${I[k]?.name || k} ${num(s.inventory[k])}/${n}`).join(', ')}`);
+    for (const [k, n] of Object.entries(w[5])) F.removeItem(s, k, n);
+    s.gold -= w[4]; c.weapons[id] = s.day; c.weapon = id; F.save(s);
+    return ok(`${w[1]}${josa(w[1], '을', '를')} 만들어 손에 들었습니다. 공격력 +${w[2]}`);
+  }
+  function equip(s, id) {
+    const c = st(s);
+    if (id === 'none') { c.weapon = null; F.save(s); return ok('무기를 내려놓았습니다. 맨손으로 싸웁니다.'); }
+    if (!c.weapons[id]) return fail('아직 만들지 않은 무기입니다.');
+    c.weapon = id; F.save(s); return ok(`${W[id][1]}${josa(W[id][1], '을', '를')} 손에 들었습니다.`);
+  }
+  G.extend({ actions: { weapon: (s, a, id) => a === 'make' ? make(s, id) : a === 'equip' ? equip(s, id) : fail('알 수 없는 동작입니다.') } });
+  G.weaponPower = s => held(s)?.[2] || 0;
+  G.weaponHit = s => held(s)?.[7] === 'crit' && Math.random() < .15 ? 2 : 1;
+  G.weaponPush = s => held(s)?.[7] === 'push' ? 1.6 : 1;
+  G.weaponWide = s => held(s)?.[7] === 'wide' ? 1.3 : 1;
+  G.weaponName = s => held(s)?.[1] || '맨손';
+  // 무쇠 삽: 제압하면 식물 섬유 하나 더
+  const onDefeat = G.growth.onDefeat;
+  G.growth.onDefeat = s => { onDefeat(s); if (held(s)?.[7] === 'loot') F.addItem(s, 'fiber', 1); };
+  G.weaponBench = (s, icon) => {
+    const c = st(s), cur = c.weapon, afford = w => num(s.gold) >= w[4] && Object.entries(w[5]).every(([k, n]) => num(s.inventory[k]) >= n);
+    return `<section class="weapon-bench"><h3>무기 <small>지금 손에 든 것 · ${esc(held(s)?.[1] || '맨손')}</small></h3><div class="wb-list">${WEAPONS.map(w => {
+      const own = !!c.weapons[w[0]], on = cur === w[0], lock = lvC(s) < w[3];
+      const cost = `${w[4] ? '£' + w[4].toLocaleString() : ''}${Object.entries(w[5]).map(([k, n]) => ` · ${I[k]?.name || k} <b class="${num(s.inventory[k]) >= n ? 'ok' : 'no'}">${num(s.inventory[k])}/${n}</b>`).join('')}`;
+      const btn = own ? (on ? `<button data-content="weapon:equip:none">내려놓기</button>` : `<button class="primary" data-content="weapon:equip:${w[0]}">손에 들기</button>`)
+        : `<button class="primary" data-content="weapon:make:${w[0]}" ${lock || !afford(w) ? 'disabled' : ''}>${lock ? `전투 ${w[3]} 필요` : afford(w) ? '만들기' : '재료 부족'}</button>`;
+      return `<article class="${on ? 'on' : own ? 'own' : lock ? 'locked' : ''}">${icon(w[0])}<div><h4>${w[1]} <em>공격력 +${w[2]}</em></h4><p>${w[6]}</p>${own ? '' : `<small>${cost}</small>`}</div>${btn}</article>`;
+    }).join('')}</div></section>`;
+  };
+  G.WEAPONS = WEAPONS;
+})();
