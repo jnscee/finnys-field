@@ -95,5 +95,20 @@
     // 손님 부탁의 돈은 가져다준 물건의 출하가와 똑같다(손해도 이득도 없이, 친밀도와 이야기가 덤). 값이 바뀌어도 따라가도록 그때그때 계산한다.
     for (const rq of g.requests || []) if (rq.reward) { const extra = { ...(rq.reward.items || {}) }; Object.defineProperty(rq.reward, 'gold', { get: () => Math.max(0, worth(rq.want) - worth(extra)), enumerable: true, configurable: true }); }   // 덤 물건이 있으면 그 값만큼 돈을 빼서 합계를 출하가와 맞춘다
   }
+  /* 빠듯하게: 숲에서 재료가 많이 나오는 만큼 전체를 조인다.
+     씨앗값 +15%, 작물 출하가 -10%, 섬유·목재·돌 출하가 절반, 적 체력·공격력 +15%, 도구 개량·건물 값 +20%.
+     (숲에서 줍는 기력 +1은 debris.js) */
+  for (const it of Object.values(I)) if (it.type === 'seed' && it.price) {
+    it.price = Math.round(it.price * 1.15); it.sell = Math.floor(it.price / 2);
+    if (it.crop && C[it.crop]) C[it.crop].price = it.price;
+  }
+  for (const id of Object.keys(C)) if (I[id]?.sell) {
+    const sell = Math.max(1, Math.round(I[id].sell * .9)); I[id].sell = sell; C[id].sell = sell;
+    if (I[id + '_prime']) I[id + '_prime'].sell = Math.max(sell + 1, Math.round(I[id + '_prime'].sell * .9));
+  }
+  for (const id of ['fiber', 'timber', 'stone']) if (I[id]?.sell) I[id].sell = Math.max(1, Math.round(I[id].sell / 2));
+  for (const m of Object.values(F.MAPS)) for (const e of m.spawns || []) { e.hp = Math.round(e.hp * 1.15); e.attack = Math.round(e.attack * 1.15); }
+  for (const u of Object.values(F.UPGRADES || {})) if (u.id !== 'satchel') u.cost = Math.round(u.cost * 1.2 / 10) * 10;
+  for (const b of Object.values(G?.BUILDINGS || {})) if (b.price) b.price = Math.round(b.price * 1.2 / 10) * 10;
   F.BALANCE = { eliteHpCap: 110, royalMarkup: 1.5 };
 })();
