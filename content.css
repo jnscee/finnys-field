@@ -608,3 +608,23 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 #modal .cw .cw-ic .px-ic .item-art{width:32px!important;height:32px!important;image-rendering:pixelated}
 .cw-cats button{grid-template-columns:34px 1fr auto!important}
 #modal .cw .cw-tile .cw-ok .item-art{width:20px!important;height:20px!important}
+
+/* 가방: 동물의 숲 느낌(동그란 주머니)은 그대로, 칸을 작게 해서 32×32 아이콘을 제 크기(32px)로 보여 준다 */
+#modal[data-view="bag"] .pockets{--size:48px;grid-template-columns:repeat(auto-fill,48px);justify-content:start;gap:10px 8px;max-height:calc(5 * 58px + 14px)}
+#modal[data-view="bag"] .pocket{width:48px;height:48px}
+#modal[data-view="bag"] .pocket-piece,#modal[data-view="bag"] .free-pocket{width:48px;height:48px}
+#modal[data-view="bag"] .pocket-piece>:is(.item-art,.seed-packet,.prime-wrap){width:32px!important;height:32px!important}
+#modal[data-view="bag"] .pocket-piece .seed-packet .item-art:first-child{width:32px!important;height:32px!important}
+#modal[data-view="bag"] .pocket-piece .seed-packet .item-art:last-child{width:16px!important;height:16px!important;left:auto;right:-4px;top:-4px}
+#modal[data-view="bag"] .pocket-piece :is(i,b){font-size:11px;min-width:1.4em;height:1.4em;line-height:1.4em;padding-inline:3px}
+#modal[data-view="bag"] .pocket-piece b{bottom:-4px;right:-5px}
+#modal[data-view="bag"] .pocket-piece i{top:-4px;left:-5px}
+#modal[data-view="bag"] .pocket[aria-pressed=true] .pocket-piece{box-shadow:inset 0 3px #94d7b8,0 0 0 3px #3dba9d}
+/* 퀵슬롯·자세히 보기 아이콘도 32의 배수로 */
+#modal[data-view="bag"] .quick-row [data-rack]{height:48px}
+#modal[data-view="bag"] .quick-row :is(.item-art,.seed-packet){width:32px!important;height:32px!important}
+#modal[data-view="bag"] .pocket-art{width:80px;height:80px}
+#modal[data-view="bag"] .pocket-art>:is(.item-art,.seed-packet,.prime-wrap){width:64px!important;height:64px!important}
+#modal[data-view="bag"] .pocket-art .seed-packet .item-art:first-child{width:64px!important;height:64px!important}
+#modal[data-view="bag"] .pocket-art .seed-packet .item-art:last-child{width:32px!important;height:32px!important}
+#modal[data-view="bag"] .expansion-tip .item-art{width:32px;height:32px}
