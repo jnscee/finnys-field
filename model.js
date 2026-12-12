@@ -90,6 +90,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const outdoorBase = rect(x, y, w, h, kind);
     return { ...frontFootprint(outdoorBase, w - inset * 2, depth), kind, outdoorBase };
   };
+  // The rendered base and the blocking rectangle share their front centre.
+  const lamp = (x,y) => rect(x-.23,y-.32,.46,.32,'lamp');
   // Manor positions use one architectural plan; furniture keeps its character-relative size.
   const HALL_W = 36, HALL_H = 27, HALL_LAYOUT_VERSION = 12;
   const MANOR_FURNITURE_SCALE = .72;
@@ -134,6 +136,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     garden: {
       id: 'garden', name: '팬텀하이브 저택 · 뒤뜰', shortName: '뒤뜰 정원', w: 40, h: 42, ground: 'grass',
       solids: [
+        lamp(5.8,10.1), lamp(18.5,17.5), lamp(22.2,19), lamp(7.4,24.3), lamp(30,19.4),
         outdoorProp(9.2, 0, 22.8, 8.25, 'mansion', .85, 1.65), outdoorProp(5.15, 4.8, 4.05, 3.7, 'shed', .48, 1.15),
         rect(28.4, 13.0, 7.8, 5.7, 'pond'), rect(27.5, 14.0, 9.0, 3.8, 'pond'),
         outdoorProp(2.0, 16.5, 6.8, 5.1, 'greenhouse', .55, 1.25), outdoorProp(31.4, 19.7, 4.6, 3.5, 'shed', .48, 1.15),
@@ -309,7 +312,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         hallRect(210,385,280,12,'wall'), hallRect(561,385,43,12,'wall'),
         hallRect(844,385,71,12,'wall'), hallRect(982,385,233,12,'wall'), hallRect(1300,385,92,12,'wall'),
         hallRect(77,197,83,37,'shelf'), hallRect(82,304,68,38,'bench','up'),
-        hallRect(55,602,40,137,'wall'), hallRect(171,602,433,137,'wall'), hallRect(844,602,420,137,'wall'), hallRect(1340,602,52,137,'wall'),
+        hallRect(55,602,40,137,'wall'), hallRect(171,602,433,137,'wall'), hallRect(844,602,400,137,'wall'), hallRect(1344,602,48,137,'wall'),
         hallRect(604, 602, 32, 163, 'wall'), hallRect(604, 827, 32, 234, 'wall'),
         hallRect(816, 602, 28, 163, 'wall'), hallRect(816, 827, 28, 234, 'wall'),
         hallRect(24, 987, 612, 74, 'wall'), hallRect(816, 987, 608, 74, 'wall'),
@@ -317,13 +320,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         ...[305,1120].map(x=>hallRect(x,739,15,248,'wall')), hallRect(1176,198,42,78,'bed','right'), hallRect(1273,208,83,43,'vivarium'),
         hallRect(488, 170, 46, 53, 'shelf'), hallRect(378, 177, 44, 45, 'shelf'),
         hallRect(1035,812,59,45,'tea'), hallRect(342, 869, 64, 47, 'desk','right'),
-        hallRect(104, 742, 52, 87, 'shelf','right'), hallRect(1285, 739, 42, 19, 'shelf'),
+        hallRect(60, 743, 39, 82, 'shelf','right'), hallRect(1150, 743, 69, 32, 'shelf'),
         hallRect(271, 739, 65, 8, 'shelf'), hallRect(399, 739, 64, 8, 'shelf'),
         hallRect(231,287,62,32,'trunk'),hallRect(410,294,64,32,'trunk'),
         hallRect(308,215,60,42,'desk'),hallRect(325,267,30,26,'chair'),
         hallRect(1080,213,53,42,'linen','left'),hallRect(875,215,45,48,'mirror'),hallRect(1035,301,62,35,'desk'),hallRect(1048,350,33,28,'chair'),
         hallRect(416,881,37,29,'chair'),hallRect(469,879,65,39,'books','left'),hallRect(479,930,55,30,'trunk'),
-        hallRect(975,823,52,35,'tea'),hallRect(964,877,42,34,'chair'),hallRect(1230,860,65,36,'counter'),
+        hallRect(975,823,52,35,'tea'),hallRect(964,877,42,34,'chair'),hallRect(1156,839,88,44,'counter'),
         hallRect(82,860,56,40,'linen','right'),hallRect(140,867,48,34,'trunk')
       ],
       objects: [
@@ -353,7 +356,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     },
     camp: {
       id: 'camp', name: '숲 안쪽 · 침입자의 야영지', shortName: '침입자 야영지', w: 32, h: 24, ground: 'forest',
+      trails:[
+        [[[0,12.25],[6,12.25],[11,11.3],[15.25,11.9],[17,10.8],[20,11],[23,12.4],[25,10.1]],1.65],
+        [[[15.25,11.9],[16.7,14.15],[19,14.25],[23,12.4]],1.25],
+        [[[16.2,11.4],[16.2,8.5]],1.6],
+        [[[16.7,14.15],[14,16.2],[13.6,18.8],[10,18.85]],1.03],
+        [[[19,14.25],[21.5,16.1],[21.6,18.9],[27.5,19.2],[27.6,16.5]],1.02]
+      ],
       solids: [
+        lamp(6.6,10.6),lamp(22.35,15.2),lamp(13.2,15.3),
+        rect(3.1,10.04,.46,.36,'guidePost'),
         outdoorProp(10.5, 2.5, 10.8, 6.05, 'tent', .65, 1.45), outdoorProp(22.7, 5.7, 7.1, 5.2, 'tent', .55, 1.25),
         rect(8.6, 15, 4.3, 3.1, 'crates'), rect(23, 15.4, 3.8, 3.0, 'crates'),
         rect(0, 0, 32, 2, 'tree'), rect(0, 21.8, 32, 2.2, 'tree'),
@@ -452,8 +464,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   guestFloor.solids.push(hallRect(652,636,12,350,'wall'),...furnish([
     ['mapCabinet',687,733,'right'],['globe',760,800],['mapCabinet',687,913,'right'],
     ...[98,330,446,658,790,1004,1136,1350].map((x,i)=>['painting'+i,x,532]),
-    ...[136,410,966,1318].map(x=>['bench',x,613,'up']),
-    ...[69,296,595,867,1055,1370].map(x=>['fern',x,616])
+    ...[136,410,1032,1318].map(x=>['bench',x,613,'up']),
+    ...[69,296,595,855,1134,1370].map(x=>['fern',x,616])
   ]));
   guestFloor.rooms.push({id:'pictureGallery',name:'그림 회랑',...hallRect(52,516,1344,108)},
     {id:'mapVestibule',name:'지도실',...hallRect(664,624,120,362)});
@@ -487,6 +499,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     coachStop:{x:14,y:3.05,roadY:2.15},
     w:28, h:18, entry:{...point(14,14.9),face:'up'}, spawns:[], objects:[],
     solids:[
+      lamp(12,6), lamp(16,6), lamp(12,9.5), lamp(16,9.5),
       ...[0,27].flatMap(x=>[rect(x,0,1,1.3,'tree'),rect(x,3,1,15,'tree')]),
       rect(1,1,11.5,.3,'fence'), rect(15.5,1,11.5,.3,'fence'),
       rect(1,16.8,11.4,.3,'fence'), rect(15.6,16.8,11.4,.3,'fence'),
@@ -497,6 +510,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     portals:[{id:'frontEntry', x:12.6,y:16,w:2.8,h:1,to:'grandHall',
       spawn:hallSpawn(724,183,'down'),label:'정문 · 대현관 홀'}]
   };
+  // The 3F bench opens the existing tool upgrade menu from its south side.
+  MAPS.hall3.objects.push({id:'room_tools',kind:'workbench',...hallAt(1200,900),label:'사용인 작업대 · 도구 개량'});
   const NPC_NAMES = { sebastian: '세바스찬', ciel: '시엘', bard: '바르도', meyrin: '메이린', tanaka: '타나카' };
   const DIALOGUE = {
     sebastian: [
@@ -615,6 +630,17 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     }
     syncGardenPlots(s);
     normalizeOrchard(s);
+    // An older save may stand inside a newly solid lamp. Step just outside
+    // its base on the same map before trying the general spawn fallback.
+    const {x:px,y:py}=s.player;
+    for(const o of MAPS[s.mapId].solids) {
+      if(o.kind!=='lamp')continue;
+      const l=o.x*TILE-11,r=(o.x+o.w)*TILE+11,t=o.y*TILE-11,b=(o.y+o.h)*TILE+11;
+      if(px<=l+1||px>=r-1||py<=t+1||py>=b-1)continue;
+      const nearby=[[px,b],[px,t],[l,py],[r,py]].sort(([x,y],[u,v])=>Math.hypot(px-x,py-y)-Math.hypot(px-u,py-v));
+      const spot=nearby.find(([x,y])=>canStand(s.mapId,x,y));
+      if(spot)[s.player.x,s.player.y]=spot;
+    }
     // Imported saves can use old room coordinates now covered by furniture.
     if (!canStand(s.mapId, s.player.x, s.player.y)) {
       if (MAPS[s.mapId].interior) { const entry = MAPS[s.mapId].entry; s.player.x = entry.x; s.player.y = entry.y; s.player.face = entry.face; }
@@ -1242,10 +1268,49 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (x < TILE * .6 || y < TILE * .6 || x > map.w * TILE - TILE * .6 || y > map.h * TILE - TILE * .6) return false;
     return !map.solids.some(r => x + radius > r.x * TILE && x - radius < (r.x + r.w) * TILE && y + radius > r.y * TILE && y - radius < (r.y + r.h) * TILE);
   }
+  // Lamp bases can fall between two adjacent tile centres. Sample a finer
+  // grid outdoors, including the first and last steps off the grid. The
+  // 16px stride is narrower than a walker's 20px collision diameter.
+  function outdoorPath(mapId,from,to){
+    const m=MAPS[mapId],step=TILE/3,W=m.w*3,H=m.h*3;
+    const point=k=>({x:k%W*step,y:Math.floor(k/W)*step});
+    const clear=(a,b)=>{
+      const dx=b.x-a.x,dy=b.y-a.y,n=Math.ceil(Math.hypot(dx,dy)/4);
+      for(let i=1;i<=n;i++)if(!canStand(mapId,a.x+i*dx/n,a.y+i*dy/n,10))return false;
+      return true;
+    };
+    const end={x:to.x,y:to.y};
+    if(clear(from,end))return [end];
+    const prev=new Int32Array(W*H).fill(-2), queue=[];
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+      const k=(Math.round(from.y/step)+j)*W+Math.round(from.x/step)+i;
+      if(clear(from,point(k))){prev[k]=-1;queue.push(k);}
+    }
+    let best=-1,dist=Infinity,found=false;
+    for(let i=0;i<queue.length;i++){
+      const k=queue[i],p=point(k),d=Math.hypot(p.x-end.x,p.y-end.y);
+      if(d<dist){dist=d;best=k;}
+      if(d<=step*2 && clear(p,end)){found=true;best=k;break;}
+      for(const next of [k+1,k-1,k+W,k-W]){
+        if(prev[next]!==-2)continue;
+        const q=point(next);
+        // The map rim is wider than a step, so no row can wrap around.
+        if(!canStand(mapId,q.x,q.y,10)){prev[next]=-3;continue;}
+        prev[next]=k;queue.push(next);
+      }
+    }
+    const path=found?[end]:[];
+    for(let k=best;k>=0;k=prev[k]){
+      const p=point(k),a=path[0],b=path[1];
+      if(b&&((p.x===a.x&&a.x===b.x)||(p.y===a.y&&a.y===b.y)))path.shift();
+      path.unshift(p);
+    }
+    return path.length?path:[{x:from.x,y:from.y}];
+  }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
   window.FarmModel = { hallAt, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
-    farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
+    farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

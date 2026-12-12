@@ -199,7 +199,13 @@
   /* ---------------- 그림 ---------------- */
   // 아이콘: 작물 시트(2×2: 수확물·씨앗 봉투·성장 중·수확 가능)와 132px 단일 아이콘.
   const ART = {};
-  for (const id of ['turnip','carrot','potato','strawberry','herb','rose', ...NEW_CROPS.map(([id]) => id)]) { ART[id] = { file: `crop-${id}.webp`, sheet: true, pos: '0% 0%' }; ART[id + '_seed'] = { file: `crop-${id}.webp`, sheet: true, pos: '100% 0%' }; }
+  // One sheet per plant. Inventory and field read the same registration,
+  // including the white strawberry, whose file predates the crop-* names.
+  for (const id of Object.keys(C)) {
+    const file = id === 'white_strawberry' ? 'white-strawberry.webp' : 'crop-' + id + '.webp';
+    ART[id] = { file, sheet: true, pos: '0% 0%' };
+    ART[id + '_seed'] = { file, sheet: true, pos: '100% 0%' };
+  }
   for (const [id, file] of Object.entries({ wild_greens: 'mountain-greens', violet: 'violet', raspberry: 'raspberry', mint: 'wild-mint', chestnut: 'chestnut', mushroom: 'shiitake',
     holly: 'holly-berries', pinecone: 'pinecone', crucian: 'crucian-carp', carp: 'common-carp', koi: 'koi', loach: 'loach', trout: 'trout', perch: 'perch', catfish: 'catfish', eel: 'eel',
     egg: 'egg', large_egg: 'large-egg', milk: 'milk', large_milk: 'rich-milk', dried_herb: 'dried-herbs', rosewater: 'rosewater', pickles: 'turnip-pickles', rose_tea: 'rose-tea',

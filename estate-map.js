@@ -3,12 +3,12 @@
 (() => {
   'use strict';
   const order = ['garden', 'hall', 'grandHall', 'forecourt', 'hall2', 'upperGallery', 'hall3', 'staffGallery', 'woods', 'camp', 'deepwoods', 'ruins'];
-  const names = {forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'대현관 홀', hall:'저택 1층', hall2:'저택 2층', hall3:'저택 3층', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
+  const names = {forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'1층 북관', hall:'1층 본관', hall2:'2층 본관', hall3:'3층 본관', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
   const exits = {
     frontDoor:['정문 · 앞마당',0], frontEntry:['정문 · 대현관',180],
-    upperGalleryDoor:['2층 북관',0],upperGalleryReturn:['2층 본관',180],staffGalleryDoor:['3층 북관',0],staffGalleryReturn:['3층 본관',180],manorDoor:['중앙 홀 후문',0], woodsPath:['동쪽 오솔길',90], diningGallery:['흉상 회랑',180],musicSalon:['겨울 살롱',180],galleryDining:['연회 식당',0],salonMusic:['연주실',0],grandDoor:['대현관 홀',0],galleryReturn:['본관',180],hallExit:['중앙 홀 후문',180],
-    hallStairsUp:['중앙 계단',0], hall2StairsDown:['왼쪽 계단',180],
-    hall2StairsUp:['오른쪽 계단',0], hall3StairsDown:['중앙 계단',180],
+    upperGalleryDoor:['2층 북관',0],upperGalleryReturn:['2층 본관',180],staffGalleryDoor:['3층 북관',0],staffGalleryReturn:['3층 본관',180],manorDoor:['중앙 홀 후문',0], woodsPath:['동쪽 오솔길',90], diningGallery:['흉상 회랑',180],musicSalon:['겨울 살롱',180],galleryDining:['연회 식당',0],salonMusic:['연주실',0],grandDoor:['북관 연결문',0],galleryReturn:['본관',180],hallExit:['중앙 홀 후문',180],
+    hallStairsUp:['서쪽 계단 ↑',0], hall2StairsDown:['왼쪽 계단',180],
+    hall2StairsUp:['오른쪽 계단',0], hall3StairsDown:['동쪽 계단 ↓',180],
     woodsBack:['서쪽 길',270], campPath:['동쪽 숲길',90], campBack:['서쪽 길',270],
     deepPath:['북동쪽 오솔길',45], deepBack:['서쪽 길',270], ruinsPath:['동쪽 덩굴길',90], ruinsBack:['서쪽 길',270]
   };
@@ -63,6 +63,7 @@
 
   function building(b) {
     const {x,y,w,h,kind}=b;
+    if(kind==='tent' && w>9)return icon(shape(`M0 ${h}L1 1.5L${w/2} 0L${w-1} 1.5L${w} ${h}Z`,'#974f46')+rect(.8,1.61,w-1.6,.5,'#efd4a6')+rect(w/2-1.38,h-2.9,2.76,2.9,'#523537',.4),x,y);
     if(kind==='tent') return icon(
       shape(`M0 ${h}L${w*.31} 0H${w*.83}L${w} ${h}Z`,'#9e643e')+
       shape(`M.3 ${h-.3}L${w*.32} .2H${w*.8}L${w-.3} ${h-.3}Z`,'#e6a366')+
@@ -90,11 +91,17 @@
 
   function outdoors(F,S,m) {
     const meadow=m.id==='garden',woods=m.id==='woods';
-    const d=m.id==='forecourt'?`M0 ${m.coachStop.roadY}H28 M14 ${m.coachStop.roadY}V18 M5 8.8H23`:meadow?'M20.7 7.8V39.25 M0 9.15H39.8 M7.1 9.15V18H33.1V23.7 M7.1 18V22.6H20.7 M13 9V18 M12 29.2V28H27V29.2 M20.7 37H12V35.8 M20.7 36.4H35 M23 33.9V39.25H35V33.9':
+    const d=m.id==='forecourt'?`M0 ${m.coachStop.roadY}H28 M14 -1V18 M5 8.8H23`:meadow?'M20.7 7.8V39.25 M0 9.15H39.8 M7.1 9.15V18H33.1V23.7 M7.1 18V22.6H20.7 M13 9V18 M12 29.2V28H27V29.2 M20.7 37H12V35.8 M20.7 36.4H35 M23 33.9V39.25H35V33.9':
+      m.trails?m.trails.map(([pts])=>'M'+pts.map(([x,y])=>x+' '+y).join('L')).join(' '):
       woods?'M-1 14Q8 14 12 15T24 14T41 11.6M19 15Q23 20 29 22':'M-1 12.4Q8 12 13 13T24 12M16 13V8M19 13L24 18';
     let out=rect(-2,-2,m.w+4,m.h+4,meadow?'#b6d990':'#97c88b')+rect(-2,-2,m.w+4,m.h+4,'url(#estate-meadow)')+
       line(d,'#b4b979',2.14)+line(d,'#f3daa0',1.88)+`<path d="${d}" stroke="#fff4c1" stroke-width=".14" stroke-dasharray=".32 .76" fill="none"/>`;
+    if(m.id==='camp')out+=circle(18,12.5,1.17,'#694434')+circle(18,12.5,.84,'#e48339')+circle(18,12.5,.41,'#ffe098');
     if (m.coachStop) {
+      for(const x of [.5,15.65]){
+        out+=rect(x,16.65,11.85,1.52,'#514f65',.18)+rect(x,17.7,11.85,.45,'#ba9469');
+        for(let i=0;i<5;i++)out+=rect(x+.7+i*2.35,16.87,.53,.58,'#f7d58f');
+      }
       for (const x of [7,16.6]) for (const y of [4.6,11.5]) {
         out+=rect(x,y,4.4,1,'#709662',.35)+repeat(5,i=>use('flower',x+.42+i*.88,y+.63,.52));
       }
@@ -104,11 +111,16 @@
       }
     }
     const trees=[];
+    const markedTree=(x,y)=>trees.push({y,art:'<g><title>금색 띠 · 벨 수 있는 나무</title>'+
+      circle(x,y-.27,.76,'#31513e')+circle(x,y-.35,.64,'#94bf4b')+
+      rect(x-.14,y+.07,.28,.74,'#704832')+rect(x-.42,y+.22,.84,.35,'#f5ae34',.08)+'</g>'});
+    if(meadow)for(const t of window.GardenChop?.gardenTrees?.()||[])markedTree(...t.deco);
     for(const b of m.solids) {
       const {x,y,w,h,kind}=b;
       if(['mansion','tent','shed','greenhouse','ranch'].includes(kind)) out+=building(b.outdoorBase||b);
       if(kind==='pond') out+=rect(x,y,w,h,'#7ac3bd',1.8)+rect(x+.19,y+.18,w-.38,h-.33,'#90d9d1',1.5)+
         line(`M${x+w*.5} ${y+h*.6}h1.03m-2 .66h.75`,'#d5fcdf',.18)+circle(x+w*.22,y+h*.44,.4,'#68bc89')+circle(x+w*.22,y+h*.4,.19,'#f7f7d3');
+      if(b.chopId){markedTree(x+w/2,y+h*.8);continue;}
       if(kind==='tree'||kind==='orchardTree'){
         const nx=Math.max(1,Math.round(w/1.83)),ny=Math.max(1,Math.round(h/1.75));
         for(let i=0;i<nx;i++) for(let j=0;j<ny;j++){
@@ -149,38 +161,92 @@
     return out+trees.sort((a,b)=>a.y-b.y).map(t=>t.art).join('');
   }
 
-  function indoors(m,room) {
-    let out=rect(-2,-2,m.w+4,m.h+4,'#ffe8b8')+rect(-2,-2,m.w+4,m.h+4,'url(#estate-parquet)')+
-      rect(m.w*.46,m.h*.28,m.w*.08,m.h*.69,'#d88171');
-    m.rooms.filter(r=>!['foyer','crossHall','upperLanding','upperCrossHall','atticLanding','atticCrossHall'].includes(r.id)).forEach((r,i)=>{
-      const c=room===r.name?'#bde1b2':['#f6c88a','#bfdfd8','#f9d0af','#d4c6df'][i%4];
-      out+=rect(r.x,r.y,r.w,r.h,c)+rect(r.x,r.y,r.w,r.h,'url(#estate-parquet)');
-      out+=rect(r.x+r.w*.22,r.y+r.h*.21,r.w*.56,r.h*.6,'#fff9df82',1.2);
-    });
-    for (const b of m.solids){
-      const {x,y,w,h,kind}=b, cx=x+w/2;
-      if(kind==='wall'){
-        out+=rect(x,y,w,h,'#96644f',.09)+rect(x+.03,y,w-.06,Math.max(.02,h-.23),'#ba8868',.09);
-        if(w>7&&h>3)out+=repeat(2,i=>use('window',x+w*(i?.9:.1),y+h-.69,1.51));
-      } else if(kind==='stairs'){
-        out+=rect(x,y,w,h,'#875e4c')+repeat(5,i=>rect(x+.19,y+i*h/5,w-.38,h/5-.22,'#e6ae6b'));
-      } else if(kind==='bed'){
-        out+=rect(cx-1.6,y-1.7,3.2,3.4,'#985d44',.46)+rect(cx-1.35,y-1.55,2.7,2.94,'#fff9e8',.46)+rect(cx-1.35,y-.77,2.7,2.24,'#699a9c',.47);
-      } else if(kind==='piano') {
-        out+=rect(cx-2,y-1.74,4,2.12,'#645667',.55)+repeat(8,i=>rect(cx-1.78+i*.45,y-.48,.37,.65,'#fffbed'));
-      } else {
-        const fw=Math.max(w*1.2,kind==='shelf'?2.5:1.63);
-        out+=rect(cx-fw/2,y-1.12,fw,1.69,'#9a6a4c',.33)+rect(cx-fw/2,y-1.19,fw,1.24,kind==='sofa'?'#b86764':'#dda16b',.33);
-        if(kind==='shelf')out+=repeat(5,i=>rect(cx-.98+i*.4,y-.92,.3,.85,i%2?'#6a9e96':'#b75340'));
+  const floors=[null,['hall','grandHall'],['hall2','upperGallery'],['hall3','staffGallery']];
+  const wings=['grandHall','upperGallery','staffGallery'];
+  const trail=['woods','camp','deepwoods','ruins'];
+  const area=id=>wings.includes(id)?'북관':FLOOR(id)?'본관':names[id];
+  const FLOOR=id=>floors.findIndex(pair=>pair?.includes(id))>0;
+  const shortRoom=r=>({servantsRoom:'피니안·바르도',butlerRoom:'세바스찬',stewardRoom:'타나카',staffBedroom:'메이린',snakeRoom:'스네이크',workRoom:'작업실',roseGuestRoom:'리지',servicePassage:'용품실',staffGallery0:'공용 세면실',staffGallery1:'휴게 홀'}[r.id]||r.name.replace('의 객실','').replace('의 방',''));
+  const landmark=r=>!(/Landing$|CrossHall$|^(foyer|crossHall|eastVestibule|westVestibule|pictureGallery)$/.test(r.id));
+  const centre=o=>({x:o.x+(o.w||0)/2,y:o.y+(o.h||0)/2});
+  const doorName=p=>({hallStairsUp:'2층 ↑',hall2StairsDown:'1층 ↓',hall2StairsUp:'3층 ↑',hall3StairsDown:'2층 ↓',frontDoor:'앞마당',hallExit:'뒤뜰'}[p.id]||area(p.to));
+  const roomName=r=>r.id==='workRoom'?'사용인 작업실 · 작업대':r.name;
+  // Only run this when opening a destination in the paused map. A quarter
+  // tile is narrow enough to resolve doors and the gaps between chairs.
+  function walkingLine(F,m,from,goal) {
+    if(!from||!goal)return [];
+    const n=4,w=m.w*n,h=m.h*n;
+    const point=i=>({x:(i%w+.5)/n,y:(Math.floor(i/w)+.5)/n});
+    const metric=(p,q)=>(p.x-q.x)**2+(p.y-q.y)**2;
+    const prev=new Int32Array(w*h).fill(-1),q=[];
+    let first=-1,dist=Infinity;
+    const open=i=>{const a=point(i);return F.canStand(m.id,a.x*F.TILE,a.y*F.TILE,10)};
+    for(let y=Math.floor(from.y*n)-2;y<=Math.floor(from.y*n)+2;y++)
+      for(let x=Math.floor(from.x*n)-2;x<=Math.floor(from.x*n)+2;x++){
+        const i=y*w+x,d=metric(from,point(i));
+        if(d<dist&&open(i)){first=i;dist=d;}
       }
+    if(first<0)return [];
+    q.push(first);prev[first]=first;
+    let best=first;dist=Infinity;
+    for(const i of q){
+      const d=metric(goal,point(i));
+      if(d<dist){dist=d;best=i;if(d<.032)break;}
+      for(const j of [i-1,i+1,i-w,i+w]){
+        if(prev[j]!==-1)continue;
+        if(!open(j)){prev[j]=-2;continue;}
+        prev[j]=i;q.push(j);
+      }
+    }
+    if(dist>2.25)return [];
+    const nodes=[point(best)];
+    for(let i=best;i!==first;i=prev[i]){
+      const j=prev[i];
+      if(j!==first&&i-j!==j-prev[j])nodes.push(point(j));
+    }
+    return [from,point(first),...nodes.reverse()];
+  }
+  function guidance(path){
+    if(!path.length)return '';
+    const d='M'+path.map(p=>p.x+' '+p.y).join('L'),end=path.at(-1);
+    return line(d,'#fffdf2',.56)+`<path d="${d}" fill="none" stroke="#007e64" stroke-width=".29" stroke-dasharray=".42 .43"/>`+
+      circle(end.x,end.y,.63,'#fffdf2')+circle(end.x,end.y,.44,'#007e64');
+  }
+  function indoors(m,room,chosen) {
+    let out=rect(-2,-2,m.w+4,m.h+4,'#f4e8ce');
+    const rooms=m.rooms.filter(landmark).sort((a,b)=>b.w*b.h-a.w*a.h);
+    for(const r of rooms){
+      const tone=r.id===chosen?'#a7dac2':room===r.name?'#ffe0b5':r.rug?'#e9ded5':m.floor===3?'#dbe8df':'#e0e6e8';
+      out+=rect(r.x,r.y,r.w,r.h,tone,.06);
+      if(r.rug)out+=rect(r.x+.22,r.y+r.h-.44,r.w-.44,.22,r.rug);
+    }
+    for(const b of m.solids){
+      const {x,y,w,h,kind}=b;
+      if(kind==='wall')out+=rect(x,y,w,h,'#665747',.045)+rect(x+.04,y+.035,Math.max(.04,w-.08),Math.max(.03,h-.16),'#9d896b',.04);
+      else if(kind==='stairs')out+=rect(x,y,w,h,'#5f7d8b')+repeat(7,i=>rect(x+.12,y+.06+i*h/7,w-.24,h/7-.11,'#f2f1d8',.04));
+      else if(!kind.startsWith('painting'))out+=rect(x,y,w,h,'#76624d44',.08);
     }
     return out;
   }
-
-  function atlas(F,S,npcs,m,quest) {
+  function roomText(m,chosen){
+    let text='';
+    const sign=(x,y,t,size,color)=>`<text text-anchor="middle" x="${x}" y="${y}" font-size="${size}" fill="${color}" stroke="#fff9ed" stroke-width=".23" paint-order="stroke">${t}</text>`;
+    for(const r of m.rooms.filter(landmark)){
+      const p=centre(r),small=r.w<4.4;
+      if(r.id==='kitchen')p.x+=1.2;
+      if(!small&&r.h>4)p.y=r.y+1.21;
+      if(r.id==='mapVestibule')p.y-=1.5;
+      const selected=r.id===chosen;
+      const name=shortRoom(r),size=Math.min(1.16,Math.max(.91,(r.w-.35)/name.length));
+      const label=small?[...name].map((t,i)=>sign(p.x,p.y+(i-(name.length-1)*.5)*1.02+.31,t,.91,'#453b33')).join(''):sign(p.x,p.y+.35,name,size,selected?'#005e45':'#423728');
+      text+=`<g class="em-room" data-room="${r.id}" data-zone="${m.id}"><title>${roomName(r)}</title>${rect(r.x,r.y,r.w,r.h,'transparent')}${label}</g>`;
+    }
+    return text;
+  }
+  function atlas(F,S,npcs,m,quest,target,points) {
     const here=S.mapId===m.id, unit=Math.min(40/m.w,30/m.h), margin=(32-m.h*unit)/2, left=(42-m.w*unit)/2, k=1/unit;
     const room=here?F.getRoom(S)?.name:'';
-    const base=m.interior?indoors(m,room):outdoors(F,S,m);
+    const base=m.interior?indoors(m,room,target?.id):outdoors(F,S,m);
     let markers='', labels='', callouts='', player='';
     const blocks=[];
     const typeSize=window.matchMedia?.('(max-width:500px)').matches?1.54:1.31;
@@ -208,24 +274,25 @@
         shape('M0 0L-.81-1.08Q-1.15-2.47 0-2.47Q1.15-2.47 .81-1.08Z',palette.player)+
         circle(0,-1.63,.4,'#fff8d5')+circle(0,0,.26,'#ad3428'),x,y,k);
     }
-    const pins=[];
+    const pins=[],party=window.GardenContent?.partyOf?.(S)||[];
     for(const p of m.portals){
       const x=p.x+p.w/2,y=p.y+p.h/2,locked=p.requiredFlag&&!S.flags[p.requiredFlag];
-      const deg=exits[p.id][1],offsets=deg===90?[[-3.23,0],[0,2.15]]:deg===270?[[3.23,0],[0,2.15]]:
+      const deg=exits[p.id]?.[1]||0,offsets=deg===90?[[-3.23,0],[0,2.15]]:deg===270?[[3.23,0],[0,2.15]]:
         m.id==='hall2'?[[deg===180?-1.15:1.15,-2.25]]:[[0,-2.12],[0,2.12]];
-      const label=p.id==='frontEntry'?'정문 · 대현관':p.id==='frontDoor'?'정문 · 앞마당':p.to==='garden'?'뒤뜰':F.MAPS[p.to].floor?F.MAPS[p.to].floor+'층':names[p.to];
+      const label=m.interior?doorName(p):p.id==='frontEntry'?'정문 · 대현관':p.to==='hall'?'1층 본관':names[p.to];
       pins.push({x,y,label,c:locked?'#705545':palette.exit,offsets,r:.96,
-        symbol:locked?use('lock',0,0):arrow(deg),title:p.label});
+        symbol:locked?use('lock',0,0):arrow(deg),title:p.label,to:p.to});
     }
     for(const o of m.objects) {
-      if(o.kind==='orchard')continue;
+      if(o.kind==='orchard'||(o.kind==='npc'&&party.includes(o.id)))continue;
+      if(m.interior&&o.kind!=='npc'&&!['bed','stove'].includes(o.kind))continue;
       const npc=o.kind==='npc', live=here&&npc&&npcs.find(a=>a.id===o.id);
       const key=m.id+':'+o.id;
       const x=live?live.x/F.TILE:o.x, y=live?live.y/F.TILE:o.y;
       const gather=o.kind==='gather', chest=o.kind==='chest', task=npc&&quest?.giver===o.label;
       if((gather&&S.gathered[key])||(chest&&S.openedChests[key]))continue;
       const c=task?palette.task:npc?palette.person:palette.facility;
-      const label=places[o.id]||(npc?o.label:gather&&m.id!=='garden'?F.ITEMS[o.resource].name:'');
+      const label=m.interior?'':places[o.id]||(npc?o.label:gather&&m.id!=='garden'?F.ITEMS[o.resource].name:'');
       const offsets=o.id==='sebastian'?[[4.59,0],[0,2.25],[0,-2.25],[-4.59,0],[0,3.65]]:
         npc?[[0,2.25],[0,-2.25],[3.9,0],[-3.9,0],[0,3.65]]:
         o.id==='shipping'?[[0,2.04],[0,3.9],[-3.56,0]]:
@@ -242,6 +309,8 @@
     }
     if(m.coachStop) {
       const {x,y}=m.coachStop;
+      caption(x,-.65,'↑ 바깥길','#394e48',[[0,0]]);
+
       pins.push({x,y,label:'마차 승하차장',c:'#77405a',offsets:[[-5.6,0],[5.6,0],[0,2.1]],r:1,
         symbol:rect(-.61,-.54,1.22,.81,'#fff7db',.18)+circle(-.4,.44,.21,'#fff7db')+circle(.4,.44,.21,'#fff7db'),
         title:'마차 승하차장'});
@@ -249,9 +318,11 @@
     for(const p of pins){
       const {x,y,r,c,symbol,title}=p;
       reserve(x,y,(r*2+.25)*k,(r*2+.25)*k);
+      if(p.to)markers+='<g class="em-portal" data-estate="'+p.to+'">';
       markers+=icon(`<title>${title}</title>`+circle(0,.11,r+.18,'#64563a44')+circle(0,0,r+.13,'#fff9ea')+circle(0,0,r,c)+symbol,x,y,k);
+      if(p.to)markers+='</g>';
     }
-    if(m.interior) for (const r of m.rooms.filter(r=>!['foyer','crossHall','upperLanding','upperCrossHall','atticLanding','atticCrossHall'].includes(r.id)))caption(r.x+r.w/2,r.y-2.04,r.name,'#5d402b',[[0,0]],Math.max(typeSize,1.44));
+    if(m.interior)labels+=roomText(m,target?.id);
     for(const p of pins)if(p.label)caption(p.x,p.y,p.label,p.c,p.offsets);
     if(m.id==='garden'){
       caption(13,13.53,'채소밭','#694328',[[0,0],[0,1.84]]);
@@ -263,7 +334,7 @@
     const compass=!m.interior?icon(circle(0,0,1.46,'#fffbe1ed')+
       shape('M0-1.22L.65.52 0 .23-.65.52Z','#be5239')+shape('M0 1.22L.47.44 0 .25-.47.44Z','#5b8b7a'),2.25,2.26):'';
     return `<svg class="em-drawing" viewBox="0 0 42 32" role="img" aria-label="${m.name} 약도 · ${here?'현재 위치 표시':'미리보기'}" stroke-linejoin="round" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg">
-      ${definitions}<g transform="translate(${left} ${margin}) scale(${unit})">${base}${callouts}${labels}${markers}${player}</g>
+      ${definitions}<g transform="translate(${left} ${margin}) scale(${unit})">${base}${callouts}${guidance(points)}${labels}${markers}${player}</g>
       ${compass}<rect x=".31" y=".31" width="41.38" height="31.38" rx="1.48" stroke="#fff6d799" stroke-width=".13" fill="none"/>
     </svg>`;
   }
@@ -287,9 +358,9 @@
     const home=quest&&order.find(id=>F.MAPS[id].objects.some(o=>o.kind==='npc'&&o.label===quest.giver));
     const currentName=names[current]+(room?' · '+room:'');
     const tag=(key,text)=>`<span style="--pin:${palette[key]}">${text}</span>`;
-    const button=(id,body,cls='')=>`<button type="button" class="${cls}" data-estate="${id}" aria-label="${names[id]} 지도 보기">${body}</button>`;
     host.innerHTML=`<section class="estate-map">
-      <nav aria-label="구역별 지도"><button type="button" class="em-people-tab" data-estate="__people">사람들은 지금</button>${order.map(id=>button(id,names[id],id===current?'em-home':'')).join('')}</nav>
+      <div class="em-location"><button type="button" data-home>내 위치</button><span>${currentName}</span></div>
+      <nav aria-label="지도 구역"></nav>
       <div class="em-sheet"></div>
       <div class="em-footer">문이나 계단, 길목 앞에서 <kbd>우클릭</kbd> 또는 <kbd>X</kbd> 로 이동합니다.</div>
     </section>`;
@@ -312,59 +383,83 @@
         rows.push({id:o.id,name:o.label||names[o.id]||o.id,map:id,room,doing,guest:!!G?.GUESTS?.[o.id]&&o.id!=='snake'});
       }
       const groups=order.map(id=>({id,list:rows.filter(r=>r.map===id)})).filter(g=>g.list.length);
-      const card=r=>`<button type="button" class="em-person" data-estate="${r.map}">${face(r.id)}<span><b>${r.name}${r.guest?' <small class="em-guest">손님</small>':''}</b><small>${[r.room,r.doing].filter(Boolean).join(' · ')||'둘러보는 중'}</small></span></button>`;
+      const card=r=>`<button type="button" class="em-person" data-estate="${r.map}" data-who="${r.id}">${face(r.id)}<span><b>${r.name}${r.guest?' <small class="em-guest">손님</small>':''}</b><small>${[r.room,r.doing].filter(Boolean).join(' · ')||'둘러보는 중'}</small></span></button>`;
       const hereNow=groups.find(g=>g.id===current);
       sheet.innerHTML=`<div class="em-people">
         <div class="em-people-head"><div><b>지금 저택에 있는 사람 ${rows.length+party.length}명</b><small>${F.getSeason?F.getSeason(S).name+' '+F.getSeason(S).day+'일 · ':''}${String(Math.floor(S.minutes/60)).padStart(2,'0')}:${String(Math.floor(S.minutes%60)).padStart(2,'0')} · 이름을 누르면 그 층의 지도가 열립니다</small></div></div>
-        ${party.length?`<section class="em-group em-with"><h4>피니안과 함께</h4><div class="em-list">${party.map(id=>`<div class="em-person">${face(id)}<span><b>${names[id]||id}</b><small>동행 중</small></span></div>`).join('')}</div></section>`:''}
+        ${party.length?`<section class="em-group em-with"><h4>피니안과 함께</h4><div class="em-list">${party.map(id=>`<div class="em-person">${face(id)}<span><b>${F.NPC_NAMES[id]||G?.GUESTS?.[id]?.name||id}</b><small>동행 중</small></span></div>`).join('')}</div></section>`:''}
         ${groups.map(g=>`<section class="em-group ${g===hereNow?'em-here':''}"><h4>${names[g.id]}${g===hereNow?' <small>지금 여기</small>':''}<span>${g.list.length}명</span></h4><div class="em-list">${g.list.map(card).join('')}</div></section>`).join('')}
       </div>`;
     }
+    let selected=current,target=null,overview=false;
     function show(id){
-      if(id==='__people'){people();return;}
-      const m=F.MAPS[id], here=id===current;
-      root.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.estate===id)));
-      const path=route(F.MAPS,current,id);
-      const first=F.MAPS[current].portals.find(p=>p.to===path[1]);
-      const next=first?`<div class="em-route"><strong>첫 출구 · ${exits[first.id][0]}</strong><div>${path.map(a=>names[a]).join(' → ')}</div></div>`:'';
-      const connections=m.portals.map(p=>{
-        const locked=p.requiredFlag&&!S.flags[p.requiredFlag];
-        return button(p.to,`<span>${exits[p.id][0]}</span><span>${names[p.to]}${locked?' · 잠김':''} 〉</span>`,'em-link');
+      selected=id;
+      const m=F.MAPS[id],floor=m?.floor;
+      const tabs=[['__people','사람 찾기'],['forecourt','앞마당'],...floors.slice(1).map((pair,i)=>[pair.includes(current)?current:pair[0],(i+1)+'층']),['garden','뒤뜰'],['woods','외곽']];
+      root.querySelector('nav').innerHTML=tabs.map(([zone,t])=>{
+        const matches=k=>k===zone||(FLOOR(zone)&&F.MAPS[k]?.floor===F.MAPS[zone].floor)||(zone==='woods'&&trail.includes(k));
+        return `<button type="button" data-estate="${zone}" class="${matches(current)?'em-home':''}" aria-pressed="${matches(id)}">${t}</button>`;
       }).join('');
-      const questInfo=quest?.ready&&home&&home!==id?button(home,`보고 · ${quest.giver} (${names[home]}) 〉`,'em-link'):quest&&home===id?`<div class="em-quest"><b>!</b> ${quest.name} · ${quest.giver}${quest.ready?'에게 보고':''}</div>`:'';
-      const ready=S.plots.filter(p=>p.crop&&p.growth>=F.CROPS[p.crop].days).length;
-      const water=S.plots.filter(p=>p.crop&&!p.watered&&p.growth<F.CROPS[p.crop].days).length;
-      const flowerCount=S.plots.filter(p=>p.zone==='flowers').length,treeCount=(S.orchard||[]).filter(p=>p.tree).length;
-      const fruitReady=(S.orchard||[]).filter(p=>F.treeStatus?.(S,p.id).ready).length;
-      const detail=id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방 · 침입자 3명을 제압하고 세바스찬에게 보고하세요.':
-        id==='camp'&&S.flags.campCleared?'대장 제압 완료'+(S.openedChests['camp:campChest']?' · 보급 상자 회수 완료':' · 천막 앞의 보급 상자를 확인하세요.'):desc[id];
+      if(id==='__people'){people();return;}
+      const dest=target?.map||id,path=route(F.MAPS,current,dest),edges=path.slice(1).map((to,i)=>F.MAPS[path[i]].portals.find(p=>p.to===to));
+      const blocked=edges.find(p=>p.requiredFlag&&!S.flags[p.requiredFlag]);
+      const first=edges[0];
+      const buttonTo=(zone,t,cls='')=>`<button type="button" class="${cls}" data-estate="${zone}">${t}</button>`;
+      const sub=floor?floors[floor]:trail.includes(id)?trail:[id];
+      const bar=sub.map(zone=>buttonTo(zone,area(zone),zone===id&&!overview?'em-on':'')).join('')+(floor?'<button type="button" class="'+(overview?'em-on':'')+'" data-full>층 전체</button>':'');
+      const action=first?exits[first.id]?.[0]||first.label:'';
+      const routeRow=path.map((zone,i)=>`<button type="button" class="em-step ${zone===id?'em-at':''}" data-stage="${zone}"><i>${i+1}</i><span>${names[zone]}</span><small>${edges[i]?(exits[edges[i].id]?.[0]||edges[i].label):target?.label||'도착'}</small></button>`).join('');
+      function panel(zone){
+        const map=F.MAPS[zone],pos=path.indexOf(zone),prev=edges[pos-1];
+        const start=zone===current?{x:S.player.x/F.TILE,y:S.player.y/F.TILE}:prev?{x:prev.spawn.x/F.TILE,y:prev.spawn.y/F.TILE}:null;
+        const goal=edges[pos]?centre(edges[pos]):zone===target?.map?target.point:null;
+        const points=walkingLine(F,map,start,goal);
+        return `<div class="em-panel">${overview?`<h4>${names[zone]}</h4>`:''}${atlas(F,S,npcs,map,quest,target,points)}</div>`;
+      }
+      const rooms=(m.rooms||[]).filter(landmark);
+      const links=m.portals.map(p=>buttonTo(p.to,`<span>${exits[p.id]?.[0]||p.label}</span><b>${names[p.to]}${p.requiredFlag&&!S.flags[p.requiredFlag]?' · 잠김':'  ›'}</b>`,'em-link')).join('');
+      const here=dest===current;
+      const detail=id==='garden'?`물 필요 ${S.plots.filter(p=>p.crop&&!p.watered&&p.growth<F.CROPS[p.crop].days).length}칸 · 수확 가능 ${S.plots.filter(p=>p.crop&&p.growth>=F.CROPS[p.crop].days).length}칸<br>과수 ${(S.orchard||[]).filter(p=>p.tree).length}그루 · 수확 가능 ${(S.orchard||[]).filter(p=>F.treeStatus?.(S,p.id).ready).length}그루`:desc[id]||'';
       sheet.innerHTML=`<div class="em-chart">
-        ${m.interior || m.coachStop ? `<details open><summary>${m.coachStop?'앞마당 배치도':'층별 전체 평면도'}</summary><img style="width:100%;height:auto" src="assets/manor-plan-${m.floor || 'forecourt'}.${location.protocol==='finny:' ? 'webp' : 'svg'}?v=3" alt="${m.coachStop?'마차 승하차장과 남쪽 정문':m.floor+'층 본관·북관과 문, 계단'}"></details>` : ''}
-        ${atlas(F,S,npcs,m,quest)}
-        <div class="em-key">${tag('player','현재 위치')}${tag('person','사람')}${tag('task','의뢰인')}${tag('facility','시설·재료')}${tag('exit','출입구')}</div>
+        <div class="em-toolbar"><b>${overview?floor+'층 통합 평면도':names[id]}</b><div>${sub.length>1?bar:''}</div><span>↑ 북쪽</span></div>
+        ${overview?panel(sub[1])+'<div class="em-bridge">↕ 연결문</div>'+panel(sub[0]):panel(id)}
+        <div class="em-key">${tag('player','내 위치')}${tag('exit','출입구·계단')}${tag('person','인물')}${tag('facility',target||!here?'이동 경로':'시설')}${tag('task','의뢰인')}</div>
       </div>
       <div class="em-notes">
-        <div class="em-heading" aria-live="polite">${here?'현재 위치':'미리보기'}<strong>${here?currentName:m.shortName}</strong></div>
-        ${next}
-        <div class="em-info">${detail}</div>
-        ${here?'':m.objects.some(o=>o.kind==='npc')?'<div class="em-note">방문객은 현재 동선에, 상주 인물은 일과표의 위치에 표시됩니다.</div>':''}
-        ${id==='garden'?`<div class="em-count">채소밭 ${S.plots.length-flowerCount}칸 · 화단 ${flowerCount}칸<br>과수 ${treeCount} / ${S.orchard?.length||6}그루<br>물 필요 ${water}칸 · 작물 수확 ${ready}칸<br>과수 수확 ${fruitReady}그루</div>`:''}
-        ${questInfo}
-        <div class="em-links">${connections}</div>
+        <div class="em-heading" aria-live="polite">${here&&!target?'지금 있는 곳':'목적지'}<strong>${target?.label||(here?currentName:names[dest])}</strong></div>
+        ${!here?`<div class="em-route"><strong>${blocked?'잠긴 구간이 있습니다':'첫 이동 · '+action}</strong>${blocked?`<small>${blocked.lockedText||'개방 조건을 확인해 주세요.'}</small>`:''}${routeRow}</div>`:target?'<div class="em-route">초록 점선을 따라가세요.</div>':''}
+        ${target?buttonTo(id,'경로 지우기','em-clear'):''}
+        ${rooms.length?`<div class="em-index"><b>방 찾기</b><div>${rooms.map(r=>`<button type="button" data-room="${r.id}" data-zone="${id}" class="${target?.id===r.id?'em-on':''}">${roomName(r)}</button>`).join('')}</div></div>`:`<div class="em-info">${detail}</div>`}
+        ${quest?.ready&&home?buttonTo(home,'보고 · '+quest.giver+'  ›','em-quest'):''}
+        <div class="em-links"><b>연결된 구역</b>${links}</div>
       </div>`;
     }
     root.addEventListener('click',e=>{
-      const target=e.target.closest('[data-estate]');
-      if(!target)return;
-      const id=target.dataset.estate;
-      if(!order.includes(id)&&id!=='__people')return;
-      sfx?.('tab');show(id);
-      host.scrollTop=0;
-      root.querySelector(`nav [data-estate="${id}"]`).focus({preventScroll:true});
+      const el=e.target.closest('[data-estate],[data-stage],[data-room],[data-full],[data-home],[data-who]');
+      if(!el)return;
+      const d=el.dataset;
+      let zone=d.estate||d.stage||d.zone||selected;
+      if('home'in d)zone=current;
+      if(!order.includes(zone)&&zone!=='__people')return;
+      if('full'in d){overview=!overview;}
+      else{
+        overview=false;
+        if(d.room){
+          const map=F.MAPS[zone],r=map.rooms.find(o=>o.id===d.room);
+          const obj=d.room==='workRoom'?map.objects.find(o=>o.id==='room_tools'):null;
+          target={map:zone,id:r.id,label:roomName(r),point:centre(obj||r)};
+        }else if(d.who){
+          const obj=F.MAPS[zone].objects.find(o=>o.id===d.who&&o.kind==='npc');
+          const live=current===zone&&npcs.find(o=>o.id===d.who);
+          target=obj?{map:zone,id:d.who,label:obj.label,point:live?{x:live.x/F.TILE,y:live.y/F.TILE}:centre(obj)}:null;
+        }else if(d.stage){
+          target=target||{map:selected,label:names[selected]};
+        }else target=null;
+      }
+      sfx?.('tab');show(zone);host.scrollTop=0;
     });
-    host.scrollTop=0;
-    show(current);
-    window.EstateMap.lastPeople=people;
+    host.scrollTop=0;show(current);
+    window.EstateMap.lastPeople=()=>show('__people');
   }
   window.EstateMap={mount};
 })();

@@ -20,10 +20,12 @@
   // 쓰러진 나무는 지나다닐 수 있게 지도에서 빼고, 다시 자라면 되돌린다.
   function sync(s) {
     for (const [mapId, list] of Object.entries(ORIGINAL)) {
-      const m = F.MAPS[mapId], before = m.solids.length;
+      const m = F.MAPS[mapId];
+      // Two save slots can have the same number of trees but different IDs.
+      if (!list.some(r => !r.garden && m.solids.includes(r) === isDown(s, r.chopId))) continue;
       m.solids = m.solids.filter(r => !r.chopId);
       for (const r of list) if (!r.garden && !isDown(s, r.chopId)) m.solids.push(r);
-      if (m.solids.length !== before) window.GardenScene?.reset(mapId);
+      window.GardenScene?.reset(mapId);
     }
     let changed = false;
     for (const r of GARDEN) { const k = r.deco.join(','), down = isDown(s, r.chopId); if (down !== downDeco.has(k)) { changed = true; down ? downDeco.add(k) : downDeco.delete(k); } }
@@ -57,14 +59,19 @@
     layers(s, map) {
       sync(s);
       return (ORIGINAL[map.id] || []).filter(r => isDown(s, r.chopId) && !pulled(s, r.chopId)).map(r => {
-        const x = (r.x + r.w / 2) * T, y = (r.y + r.h * .8) * T;
-        return { x, y, draw: g => {
-          g.save(); g.fillStyle = 'rgba(27,48,44,.25)'; g.beginPath(); g.ellipse(x, y + 4, 26, 9, 0, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#6b4a2e'; g.fillRect(x - 15, y - 16, 30, 18); g.fillStyle = '#c9a26b'; g.beginPath(); g.ellipse(x, y - 16, 15, 6, 0, 0, Math.PI * 2); g.fill();
-          g.strokeStyle = '#8a6740'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y - 16, 8, 3, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+        const x = (r.x + r.w / 2) * T, y = (r.y + r.h * (r.garden ? 1 : .8)) * T;
+        const days = s.day - state(s).cut[r.chopId];
+        // Garden stumps stay until pulled. Only woodland stumps sprout.
+        const frame = r.garden ? 0 : Math.min(3, Math.floor(days * 4 / REGROW));
+        return { x, y, draw: (g, renderer) => {
+          if (!renderer?.art?.stumps) return;
+          g.save(); g.imageSmoothingEnabled=false;
+          g.fillStyle = '#2019275c'; g.beginPath(); g.ellipse(x,y+2,24,6,0,0,2*Math.PI); g.fill();
+          g.drawImage(renderer.art.stumps,frame*256,0,256,256,x-30,y-49,60,60);
+          g.restore();
         } };
       });
     }
   });
-  window.GardenChop = { facing, hit, sync, isDown, decoDown: (x, y) => downDeco.has(x + ',' + y) };
+  window.GardenChop = { facing, hit, sync, isDown, gardenTrees: () => GARDEN.filter(r => !downDeco.has(r.deco.join(','))) };
 })();

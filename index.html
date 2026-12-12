@@ -12,17 +12,17 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2315382c'/%3E%3Cpath d='M17 42C12 13 45 13 50 13c0 27-16 35-33 29Z' fill='%23b3cd74'/%3E%3Cpath d='M15 51 39 27' stroke='%23f9e8ad' stroke-width='4'/%3E%3C/svg%3E">
   <link rel="preload" href="assets/jua-korean-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/title-estate-cast.webp?v=4" as="image">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
   <link rel="stylesheet" href="garden.css?v=33">
   <link rel="stylesheet" href="menus.css?v=15">
-  <link rel="stylesheet" href="estate-map.css?v=15">
+  <link rel="stylesheet" href="estate-map.css?v=16">
   <link rel="stylesheet" href="life.css?v=15">
   <link rel="stylesheet" href="estate-life.css?v=15">
-  <link rel="stylesheet" href="household.css?v=17">
-  <link rel="stylesheet" href="dialogue-stage.css?v=36">
-  <link rel="stylesheet" href="content.css?v=27">
+  <link rel="stylesheet" href="household.css?v=18">
+  <link rel="stylesheet" href="dialogue-stage.css?v=37">
+  <link rel="stylesheet" href="content.css?v=28">
 <style>.past-game a{color:inherit;text-decoration:inherit;white-space:nowrap}.past-game a:hover{text-decoration:underline}</style>
-  <link rel="stylesheet" href="title-estate.css?v=4">
+  <link rel="stylesheet" href="title-estate.css?v=5">
 <style>#musicNotice{position:absolute;z-index:36;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:6px 14px;border-radius:18px;background:#203e32ed;color:#fff9e4;text-align:center;font:15px var(--round),sans-serif;pointer-events:none}</style>
 </head>
 <body class="variant-b">
@@ -37,7 +37,7 @@
       <section class="place-panel"><span class="place-decoration" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 25V12M12 17C5 18 3 13 3 8c6 0 9 3 9 9Zm0-4C12 6 16 3 22 3c0 6-4 10-10 10Z"/></svg></span><div><strong id="placeName">저택 뒤뜰</strong><span id="placeSub">놀러와요 피니의 밭</span></div></section>
       <button class="clock-panel glass" id="farmClock" title="작물 일지 열기" aria-label="작물 일지 열기"><div class="calendar-line"><span id="date">봄 1일</span><span id="weather">맑음</span></div><div class="clock-line"><span id="time">06:00</span><span class="gold" title="피니에게 배정된 정원 예산과 출하 대금"><span class="coin"></span><b id="gold">3s 9d</b></span></div></button>
       <nav class="menu-rail" aria-label="게임 메뉴"><button id="bagBtn" data-key="E" title="인벤토리 (E / Esc)" aria-label="가방 열기"></button><button id="journalBtn" data-key="F" title="일지 (F)" aria-label="일지 열기"></button><button id="mapBtn" data-key="M" title="지도 (M)" aria-label="지도 열기"></button><button id="saveBtn" title="저장 / 불러오기" aria-label="저장 슬롯 열기"></button><button id="soundBtn" title="소리" aria-label="소리 끄기"></button><button id="pauseBtn" title="설정" aria-label="설정 열기"></button></nav>
-      <div class="extra-info"><button id="viewBtn" class="view-switch" title="화면 설정 · F8 원근 전환">화면 <kbd>F8</kbd></button><button id="hudMode" class="view-switch" title="간편 화면 (H)" aria-label="간편 화면으로 전환"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4H9M15 4H21V9M21 15V20H15M9 20H3V15"/></svg><kbd>H</kbd></button><span id="slotBadge" class="slot-badge">저장 슬롯 미선택</span></div>
+      <div class="extra-info"><button id="viewBtn" class="view-switch" title="화면 설정 · F8 탑뷰와 원근 보기 전환">화면 <kbd>F8</kbd></button><button id="hudMode" class="view-switch" title="간편 화면 (H)" aria-label="간편 화면으로 전환"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4H9M15 4H21V9M21 15V20H15M9 20H3V15"/></svg><kbd>H</kbd></button><span id="slotBadge" class="slot-badge">저장 슬롯 미선택</span></div>
       <aside class="quest-panel glass">
         <div class="quest-heading">
           <button id="questOpen" aria-label="의뢰 일지 열기" title="의뢰 일지 열기 (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fcb35c" d="M12 1L15.5 7.6 23 9 18 14.6 19 22 12 18.6 5 22 6 14.6 1 9 8.5 7.6Z"/></svg><strong id="questTitle">밭 준비</strong></button>
@@ -143,6 +143,6 @@
     <div id="dayTransition" aria-hidden="true"><span id="dawnHeading">아침</span><strong id="dawnDate"></strong></div><div id="fade" class="fade"></div>
     <div id="loading" class="loading">게임 로딩 중…</div>
   </main>
-  <script src="orient.js?v=1"></script><script src="model.js?v=48"></script><script src="renderer.js?v=36"></script><script src="edge-focus-compositor.js?v=21"></script><script src="renderer-b.js?v=49"></script><script src="renderer-interior.js?v=34"></script><script src="estate-map.js?v=26"></script><script src="field-pointer.js?v=15"></script><script src="household.js?v=35"></script><script src="estate-life.js?v=28"></script><script src="tutorial.js?v=30"></script><script src="story.js?v=17"></script><script src="content.js?v=40"></script><script src="life.js?v=17"></script><script src="guests.js?v=38"></script><script src="guest-bonds.js?v=5"></script><script src="fields.js?v=7"></script><script src="debris.js?v=3"></script><script src="chop.js?v=3"></script><script src="harvest.js?v=1"></script><script src="balance.js?v=14"></script><script src="manor.js?v=11"></script><script src="depth.js?v=8"></script><script src="after.js?v=7"></script><script src="more.js?v=2"></script><script src="tale.js?v=17"></script><script src="together.js?v=17"></script><script src="daily.js?v=7"></script><script src="chatter.js?v=7"></script><script src="windows/desktop-gpu.js?v=5"></script><script src="ms-icons.js?v=3"></script><script src="game.js?v=114"></script>
+  <script src="orient.js?v=1"></script><script src="model.js?v=49"></script><script src="renderer.js?v=37"></script><script src="edge-focus-compositor.js?v=21"></script><script src="renderer-b.js?v=50"></script><script src="renderer-interior.js?v=35"></script><script src="estate-map.js?v=27"></script><script src="field-pointer.js?v=15"></script><script src="household.js?v=35"></script><script src="estate-life.js?v=28"></script><script src="tutorial.js?v=30"></script><script src="story.js?v=17"></script><script src="content.js?v=41"></script><script src="life.js?v=17"></script><script src="guests.js?v=39"></script><script src="guest-bonds.js?v=5"></script><script src="fields.js?v=7"></script><script src="debris.js?v=4"></script><script src="chop.js?v=4"></script><script src="harvest.js?v=1"></script><script src="balance.js?v=14"></script><script src="manor.js?v=12"></script><script src="depth.js?v=8"></script><script src="after.js?v=7"></script><script src="more.js?v=2"></script><script src="tale.js?v=17"></script><script src="together.js?v=18"></script><script src="daily.js?v=7"></script><script src="chatter.js?v=7"></script><script src="windows/desktop-gpu.js?v=6"></script><script src="ms-icons.js?v=3"></script><script src="game.js?v=115"></script>
 </body>
 </html>

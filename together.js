@@ -123,6 +123,11 @@
 
   /* ───────── 동행: 친밀도 30(하트 세 칸)부터 침입자를 잡으러 같이 간다 ───────── */
   const BUDDY = {
+    snake: { min: 30, hp: 105, range: 185, every: 2, damage: 20,
+      join: '……길은 우리가 잘 알아. 같이 가자고 에밀리가 말했어.',
+      lines: ['에밀리, 부탁해.', '저쪽이야…… 라고 오스카가 말했어.'],
+      chat: ['……저 풀숲에 작은 길이 있대. 에밀리가 알려 줬어.', '다들 네 모자 위에서 햇볕을 쬐고 싶대.'],
+      leave: '……먼저 돌아갈게. 조심해서 와, 라고 에밀리가 말했어.' },
     meyrin: { min: 30, hp: 90, range: 300, every: 1.8, damage: 22, join: '저, 저도 가도 됩니까요? 안경은…… 벗고 가겠습니다요!', lines: ['명중입니다요!', '거기입니다요!', '피니 씨, 왼쪽입니다요!'],
       chat: ['숲은 멀리까지 잘 보여서 좋습니다요. 가까운 나뭇가지에는 자꾸 걸리지만요…….', '피니 씨 뒤는 제가 보고 있겠습니다요!', '안경을 벗으니 피니 씨 얼굴이 흐릿합니다요. 노란 덩어리입니다요.'], leave: '그럼 저는 빨래를 걷으러 가 보겠습니다요! 조심히 다니십시오요!' },
     bard: { min: 30, hp: 150, range: 170, every: 2.6, damage: 16, area: 110, join: '좋아, 드디어 내 차례네. 주방보다 이쪽이 전공이야.', lines: ['요리는 못해도 이건 자신 있다고!', '화력으로 간다!', '피니, 엎드려!'],
@@ -159,6 +164,7 @@
   const buddyOf = s => partyOf(s)[0] || '';
   // 같이 못 갈 때: 다들 바쁘다는 핑계를 댄다.
   const BUSY = {
+    snake: ['……오늘은 여기 있어야 해. 다음에 같이 가자고 오스카가 말했어.'],
     meyrin: ['죄, 죄송합니다요! 지금 빨래를 널다 말아서…… 다음에 꼭 같이 가겠습니다요!', '아앗, 오늘은 은식기를 닦아야 합니다요. 안 닦으면 세바스찬 씨가…… 죄송합니다요!'],
     bard: ['미안, 지금 불 앞이라 자리를 못 비워. ……탄 냄새 나기 전에 가 봐야 돼.', '오늘은 바빠. 저녁 재료 다듬어야 하거든. 다음에 같이 가자.'],
     tanaka: ['호호호. 오늘은 차를 끓이던 참이라서요. 다음에 함께 걷지요.', '호호호. 이 늙은이는 오늘 할 일이 조금 남았습니다.'],
@@ -171,8 +177,12 @@
       const so = social(s), now = partyOf(s);
       if (now.length >= 2) return fail('두 명까지 함께 다닐 수 있습니다.');
       if (so.rested?.[npc] === s.day) return fail(`${NAME[npc]}${josa(NAME[npc], '은', '는')} 오늘 다쳐서 쉬고 있습니다.`);
-      if (+s.relationships?.[npc] < k.min || s.minutes >= 1140) { const r = busy(s, npc); r.text = +s.relationships?.[npc] < k.min ? `친밀도 ${k.min}부터 함께 갈 수 있습니다.` : ''; return r; }
-      so.party = [...so.party.filter(p => p.day === s.day), { id: npc, day: s.day, hp: buddyStat(s, npc).hp }]; so.count = num(so.count) + 1; rel(s, npc); F.save(s);
+      if (now.includes(npc)) return fail('이미 함께 걷고 있습니다.');
+      const affinity = num(npc === 'snake' ? ensure(s).guests?.snake?.rel : s.relationships?.[npc]);
+      if (affinity < k.min || s.minutes >= 1140) { const r = busy(s, npc); r.text = affinity < k.min ? `친밀도 ${k.min}부터 함께 갈 수 있습니다.` : ''; return r; }
+      so.party = [...so.party.filter(p => p.day === s.day), { id: npc, day: s.day, hp: buddyStat(s, npc).hp }]; so.count = num(so.count) + 1;
+      if (npc !== 'snake') rel(s, npc);
+      F.save(s);
       return ok(`${NAME[npc]}${josa(NAME[npc], '이', '가')} 함께 갑니다 (Lv.${buddyStat(s, npc).level} · 체력 ${buddyStat(s, npc).hp}). 바라보고 말을 걸면 돌려보낼 수 있습니다. 저녁 8시에는 저택으로 돌아갑니다.`, { lines: [P + '같이 가요!', k.join], sceneTitle: '동행' });
     } };
   }
@@ -260,6 +270,7 @@
       return out;
     }
   });
+  G.inviteCompanion = party;
   G.BUDDY = BUDDY; G.buddyOf = buddyOf; G.partyOf = partyOf; G.buddyStat = buddyStat; G.partyWin = partyWin; G.equipBuddy = equip; G.GEAR = GEAR;
   G.SOCIAL = { TOGETHER, SELF, OTHERS, TODAY, PROMPT };
 })();

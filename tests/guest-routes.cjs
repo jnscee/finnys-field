@@ -9,6 +9,7 @@ global.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(
 for (const name of ['model','content','life','guests','fields','manor','after','more','together','daily']) require('../'+name+'.js');
 const F=FarmModel,G=GardenContent,T=F.TILE, maps=Object.values(F.MAPS);
 const visitors={
+  edward:[[9],660,960,'foyer','garden','study'],
   lizzy:[[2,9],600,1020,'reception','garden','privateLounge'],
   frances:[[2],600,900,'foyer','garden','dining'],
   soma:[[4,11],600,1080,'kitchen','garden','musicRoom'],
@@ -18,7 +19,7 @@ const visitors={
   nina:[[8],660,960,'reception','linenRoom','privateLounge'],
   lau:[[1,7],840,1080,'reception','study','reception']
 };
-const rain={lizzy:'musicRoom',frances:'musicRoom',soma:'dining',phipps:'reception'};
+const rain={edward:'dining',lizzy:'musicRoom',frances:'musicRoom',soma:'dining',phipps:'reception'};
 const s=F.newGame(); G.ensure(s);
 let checks=0, crossings=0;
 function actor(id) {
@@ -61,7 +62,7 @@ function checkTrail(id,start,end,expected,exiting=false) {
         assert(F.canStand(a.map,a.x*T,(a.y+1.1)*T,10),id+' has no talking space in '+expected[0]);
         expected.shift();
       }
-      if(rooms.includes(id==='lizzy'?'roseGuestRoom':id+'Room')) {
+      if(rooms.includes(id==='lizzy'?'roseGuestRoom':id==='edward'?'francesRoom':id+'Room')) {
         roomTime+=.05;
         assert(F.canStand(a.map,a.x*T,(a.y+1.1)*T,10),'no talking space');
       }
@@ -134,4 +135,4 @@ G.schedule(loaded);assert.deepEqual(G.guestPresent(loaded,'lizzy'),pose);
 G.advanceArrivals(loaded,.375);
 assert.equal(actor('lizzy').map,pose[0]);
 assert.notDeepEqual([actor('lizzy').x,actor('lizzy').y],pose.slice(1,3));
-console.log('OK · 8 visitors × 2 weather routes · '+checks+' positions · '+crossings+' crossings · eligibility, overnight, reload');
+console.log('OK · 9 visitors × 2 weather routes · '+checks+' positions · '+crossings+' crossings · eligibility, overnight, reload');

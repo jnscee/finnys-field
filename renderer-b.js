@@ -86,17 +86,18 @@
   const estateCells = {
     pavilions: [[0,0,625,630], [640,0,614,630], [0,637,646,617], [650,660,604,594]],
     grounds: [[0,0,580,633], [602,0,652,630], [0,665,600,589], [611,636,643,618]],
+    terrace: [[0,0,635,627],[635,0,619,627],[0,627,593,627],[593,627,661,627]],
     court: [[0,0,656,580], [666,0,588,580], [0,593,620,661], [650,582,604,672]]
   };
   class GardenRendererB extends Base {
     constructor(target, model) {
       super(target, model, { loadLegacyMaps: false });
-      this.presentation = { edgeBlur:'soft', perspective: true, lighting: true, quality: 'standard', atmosphere: 'garden' };
+      this.presentation = { edgeBlur:'off', perspective: false, lighting: true, quality: 'standard', atmosphere: 'garden' };
       this.bGroundCache = new Map(); this.bSceneCache = new Map(); this.bShadowCache=new Map(); this.bCropCache=new Map(); this.bFrames = new Map();
       this.bArt = {}; this.bView = null; this.bOutdoor = false; this.bLabels = []; this.focusMarks=[];
       this.measurePerformance=false; this.frameTimings=null;
       const files = {
-        manor: 'estate-manor.webp', pavilions: 'estate-pavilions.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
+        shelters:'camp-shelters.webp',campGear:'camp-gear.webp',timber:'timber-trees.webp', rear:'estate-rear.webp', terrace:'garden-terrace.webp', manor: 'estate-manor.webp', pavilions: 'estate-pavilions.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
         garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
       };
       const loading = Object.entries(files).map(([key, file]) => new Promise(resolve => {
@@ -121,6 +122,7 @@
       if (['standard', 'low'].includes(next.quality)) value.quality = next.quality;
       if (['garden', 'frost'].includes(next.atmosphere)) value.atmosphere = next.atmosphere;
       if(['off','soft','strong'].includes(next.edgeBlur))value.edgeBlur=next.edgeBlur;
+      if(!value.perspective)value.edgeBlur='off';
       this.presentation = value;
       if (value.atmosphere !== previous.atmosphere) { this.bGroundCache.clear(); this.miniCache.clear(); this.bPlotStamp = null; }
       if (value.perspective !== previous.perspective) this.bView = null;
@@ -155,7 +157,7 @@
       if (this.bFrames.has(id)) return this.bFrames.get(id);
       const src = this.bArt[key]; if (!src) return null;
       const size = key === 'manor' ? 1 : 2;
-      const w = Math.floor(src.naturalWidth / size), h = Math.floor(src.naturalHeight / size);
+      const w = Math.floor(src.naturalWidth / size), h = Math.floor(src.naturalHeight / (key==='timber'?1:size));
       const [sx,sy,sw,sh] = estateCells[key]?.[index] || [index % size * w, Math.floor(index / size) * h, w, h];
       const tmp = canvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
       c.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
@@ -166,7 +168,7 @@
       }
       if (x0 > x1) return null;
       const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-      const max = key === 'manor' ? 984 : key === 'pavilions' && index === 2 ? 300 : key === 'garden' ? 180 : 222;
+      const max = key==='shelters'?510:key === 'manor' ? 984 : key === 'pavilions' && index === 2 ? 300 : key === 'garden' ? 180 : 222;
       const ratio = Math.min(1, max / Math.max(cw, ch));
       const img = canvas(Math.max(1, Math.round(cw * ratio)), Math.max(1, Math.round(ch * ratio)));
       const d = img.getContext('2d');
@@ -281,10 +283,14 @@
         for (const o of map.solids) if (o.kind === 'wall') {
           this.retaining(c, o.x * T, o.y * T + 16, o.w * T, 4, frost);
         }
-        for (const o of map.solids) if (['mansion', 'shed', 'greenhouse'].includes(o.kind)) {
-          this.gardenCourt(c, o.x*T, o.y*T, o.w*T, o.h*T);
-          this.retaining(c, o.x * T, (o.y + o.h) * T - 12, o.w * T, 1, frost);
-          const entry = o.kind==='greenhouse' ? 5.9 : o.kind==='shed' && o.x>20 ? 33.1 : o.x+o.w/2;
+        for (const solid of map.solids) if (['mansion', 'shed', 'greenhouse'].includes(solid.kind)) {
+          const o=solid.outdoorBase||solid;
+          // Lay stone only under the actual facade, including the glasshouse
+          // offset. The collision box is deliberately smaller than the eaves.
+          const glass=o.kind==='greenhouse',cx=(o.x+o.w/2-(glass?.83:0))*T;
+          const width=glass?281:o.w*T,edge=(o.y+o.h)*T;
+          this.gardenCourt(c,cx-width/2,edge-65,width,66);
+          const entry = o.kind==='greenhouse' ? 5.5 : o.kind==='shed' && o.x>20 ? 33.1 : o.x+o.w/2;
           const xx = entry*T, yy = (o.y + o.h) * T;
           if(o.kind==='mansion')continue;
           for (let j = 0; j < 3; j++) {
@@ -297,7 +303,7 @@
       } else if (map.id === 'forecourt') {
         const {x,roadY}=map.coachStop;
         path([[0,roadY],[map.w,roadY]],1.65);
-        path([[x,roadY],[x,18]],3);
+        path([[x,-1],[x,18]],3);
         path([[5,8.8],[23,8.8]],1.65);
         pave();
         this.gardenCourt(c,11.8*T,13.2*T,4.4*T,4.8*T);
@@ -310,9 +316,7 @@
       } else if (map.id === 'woods') {
         path([[0, 14.6], [8, 14.6], [13, 10], [21, 10], [26, 13], [40, 12.2]], 2);
         path([[14, 10], [15, 21], [29, 22]], 1.25); path([[26, 13], [29, 6], [34, 4]], 1.05);
-      } else if (map.trails) {
-        for (const t of map.trails) path(t[0], t[1]);
-      } else {
+      } else if (map.id==='camp') {
         // Scuffed clearing. Keep the turf visible through compacted lanes.
         for (let i = 0; i < 220; i++) {
           const angle = noise(i, 162) * Math.PI * 2, reach = Math.sqrt(noise(i, 531));
@@ -320,14 +324,56 @@
           oval(c, x, y, 23 + i % 47, 15 + i % 25, frost ? '#c9c8ad4a' : '#ba955b42');
           fill(c, x, y, 8 + i % 8, 4, '#7d753b4c');
         }
-        path([[0, 12.2], [30, 12.2]], 2.5); path([[16, 12], [16, 7]], 1.8);
+        for(const t of map.trails) path(t[0],t[1]);
+        // Worn earth beneath canvas and crates, dark coals around the fire.
+        for (const o of map.solids.filter(o=>['crates','tent'].includes(o.kind))){
+          const x=(o.x+o.w/2)*T,y=(o.y+o.h*.65)*T;
+          oval(c,x,y,o.w*T*.59,o.h*T*.52,'#6c523976');
+          for(let j=0;j<42;j++)fill(c,x+(noise(j,15)-.5)*o.w*T*1.17,y+(noise(j,9)-.5)*o.h*T,5+j%10,3,j%3?'#66402d66':'#c5965b92');
+        }
+        oval(c,18*T,12.5*T,102,75,'#98694a75');oval(c,18*T,12.5*T,61,46,'#6d483d7d');
+        const roll=this.bFrame('campGear',2);
+        if(roll)for(const [x,y,theta] of [[8.4,7.5,-.23],[6.7,7.9,.25],[20.2,17.8,.16],[18.3,18.1,-.15]]){
+          c.save();c.translate(x*T,y*T);c.rotate(theta);c.drawImage(roll.img,-40,-39,80,78);c.restore();
+        }
+      } else if(map.trails){
+        for(const t of map.trails)path(t[0],t[1]);
       }
       if (forest) pave();
       const ponds = map.solids.filter(o => o.kind === 'pond');
       if (ponds.length) this.pool(c, ponds, frost);
       this.retaining(c, 0, 6, map.w * T, 1, frost);
+      if(!forest){
+        // Thin stone plinths stay on the paving when a lamp fades behind the player.
+        for(const o of map.solids){
+          const x=(o.x+o.w/2)*T,y=(o.y+o.h)*T;
+          if(o.kind==='lamp'){
+            for(const [w,h,dy,color] of [[30,18,-6,'#4d4e3c'],[26,14,-6,'#bda780'],[24,9,-9,'#efdbac'],[18,7,-8,'#756348']]){
+              fill(c,x-w/2,y+dy-h/2,w,h,color);
+            }
+          }
+          if(o.kind==='birdbath'||o.kind==='teaTable'||o.kind==='gardenBench'){
+            const tea=o.kind==='teaTable',bench=o.kind==='gardenBench';
+            this.inlaidStone(c,x,y-(tea?12:8),tea?94:bench?61:48,tea?41:bench?22:36);
+          }
+        }
+      }
       this.canopyShade(c, out.width, out.height, forest);
       this.bGroundCache.set(key, out); return out;
+    }
+    // A stepped limestone surround with a bottle-green and brass inset.
+    // Paint at the same two-world-pixel resolution as the path tiles.
+    inlaidStone(c,x,y,rx,ry){
+      for(const [inset,color] of [[0,'#766a56'],[2,'#f6e1b3'],[5,'#506d5e'],[9,'#edd09a'],[11,'#bca784'],[13,'#ddcdae']]){
+        for(let yy=-ry+inset;yy<ry-inset;yy+=2){
+          const span=Math.round((rx-inset)*Math.sqrt(1-((yy+1)/(ry-inset))**2)/2)*2;
+          fill(c,x-span,y+yy,span*2,2,color);
+        }
+      }
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6,px=x+Math.round((rx-7)*Math.cos(a)),py=y+Math.round((ry-7)*Math.sin(a));
+        fill(c,px-3,py-1,6,2,'#f4cd7a');fill(c,px-1,py-3,2,6,'#f4cd7a');
+      }
     }
     gardenCourt(c, x, y, w, h) {
       fill(c, x - 4, y - 4, w + 8, h + 8, '#658a77');
@@ -367,7 +413,7 @@
       fill(c, x - 3, y - 3, w + 6, h + 6, '#63806a');
       fill(c, x - 1, y - 1, w + 2, h + 2, '#c8c2a2');
       fill(c, x + 2, y + 2, w - 4, h - 4, frost ? '#829888' : '#6b8b65');
-      const colors = kind === 'rose' ? ['#b67b87', '#d8a8ac', '#edc9c4'] : kind === 'white' ? ['#d6d6b4', '#f0ebd2', '#e4ddb7'] : ['#6c9270', '#97b590', '#b3c9a3'];
+      const colors = kind === 'rose' ? ['#b7415c','#f18389','#ffe4cc'] : kind === 'white' ? ['#d5ad71','#fff4d1','#fffcf4'] : ['#6c9270', '#97b590', '#b3c9a3'];
       for (let yy = y + 7, row = 0; yy < y + h - 3; yy += 15, row++) {
         for (let xx = x + 8 + (row % 2) * 6; xx < x + w - 5; xx += 19) {
           const n = noise(xx, yy), xx2 = 2 * Math.round(xx / 2), yy2 = 2 * Math.round(yy / 2);
@@ -384,6 +430,12 @@
           fill(c, xx2 - 1, yy2 - 5, 4, 5, colors[0]);
           fill(c, xx2 - 3, yy2 - 4, 7, 3, colors[1]);
           if (n > .32) fill(c, xx2, yy2 - 4, 3, 2, colors[2]);
+          if(kind!=='herb'&&n>.17){
+            const mx=xx2+(n>.57?-3:3),my=yy2+Math.floor(5*n)-4;
+            fill(c,mx-6,my-2,12,6,'#394733');fill(c,mx-4,my-5,8,10,colors[0]);
+            fill(c,mx-6,my-3,12,5,colors[1]);fill(c,mx-2,my-7,5,9,colors[1]);
+            fill(c,mx-4,my-4,4,3,colors[2]);fill(c,mx,my-2,3,3,'#e8ae50');
+          }
         }
       }
     }
@@ -735,6 +787,75 @@
           c.drawImage(this.bHorizon.ridge, left, Math.ceil(northern.y - h) + 2, w, h);
       }
     }
+    // The road past the north rail is scenery, aligned with the paved drive.
+    // Continue the same stone pattern and layer the canopy over its shoulders.
+    forecourtEdges(c,map) {
+      const north=project(this.bView,map.coachStop.x*T,0);
+      const stone=this.ground(map),oak=this.bFrame('garden',0)?.img;
+      if(north.y>0&&oak){
+        if(this.avenue?.stone!==stone){
+          const strip=canvas(280,360),g=strip.getContext('2d');
+          g.imageSmoothingEnabled=false;
+          for(let i=0;i<5;i++){
+            g.drawImage(stone,12*24,5*24,96,72,92,i*72,96,72);
+          }
+          for(let j=-2;j<10;j++)for(const side of [-1,1]){
+            const n=noise(j+3,side+4,7),y=j*40;
+            g.drawImage(oak,side<0?1:166,y-13,111,142);
+            g.drawImage(oak,side<0?47:159,y+Math.round(n*14),73,97);
+          }
+          g.globalCompositeOperation='source-atop';
+          const shadow=g.createLinearGradient(0,0,0,360);
+          shadow.addColorStop(0,'#122f35b0');shadow.addColorStop(1,'#122f350c');
+          fill(g,0,0,280,360,shadow);
+          this.avenue={strip,stone};
+        }
+        const w=Math.round(560*north.scale),h=Math.round(720*north.scale);
+        for(let y=Math.ceil(north.y)+1;y>0;y-=h)c.drawImage(this.avenue.strip,Math.round(north.x-w/2),y-h,w,h);
+      }
+    }
+    forecourtRoof(c) {
+      const p=project(this.bView,14*T,16.95*T),roof=this.bArt.rear;
+      if(roof&&p.y<this.height+100){
+        const w=Math.round(28.9*T*p.scale),h=Math.round(w*roof.naturalHeight/roof.naturalWidth);
+        // The arched landing continues under the recessed centre of the roof.
+        this.billboard(c,14*T,16.95*T,()=>{
+          this.gardenCourt(c,14*T-102,16.95*T,204,120);
+        });
+        c.drawImage(roof,Math.round(p.x-w/2),Math.round(p.y-76*p.scale),w,h);
+      }
+    }
+    // Cover the last line of trunks with overlapping crowns through the
+    // bottom of the actual viewport. No colliders or harvestable trees here.
+    forestApron(c,map) {
+      if(map.id!=='garden'&&!map.wild&&!['woods','camp'].includes(map.id))return;
+      const p=project(this.bView,0,map.h*T);
+      if(p.y>=this.height+10 || p.scale<=0)return;
+      const trees=[this.bFrame('garden',0),this.bFrame('garden',1)];
+      if(!trees[0])return;
+      const frost=this.presentation.atmosphere==='frost';
+      if(this.fringe?.tree!==trees[0]||this.fringe.frost!==frost){
+        // One tile covers five staggered rows at half resolution.
+        const woods=canvas(640,278),g=woods.getContext('2d');
+        g.imageSmoothingEnabled=false;
+        for(let row=0;row<7;row++)for(let col=-2;col<19;col++){
+          const i=(col+16)%16,n=noise(i,row,169),r=noise(i,row,13);
+          const tree=trees[n>.70?1:0]||trees[0];
+          const w=80+Math.floor(r*19),h=Math.round(w*1.3);
+          const x=col*40+20*(row%2)-47+Math.round(n*11),y=row*38+Math.round(r*13);
+          g.drawImage(tree.img,x,y,w,h);
+        }
+        g.globalCompositeOperation='source-atop';
+        fill(g,0,0,640,278,frost?'#d5e7de99':'#11372d32');
+        this.fringe={woods,tree:trees[0],frost};
+      }
+      const w=Math.max(1,Math.round(1280*p.scale)),h=Math.max(1,Math.round(556*p.scale));
+      const offset=Math.round(p.x%w);
+      c.save();c.imageSmoothingEnabled=false;
+      for(let y=Math.round(p.y-8);y<this.height;y+=Math.ceil(h*.68))
+        for(let x=offset-w;x<this.width;x+=w)c.drawImage(this.fringe.woods,x,y,w,h);
+      c.restore();
+    }
     // The only screen-space lighting pass. A small cached colour ramp avoids
     // blur and leaves the UI, prompts and markers at their designed contrast.
     sunlight(c, state) {
@@ -786,20 +907,33 @@
       }
       this.bakingGround = false; this.bPlotStamp = stamp; this.bPlotGround = out; return out;
     }
+    // Draw an unskewed square tile grid at a stable scale, indoors and out.
+    // Snap the displayed translation only. Camera easing still uses subpixels.
+    topDownZoom() {
+      return this.height<480||this.width<820 ? .75 : this.width<1100 ? .875 : 1;
+    }
+    alignGrid(view) {
+      if(view.focal!==Infinity)return;
+      view.ox=Math.round(view.ox-view.x*view.zoom)+view.x*view.zoom;
+      view.oy=Math.round(view.oy-view.y*view.zoom)+view.y*view.zoom;
+    }
     viewFor(map, state, visual) {
-      const zoom = this.width < 600 ? .86 : 1.04, perspective = this.presentation.perspective;
+      const perspective=this.presentation.perspective;
+      const zoom=perspective?(this.width<600?.86:1.04):this.topDownZoom();
       const width = map.w * T, height = map.h * T;
       const cx = clamp(state.player.x, Math.min(width / 2, this.width / zoom * .44), Math.max(width / 2, width - this.width / zoom * .44));
-      const pitch = perspective ? .69 : .9, oy = this.height * .52;
+      const pitch = perspective ? .69 : 1, oy = this.height * .52;
       // Follow the player far enough north that the new path behind the roof
       // stays in frame, including on short screens and in the flat view.
       const headroom = Math.min(200, this.height * .42);
       const northLimit = state.player.y + (oy - headroom) / (zoom * pitch);
-      const cy = Math.min(clamp(state.player.y + 100, 450, height - 170), northLimit);
+      const lead=perspective?100:Math.min(78,this.height*.075/zoom);
+      const cy = Math.min(clamp(state.player.y + lead, 450, height - 170), northLimit);
       const desired = { x: cx, y: cy, ox: this.width * .5, oy, zoom, pitch, focal: perspective ? 2700 : Infinity };
       const snap = !this.bView || this.lastMap !== map.id || this.lastSession !== visual.session;
       if (snap) this.bView = desired;
       else { const ease = 1 - Math.exp(-18 * clamp(visual.dt || 1 / 60, 1 / 240, .1)); desired.x = this.bView.x + (cx - this.bView.x) * ease; desired.y = this.bView.y + (cy - this.bView.y) * ease; this.bView = desired; }
+      this.alignGrid(this.bView);
       this.camera.x = this.bView.x - this.width / (2 * zoom); this.camera.y = this.bView.y - this.height / (2 * zoom);
       this.lastMap = map.id; this.lastSession = visual.session;
     }
@@ -808,7 +942,7 @@
       const worldW = map.w * T, worldH = map.h * T;
       if (!this.presentation.perspective) {
         const origin = project(view, 0, 0);
-        c.drawImage(image, origin.x, origin.y, worldW * view.zoom, worldH * view.zoom * view.pitch);
+        c.drawImage(image, Math.round(origin.x), Math.round(origin.y), worldW * view.zoom, worldH * view.zoom);
         return;
       }
       const top = clamp(Math.floor(unproject(view, this.width / 2, -2).y), 0, worldH);
@@ -829,10 +963,24 @@
         const h = art ? width * art.h / art.w : width;
         items.push({kind,atlas,frame:index,x:x*T,y:y*T,w:width,h,feature,flip});
       };
+      const timberTree=(x,y,id)=>{
+        if(!this.bArt.timber)return add('tree',x,y,146,184,0);
+        const frame=parseInt(id.match(/\d+$/)[0],10)%2;
+        estate('timber',frame,'tree',x,y,155,'timber');
+        items[items.length-1].chopId=id;
+      };
       for (const solid of map.solids || []) {
         const o = solid.outdoorBase || solid;
         const cx = o.x + o.w/2, base = o.y + o.h;
-        if (o.kind === 'mansion') add('manor', cx, base, o.w * T, 440);
+        if(map.id==='camp'&&o.kind==='tent'&&this.bArt.shelters)
+          estate('shelters',cx<20?0:1,'building',cx,base,o.w*T,cx<20?'pavilion':'shelter');
+        else if(map.id==='camp'&&o.kind==='crates'&&this.bArt.shelters)
+          estate('shelters',cx<20?2:3,'ornament',cx,base,o.w*T*1.04,'cargo');
+        else if(o.kind==='guidePost')estate('campGear',1,'ornament',cx,base,59,'sign');
+        else if(map.id==='camp'&&o.kind==='lamp'&&this.bArt.campGear)
+          estate('campGear',3,'lamp',cx,base,50,'lantern');
+        else if(o.kind==='lamp')add('lamp',cx,base,28,106,3);
+        else if (o.kind === 'mansion') add('manor', cx, base, o.w * T, 440);
         else if (o.kind === 'greenhouse') {
           // The door sits 3/4 across the glasshouse. Keep its stoop in reach of the old interaction point.
           estate('pavilions',2,'building',cx-.83,base,281,'greenhouse');
@@ -844,13 +992,21 @@
           const coop=o.ranch==='coop';
           estate('grounds',coop?0:1,'building',cx+(coop?-.46:.47),base,coop?149:222,o.ranch);
         } else if (o.kind === 'gardenBench') {
-          estate('grounds',2,'ornament',cx,base,112,'bench',cx>map.w/2);
-        } else if (o.kind === 'birdbath') estate('court',1,'ornament',cx,base,77,'fountain');
-        else if (o.kind === 'teaTable') estate('pavilions',3,'ornament',cx,base,164,'tea');
+          if(this.bArt.terrace)estate('terrace',1,'ornament',cx,base,105,'bench',cx>map.w/2);
+          else estate('grounds',2,'ornament',cx,base,112,'bench',cx>map.w/2);
+        } else if (o.kind === 'birdbath') {
+          if(this.bArt.terrace)estate('terrace',2,'ornament',cx,base,76,'fountain');
+          else estate('court',1,'ornament',cx,base,77,'fountain');
+        }
+        else if (o.kind === 'teaTable') {
+          if(this.bArt.terrace)estate('terrace',0,'ornament',cx,base,144,'tea');
+          else estate('pavilions',3,'ornament',cx,base,144,'tea');
+        }
         else if (o.kind === 'orchardTree') add('tree', o.x + o.w / 2, o.y + o.h, 119, 152, 0);
         else if (o.kind === 'archPost') continue; // Both posts share one rose walk.
         else if (o.kind === 'tree') {
-          if (o.w < 2 && o.h < 2) add('tree', o.x + o.w / 2, o.y + o.h * .8, 146, 184, 0);
+          if(solid.chopId)timberTree(cx,o.y+o.h*.8,solid.chopId);
+          else if (o.w < 2 && o.h < 2) add('tree', o.x + o.w / 2, o.y + o.h * .8, 146, 184, 0);
           else {
             for (let y = o.y + Math.min(.8, o.h / 2); y < o.y + o.h; y += 2) for (let x = o.x + Math.min(.75, o.w / 2); x < o.x + o.w; x += 2.45) {
               const n = noise(x * 10, y * 10); add('tree', x + (n - .5) * .5, y, 139 + n * 26, 182 + n * 40, n > .75 ? 1 : 0);
@@ -868,9 +1024,7 @@
         else if (o.kind !== 'pond' && o.kind !== 'wall') items.push({ kind: 'solid', x: (o.x + o.w / 2) * T, y: (o.y + o.h) * T, w: o.w * T, h: o.h * T, o });
       }
       // 가장자리 숲: 맵 밖에 나무를 엇갈려 세워 사각형 경계선을 가린다. 장식이라 충돌은 없다.
-      // 남쪽은 카메라 앞이라 맵 끝에서 4.6칸 떨어뜨려 수관만 경계 위로 보이게 한다.
       const edgeTree=(x,y)=>{const n=noise(x*7.3,y*5.1);add('tree',x+(n-.5)*.5,y+(n-.5)*.3,142+n*34,186+n*44,n>.72?1:0);};
-      const southForest=h=>{for(let x=-2.2;x<=map.w+2.2;x+=2.25){edgeTree(x,h+4.6);edgeTree(x+1.12,h+5.8);}};
       const sideForest=(x,ranges)=>{for(const [a,b] of ranges)for(let y=a;y<=b;y+=2.05){edgeTree(x<0?-.55:map.w+.55,y);edgeTree(x<0?-1.75:map.w+1.75,y+1.02);}};
       if (map.id === 'woods' || map.id === 'camp' || map.wild) {
         // 출입 오솔길(서쪽·동쪽 포털) 앞뒤 2칸은 비워 둔다.
@@ -881,12 +1035,14 @@
           if(start<map.h-.4)ranges.push([start,map.h-.4]);
           sideForest(side,ranges);
         }
-        southForest(map.h);
       }
       if (map.id === 'forecourt') {
         estate('court',0,'ornament',14,16.95,204,'gate');
+        for(const side of [-1,1]){
+          estate('terrace',3,'pot',14+side*3.2,16.61,118,'roses',side===1);
+          for(let j=0;j<4;j++)add('shrub',14+side*(5.2+j*1.82),16.58,96,68,2);
+        }
         for (const x of [12,16]) {
-          for (const y of [6,9.5]) add('lamp',x,y,28,114,3);
           estate('court',3,'pot',x,14.25,53);
           for (const y of [4.3,11.2]) estate('court',2,'pot',x===12?6.4:21.6,y,48);
         }
@@ -896,17 +1052,17 @@
       }
       if (map.id === 'garden') {
         for (const side of [-1,1]) {
-          for (const offset of [3.7,5.05,8.3,9.6]) add('shrub',20.6+offset*side,8.42,68,46,2);
+          for(const offset of [3.8,5.05])add('shrub',20.6+offset*side,8.42,64,44,2);
+          if(this.bArt.terrace)estate('terrace',3,'pot',20.6+8.7*side,8.39,127,'roses',side>0);
+          else for(const offset of [8.3,9.6])add('shrub',20.6+offset*side,8.42,68,46,2);
           for (const offset of [2.5,6.3,10.86]) estate('court',2,'pot',20.6+offset*side,8.38,46);
         }
         for (const [x, y] of [[18.4, 10.5], [22.7, 10.5], [29.75, 12.55], [35.6, 12.55], [9.5, 21.45], [18.55, 21.45], [8.95, 23.2]]) estate('court',3,'pot',x,y,41);
-        for (const [x, y] of [[5.8, 10.1], [18.5, 17.5], [22.2, 19], [7.4, 24.3], [30, 19.4]]) add('lamp', x, y, 28, 114, 3);
         for (const [x, y] of [[4.6, 14.4], [5.4, 15.7], [9.6, 25.1], [18.6, 25.1], [36.8, 20.4]]) add('shrub', x, y, 72, 54, 2);
-        for (const [x, y] of [[1.5, 26.7], [14.5, 27], [16, 26.6], [24, 27], [26, 26.8], [37, 26.7], [38.5, 26.6]]) if (!window.GardenChop?.decoDown?.(x, y)) add('tree', x, y, 153, 201, 0);
+        for(const tree of window.GardenChop?.gardenTrees?.()||[])timberTree(...tree.deco,tree.chopId);
         if (map.solids.some(o => o.kind === 'archPost')) estate('grounds',3,'ornament',20.7,25.1,184,'roseWalk');
-        for(const [x,y] of [[1.6,40.3],[4.1,40.6],[17.9,40.4],[36.8,40.5],[38.4,40.3]])if(!window.GardenChop?.decoDown?.(x,y))add('tree',x,y,150,196,0);
+
         sideForest(-1,[[17.2,39.6]]);sideForest(1,[[.8,6.6],[19.6,39.6]]);
-        southForest(map.h);
         // Follow the actual boundary. The old south arch now leads to the beds.
         for(const wall of map.solids.filter(o=>o.kind==='wall'&&o.y>=map.h-3))
           items.push({kind:'fence',x:wall.x*T,y:(wall.y+.3)*T,w:wall.w*T,h:0});
@@ -981,7 +1137,9 @@
       if (item.feature==='gate') { lamp(-.39,.81,.82); lamp(.39,.81,.82); }
       if (item.kind==='manor') { lamp(-.058,.345,.66); lamp(.058,.345,.66); }
       if (item.feature==='seedShop') lamp(-.012,.41,.52);
-      if (item.kind==='lamp') lamp(0,.80,1);
+      if (item.feature==='pavilion'){lamp(-.185,.35,.85);lamp(.185,.35,.85);}
+      if (item.feature==='lantern') lamp(-.19,.55,.88);
+      else if (item.kind==='lamp') lamp(0,.80,1);
     }
     coversPlayer(item, anchor, width, height, player) {
       if (item.y <= player.y) return false;
@@ -1159,12 +1317,57 @@
       c.drawImage(sheet,(slot%8)*size+center+left,Math.floor(slot/8)*size+center+top,w,h,
         base.x+left*scale,base.y+top*scale,w*scale,h*scale);
     }
+    // Cache a narrow band of ink directly below each opaque foot, including
+    // gaps between chair legs. Draw with the sprite's own scale and reflection.
+    footInk(c,frame,p,w,h,mirror=false) {
+      if(!frame||!frame.img||w<1||h<1)return;
+      if(!frame.foot){
+        const width=frame.img.width,height=frame.img.height;
+        const rows=Math.max(1,Math.ceil(height*.23)),ink=canvas(width+4,rows+6);
+        const data=frame.img.getContext('2d').getImageData(0,height-rows,width,rows).data;
+        const g=ink.getContext('2d');
+        for(let x=0;x<width;x++){
+          let y=rows-1;
+          while(y>=0 && data[4*(y*width+x)+3]<112)y--;
+          if(y<0)continue;
+          fill(g,x,y,5,5,'#26192d13');
+          fill(g,x+2,y,1,3,'#1b142892');
+        }
+        frame.foot=ink;
+      }
+      const img=frame.foot,dx=w/frame.img.width,dy=h/frame.img.height;
+      c.save();c.translate(Math.round(p.x),Math.round(p.y));if(mirror)c.scale(-1,1);
+      c.drawImage(img,-w/2-2*dx,-(img.height-6)*dy,img.width*dx,img.height*dy);
+      c.restore();
+    }
+    gardenFoot(c,item) {
+      if(item.kind==='solid'||item.kind==='fence')return;
+      const p=project(this.bView,item.x,item.y),w=item.w*p.scale;
+      if(p.x+w/2<0||p.x-w/2>this.width||p.y<-10||p.y>this.height+item.h*.35)return;
+      const frame=this.bFrame(this.spriteAtlasKey(item),item.frame);
+      if(!frame)return;
+      const house=item.kind==='manor'||item.kind==='building';
+      const arch=item.feature==='gate'||item.feature==='roseWalk';
+      const h=item.kind==='manor'?w*frame.h/frame.w:item.h*p.scale;
+      c.save();
+      if(this.coversPlayer(item,p,w,h,this.lastState.player))c.globalAlpha*=.46;
+      if(house){
+        fill(c,p.x-w*.48,p.y-3*p.scale,w*.96,6*p.scale,'#38253555');
+      }else if(!arch){
+        const rx=w*(item.kind==='tree'?.22:item.feature==='fountain'?.29:.44);
+        const ry=Math.min(10*p.scale,rx*.23);
+        oval(c,p.x,p.y-ry*.67,rx,ry,'#2a233841');
+        oval(c,p.x,p.y-ry*.48,rx*.85,ry*.63,'#1e1d2844');
+      }
+      this.footInk(c,frame,p,w,h,item.flip);
+      c.restore();
+    }
     actorShade(c, actor, dx, dy) {
       const p = project(this.bView, actor.x, actor.y), s = p.scale;
       const h = actor.id === 'sebastian' ? 74 : 61;
       c.save();
       c.translate(p.x, p.y); c.scale(s, s);
-      oval(c, 0, 0, 14, 5, window.FinnyDesktop?'#121c17b0':'#121a1ccc');
+      if(this.presentation.perspective)oval(c, 0, 0, 14, 5, window.FinnyDesktop?'#121c17b0':'#121a1ccc');
       c.transform(1, 0, dx, dy * this.bView.pitch, 0, 0);
       c.fillStyle = window.FinnyDesktop?'#121e1bac':'#111a22c8'; c.beginPath();
       c.moveTo(-9, 0); c.lineTo(-15, h * .63); c.lineTo(-9, h * .7);
@@ -1174,6 +1377,9 @@
     shadow(c, item, dx, dy) {
       if (item.kind === 'fence') { this.fenceShade(c, item, dx, dy); return; }
       if (item.kind === 'solid') return;
+      // In top-down mode only tall scenery and trees cast a sun silhouette.
+      // Low props and furniture stay grounded by the footprint pass.
+      if(!this.presentation.perspective&&!['tree','manor','building','lamp'].includes(item.kind))return;
       const key = this.spriteAtlasKey(item);
       const frame = this.bFrame(key, item.frame); if (!frame) return;
       const h = item.kind === 'manor' ? item.w * frame.h / frame.w : item.h;
@@ -1191,16 +1397,16 @@
       c.save();
       const span=item.w*pivot.scale;
       if ((item.atlas || building) && this.coversPlayer(item,pivot,span,h*pivot.scale,this.lastState.player)) c.globalAlpha*=.4;
-      if (building && item.atlas) {
+      if (this.presentation.perspective && building && item.atlas) {
         const left=item.feature==='workbench'||item.feature==='barn';
         c.save();c.translate(pivot.x,pivot.y);c.scale(left?-span:span,h*pivot.scale);
         c.beginPath();c.moveTo(-.49,-.27);c.lineTo(.48,-.24);c.lineTo(.48,-.06);
         c.lineTo(.08,.02);c.lineTo(-.48,-.13);c.closePath();c.fillStyle='#14211f91';c.fill();c.restore();
-      } else if (building) {
+      } else if (this.presentation.perspective && building) {
         fill(c, pivot.x - span / 2, pivot.y - 3, span, 7 * pivot.scale, '#101c1d50');
       } else if(item.feature==='gate' || item.feature==='roseWalk'){
         for(const side of [-1,1]) oval(c,pivot.x+side*.37*span,pivot.y,span*.11,6*pivot.scale,'#0d1d1877');
-      } else {
+      } else if(this.presentation.perspective) {
         oval(c, pivot.x, pivot.y-inset*h*pivot.scale*.42, span*.35, (inset>.1?13:6)*pivot.scale, '#0d1d1877');
       }
       c.globalAlpha *= window.FinnyDesktop ? (item.kind==='manor' ? .5 : .66) : (item.kind==='manor' ? .6 : .8);
@@ -1297,6 +1503,64 @@
     }
     // Keep world focus on the compositor and crisp prompts on a transparent
     // foreground. The fallback samples the current world on older browsers.
+    // Work in projected screen pixels so the release and the hit line up in
+    // both cameras. Impact positions freeze once the enemy has been hit.
+    campHearth(c,x,y,time,state){
+      const pit=this.bFrame('campGear',0);
+      if(!pit)return this.fire(c,x,y,time,state.weather==='rain');
+      const t=this.reducedMotion?0:time*.004;
+      c.save();c.translate(x,y);
+      oval(c,0,5,49,25,'#21152363');
+      c.drawImage(pit.img,-48,-42,96,75);
+      if(state.weather==='rain'){
+        oval(c,0,-8,30,13,'#201d1bc9');
+        for(let i=0;i<3;i++){
+          const k=(t*.15+i/3)%1;
+          c.globalAlpha=.32*(1-k);
+          oval(c,Math.sin(t*.5+i*2)*6+k*10,-14-k*46,4+k*9,3+k*6,'#c8ccd0');
+        }
+        c.restore();return;
+      }
+      if(this.presentation.lighting){
+        const q=project(this.bView,x,y),glow=c.createRadialGradient(0,-16,2,0,-16,87);
+        glow.addColorStop(0,'#ffbe4384');glow.addColorStop(1,'#ff9c1600');
+        fill(c,-90,-108,180,180,glow);
+        if(state.minutes>=1050||state.minutes<400)(this.bLamps ||= []).push({x:q.x,y:q.y-19*q.scale,s:q.scale*1.6});
+      }
+      for(let i=-2;i<=2;i++){
+        const h=Math.round((52-10*Math.abs(i)+6*Math.sin(t*1.8+i*3)));
+        for(let j=0;j<h;j+=4){
+          const u=j/h,w=2*Math.round((1-u)*5),dx=2*Math.round(i*4+Math.sin(t+i+u*5)*u*3);
+          fill(c,dx-w,-j-9,w*2+2,5,u>.55?'#f2762d':'#ffa52b');
+          if(w>3)fill(c,dx-w+3,-j-9,w*2-4,4,u>.23?'#ffcf56':'#fff8b2');
+        }
+      }
+      for(let i=0;i<6;i++){
+        const q=(t*.28+i*.19)%1;
+        fill(c,Math.sin(i*2+q*4)*17+q*13,-20-q*70,3,4,q<.64?'#ffd275':'#de773f');
+      }
+      c.restore();
+    }
+    companionEffects(c,actors) {
+      for(const p of actors){
+        const a=p.strike;
+        if(!a||!this.art['effect_'+p.id]||a.age<a.launch||a.age>a.hitAt+.18)continue;
+        const target=a.end||a.target,src=project(this.bView,p.x,p.y),dst=project(this.bView,target.x,target.y);
+        const scale=src.scale,t=clamp((a.age-a.launch)/(a.hitAt-a.launch),0,1);
+        const startX=src.x+Math.sign(a.dx)*Math.min(26*scale,Math.abs(dst.x-src.x)*.35),startY=src.y-41*scale;
+        const dx=(dst.x-startX)/scale,dy=(dst.y-22*dst.scale-startY)/scale;
+        c.save();c.translate(startX,startY);c.scale(scale,scale);
+        c.globalAlpha=1-clamp((a.age-a.hitAt)/.18,0,1);
+        const col=t<.36?0:t<1?1:a.age<a.hitAt+.09?2:3;
+        const arc=p.id==='bard'&&!this.reducedMotion?30*Math.sin(Math.PI*t):0;
+        const size=t<1?{sebastian:46,meyrin:34,bard:29,tanaka:76,snake:68}[p.id]:
+          {sebastian:70,meyrin:38,bard:104,tanaka:72,snake:52}[p.id];
+        c.translate(dx*t,dy*t-arc);
+        if(t<1)c.rotate(Math.atan2(dy,dx));
+        this.anchoredPose(c,'effect_'+p.id,4,1,col,0,0,size/256,128,128);
+        c.restore();
+      }
+    }
     edgeFocus(c,visual,player,npcs){
       const level=this.presentation.edgeBlur;
       if(this.presentation.quality==='low'||level==='off'){this.focusCompositor?.visible(false);return;}
@@ -1425,7 +1689,7 @@
     }
     drawCrop(c,p,state,marks){
       const days=this.model.CROPS[p.crop]?.days||3,growth=clamp(p.growth||0,0,days);
-      const key=p.crop+':'+growth+':'+!!this.art.kitchenGoods+':'+!!this.art['crop_'+p.crop]+':'+!!this.art.tools+':'+!!this.art.rare;
+      const key=p.crop+':'+growth+':'+!!this.art.kitchenGoods+':'+!!this.art['crop_'+p.crop]+':'+!!this.art.tools;
       let img=this.bCropCache.get(key);
       if(!img){
         img=canvas(64,64);const d=img.getContext('2d');d.translate(8,16);
@@ -1444,6 +1708,7 @@
       const measuring=this.measurePerformance,frameStart=measuring?performance.now():0;
       this.bOutdoor = true; this.lastState = state; this.interactionTarget = visual.interactionTarget || null; this.shippingOpen = !!visual.shippingOpen;
       const time = visual.time || performance.now(); this.time = time; this.bLabels.length = 0; this.focusPlot=null;this.focusMarks.length=0;
+      window.GardenChop?.sync(state);
       this.worldWidth = map.w * T; this.worldHeight = map.h * T; this.viewFor(map, state, visual);
       let c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
       this.woodland(c, map);
@@ -1452,12 +1717,16 @@
       c.save(); if (visual.shake) c.translate(this.bShiftX, this.bShiftY);
       const floorStart=measuring?performance.now():0;
       this.floorImage(c, this.updatePlotGround(map, state), map);
+      if(map.id==='forecourt')this.forecourtEdges(c,map);
       const sceneStart=measuring?performance.now():0;
       const scene = this.scene(map);
+      const shadows=this.sceneShadows(map,scene);
+      for(const item of shadows)this.gardenFoot(c,item);
       if (this.presentation.quality !== 'low' && this.presentation.lighting) {
         const sun = clamp((state.minutes - 390) / 690, 0, 1);
         const dusk = window.FarmModel.duskLight(state)*(window.FinnyDesktop?1:.58);
-        const dx = .89 - sun * 1.62 - 1.52*dusk, dy = .28 + Math.abs(dx) * .2 + .40*dusk;
+        const length=this.presentation.perspective?1:.29+.14*dusk;
+        const dx=(.89-sun*1.62-1.52*dusk)*length, dy=(.28+Math.abs(dx)*.2+.40*dusk)*length;
         c.save();
         // Projected shadows end at the retaining wall, even when a low
         // camera sees beyond the map edge.
@@ -1468,7 +1737,8 @@
         }
         c.closePath(); c.clip();
         if (state.weather === 'rain' || state.minutes >= 1080) c.globalAlpha = .48 + .52*dusk;
-        for (const item of this.sceneShadows(map,scene)) this.shadow(c, item, dx, dy);
+        if(!this.presentation.perspective)c.globalAlpha*=.45;
+        for (const item of shadows) this.shadow(c, item, dx, dy);
         for (const item of window.GardenContent?.worldShadows?.(state, map) || []) item.actor ? this.actorShade(c, item, dx, dy) : this.shadow(c, item, dx, dy);
         this.actorShade(c, state.player, dx, dy);
         for (const actor of visual.entities || []) this.actorShade(c, actor, dx, dy);
@@ -1508,20 +1778,26 @@
           layers.push({y,draw:()=>this.billboard(c,x,y,()=>drawCoach(c,coach))});
         }
       }
+      if(map.id==='camp'){
+        const x=18*T,y=12.5*T;
+        layers.push({y,draw:()=>this.billboard(c,x,y,()=>this.campHearth(c,x,y,time,state))});
+      }
       const npcs = visual.entities?.length ? visual.entities : (map.objects || []).filter(o => o.kind === 'npc').map(o => ({ ...o, x: o.x * T, y: o.y * T, type: 'npc' }));
       for (const p of npcs) if(this.visible(p.x,p.y))layers.push({ y: p.y, draw: () => this.billboard(c, p.x, p.y, () => super.person(c, p, time, state)) });
       for (const e of visual.enemies || []) if (!e.dead && e.hp > 0&&this.visible(e.x,e.y)) layers.push({ y: e.y, draw: () => this.billboard(c, e.x, e.y, () => super.enemy(c, e, time)) });
       const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
-      for (const l of window.GardenContent?.worldLayers?.(state, map) || []) if (this.visible(l.x, l.y, 260)) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.y, () => l.draw(c)) });
+      for (const l of window.GardenContent?.worldLayers?.(state, map) || []) if (this.visible(l.x, l.y, 260)) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.y, () => l.draw(c,this)) });
       this.drawDepthLayers(c,scene,layers,state,map);
+      if(map.id==='forecourt')this.forecourtRoof(c);
+      this.forestApron(c,map);
+      this.companionEffects(c,npcs);
       this.sunlight(c, state);
       const focusStart=measuring?performance.now():0;
       this.edgeFocus(c,visual,player,npcs);
       c=this.focusForeground(c);
       const otherStart=measuring?performance.now():0;
       for (const e of visual.effects || []) if (e.kind === 'warning' || e.kind === 'shockwave') this.billboard(c, e.x, e.y, () => super.effect(c, e, time), true);
-      if (map.id === 'camp') this.billboard(c, 18 * T, 12.5 * T, () => this.fire(c, 18 * T, 12.5 * T, time, state.weather === 'rain'));
       for (const p of map.portals || []) {
         const x = (p.x + p.w / 2) * T, y = (p.y + p.h / 2) * T;
         this.billboard(c, x, y, () => {
