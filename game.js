@@ -586,6 +586,7 @@
   }
   function beginGame(state){
     if(!state)return;
+    if(cutscene){window.removeEventListener('keydown',cutscene.skip,true);window.removeEventListener('pointerdown',cutscene.skip,true);cutscene.fade.classList.add('out');cutscene=null;document.body.classList.remove('cutscene');}
     unavailableScenes.clear();manorDay='';
     initMusicSeed(state);
     clearTimeout(nightTimer);nightPending=false;tutorialIdle=0;storyIdle=0;$('dayTransition')?.classList.remove('show');
@@ -596,15 +597,61 @@
     cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
     if(!F.canStand(S.mapId,S.player.x,S.player.y)){const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}
     started=true;initAudio();mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
-    if(!S.flags.introSeen){window.GardenTutorial?.start(S);S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[
+    const startTutorial=()=>{window.GardenTutorial?.start(S);S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[
       '피니. 오늘부터 뒤뜰의 밭을 맡아 주세요. 주방에서 쓸 채소를 조금 길러 볼 생각입니다.',
       '피니안|네! 아, 그럼 저기 울타리 안을 전부 갈아엎으면 될까요?',
       '……우선 세 칸만, 부탁합니다. 순무를 심고 매일 물을 주면 이틀 뒤에는 수확할 수 있을 겁니다.',
       '밭일을 마치면 숲을 둘러봐도 좋습니다. 담장 근처에 수상한 자들이 보이더군요. 무리하지 말고, 돌아와서 보고하세요.'
-    ],()=>{toast('1 괭이 → 3 씨앗 → 2 물뿌리개 · 발밑을 포함한 피니 주변 9칸 중 원하는 밭을 클릭하세요');toast('우클릭 / X로 대화·수확·출입 · E 가방 · 3층 사용인실 침대에서 수면');},[],{tutorialMusic:true});}
+    ],()=>{toast('1 괭이 → 3 씨앗 → 2 물뿌리개 · 발밑을 포함한 피니 주변 9칸 중 원하는 밭을 클릭하세요');toast('우클릭 / X로 대화·수확·출입 · E 가방 · 3층 사용인실 침대에서 수면');},[],{tutorialMusic:true});};
+    if(!S.flags.introSeen){if(S.mapId==='garden'&&S.day===1)playOpening(startTutorial);else startTutorial();}
     else saved(true);
   }
   let nightTimer=0,nightPending=false,tutorialIdle=0,storyIdle=0;
+  // 새 게임 도입 장면: 화면이 서서히 밝아지면, 세바스찬이 저택 뒷문으로 나오고 피니가 뒤따라 나와
+  // 밭 앞에 선 다음에 튜토리얼 대화가 시작된다. 클릭이나 아무 키로 건너뛸 수 있다.
+  let cutscene=null;
+  function playOpening(done){
+    const fade=$('introFade')||Object.assign(document.createElement('div'),{id:'introFade'});
+    if(!fade.parentNode)$('game').append(fade);
+    fade.classList.remove('out');void fade.offsetWidth;
+    const home=map().objects.find(o=>o.id==='sebastian')||{id:'sebastian',kind:'npc',label:'세바스찬',portrait:'sebastian',role:'집사',color:'#28313b'};
+    let seb=npcs.find(n=>n.id==='sebastian');
+    if(!seb){seb={...home,type:'npc',name:home.label,face:'down',walkTime:0,moving:false};npcs.push(seb);}
+    const actors=[
+      {e:seb,path:[[20.7,8.45],[20.7,10.25],[15.4,10.25]],delay:1.7,face:'left'},
+      {e:S.player,path:[[20.55,8.2],[20.7,10.3],[13.35,10.3]],delay:2.5,face:'right'}
+    ].map(a=>({...a,leg:0,done:false}));
+    for(const a of actors){a.e.x=a.path[0][0]*T;a.e.y=a.path[0][1]*T;a.e.face='down';a.e.moving=false;}
+    const lines=[[2.9,S.player,'세바스찬 씨, 어디 가요?'],[4.1,seb,'따라오시면 압니다, 피니.']];
+    document.body.classList.add('cutscene');$('hud').classList.add('hidden');
+    cutscene={t:0,actors,lines,done,fade,doorSound:false,end:0};
+    const skip=e=>{if(!cutscene)return;e.preventDefault();e.stopImmediatePropagation();finishOpening(true);};
+    cutscene.skip=skip;
+    window.addEventListener('keydown',skip,true);window.addEventListener('pointerdown',skip,true);
+    setTimeout(()=>{if(cutscene)fade.classList.add('out');},800);
+  }
+  function openingStep(dt){
+    const c=cutscene;c.t+=dt;
+    if(!c.doorSound&&c.t>1.4){c.doorSound=true;sfx('door');}
+    for(const l of c.lines)if(!l.shown&&c.t>=l[0]){l.shown=true;addEffect('say',l[1].x,l[1].y-132,{text:l[2],maxAge:2.4,follow:l[1],lift:132});sfx('talk');}
+    for(const a of c.actors){
+      if(a.done||c.t<a.delay){a.e.moving=false;continue;}
+      const [tx,ty]=a.path[a.leg+1],dx=tx*T-a.e.x,dy=ty*T-a.e.y,dist=Math.hypot(dx,dy),step=Math.min(dist,118*dt);
+      if(dist<.5){a.leg++;if(a.leg>=a.path.length-1){a.done=true;a.e.moving=false;a.e.face=a.face;}continue;}
+      a.e.x+=dx/dist*step;a.e.y+=dy/dist*step;a.e.moving=true;a.e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+      if(a.e===S.player)walkTime+=dt*1000*.8;else a.e.walkTime=(a.e.walkTime||0)+step*8.7;
+    }
+    if(c.actors.every(a=>a.done)){c.end+=dt;if(c.end>.55)finishOpening(false);}
+  }
+  function finishOpening(skipped){
+    const c=cutscene;if(!c)return;cutscene=null;
+    window.removeEventListener('keydown',c.skip,true);window.removeEventListener('pointerdown',c.skip,true);
+    if(skipped)for(const a of c.actors){const [x,y]=a.path.at(-1);a.e.x=x*T;a.e.y=y*T;a.e.face=a.face;}
+    for(const a of c.actors)a.e.moving=false;
+    S.player.moving=false;walkTime=0;c.fade.classList.add('out');
+    document.body.classList.remove('cutscene');$('hud').classList.remove('hidden');showArea();
+    c.done();
+  }
   function teach(id,done){
     const lines=window.GardenTutorial?.explain(S,id);
     if(!lines?.length)return false;
@@ -2071,6 +2118,7 @@
     switchMap(p.to,p.spawn);
   }
   function update(dt,time){
+    if(cutscene&&started&&!dialogue&&!modalType){openingStep(dt);return;}
     if(paused())return;cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;
     const input=movementInput();let dx=input.x,dy=input.y;if(dodgeTime<=0)faceMovement(input);
     if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:((keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?148:235)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
@@ -2136,10 +2184,10 @@
     try{
       update(dt,time);const isPaused=paused();
       if(!isPaused){for(let i=effects.length-1;i>=0;i--){const ef=effects[i];if(ef.follow&&!ef.follow.gone){ef.x=ef.follow.x;ef.y=ef.follow.y-(ef.lift||0);}effects[i].age+=dt;if(effects[i].age>=effects[i].maxAge)effects.splice(i,1);}shake=Math.max(0,shake-dt*30);}
-      const marks=started&&targetMarkers&&!modalType&&!dialogue,aim=marks?field?.aim():null;
+      const marks=started&&targetMarkers&&!modalType&&!dialogue&&!cutscene,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
-      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,minute:S.minutes+tick,running:!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddies.length?[...npcs,...buddies]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
+      if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,minute:S.minutes+tick,running:!cutscene&&!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddies.length?[...npcs,...buddies]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}

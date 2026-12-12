@@ -131,3 +131,7 @@ html.web-fullscreen #game {
   inset:calc(24 * var(--frame-unit)) calc(25 * var(--frame-unit)) calc(28 * var(--frame-unit));
   width:auto;height:auto;overflow:hidden;border-radius:calc(26 * var(--frame-unit));
 }
+
+/* 새 게임 도입 장면: 검은 화면에서 천천히 밝아진다. 장면 동안에는 화면 안내를 숨긴다. */
+#introFade{position:absolute;inset:0;z-index:61;background:#0f1612;pointer-events:none;opacity:1;transition:opacity 2.4s ease}#introFade.out{opacity:0}
+body.cutscene #areaBanner,body.cutscene #mobileControls,body.cutscene #toastStack{visibility:hidden}
