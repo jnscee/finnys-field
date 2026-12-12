@@ -1015,7 +1015,7 @@
         c.fillStyle = dim > 0 ? `rgb(${Math.round(255 - 95 * dim)},${Math.round(246 - 100 * dim)},${Math.round(232 - 56 * dim)})` : 'rgb(222,226,232)';
         c.fillRect(0, 0, this.width, this.height);
       }
-      if (dim > .05) {
+      if (dim > .05 && this.presentation.lighting) {
         const p = project(this.bView, player.x, player.y - 30), s = p.scale || 1, r = 330 * s;
         c.globalCompositeOperation = 'overlay';
         const g = c.createRadialGradient(p.x, p.y, 10 * s, p.x, p.y, r);
@@ -1028,6 +1028,7 @@
       const map = this.model.MAPS[state.mapId];
       if (!map?.interior) { this.iActive = false; super.draw(state, visual); return; }
       const measuring=this.measurePerformance,frameStart=measuring?performance.now():0;
+      this.bLamps.length=0;
       this.iActive = true; this.bOutdoor = true; this.lastState = state; this.interactionTarget = visual.interactionTarget || null;
       const time = visual.time || performance.now(); this.time = time; this.bLabels.length = 0;this.focusPlot=null;this.focusMarks.length=0;
       this.worldWidth = map.w * T; this.worldHeight = map.h * T; this.interiorView(map, state, visual);

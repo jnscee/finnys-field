@@ -40,7 +40,14 @@ for(const [id,count] of [['garden',5],['forecourt',4],['camp',3]]){
       const a=pos(x-dx,y-dy),b=pos(x+dx,y+dy);
       if(free(a)&&free(b)){walk(a,b);walk(b,a);checks++;}
     }
-    assert(checks>=1,'no accessible lamp test in '+id);
+    assert(checks>=1,'no accessible lamp test in '+id+' '+x+','+y);
+    if(id==='garden' && x<F.HOUSE_AXIS && y>20 && y<22){
+      // A walker must fit on both sides of the southwest base, including
+      // the narrow strip between the iron post and the lavender bed.
+      for(const side of [-1,1])for(let i=-48;i<=48;i++){
+        assert(free(pos(x+side*.48,y+i/T)), 'southwest lamp clearance');
+      }
+    }
   }
   const entry=m.portals[0],door=pos(entry.x+entry.w/2,entry.y+entry.h/2);
   if(id==='forecourt')walk(pos(m.coachStop.x,m.coachStop.y),door);
@@ -50,7 +57,8 @@ const s=F.newGame(),g=GardenContent;
 g.ensure(s);
 for(const [k,hits] of [['weed',1],['stone',2],['branch',1],['log',3]]){
   const d={id:'test',k,v:2,x:12.5,y:19.5};
-  s.content.debris={seeded:1,wild:{woods:1,deepwoods:1,ruins:1},list:[d]};
+  // Isolate these four hits from construction-lot weed generation.
+  s.content.debris={seeded:1,lotsSeeded:true,wild:{woods:1,deepwoods:1,ruins:1},list:[d]};
   const before=s.player.rp;
   for(let i=1;i<=hits;i++){
     const result=D.hit(s,d);

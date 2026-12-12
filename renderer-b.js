@@ -1297,6 +1297,10 @@
         }else dynamic[j++].draw();
       }
     }
+    lampStrength(minutes) {
+      if(!this.presentation.lighting)return 0;
+      return clamp(minutes<420 ? (400-minutes)/25 : (minutes-1050)/25,0,1);
+    }
     sprite(c, item, state) {
       if (item.feature === 'gardenPear') {
         const season = this.model.getSeason(state).index;
@@ -1306,13 +1310,19 @@
       const key = this.spriteAtlasKey(item);
       const frame = this.bFrame(key, item.frame);
       const p = project(this.bView, item.x, item.y), width = item.w * p.scale, height = (item.kind === 'manor' && frame ? item.w * frame.h / frame.w : item.h) * p.scale;
-      if (p.x + width / 2 < -10 || p.x - width / 2 > this.width + 10 || p.y < -20 || p.y - height > this.height + 10) return;
+      const lampPost=item.kind==='lamp', strength=this.lampStrength(state.minutes);
+      const pad=lampPost && strength ? 150*p.scale : 10;
+      if (p.x + width / 2 < -pad || p.x - width / 2 > this.width + pad || p.y < -Math.max(20,pad) || p.y - height > this.height + pad) return;
       const building = item.kind === 'manor' || item.kind === 'building';
       const covered = item.feature!=='canopy' && this.coversPlayer(item, p, width, height, state.player);
       if (!frame) {
         this.billboard(c, item.x, item.y, () => {
           if (covered) c.globalAlpha = .10;
           this.fallback(c, item, state);
+          if(lampPost && strength){
+            c.globalAlpha=1;
+            this.lampLight(c,item.x,item.y-item.h+12,1,item.y,strength,!covered);
+          }
         });
         return;
       }
@@ -1327,9 +1337,12 @@
         fill(c, p.x - 4 * scale, y, 8 * scale, 2 * scale, '#eac173');
       }
       if (item.feature === 'greenhouse' && !state.flags?.greenhouseRestored) c.drawImage(this.greenhouseDamage(item), Math.round(p.x - width / 2), Math.round(p.y - height), Math.round(width), Math.round(height));
-      if(!covered && this.presentation.lighting && (state.minutes<400 || state.minutes>=1050)){
+      // The pole fades when Finny passes behind it. Keep its surrounding
+      // light steady and suppress only the small highlight over the actor.
+      if(strength && (!covered || lampPost)){
+        if(covered)c.globalAlpha=1;
         // Positions are fractions of the cropped sprite, measured from its top left.
-        const lamp=(u,v,size)=>this.lampLight(c,p.x+(u-.5)*width,p.y+(v-1)*height,p.scale*size,p.y);
+        const lamp=(u,v,size)=>this.lampLight(c,p.x+(u-.5)*width,p.y+(v-1)*height,p.scale*size,p.y,strength,!covered);
         if(item.feature==='gate'){lamp(.166,.205,.82);lamp(.873,.205,.82);}
         if(item.kind==='manor'){lamp(.453,.774,.72);lamp(.545,.774,.72);}
         if(item.feature==='seedShop'){lamp(.401,.705,.52);lamp(.613,.705,.52);}
@@ -1344,6 +1357,7 @@
     // spill passes through the night tint. Capture shake, zoom and mirroring now.
     lampLight(c,x,y,scale,baseY,amount=1,core=true) {
       if(!this.presentation.lighting || c.globalAlpha<.5 || amount<=0)return;
+      if(!Number.isFinite(amount) || (baseY!=null && !Number.isFinite(baseY)))return;
       const m=c.getTransform(), s=scale*Math.hypot(m.a,m.b);
       const sx=m.a*x+m.c*y+m.e, sy=m.b*x+m.d*y+m.f;
       if(!Number.isFinite(sx)||!Number.isFinite(sy)||!Number.isFinite(s)||s<=0)return;
@@ -1772,7 +1786,7 @@
         const glow=c.createRadialGradient(0,-16,2,0,-16,87);
         glow.addColorStop(0,'#ffbe4384');glow.addColorStop(1,'#ff9c1600');
         fill(c,-90,-108,180,180,glow);
-        if(state.minutes>=1050||state.minutes<400)this.lampLight(c,0,-19,1.6,0,1,false);
+        this.lampLight(c,0,-19,1.6,0,this.lampStrength(state.minutes),false);
       }
       for(let i=-2;i<=2;i++){
         const h=Math.round((52-10*Math.abs(i)+6*Math.sin(t*1.8+i*3)));
@@ -1952,6 +1966,7 @@
       const map = this.model.MAPS[state.mapId] || this.model.MAPS.garden;
       if (map.interior) { this.bOutdoor = false; this.bView = null; super.draw(state, visual); return; }
       const measuring=this.measurePerformance,frameStart=measuring?performance.now():0;
+      this.bLamps.length=0;
       this.bOutdoor = true; this.lastState = state; this.interactionTarget = visual.interactionTarget || null; this.shippingOpen = !!visual.shippingOpen;
       const time = visual.time || performance.now(); this.time = time; this.bLabels.length = 0; this.focusPlot=null;this.focusMarks.length=0;
       window.GardenChop?.sync(state);

@@ -81,13 +81,25 @@ test('Broken overlays fall back and the manor advances when the song ends',async
   assert.equal(manor.loop,true);
 });
 
-test('Meyrin uses the Southern Sea track, distinct from the manor playlist',async()=>{
+test('Meyrin uses the LaTale Cash Shop track, distinct from the manor playlist',async()=>{
   const {choose}=game();
   const manor=choose({interior:true});await manor.ready();manor.currentTime=19;
   const meyrin=choose({interior:true},'meyrin');await meyrin.ready();
-  assert.equal(meyrin.src,'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/Suikoden%20Tierkreis%20OST%20-%20D1%20-%2021.%20Maw%20Entrance%20of%20the%20Southern%20Sea.m4a');
+  assert.equal(meyrin.src,'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cash%20Shop%20(%EC%BA%90%EC%89%AC%EC%83%B5)%20-%20Dear%2C%20HyeJin.m4a');
   meyrin.currentTime=24;
   await choose({interior:true}).ready();
   assert.equal(manor.currentTime,19);
   assert.equal(choose({interior:true},'meyrin').currentTime,24);
+});
+
+test('A failed Meyrin download retries once without interrupting the previous track',async()=>{
+  const {ctx,choose}=game();
+  const farm=choose();await farm.ready();farm.currentTime=12;
+  const song=choose({},'meyrin');song.fail();
+  assert.equal(ctx.current(),farm);assert(!farm.paused);
+  ctx.syncMusic();assert.equal(ctx.current(),farm);
+  ctx.syncMusic({isTrusted:true});
+  assert.equal(ctx.current(),song);assert(!farm.paused);
+  await song.ready();assert(farm.paused);
+  assert.equal(choose().currentTime,12);
 });

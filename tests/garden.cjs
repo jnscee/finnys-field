@@ -19,7 +19,7 @@ test('Raised borders block movement, leaving the farm, shops and pond accessible
   for(const [x,y,w,h] of F.FORECOURT_BORDERS)assert(!stand(x+w/2,y+h/2,'forecourt'));
   const s=F.newGame();
   G.worldLayers(s,F.MAPS.garden);
-  for(const id of ['seedShop','workbench','storeChest0','gardenWood','pondFishing','greenhouse','shipping']){
+  for(const id of ['seedShop','workbench','storeChest0','gardenWood','pondFishing','pondBench','greenhouse','shipping']){
     const o=F.MAPS.garden.objects.find(o=>o.id===id);
     assert(o && stand(o.x,o.y),id);
     const path=F.outdoorPath('garden',s.player,{x:o.x*T,y:o.y*T});
@@ -83,4 +83,15 @@ test('Lot weeds are saved per slot, give fibre once, and disappear on completion
   assert.equal(lots().length,0);
   s=F.newGame();
   assert.equal(lots().length,all.length);
+});
+
+test('Rose edging, terrace planters and the former lamp site are protected',()=>{
+  for(const [x,y] of [[27.5,10.91],[19.1,21.34],[15.77,8.14],[25.63,8.14],[29.6,15.7],[31,23.8]])
+    assert(!F.canStand('garden',x*T,y*T,0));
+  assert(stand(32.7,23.8));
+  assert(stand(20.7,21.34));
+  const s=F.newGame();place(s,19.1,21.34);s.gold=741;F.save(s);
+  const restored=F.load();
+  assert.equal(restored.mapId,'garden');assert.equal(restored.gold,741);
+  assert(F.canStand('garden',restored.player.x,restored.player.y));
 });

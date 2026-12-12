@@ -320,7 +320,14 @@
     const quietTutorial=dialogue?.tutorialMusic || (speaker==='sebastian' && S.day<=7);
     const file=started && !$('endingCard') && !quietTutorial ? characterMusic[speaker] : null;
     const requested=file ? musicURL(file,'character/') : '';
-    const theme=requested===(conversationMusic||dialogue)?.failedTheme ? '' : requested;
+    const context=conversationMusic||dialogue;
+    // A temporary download failure must not mute the rest of a conversation.
+    // Retry once on the next trusted gesture, never in the error callback.
+    if(requested && event?.isTrusted && context?.failedTheme===requested && context.retriedTheme!==requested){
+      context.retriedTheme=requested;
+      delete context.failedTheme;
+    }
+    const theme=requested===context?.failedTheme ? '' : requested;
     const cooking=started && modalType==='cook' && !cookingMusicFailed;
     const scene=cooking ? cookingTrack : theme || musicPath();
     const url=musicURL(scene);

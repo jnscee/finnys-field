@@ -166,7 +166,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     [7.7, 15.9, 1.35, .82, 'pink'], [2.9, 18.15, 5.15, .78, 'herb'],
     [2.9, 19.5, 5.15, .78, 'lavender'], [2.9, 22.2, 4.8, 2.65, 'nursery'],
     [8.47, 12, .74, 4.8, 'lavender'], [8.42, 18.15, .81, 6.8, 'white'],
-    [18.73, 14.05, .72, 2.72, 'white'], [18.77, 18.92, .65, 5.83, 'lavender'],
+    [18.73, 14.05, .72, 2.72, 'white'], [18.59, 18.92, .65, 5.83, 'lavender'],
     [9.55, 10.18, 3.04, .38, 'pink'], [15.48, 10.18, 3.05, .38, 'pink'],
     [23.4, 10.95, .87, 4.16, 'lavender'], [31.7, 10.95, .85, 4.38, 'white'],
     [32.98, 11.16, 1.78, 1.29, 'pink'], [36.02, 11.16, 1.68, 1.29, 'white'],
@@ -174,7 +174,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     [24.6, 15.59, 1.35, .53, 'pink'], [28.14, 15.59, 2.06, .48, 'white'],
     [23.35, 21.0, 4.65, .78, 'pink'], [29.3, 15.22, 7.86, 1.1, 'fern'],
     [37.25, 16.0, 1.42, 5.3, 'fern'], [29.05, 21.93, 1.18, 1.5, 'lavender'],
-    [35.25, 21.95, 2.15, 2.32, 'pink'], [30.42, 23.48, 4.76, .63, 'reed'],
+    [35.25, 21.95, 2.15, 2.32, 'pink'], [30.42, 23.48, 1.52, .63, 'reed'], [33.46, 23.48, 1.72, .63, 'reed'],
     [23.65, 24.72, 10.7, 1.01, 'fern'],
     [24.26, 26.2, 4.52, 1.34, 'pink'], [30.28, 26.2, 5.36, 1.36, 'white'],
     [2.2, 26.3, 5.35, 1.3, 'fern'], [3.05, 29.35, 5.56, 1.35, 'pink'],
@@ -190,7 +190,18 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     [5.35,10.57,15.05].map(y => [x-1.18,y,2.36,.4,'herb']));
   // Fixed beds are baked into the ground, separate from editable props and fences.
   const flowerBeds = {
-    garden: [...GARDEN_PLANTINGS.filter(p=>['pink','white','lavender','herb','nursery'].includes(p[4])), GARDEN_BEDS.flowers],
+    garden: [
+      // Meadow grass and the orchard lanes remain walkable. The pond's
+      // fern and reed borders, like the lavender beds, are planted strips.
+      ...GARDEN_PLANTINGS.filter(p=>p[4]!=='pasture' && p[4]!=='orchard'),
+      // Include the raised rim painted around the rose plots.
+      [GARDEN_BEDS.flowers[0]-.22, GARDEN_BEDS.flowers[1]-.18,
+       GARDEN_BEDS.flowers[2]+.44, GARDEN_BEDS.flowers[3]+.36],
+      ...[-1,1].flatMap(side=>[4.93,8.05,11.85].map(d=>{
+        const w=(d===8.05?115:128)/TILE;
+        return [HOUSE_AXIS+side*d-w/2,7.82,w,.47];
+      }))
+    ],
     forecourt: FORECOURT_BORDERS
   };
   function gardenPaths(map) {
@@ -212,7 +223,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     garden: {
       id: 'garden', name: '팬텀하이브 저택 · 뒤뜰', shortName: '뒤뜰 정원', w: 40, h: 42, ground: 'grass',
       solids: [
-        lamp(19, 10), lamp(22.4, 10), lamp(19.1, 21.5), lamp(22.35, 21.5), lamp(22.35, 30.4),
+        lamp(19, 10), lamp(22.4, 10), lamp(20.15, 21.5), lamp(22.35, 21.5), lamp(22.35, 30.4),
         outdoorProp(HOUSE_AXIS-HOUSE_WIDTH/2,0,HOUSE_WIDTH,7.82,'mansion',0,7.82),
         rect(0,0,HOUSE_AXIS-HOUSE_WIDTH/2,7.82,'tree'),
         rect(HOUSE_AXIS+HOUSE_WIDTH/2,0,40-HOUSE_AXIS-HOUSE_WIDTH/2,7.82,'tree'),
