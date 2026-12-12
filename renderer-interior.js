@@ -10,11 +10,176 @@
   const oval = (c, x, y, rx, ry, color) => { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
   const poly = (c, points, color) => { c.fillStyle = color; c.beginPath(); points.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.fill(); };
   const at = (x,y) => { const pos=window.FarmModel.hallAt(x,y); return {x:pos.x*T,y:pos.y*T}; };
-  const THEMES = {
-    hall: { wall: '#c9d0b8', light: '#ece5ce', trim: '#9a735e', dark: '#4c4c43', wood: ['#a48469', '#aa896e', '#a17f65'], rug: '#843d47' },
-    hall2: { wall: '#a7bec0', light: '#e1e6d6', trim: '#866751', dark: '#414e50', wood: ['#91745e', '#987b65', '#8b705c'], rug: '#315769' },
-    hall3: { wall: '#c8cbb9', light: '#ede5cd', trim: '#9c8062', dark: '#555b4f', wood: ['#b3a083', '#baa58b', '#b09a7e'], rug: '#46685e' }
+  const floorThemes = [null, 'foyer','upperLanding','atticLanding'];
+  const runners = [null, '#843d47','#315769','#46685e'];
+  // The room id selects both the paper above the dado rail and the floor.
+  // Paint these finishes into the static canvases, never over a moving actor.
+  function scheme(paper, wall, motif, panel, floor, field, second) {
+    return {paper,wall,motif,panel,floor,field,second};
+  }
+  const finishes = {
+    foyer:         scheme('floret','#667e72','#eed8a8','#695040','marble','#e8dfc5','#a4b4a9'),
+    crossHall:     scheme('floret','#667e72','#eed8a8','#695040','marble','#e8dfc5','#a4b4a9'),
+    kitchen:       scheme('glaze','#eae2cc','#4d8079','#607971','check','#d6d6ba','#859f96'),
+    washroom:      scheme('glaze','#c3d8d5','#466977','#527280','octagon','#a8c8bf','#477879'),
+    reception:     scheme('damask','#893c52','#f6c37f','#674133','chevron','#ba875e','#9d6546'),
+    dining:        scheme('trellis','#285a57','#ebbd7e','#69412f','basket','#96664b','#84553d'),
+    musicRoom:     scheme('floret','#534260','#e5b980','#573641','chevron','#a16d56','#895947'),
+    servicePassage:scheme('boards','#b29875','#725d44','#775645','stone','#ac9b84','#978875'),
+    grandFoyer:    scheme('damask','#7c3449','#efc370','#764631','marble','#f2e5c8','#839993'),
+    portraitGallery:scheme('stripe','#34544d','#dab785','#524033','octagon','#d1bc9c','#645044'),
+    winterSalon:   scheme('vine','#568080','#fff0bb','#755343','basket','#cb9c70','#b68760'),
+    upperLanding:  scheme('trellis','#4c6579','#e2c899','#574438','marble','#ded8c9','#94a7b1'),
+    upperCrossHall:scheme('trellis','#4c6579','#e2c899','#574438','marble','#ded8c9','#94a7b1'),
+    study:         scheme('damask','#285653','#cfaa65','#583d2c','chevron','#845540','#704433'),
+    library:       scheme('boards','#896143','#e4b674','#4d3329','basket','#9f7051','#805439'),
+    cielBedroom:   scheme('floret','#294669','#deaf63','#493644','chevron','#927363','#7c5947'),
+    privateLounge: scheme('vine','#87a596','#f9e7c1','#744e38','basket','#bc986e','#a78869'),
+    francesRoom:   scheme('trellis','#43675a','#e5c989','#624733','basket','#a47c57','#8c6247'),
+    somaRoom:      scheme('floret','#743e72','#ffcd69','#67384a','octagon','#caa574','#954e56'),
+    agniRoom:      scheme('stripe','#d09958','#ffedb3','#79452f','boards','#a96c45','#bf8451'),
+    phippsRoom:    scheme('stripe','#465e7c','#ebdab7','#543a39','chevron','#a28060','#87644d'),
+    greyRoom:      scheme('damask','#a294ac','#f6edcf','#6b5862','marble','#efdfd5','#c0b0bd'),
+    ninaRoom:      scheme('trellis','#b96576','#ffd79d','#723a43','basket','#c58a68','#ae7054'),
+    lauRoom:       scheme('vine','#265852','#dac473','#633631','boards','#8d4d40','#a15a45'),
+    roseGuestRoom: scheme('rose','#f4cabc','#af526b','#b8836a','chevron','#d5aa87','#bf9070'),
+    pictureGallery:scheme('stripe','#796078','#e2ba89','#5e4140','boards','#aa8062','#946950'),
+    mapVestibule:  scheme('boards','#927050','#e3c899','#5e4939','basket','#a18057','#8c684c'),
+    atticLanding:  scheme('stripe','#aaa787','#ffebb7','#78604b','stone','#c3b69b','#b7aa8e'),
+    atticCrossHall:scheme('stripe','#aaa787','#ffebb7','#78604b','stone','#c3b69b','#b7aa8e'),
+    bootRoom:      scheme('boards','#8e7153','#efd6a3','#5c4639','stone','#998878','#ae9b82'),
+    servantsRoom:  scheme('stripe','#a1b59a','#fff0c7','#866347','boards','#bf996b','#cea878'),
+    staffBedroom:  scheme('rose','#e7c4be','#a24c58','#875748','basket','#c59877','#b6876b'),
+    snakeRoom:     scheme('vine','#537469','#c5d99d','#4f5036','boards','#9b8261','#aa9272'),
+    westVestibule: scheme('stripe','#b4b591','#fff0c7','#806047','boards','#ab835d','#bd956b'),
+    eastVestibule: scheme('stripe','#b4b591','#fff0c7','#806047','boards','#ab835d','#bd956b'),
+    linenRoom:     scheme('glaze','#d9e3d9','#7999a0','#748786','check','#dee2ce','#bfcfc3'),
+    workRoom:      scheme('boards','#ab8d69','#f5da96','#735440','boards','#a5815f','#b2906c'),
+    butlerRoom:    scheme('trellis','#424952','#cfb288','#4c3632','chevron','#835a47','#704a3c'),
+    stewardRoom:   scheme('lattice','#e2cf9e','#99704a','#614834','mat','#cbbb84','#b7aa76'),
+    staffGallery0: scheme('glaze','#c4ddd7','#417a85','#45696a','octagon','#dcdfcf','#487e86'),
+    staffGallery1: scheme('vine','#aab694','#f8e9bd','#805f44','boards','#be9669','#af8056'),
+    staffGallery2: scheme('trellis','#ba8690','#ffe9c4','#82574d','basket','#c49a76','#ac8367')
   };
+  function roomFloor(c, x, y, w, h, style) {
+    const {floor,field,second,panel}=style;
+    c.save(); c.translate(x,y); c.beginPath(); c.rect(0,0,w,h); c.clip();
+    fill(c,0,0,w,h,panel);
+    const board=(x,y,w,h,i)=>{
+      const long=w>h;
+      fill(c,x,y,w-1,h-1,i%2?field:second);
+      fill(c,x,y,long?w-1:2,long?2:h-1,'#ffeac84c');
+      fill(c,x+w-3,y+2,2,h-3,'#43242330');
+      fill(c,x+3,y+h-3,w-4,2,'#43242333');
+      const t=4+Math.abs(i*7)%11;
+      if(long)fill(c,x+t,y+8,w*.42,2,'#643d2b27');
+      else fill(c,x+8,y+t,2,h*.42,'#643d2b27');
+    };
+    if(floor==='chevron'){
+      // Interlock perpendicular four-to-one staves, then set the parquet on the diagonal.
+      c.save();c.translate(w/2,h/2);c.rotate(Math.PI/4);
+      const n=Math.ceil(Math.hypot(w,h)/36)+5;
+      for(let j=-n;j<n;j++) for(let i=-(n+8)-((j-n)%8);i<n;i+=8) {
+        board(i*18,j*18,72,18,j); board((i+4)*18,j*18,18,72,j+1);
+      }
+      c.restore();
+    }else if(floor==='basket'){
+      for(let j=0;j*60<h;j++)for(let i=0;i*60<w;i++)for(let k=0;k<3;k++){
+        if((i+j)%2)board(i*60+k*20,j*60,20,60,k+1);
+        else board(i*60,j*60+k*20,60,20,k);
+      }
+    }else if(floor==='boards'||floor==='stone'){
+      const stone=floor==='stone', span=stone?68:134, depth=stone?38:26;
+      for(let j=0; j*depth<h; j++) for(let i=-1;i*span<w;i++){
+        const dx=i*span+(j%2)*span/2,dy=j*depth;
+        if(stone){
+          fill(c,dx,dy,span-2,depth-2,(i+j)%3?field:second);
+          fill(c,dx+2,dy+1,span-6,2,'#fff4e045');
+        }else board(dx,dy,span,depth,i+j);
+      }
+    }else if(floor==='mat'){
+      for(let j=0;j*80<h;j++)for(let i=0;i*144<w;i++){
+        const x=i*144,y=j*80;
+        fill(c,x,y,144,80,'#52583c');fill(c,x+4,y+1,136,78,(i+j)%2?field:second);
+        for(let k=4;k<78;k+=4)fill(c,x+4,y+k,136,1,'#71674138');
+      }
+    }else{
+      const marble=floor==='marble',octagon=floor==='octagon',size=marble?64:octagon?46:38;
+      for(let j=0;j*size<h;j++)for(let i=0;i*size<w;i++){
+        const xx=i*size,yy=j*size;
+        fill(c,xx,yy,size-1,size-1,octagon||((i+j)%2===0)?field:second);
+        fill(c,xx+2,yy+1,size-4,2,'#fff8e781');fill(c,xx+1,yy+3,2,size-6,'#fff8e753');
+        if(marble){
+          for(let k=0;k<4;k++)fill(c,xx+9+k*8,yy+13+k*5+(i*3+j*7)%19,11,3,'#fffaf519');
+        }
+        if(octagon||marble){
+          jewel(c,xx,yy,octagon?10:6,octagon?second:panel);
+          jewel(c,xx,yy,octagon?4:2,'#f2d398');
+        }
+      }
+    }
+    // Narrow double inlay sits below the rugs and doesn't cross the jambs.
+    for(const [offset,color] of [[2,panel],[6,'#f5d79b'],[9,panel+'88']]){
+      fill(c,offset,offset,w-2*offset,2,color);fill(c,offset,h-offset-2,w-2*offset,2,color);
+      fill(c,offset,offset,2,h-2*offset,color);fill(c,w-offset-2,offset,2,h-2*offset,color);
+    }
+    c.restore();
+  }
+  function wallpaper(c,w,h,style) {
+    const {paper,wall,motif,panel}=style, soft=motif+'60';
+    c.save(); c.beginPath();c.rect(2,0,w-4,h);c.clip();
+    fill(c,0,0,w,h,wall);
+    if(paper==='glaze'){
+      for(let y=0;y<h;y+=18)for(let x=-(y/18%2)*17;x<w;x+=34){
+        fill(c,x,y,34,18,motif+'77');fill(c,x+1,y+1,32,16,wall);
+        fill(c,x+2,y+2,30,2,'#fffdea8b');fill(c,x+4,y+4,7,2,'#fffdea66');
+      }
+      fill(c,0,h-14,w,12,motif);for(let x=9;x<w;x+=18)jewel(c,x,h-8,5,wall);
+    }else if(paper==='boards'||paper==='lattice'){
+      const size=paper==='lattice'?26:62;
+      for(let x=0;x<w;x+=size){
+        fill(c,x,0,5,h,panel);fill(c,x+5,0,2,h,soft);
+        if(paper==='boards'){
+          fill(c,x+10,16,size-16,h-23,panel+'88');fill(c,x+13,19,size-22,h-29,wall);
+          jewel(c,x+size/2+2,h*.54,6,soft);
+        }
+      }
+      if(paper==='lattice')for(let y=19;y<h;y+=22)fill(c,0,y,w,3,panel);
+    }else{
+      const step=paper==='stripe'?28:paper==='trellis'?36:44;
+      for(let x=0;x<w;x+=step){
+        if(paper==='stripe'||paper==='rose'){
+          fill(c,x,0,9,h,panel+'29');fill(c,x+10,0,2,h,soft);fill(c,x+14,0,1,h,soft);
+        }
+        for(let y=21+(x/step%2)*step/2;y<h+18;y+=step){
+          const cx=x+step/2;
+          if(paper==='trellis'||paper==='floret'){
+            for(let i=-step/2;i<step/2;i+=2)for(const side of [-1,1])fill(c,cx+i,y+side*i,2,2,motif+'46');
+            jewel(c,cx,y,4,motif);
+            if(paper==='floret')for(const d of [-1,1]){
+              jewel(c,cx+8*d,y,4,soft);jewel(c,cx,y+8*d,4,soft);
+            }
+          }else if(paper==='damask'){
+            jewel(c,cx,y-7,6,soft);jewel(c,cx,y+7,4,soft);
+            for(const d of [-1,1]){
+              jewel(c,cx+8*d,y-1,4,soft);fill(c,cx+4*d-2,y+1,4,4,soft);
+              fill(c,cx+13*d-1,y-4,2,7,soft);jewel(c,cx+13*d,y-7,2,motif);
+            }
+            fill(c,cx-6,y+4,12,2,motif);
+          }else if(paper==='rose'||paper==='vine'){
+            for(let i=-22;i<22;i+=2)fill(c,cx+4*Math.sin(i/7),y+i,2,2,paper==='rose'?'#65805c97':soft);
+            for(const d of [-1,1]){
+              jewel(c,cx+d*8,y+d*7,4,paper==='rose'?'#799066':soft);
+              fill(c,cx+4*d-2,y+d*6,5,2,soft);
+            }
+            jewel(c,cx,y,6,paper==='rose'?motif:soft);jewel(c,cx-1,y-1,3,'#ffdeb9');
+          }else jewel(c,cx+6,y,3,soft);
+        }
+      }
+    }
+    c.restore();
+  }
+
   const TYPE_FRAME = { bed: 0, sofa: 1, table: 15, chair: 5, shelf: 2, stove: 7, piano: 8, bench: 5, desk:3, banquet:4, tea:15, urn:16, mirror:17, tub:18, candle:19, books:2, counter:9, china:6, linen:10, trunk:12, musicDesk:3, prepIsland:20, sink:21, crockery:22, baking:23, formalTable:24, displayHutch:25, diningChair:26, silverCart:27, giltSofa:28, salonChair:29, marbleTea:30, grandPiano:31, harp:32, scoreStand:33, earlDesk:34, globe:35, libraryCase:36, canopyBed:37, armoire:38, vivarium:39, roseBed:40, dressingTable:41, guestScreen:42, guestLuggage:43,
     ridingBed:44, saddleRack:45, princeBed:46, marigoldChest:47, teakBed:48, spiceChest:49, campaignBed:50, uniformValet:51, silverBed:52, dessertCart:53, quiltBed:54, dressForm:55, lacquerBed:56, celadonCabinet:57, potRack:60, mangle:61, hallClock:62, bust:63, cloche:64, chaise:65, cello:66, mapCabinet:67, bookWheel:68, crestChest:69, gardenRack:70, sewingMachine:71, keyCabinet:72, teaBrazier:73, bootStand:74, cuttingTable:75,
     emeraldSofa:76, divan:77, teakSeat:78, navySeat:79, silverSeat:80, berrySeat:81, jadeSeat:82,
@@ -26,7 +191,15 @@
     chair:{up:95,side:99}, books:{side:100}, libraryCase:{side:100}, desk:{side:101},
     musicDesk:{side:101}, canopyBed:{side:102}, displayHutch:{side:103},
     emeraldSofa:{up:104,side:105},sofa:{up:104,side:105},bench:{up:106},
-    tea:{side:107},table:{side:107}
+    tea:{side:107},table:{side:107},
+    ridingBed:{side:108}, princeBed:{side:109}, teakBed:{side:110}, campaignBed:{side:111},
+    silverBed:{side:112}, quiltBed:{side:113}, lacquerBed:{side:114}, roseBed:{side:115}, bed:{side:116},
+    saddleRack:{side:117}, marigoldChest:{side:118}, spiceChest:{side:119}, uniformValet:{side:120},
+    dessertCart:{side:121}, dressForm:{side:122}, celadonCabinet:{side:123}, dressingTable:{side:124},
+    cheval:{side:125}, craneScreen:{side:126}, oakArmoire:{side:127}, mantel:{side:128},
+    guestScreen:{side:129}, armoire:{side:130}, linen:{side:131}, shelf:{side:131}, mapCabinet:{side:132},
+    cello:{side:133}, scoreStand:{side:134}, harp:{side:135}, silverCart:{side:136}, cloche:{side:137},
+    mangle:{side:138}, bootStand:{side:139}, keyCabinet:{side:140}, sewingMachine:{side:141}
   };
 
   // All material work is in two-world-unit pixels on the room's static canvas.
@@ -145,7 +318,7 @@
         image.onerror = () => resolve();
         image.src = 'assets/manor-guest-suite.webp';
       });
-      const collections = ['guest-furniture','room-accents','suite-furnishings','manor-directions'].map(name=>new Promise(resolve=>{
+      const collections = ['guest-furniture','room-accents','suite-furnishings','manor-directions','manor-beds','manor-cabinets','manor-service'].map(name=>new Promise(resolve=>{
         const image = new Image();
         image.onload=()=>resolve(image); image.onerror=()=>resolve(null);
         image.src='assets/'+name+'.webp';
@@ -156,7 +329,8 @@
       this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections,...this.views.map(im=>im.decode().catch(()=>null))]).then(results=>{
         this.interiorSheets = [
           [0,4,this.iArt],[16,2,this.iExtraArt],[20,2,this.iKitchenArt],[24,4,this.iNobleArt],
-          [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]],[76,4,results[8]],[92,4,results[9]]
+          [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]],[76,4,results[8]],[92,4,results[9]],
+          [108,3,results[10]], [117,4,results[11]], [133,3,results[12]]
         ];
         if(this.iArt) for(let i=0;i<16;i++) this.iFrame(i);
       });
@@ -193,9 +367,15 @@
       if (!sheet) return null;
       const [first,cols,atlas]=sheet, cell=index-first;
       if (!atlas) return null;
-      const sw = Math.floor(atlas.naturalWidth / cols), sh = Math.floor(atlas.naturalHeight / cols);
+      const col=cell%cols, row=Math.floor(cell/cols);
+      const sw=Math.floor(atlas.naturalWidth/cols), step=Math.floor(atlas.naturalHeight/cols);
+      // A few high finials and arched tops extend into the neighbouring gutter.
+      const cuts = first===117 ? [[0,315,627,948,1254],[0,312,629,932,1254],[0,313,627,941,1254],[0,310,627,945,1254]][col] :
+        first===108 && col===1 ? [0,418,821,1254] :
+        first===133 && col===1 ? [0,418,817,1254] : null;
+      const top=cuts?cuts[row]:row*step, sh=cuts?cuts[row+1]-top:step;
       const tmp = makeCanvas(sw, sh), c = tmp.getContext('2d', { willReadFrequently: true });
-      c.drawImage(atlas, (cell % cols) * sw, Math.floor(cell / cols) * sh, sw, sh, 0, 0, sw, sh);
+      c.drawImage(atlas, col * sw, top, sw, sh, 0, 0, sw, sh);
       const data = c.getImageData(0, 0, sw, sh).data;
       let x0 = sw, y0 = sh, x1 = 0, y1 = 0;
       for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (data[(y * sw + x) * 4 + 3] > 64) {
@@ -203,7 +383,7 @@
       }
       if (x0 > x1) return null;
       const w = x1 - x0 + 1, h = y1 - y0 + 1, ratio = Math.min(1, 160 / Math.max(w, h));
-      const img = makeCanvas(w * ratio, h * ratio), d = img.getContext('2d'); d.imageSmoothingEnabled = false;
+      const img = makeCanvas(w * ratio, h * ratio), d = img.getContext('2d'); d.imageSmoothingEnabled = first>=108;
       d.drawImage(tmp, x0, y0, w, h, 0, 0, img.width, img.height);
       const frame = { img, w: img.width, h: img.height }; this.iFrames.set(index, frame); return frame;
     }
@@ -213,53 +393,19 @@
     }
     interiorGround(map) {
       if (this.iGroundCache.has(map.id)) return this.iGroundCache.get(map.id);
-      const out = makeCanvas(map.w * T / 2, map.h * T / 2), c = out.getContext('2d'), theme = [null, THEMES.hall, THEMES.hall2, THEMES.hall3][map.floor] || THEMES.hall;
+      const out = makeCanvas(map.w*T/2,map.h*T/2), c=out.getContext('2d');
       c.scale(.5, .5); c.imageSmoothingEnabled = false;
       fill(c, 0, 0, map.w * T, map.h * T, '#414c49');
-      fill(c, 24, 50, map.w * T - 48, map.h * T - 100, '#d1d3bd');
-      // Broad marble squares keep the halls legible at normal camera distance.
-      for (let y = 60; y < map.h * T - 50; y += 72) for (let x = 28; x < map.w * T - 32; x += 72) {
-        const n = ((x / 72 | 0) + (y / 72 | 0)) % 2;
-        fill(c, x, y, 72, 72, '#879586');
-        fill(c, x + 1, y + 1, 69, 69, n ? '#d9d6be' : '#aebeb1');
-        fill(c, x + 3, y + 2, 65, 2, '#ede6d0'); fill(c, x + 2, y + 4, 2, 62, '#fff5dc85');
-        fill(c, x + 4, y + 66, 62, 2, '#46584d25');
-        jewel(c, x + 6, y + 6, 4, '#4b615974'); jewel(c, x + 6, y + 6, 2, '#f5dca3');
+      const base=finishes[floorThemes[map.floor]];
+      roomFloor(c,24,50,map.w*T-48,map.h*T-100,base);
+      // Small rooms can be nested (the scullery lies inside the kitchen).
+      const rooms=[...map.rooms].sort((a,b)=>b.w*b.h-a.w*a.h);
+      for(const room of rooms) {
+        const style=finishes[room.id];
+        if(!style || style===base || /CrossHall$|^crossHall$/.test(room.id)) continue;
+        roomFloor(c,room.x*T,room.y*T,room.w*T,room.h*T,style);
       }
-      for (const room of map.rooms || []) {
-        const x = room.x * T, y = room.y * T, w = room.w * T, h = room.h * T;
-        if (/Hall|Landing|foyer|grandFoyer/.test(room.id)) continue;
-        const tile = ['kitchen','washroom','staffGallery0'].includes(room.id);
-        fill(c, x, y, w, h, tile ? '#b5beaf' : '#695b4b');
-        c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
-        if (tile) {
-          for (let yy = y; yy < y + h; yy += 44) for (let xx = x; xx < x + w; xx += 44) {
-            const n = ((xx - x) / 44 + (yy - y) / 44) % 2;
-            fill(c, xx + 1, yy + 1, 42, 42, n ? '#8faaa0' : '#e1dfc6');
-            fill(c, xx + 3, yy + 2, 37, 2, n ? '#b7c9b7' : '#f0e9d0');
-            if (n) jewel(c, xx + 22, yy + 22, 6, '#42615d4d');
-          }
-        } else {
-          const planks = map.id === 'hall3' ? 44 : 32;
-          for (let yy = y; yy < y + h; yy += planks) for (let xx = x - 100; xx < x + w; xx += 152) {
-            const off = ((yy - y) / planks | 0) % 2 ? 76 : 0;
-            const seed = Math.abs(Math.imul(xx | 0, 307) ^ Math.imul(yy | 0, 349));
-            const col = theme.wood[(seed >> 4) % 3];
-            fill(c, xx + off, yy, 150, planks - 2, col);
-            fill(c, xx + off + 2, yy + 2, 146, 2, '#ffe5b073');
-            fill(c, xx + off, yy + planks - 6, 150, 4, '#55302a32');
-            for (let j = 0; j < 3; j++) {
-              const gx = xx + off + 5 + ((seed >> (j * 4)) % 82);
-              const gy = yy + 7 + j * 6;
-              fill(c, gx, gy, 24 + (seed + j * 11) % 34, 2, j === 1 ? '#ffd59132' : '#502d2e26');
-            }
-          }
-        }
-        c.restore();
-        fill(c, x, y, w, 5, '#62594a'); fill(c, x, y + h - 5, w, 5, '#725f4e');
-        fill(c, x, y + 5, 5, h - 10, '#6c5c4b'); fill(c, x + w - 5, y + 5, 5, h - 10, '#6c5c4b');
-      }
-      const placeRug = (sx, sy, sw, sh, color = theme.rug) => { const p = at(sx, sy), q = at(sw, sh); carpet(c, p.x, p.y, q.x, q.y, color); };
+      const placeRug = (sx, sy, sw, sh, color = runners[map.floor]) => { const p = at(sx, sy), q = at(sw, sh); carpet(c, p.x, p.y, q.x, q.y, color); };
       if (map.id === 'hall') {
         placeRug(639, 378, 166, 605); placeRug(90, 528, 1265, 48);
         placeRug(60,625,92,333,'#5b6f5c');placeRug(908,231,452,225,'#773343');
@@ -275,7 +421,7 @@
         }
         placeRug(86,539,1276,61,'#786477'); placeRug(701,633,48,332,'#786477');
       } else if (map.id === 'staffGallery') {
-        placeRug(642,285,160,548); placeRug(89,377,346,52,'#41685f');placeRug(89,823,346,56,'#41685f'); placeRug(1005,440,185,234,map.floor===2?'#a65e70':theme.rug);
+        placeRug(642,285,160,548); placeRug(89,377,346,52,'#41685f');placeRug(89,823,346,56,'#41685f'); placeRug(1005,440,185,234,map.floor===2?'#a65e70':runners[map.floor]);
       } else if(map.id==='grandHall'){
         placeRug(646,161,155,812,'#904957');
         for(const x of [496,835])placeRug(x,530,103,228,'#375951');
@@ -301,39 +447,53 @@
       }
       this.iGroundCache.set(map.id, out); return out;
     }
+    // Long structural walls often span two or more rooms. Divide the art at
+    // the partition centres, preserving the original wall and doorway geometry.
+    wallPanels(scene,map,wall,height) {
+      const x=wall.x*T, right=x+wall.w*T, y=(wall.y+wall.h)*T;
+      const rooms=map.rooms.filter(r=>Math.abs(r.y*T-y)<2 && r.x*T<right-2 && (r.x+r.w)*T>x+2)
+        .sort((a,b)=>a.x-b.x);
+      if(!rooms.length)rooms.push({id:floorThemes[map.floor]});
+      let start=x;
+      for(let i=0;i<rooms.length;i++){
+        const room=rooms[i], next=rooms[i+1];
+        const end=next?(next.x+room.x+room.w)*T/2:right;
+        const w=end-start;
+        const style=finishes[room.id]||finishes[floorThemes[map.floor]];
+        const feature=height>100 && !room.rug && room.id!=='grandFoyer';
+        const img=this.wallTexture(w,height,style,feature);
+        scene.push({type:'wall',x:start+w/2,y,w,h:height,src:wall,img,roomId:room.id});
+        start=end;
+      }
+    }
     wallTexture(width, height, theme, feature) {
-      const key = [width, height, theme.wall, feature].join(':');
+      const key = [width,height,theme.wall,theme.paper,theme.panel,theme.motif,feature].join(':');
       if (this.iTextureCache.has(key)) return this.iTextureCache.get(key);
-      const image = makeCanvas(width / 2, height / 2), c = image.getContext('2d'); c.scale(.5, .5);
-      fill(c, 0, 0, width, height, theme.dark); fill(c, 3, 3, width - 6, height - 6, theme.wall);
-      // Narrow alternating silk stripes and a low-contrast leaf repeat.
-      for (let x = 12; x < width - 14; x += 32) {
-        fill(c, x, 12, 12, height - 58, '#53685f1f');
-        fill(c, x + 12, 12, 2, height - 58, '#fff5db7b');
-        for (let y = 26; y < height - 54; y += 32) {
-          jewel(c, x + 6, y - 2, 4, '#48615435');
-          fill(c, x, y + 2, 12, 2, '#48615435'); fill(c, x + 4, y + 4, 4, 4, '#48615435');
-        }
+      const image=makeCanvas(width/2,height/2), c=image.getContext('2d'); c.scale(.5,.5);
+      const rail=height-(height<100?18:47);
+      fill(c,0,0,width,height,'#38242a');
+      wallpaper(c,width,rail,theme);
+      fill(c,0,0,width,10,theme.panel);fill(c,0,2,width,3,'#ecd4a2');fill(c,0,9,width,5,'#3c283546');
+      fill(c,2,rail-3,width-4,height-rail-1,theme.panel);
+      fill(c,2,rail-4,width-4,3,'#e4bf81');fill(c,2,rail,width-4,3,'#322226bf');
+      const panels=Math.max(1,Math.floor(width/62)),pw=(width-12)/panels;
+      if(height>=100)for(let i=0;i<panels;i++){
+        const x=7+pw*i;
+        fill(c,x,height-39,pw-4,28,'#33202a9f');
+        fill(c,x+2,height-37,pw-8,24,'#e5bc868f');
+        fill(c,x+5,height-34,pw-14,18,theme.panel);
+        fill(c,x+6,height-34,pw-16,3,'#31212667');
       }
-      fill(c, 3, 3, width - 6, 6, theme.light); fill(c, 3, 9, width - 6, 4, '#89664e');
-      fill(c, 3, 13, width - 6, 6, '#422f3940'); fill(c, 3, height - 54, width - 6, 8, '#5a443c38');
-      fill(c, 3, height - 47, width - 6, 44, '#624337'); fill(c, 3, height - 48, width - 6, 4, '#d3b582');
-      fill(c, 3, height - 43, width - 6, 3, '#452d2c');
-      const panels = Math.max(1, Math.floor(width / 64)), pw = (width - 16) / panels;
-      for (let i = 0; i < panels; i++) {
-        const x = 8 + pw * i;
-        fill(c, x, height - 38, pw - 4, 27, '#402d2e');
-        fill(c, x + 2, height - 36, pw - 8, 23, '#b08a5e');
-        fill(c, x + 4, height - 34, pw - 12, 18, '#694937');
-        fill(c, x + 6, height - 31, pw - 16, 15, theme.trim);
-        fill(c, x + 7, height - 31, pw - 18, 2, '#f3c28280');
+      fill(c,0,height-7,width,7,'#402e2b');fill(c,1,height-7,width-2,2,'#c6a470');
+      for(const edge of [1,width-7]){
+        fill(c,edge,0,6,height,theme.panel);fill(c,edge+1,0,2,height,'#f8db9970');
       }
-      fill(c, 1, height - 7, width - 2, 7, '#625444'); fill(c, 2, height - 7, width - 4, 2, '#d3ba94');
       if (feature && width > 245) {
+        const fabric=theme.paper==='glaze'?theme.panel:theme.wall;
         const count = Math.max(1, Math.floor(width / 260));
         for (let i = 0; i < count; i++) {
           const x = Math.round((i + .5) * width / count - 40), y = 22;
-          pool(c, x + 40, y + 36, 140, 120, '#fff5bfba');
+          pool(c, x + 40, y + 36, 114, 95, '#fff5bf74');
           fill(c, x - 3, y + 1, 94, 84, '#667c6f40');
           fill(c, x - 5, y - 5, 90, 83, '#737b70'); fill(c, x - 2, y - 2, 84, 79, '#f0e7cc');
           fill(c, x + 2, y + 1, 76, 70, '#62867f');
@@ -365,11 +525,11 @@
             for (let row = 0; row < 14; row++) {
               const over = Math.round((13 - row) ** 2 / 18) * 2;
               fill(c, -4 - over, row * 4, 18 + over, 4, '#284443');
-              fill(c, -2 - over, row * 4, 12 + over, 4, '#396257');
-              fill(c, -2 - over, row * 4, 4, 4, '#86a681');
-              fill(c, 6 - over / 2, row * 4, 2, 4, '#587e68');
+              fill(c, -2 - over, row * 4, 12 + over, 4, fabric);
+              fill(c, -2 - over, row * 4, 4, 4, theme.motif+'b0');
+              fill(c, 6 - over / 2, row * 4, 2, 4, theme.panel);
             }
-            fill(c, -6, 56, 22, 22, '#2d5349'); fill(c, -4, 56, 8, 20, '#517d69');
+            fill(c, -6, 56, 22, 22, theme.panel); fill(c, -4, 56, 8, 20, fabric);
             fill(c, -8, 54, 24, 6, '#ad7b42'); fill(c, -6, 54, 20, 2, '#f5d897');
             jewel(c, 6, 62, 4, '#edcf8c'); c.restore();
           }
@@ -382,14 +542,14 @@
           }
         }
         for (const x of [21, width - 21]) {
-          pool(c, x, 40, 72, 76, '#ffe390ee');
+          pool(c, x, 40, 62, 68, '#ffe390c7');
           jewel(c, x, 55, 10, '#734f37');
           fill(c, x - 3, 39, 6, 26, '#947854'); fill(c, x - 7, 46, 14, 4, '#b79a68');
           fill(c, x - 4, 32, 8, 17, '#eee0b5'); fill(c, x - 2, 34, 4, 12, '#fcf1cf');
           jewel(c, x, 30, 4, '#ffbf69'); fill(c, x - 2, 28, 4, 10, '#ffffe5');
           fill(c, x - 6, 48, 12, 2, '#f0c77b');
         }
-      } else if (width > 230 && height > 70) {
+      } else if (width > 230 && height > 70 && feature) {
         for (let x = 110; x < width - 70; x += 265) {
           fill(c, x - 23, 25, 46, 42, '#927452'); fill(c, x - 19, 29, 38, 34, '#e0c79e');
           fill(c, x - 16, 32, 32, 28, '#78948b'); fill(c, x - 11, 45, 22, 12, '#acb9a2');
@@ -400,7 +560,7 @@
     }
     interiorScene(map) {
       if (this.iSceneCache.has(map.id)) return this.iSceneCache.get(map.id);
-      const scene = [], theme = [null, THEMES.hall, THEMES.hall2, THEMES.hall3][map.floor] || THEMES.hall;
+      const scene = [];
       for (const o of map.solids || []) {
         // Keep the art's original proportions separate from the now smaller
         // physical rectangle. The shared visual scale is applied once below.
@@ -409,12 +569,19 @@
         if (o.kind === 'wall') {
           if (w > d && d > 75 && y < 1050) {
             const height = map.id === 'hall3' ? 135 : 155;
-            scene.push({ type: 'wall', x: x + w / 2, y: y + d, w, h: height, src: o, img: this.wallTexture(w, height, theme, true) });
+            this.wallPanels(scene,map,o,height);
+          } else if(w>d && ((map.id==='upperGallery' && Math.abs(y+d-at(0,636).y)<1)
+                        || (map.id==='hall' && Math.abs(y+d-at(0,332).y)<1))) {
+            // Low walls beside the cross gallery leave its walkers and doorways visible.
+            this.wallPanels(scene,map,o,58);
           } else if (w > d * 2 && y < 140 && w > 1275) {
             // The very back outline is covered by room walls and stair landings.
           } else {
             const count = d > w ? Math.max(1, Math.ceil(d / 48)) : 1;
-            for (let i = 0; i < count; i++) scene.push({ type: 'cutWall', x, y: y + (i + 1) * d / count, w, d: d / count, h: d > w ? 38 : 24, src: o });
+            const room=map.rooms.find(r=>o.x+o.w+.02>=r.x && o.x<=r.x+r.w+.02 && o.y+o.h+.02>=r.y && o.y<=r.y+r.h+.02);
+            const material=finishes[room?.id]||finishes[floorThemes[map.floor]];
+            const cap=[material.panel,material.panel,'#473433'];
+            for (let i = 0; i < count; i++) scene.push({ type: 'cutWall', x, y: y + (i + 1) * d / count, w, d: d / count, h: d > w ? 38 : 24, src: o, cap });
           }
         } else if (o.kind === 'stairs') {
           scene.push({ type: 'stairs', x: x + w / 2, y: y + d, w, h: d * .63 + 28, d, src: o });
@@ -423,8 +590,14 @@
             (o.facing==='left'||o.facing==='right')?directions[o.kind]?.side:null;
           if(Number.isInteger(view) && this.iFrame(view)){
             const nominal=({chair:51,diningChair:61,salonChair:68,giltSofa:94,books:99,
-              displayHutch:106,desk:79,musicDesk:79,canopyBed:149,sofa:82,emeraldSofa:82,table:59,tea:59,bench:53})[o.kind];
-            scene.push({type:'furniture',x:x+w/2,y:y+d,w,h:nominal/1.18,d,frame:view,src:o,mirror:o.facing==='left'});
+              displayHutch:106,desk:79,musicDesk:79,canopyBed:149,sofa:82,emeraldSofa:82,table:59,tea:59,bench:53,
+              bed:99,armoire:135,linen:106,shelf:104,scoreStand:70,uniformValet:99,cheval:102,harp:101,cello:94,
+              keyCabinet:84,bootStand:60,mapCabinet:69,mangle:83})[o.kind] ?? (/Bed$/.test(o.kind)?146:112);
+            // The cabinet and service sheets were drawn facing left. Bed heads
+            // belong against the wall, and the foot points into each room.
+            const mirror=o.facing===(view>=117?'right':'left');
+            const span=o.kind==='bed'?Math.min(100,w*1.48):w;
+            scene.push({type:'furniture',x:x+w/2,y:y+d,w:span,h:nominal/1.18,d,frame:view,src:o,mirror});
             continue;
           }
           if(o.fitted){
@@ -486,7 +659,7 @@
           // the mantel clock but never enters collision or occlusion bounds.
           item.img = makeCanvas((item.w + 32) / 2, (item.h + 48) / 2);
           const c = item.img.getContext('2d'); c.scale(.5, .5);
-          this.interiorNative(c, { ...item, x: item.w / 2 + 16, y: item.h + 40, runner: theme.rug });
+          this.interiorNative(c, { ...item, x: item.w / 2 + 16, y: item.h + 40, runner: runners[map.floor] });
         }
         if (item.type === 'furniture') {
           const sprite = this.iFrame(item.frame);
@@ -561,7 +734,7 @@
       if (item.type === 'wall') {
         c.drawImage(item.img, Math.round(p.x - w / 2), Math.round(p.y - h), Math.round(w), Math.round(h));
       } else if (item.type === 'cutWall') {
-        const { top } = this.interiorBox(c, item.x, item.y, item.w, item.d, item.h, ['#725341', '#594034', '#4d3a36']);
+        const { top } = this.interiorBox(c, item.x, item.y, item.w, item.d, item.h, item.cap);
         const [a, b, e, f] = top;
         // Inlaid walnut caps follow the actual projected wall edges. Leave the
         // seams open on consecutive vertical slices so they form one rail.
