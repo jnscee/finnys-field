@@ -64,7 +64,9 @@
   function storeSetting(key,value){try{localStorage.setItem(key,value);}catch(_){toast('설정은 이번 플레이에만 적용됩니다. 브라우저 저장 공간에 접근할 수 없습니다.','error');}}
   const pcGraphics = window.FinnyDesktop === true;
   const PRESENTATION_KEY = pcGraphics && window.location.protocol!=='finny:' ? 'finny-pc-presentation' : 'phantomhive-garden-b-presentation';
-  const presentationDefaults = {version:3,edgeBlur:pcGraphics?'strong':'soft',perspective:false,lighting:true,quality:'standard',atmosphere:'garden'};
+  const presentationDefaults = {version:3,edgeBlur:pcGraphics?'strong':'soft',perspective:false,lighting:true,quality:'standard',atmosphere:'garden',zoom:1};
+  // 화면 확대: 스타듀밸리처럼 75%~200%. 화면 크기에 맞춘 기본 배율에 곱한다.
+  const ZOOM_MIN=.75,ZOOM_MAX=2,zoomValue=v=>{const n=Math.round((+v||1)*20)/20;return Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,n));};
   const presentation = (()=>{
     try {
       const value=JSON.parse(readSetting(PRESENTATION_KEY)||'null')||{};
@@ -74,7 +76,7 @@
         perspective:value.version>=3 && value.perspective===true,
         edgeBlur:['off','soft','strong'].includes(value.edgeBlur)?value.edgeBlur:presentationDefaults.edgeBlur,
         lighting:value.lighting!==false,quality:value.quality==='low'?'low':'standard',
-        atmosphere:value.version>=2&&value.atmosphere==='frost'?'frost':'garden'};
+        atmosphere:value.version>=2&&value.atmosphere==='frost'?'frost':'garden',zoom:zoomValue(value.zoom??1)};
       if(value.version!==next.version){try{localStorage.setItem(PRESENTATION_KEY,JSON.stringify(next));}catch(_){}}
       return next;
     } catch (_) {return {...presentationDefaults};}
@@ -111,6 +113,20 @@
     if(modalType==='view')openViewSettings();else if(modalType==='settings')openSettings();
     if(key==='perspective')toast(presentation.perspective?'원근 보기':'도트 탑뷰');
   }
+  function setZoom(v,quiet=false){
+    const z=zoomValue(v);if(z===presentation.zoom)return;
+    presentation.zoom=z;applyPresentation();storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));
+    for(const id of ['zoomRange','viewZoomRange']){const el=$(id);if(el)el.value=Math.round(z*100);}
+    for(const id of ['zoomValue','viewZoomValue']){const el=$(id);if(el)el.textContent=Math.round(z*100)+'%';}
+    if(!quiet){   // 연달아 눌러도 알림 하나에서 숫자만 바뀐다
+      let badge=$('zoomBadge');
+      if(!badge){badge=document.createElement('div');badge.id='zoomBadge';badge.className='toast';Object.assign(badge.style,{position:'fixed',left:'50%',top:'86px',transform:'translateX(-50%)',zIndex:60,pointerEvents:'none',transition:'opacity .25s'});document.body.append(badge);}
+      badge.textContent=`화면 확대 ${Math.round(z*100)}%`;badge.style.opacity='1';
+      clearTimeout(setZoom.timer);setZoom.timer=setTimeout(()=>{badge.style.opacity='0';},900);
+    }
+  }
+  document.addEventListener('input',e=>{const el=e.target;if(el?.id==='zoomRange'||el?.id==='viewZoomRange')setZoom(el.value/100,true);});
+  const zoomControl=id=>`<span class="volume-control"><input type="range" id="${id}Range" min="${ZOOM_MIN*100}" max="${ZOOM_MAX*100}" step="5" value="${Math.round(presentation.zoom*100)}" aria-label="화면 확대"><output id="${id}Value">${Math.round(presentation.zoom*100)}%</output></span>`;
   let soundOn = readSetting('phantomhive-sound') !== 'off', musicOn = readSetting('phantomhive-music') !== 'off', audioContext;
   let effectsOn = readSetting('phantomhive-effects') !== 'off', effectBus, rustleBuffer, wakingAudio;
   let compactHUD = readSetting('garden-compact')==='on';
@@ -636,7 +652,8 @@
     bagItem='';S=state;tick=0;saveTick=0;hudTick=0;miniTick=0;walkTime=0;shake=0;lastQuestReady='';defeatPending=false;
     window.GardenStory?.init(S,{legacy:!!S.flags.introSeen});
     cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
-    if(!F.canStand(S.mapId,S.player.x,S.player.y)){const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}
+    // 화단 위처럼 설 수 없는 곳에 저장됐으면 가장 가까운 자리로, 그래도 없으면 시작 위치로 옮긴다.
+    if(!F.canStand(S.mapId,S.player.x,S.player.y)){const near=F.nearestStand?.(S.mapId,S.player.x,S.player.y);if(near){S.player.x=near.x;S.player.y=near.y;}else{const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}}
     started=true;initAudio();mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
     const startTutorial=()=>{window.GardenTutorial?.start(S);S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[
       '피니. 오늘부터 뒤뜰의 밭을 맡아 주세요. 주방에서 쓸 채소를 조금 길러 볼 생각입니다.',
@@ -683,6 +700,26 @@
       if(a.e===S.player)walkTime+=dt*1000*.8;else a.e.walkTime=(a.e.walkTime||0)+step*8.7;
     }
     if(c.actors.every(a=>a.done)){c.end+=dt;if(c.end>.55)finishOpening(false);}
+  }
+  // 2일째 일터 안내: 세바스찬이 앞장서고 피니가 따라 물품 창고 앞까지 걷는다. 도착하면 씨앗 사는 법을 듣는다.
+  function walkToShop(){
+    const shop=map().objects.find(o=>o.kind==='shop');
+    let seb=npcs.find(n=>n.id==='sebastian');
+    if(S.mapId!=='garden'||!shop||!seb||!F.outdoorPath){teach('shop');return;}
+    const goal=F.nearestStand('garden',shop.x*T,(shop.y+1.1)*T)||{x:shop.x*T,y:(shop.y+1.1)*T};
+    const sebGoal=F.nearestStand('garden',goal.x+46,goal.y)||goal;
+    const route=(from,to)=>{const p=F.outdoorPath('garden',{x:from.x,y:from.y},to)||[to];return [[from.x/T,from.y/T],...p.map(q=>[q.x/T,q.y/T])];};
+    const actors=[
+      {e:seb,path:route(seb,sebGoal),delay:.2,face:'left'},
+      {e:S.player,path:route(S.player,goal),delay:.7,face:'up'}
+    ].map(a=>({...a,leg:0,done:a.path.length<2}));
+    const lines=[[.3,seb,'따라오세요, 피니.'],[1.2,S.player,'네!']];
+    const fade=document.createElement('div');
+    document.body.classList.add('cutscene');$('hud').classList.add('hidden');
+    cutscene={t:0,actors,lines,done:()=>{F.save(S);teach('shop');},fade,doorSound:true,end:0};
+    const skip=e=>{if(!cutscene)return;e.preventDefault();e.stopImmediatePropagation();finishOpening(true);};
+    cutscene.skip=skip;
+    window.addEventListener('keydown',skip,true);window.addEventListener('pointerdown',skip,true);
   }
   function finishOpening(skipped){
     const c=cutscene;if(!c)return;cutscene=null;
@@ -755,7 +792,7 @@
   function showTale(scene,back=false){
     if(!scene?.lines?.length)return false;
     const session=gameSession,state=S;
-    const finish=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay){const text=window.GardenTale.finish(S,scene.id);saved();updateHUD(true);if(text)toast(text,'good');}if(back)openJournal('tale');};
+    const finish=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay){const text=window.GardenTale.finish(S,scene.id);saved();updateHUD(true);if(text)toast(text,'good');if(scene.id==='week2'&&!back&&S.tutorial?.enabled===true&&!S.tutorial?.seen?.shop){walkToShop();return;}}if(back)openJournal('tale');};
     const cancel=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay)window.GardenTale.defer(S);if(back)openJournal('tale');};
     closeModal();showDialogue(scene.npc,scene.lines,finish,[],{sceneTitle:scene.title,cancel});return true;
   }
@@ -1553,7 +1590,7 @@
       else await document.documentElement.requestFullscreen();
     }catch{toast('이 브라우저에서 전체화면으로 전환할 수 없습니다.');}
   });
-  function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${Math.round(musicVolume*100)}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${Math.round(musicVolume*100)}%</output></span></div><div class="setting-line"><span><b>화면 시점</b><small>도트 탑뷰와 원근 보기 전환 · F8</small></span><button data-presentation="perspective">${presentation.perspective?'원근 보기':'도트 탑뷰'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>햇빛과 시간대에 따른 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${!presentation.perspective?'도트 탑뷰에서는 화면 전체가 선명합니다.':presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${!presentation.perspective||presentation.quality==='low'?'disabled':''}>${!presentation.perspective||presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
+  function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${Math.round(musicVolume*100)}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${Math.round(musicVolume*100)}%</output></span></div><div class="setting-line"><span><b>화면 확대</b><small>75~200% · 키보드 - / + 로도 조절</small></span>${zoomControl('viewZoom')}</div><div class="setting-line"><span><b>화면 시점</b><small>도트 탑뷰와 원근 보기 전환 · F8</small></span><button data-presentation="perspective">${presentation.perspective?'원근 보기':'도트 탑뷰'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>햇빛과 시간대에 따른 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${!presentation.perspective?'도트 탑뷰에서는 화면 전체가 선명합니다.':presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${!presentation.perspective||presentation.quality==='low'?'disabled':''}>${!presentation.perspective||presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
   function openViewSettings(){modalTab='';openModal('view','화면 설정',`<p class="notice">정원·외곽과 저택 1~3층의 시점과 조명을 조절합니다. 새 게임은 봄 1일의 초록 정원에서 시작합니다.</p>${webFullscreenControl()}${presentationControls()}<div class="view-footer"><kbd>F8</kbd><span>플레이 중 원근 바로 전환</span><button class="small-btn" data-command="close">게임 화면으로</button></div>`);}
   function openSettings(){modalTab='';
     const M=window.msIcon||(()=>''),on=v=>`<span class="set-pill ${v?'on':''}">${v?'켜짐':'꺼짐'}</span>`;
@@ -1565,6 +1602,7 @@
         <div class="set-volume">${M('music_note')}<span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${vol}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${vol}%</output></span></div>
         <div class="set-grid">${tog('sound',soundOn?'volume_up':'volume_off','전체 소리','모든 소리를 켜고 끕니다',soundOn)}${tog('music','music_note','배경 음악','장소 · 계절 · 축제 음악',musicOn)}${tog('effects','graphic_eq','효과음','도구·발걸음 소리',effectsOn)}</div></section>
       <section class="set-group"><h3>${M('desktop_windows')}화면과 조작</h3>
+        <div class="set-volume">${M('tune')}<span><b>화면 확대</b><small>75~200% · 키보드 - / +</small></span>${zoomControl('zoom')}</div>
         <div class="set-grid">${go('data-open="view"','tune','화면 설정','탑뷰 · 그림자 · 품질')}${tog('clickEffects','touch_app','클릭 효과','누른 자리에 물결',clickEffects)}${tog('markers','my_location','조작 대상 표시','바라보는 칸 표시',targetMarkers)}</div></section>
       <section class="set-group"><h3>${M('save')}저장</h3>
         <div class="set-grid">${started?go('data-open="saves"','save','저장 슬롯','수동 3칸 · 자동 1칸'):''}${go('data-open="loads"','folder_open','불러오기','저장한 진행 열기')}${started?go('data-command="export"','download','내보내기','파일로 보관'):''}</div></section>
@@ -2696,6 +2734,7 @@
   document.addEventListener('keydown',e=>{
     if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable)return;
     if(e.code==='F8'){e.preventDefault();if(!e.repeat&&!transition)setPresentationOption('perspective');return;}
+    if(['Minus','NumpadSubtract','Equal','NumpadAdd'].includes(e.code)&&!modalType&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setZoom(presentation.zoom+(['Minus','NumpadSubtract'].includes(e.code)?-.1:.1));return;}
     if(modalType==='fishing'&&window.GardenContent?.fishingActive()&&['Space','Enter','KeyX','KeyC'].includes(e.code)){e.preventDefault();if(!e.repeat)window.GardenContent.hook();return;}
     if(modalType==='panel'&&window.GardenContent?.panelKey?.(e))return;
     if(modalType){if(pocketKeys(e))return;if(e.code==='Escape'||e.code==='KeyE'||(modalType==='map'&&e.code==='KeyM')||(modalType==='journal'&&e.code==='KeyF')){e.preventDefault();if(!e.repeat)closeModal();}return;}

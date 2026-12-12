@@ -204,6 +204,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     ],
     forecourt: FORECOURT_BORDERS
   };
+  // 나중에 플레이어가 만드는 화단 같은 것: 모듈이 맵별 막힘 구역 목록(타일 단위 [x,y,w,h])을 돌려주는 함수를 등록한다.
+  const bedProviders = [];
+  function registerBeds(fn) { if (typeof fn === 'function') bedProviders.push(fn); }
+  function extraBeds(mapId) { const out = []; for (const fn of bedProviders) { try { const r = fn(mapId); if (Array.isArray(r)) out.push(...r); } catch (_) {} } return out; }
   function gardenPaths(map) {
     const axis = HOUSE_AXIS;
     const routes = [
@@ -1634,7 +1638,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const recipient = id === 'greenhouse' ? 'tanaka' : 'sebastian';
     s.relationships[recipient] = Math.min(100, Math.round(((+s.relationships[recipient] || 0) + 2) * 100) / 100);
     const events = {
-      prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겨 두었습니다. 장미 기르는 법은 며칠 뒤에 따로 알려 드리지요.'],
+      prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겨 두었습니다. 장미는 하던 대로 저택 오른쪽 화단에 심으시면 됩니다.'],
       firstHarvest: ['세바스찬', '피니, 모양도 단단함도 나쁘지 않군요. 오늘 저녁에 쓰겠습니다.', '앞으로 주방 납품과 남쪽 채소밭 정비도 차례로 부탁드리겠습니다. 의뢰가 들어오면 목록을 확인해 주세요.'],
       gardenExtension: ['세바스찬', '피니, 자재는 확인했습니다. 남쪽 채소밭 쉰여섯 칸을 사용하세요.', '북쪽과 남쪽 출입구를 비워 두었습니다. 작업이 끝나면 과수원도 준비합시다.'],
       receptionFlowers: ['세바스찬', '피니, 장미 세 송이는 응접실 꽃꽂이에 쓰겠습니다.', '새 씨앗은 화단에 심으세요. 타나카 씨에게 온실 복구에 필요한 자재도 확인해 두었습니다.'],
@@ -1700,9 +1704,24 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function canStand(mapId, x, y, radius = 10) {
     const map = MAPS[mapId]; if (!map || !Number.isFinite(x) || !Number.isFinite(y)) return false;
     if (x < TILE * .6 || y < TILE * .6 || x > map.w * TILE - TILE * .6 || y > map.h * TILE - TILE * .6) return false;
-    if (flowerBeds[mapId]?.some(([bx,by,w,h]) => x+radius>bx*TILE && x-radius<(bx+w)*TILE &&
-        y+radius>by*TILE && y-radius<(by+h)*TILE)) return false;
+    const inBed = ([bx,by,w,h]) => x+radius>bx*TILE && x-radius<(bx+w)*TILE && y+radius>by*TILE && y-radius<(by+h)*TILE;
+    if (flowerBeds[mapId]?.some(inBed)) return false;
+    if (bedProviders.length && extraBeds(mapId).some(inBed)) return false;
     return !map.solids.some(r => x + radius > r.x * TILE && x - radius < (r.x + r.w) * TILE && y + radius > r.y * TILE && y - radius < (r.y + r.h) * TILE);
+  }
+  // 화단 위처럼 설 수 없는 곳에 있으면 가장 가까운 설 수 있는 지점(없으면 null).
+  function nearestStand(mapId, x, y, maxTiles = 6) {
+    if (canStand(mapId, x, y)) return { x, y };
+    const step = TILE / 4;
+    for (let r = 1; r <= maxTiles * 4; r++) {
+      let best = null, bd = Infinity;
+      for (let a = -r; a <= r; a++) for (const [dx, dy] of [[a, -r], [a, r], [-r, a], [r, a]]) {
+        const px = x + dx * step, py = y + dy * step, d = Math.hypot(dx, dy);
+        if (d < bd && canStand(mapId, px, py)) { best = { x: px, y: py }; bd = d; }
+      }
+      if (best) return best;
+    }
+    return null;
   }
   // Lamp bases can fall between two adjacent tile centres. Sample a finer
   // grid outdoors, including the first and last steps off the grid. The
@@ -1745,7 +1764,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

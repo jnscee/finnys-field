@@ -81,11 +81,12 @@ test('Broken overlays fall back and the manor advances when the song ends',async
   assert.equal(manor.loop,true);
 });
 
+const MEYRIN='https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cash%20Shop%20(%EC%BA%90%EC%89%AC%EC%83%B5)%20-%20Dear%2C%20HyeJin.m4a';
 test('Meyrin uses the LaTale Cash Shop track, distinct from the manor playlist',async()=>{
   const {choose}=game();
   const manor=choose({interior:true});await manor.ready();manor.currentTime=19;
   const meyrin=choose({interior:true},'meyrin');await meyrin.ready();
-  assert.equal(meyrin.src,'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cash%20Shop%20(%EC%BA%90%EC%89%AC%EC%83%B5)%20-%20Dear%2C%20HyeJin.m4a');
+  assert.equal(meyrin.src,MEYRIN);
   meyrin.currentTime=24;
   await choose({interior:true}).ready();
   assert.equal(manor.currentTime,19);
@@ -102,4 +103,29 @@ test('A failed Meyrin download retries once without interrupting the previous tr
   assert.equal(ctx.current(),song);assert(!farm.paused);
   await song.ready();assert(farm.paused);
   assert.equal(choose().currentTime,12);
+});
+
+test('Meyrin keeps her theme while her shop, bag, gift and request windows are open',async()=>{
+  const {ctx,choose}=game();
+  const manor=choose({interior:true});await manor.ready();manor.currentTime=33;
+  ctx.startConversationMusic('meyrin');
+  const meyrin=choose({interior:true},'meyrin');await meyrin.ready();meyrin.currentTime=5;
+  for(const modal of ['npc','gift','shop','bag']){
+    const now=choose({interior:true},null,modal);
+    assert.equal(now,meyrin,modal+' window restarted or changed the music');
+    assert.equal(now.currentTime,5);
+  }
+  // Closing everything returns to the manor song at the same point.
+  const back=choose({interior:true});await back.ready();
+  assert.equal(back,manor);assert.equal(manor.currentTime,33);
+});
+
+test('Talking to several people quickly leaves one track playing',async()=>{
+  const {choose,tracks}=game();
+  const farm=choose();await farm.ready();
+  const pending=['meyrin','bard','tanaka','meyrin'].map(npc=>choose({},npc));
+  for(const t of pending)t.ready?.();
+  await Promise.resolve();await Promise.resolve();
+  assert.equal(choose({},'meyrin').src,MEYRIN);
+  assert.equal(tracks.filter(t=>!t.paused).length,1);
 });

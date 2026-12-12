@@ -45,7 +45,7 @@
     ],
     // 하루에 하나씩: 2일째 물품 창고, 3일째 출하 상자, 4일째 장미 화단. 끝에 다음 날 배울 것을 예고한다.
     shop: s => [
-      '피니, 씨앗은 밭 남쪽, 농기구 작업대 옆의 물품 창고에서 삽니다. 창고 앞에서 X를 누르세요.',
+      '피니, 밭 남쪽 농기구 작업대 옆, 여기가 물품 창고입니다. 씨앗은 여기서 삽니다. 창고 앞에서 X를 누르세요.',
       `지금 정원 예산은 ${coin(number(s.gold))}입니다. 첫 납품할 순무가 모자랄 것 같으면 조금 더 심어 두세요. 산 물건은 E를 눌러 가방에서 볼 수 있습니다.`,
       '내일은 다 자란 작물을 파는 출하 상자 쓰는 법을 알려 드리지요.'
     ],
@@ -64,15 +64,12 @@
       '어느 자리에 어떤 나무를 심을지는 피니에게 맡기겠습니다. 나무 자리를 우클릭하면 묘목을 고를 수 있습니다. 열매를 거둘 때도 마찬가지입니다.'
     ],
     report: () => [],
-    morning: s => [
-      '좋은 아침입니다, 피니. 어제 심은 순무에 물부터 주세요. 물은 매일 줘야 자랍니다.',
-      s.weather === 'rain' ? '오늘은 비가 와서 물을 줄 필요가 없군요. 뒤뜰로 나오시면 씨앗 사는 법을 알려 드리겠습니다.' : '물을 다 주셨으면 뒤뜰에서 씨앗 사는 법을 알려 드리겠습니다.'
-    ],
+    morning: () => [],   // 2일째 아침 안내는 없다. 뒤뜰에 나오면 이야기(일터 안내)로 바로 이어진다.
     flowers: () => [
       '피니, 저택 오른쪽 화단은 장미 전용입니다. 스물네 칸을 따로 마련해 두었습니다.',
       '장미 씨앗은 이 화단에, 채소와 허브는 채소밭에 심으세요. 꽃이 피면 응접실에 쓸 세 송이를 가져와 주세요.',
       '제가 알려 드릴 기본은 여기까지입니다.',
-      '내일은 바르도가 농기구 손보는 법을 알려 줄 테니 바르도를 찾아가 보세요. 막히면 일지(F)의 할 일 안내를 보시고요.'
+      '다른 사람들에게도 잘 배우고 있죠? 직장 동료들과 원만한 관계를 유지하는 것도 중요합니다.'
     ],
     // 5일째부터는 사용인들이 저마다 맡은 일을 알려 준다. 그 사람에게 말을 걸면 듣는다.
     tools: () => [
@@ -115,7 +112,7 @@
 
   // 이 날 이전에는 그 안내를 하지 않는다(그 사이 창을 열면 그냥 열린다).
   // 타나카의 낚시는 세바스찬이 4일째에 "타나카 씨께 여쭤보라"고 한 뒤 바로 들을 수 있다(늦어도 6일째).
-  const LESSON_DAY = { shop: 2, shipping: 3, flowers: 4, morning: 2, tools: 5, fishing: 6, ranch: 6 };
+  const LESSON_DAY = { shop: 2, shipping: 3, flowers: 4, morning: 2, fishing: 2, tools: 3, ranch: 4 };
   const NPC_ORDER = ['fishing', 'tools', 'ranch'];
   const DAY_ORDER = ['shop', 'shipping', 'flowers'];
   function explain(s, id) {
@@ -153,7 +150,8 @@
     // 2일째부터 하루에 하나씩, 뒤뜰에 있을 때 세바스찬이 먼저 알려 준다(밤에는 하지 않는다).
     if (s.quests?.prepare && number(s.minutes) < 1080) {
       const id = DAY_ORDER.find(k => !hasSeen(tutorial, k));
-      if (id && number(s.day) >= LESSON_DAY[id] && DAY_ORDER.slice(0, DAY_ORDER.indexOf(id)).every(k => hasSeen(tutorial, k)) && !lastDay(tutorial, s)) {
+      const afterTour = id !== 'shop' || !!s.content?.tale?.seen?.week2;
+      if (id && afterTour && number(s.day) >= LESSON_DAY[id] && DAY_ORDER.slice(0, DAY_ORDER.indexOf(id)).every(k => hasSeen(tutorial, k)) && !lastDay(tutorial, s)) {
         const lines = explain(s, id); if (lines) { tutorial.lessonDay = number(s.day); return { id, lines }; }
       }
     }
@@ -161,15 +159,13 @@
   }
 
   // 사용인 안내: 사람마다 자기 날에. 낚시는 세바스찬의 4일째 이야기를 들은 뒤, 나머지는 세바스찬 기본 안내 뒤 하루에 하나.
-  const taleSeen = (s, id) => !!s.content?.tale?.seen?.[id];
+  // 2일째부터 타나카(낚시), 3일째부터 바르도(농기구), 4일째부터 스네이크(목장). 세바스찬 안내와는 따로, 사용인 안내는 하루에 하나.
   function npcLessonDue(s, npc) {
     const tutorial = enabled(s); if (!tutorial || !s.quests?.prepare) return '';
     const id = Object.keys(LESSON_NPC).find(k => LESSON_NPC[k] === npc);
     if (!id || hasSeen(tutorial, id)) return '';
     const day = number(s.day);
-    if (id === 'fishing') return (day >= 4 && taleSeen(s, 'week4')) || day >= LESSON_DAY.fishing ? id : '';
-    if (!DAY_ORDER.every(k => hasSeen(tutorial, k))) return '';
-    return day >= LESSON_DAY[id] && !lastDay(tutorial, s) ? id : '';
+    return day >= LESSON_DAY[id] && number(tutorial.npcLessonDay) !== day ? id : '';
   }
   function npcLessonId(s) {
     const tutorial = enabled(s); if (!tutorial || !s.quests?.prepare) return '';
@@ -179,7 +175,7 @@
   function lessonFor(s, npc) {
     const id = npcLessonDue(s, npc); if (!id) return null;
     const lines = explain(s, id); if (!lines) return null;
-    if (id !== 'fishing') enabled(s).lessonDay = number(s.day);
+    enabled(s).npcLessonDay = number(s.day);
     return { id, lines, title: LESSON_TITLE[id] };
   }
   const lessonSeen = (s, id) => { const t = enabled(s); return !!t && hasSeen(t, id); };

@@ -134,10 +134,11 @@
       if (['standard', 'low'].includes(next.quality)) value.quality = next.quality;
       if (['garden', 'frost'].includes(next.atmosphere)) value.atmosphere = next.atmosphere;
       if(['off','soft','strong'].includes(next.edgeBlur))value.edgeBlur=next.edgeBlur;
+      if(Number.isFinite(next.zoom))value.zoom=Math.max(.75,Math.min(2,next.zoom));
       if(!value.perspective)value.edgeBlur='off';
       this.presentation = value;
       if (value.atmosphere !== previous.atmosphere) { this.bGroundCache.clear(); this.miniCache.clear(); this.bPlotStamp = null; }
-      if (value.perspective !== previous.perspective) this.bView = null;
+      if (value.perspective !== previous.perspective || value.zoom !== previous.zoom) this.bView = null;
       return this.getPresentation();
     }
     resize() { super.resize(); this.bView = null; }
@@ -1088,7 +1089,7 @@
     }
     viewFor(map, state, visual) {
       const perspective=this.presentation.perspective;
-      const zoom=perspective?(this.width<600?.86:1.04):this.topDownZoom();
+      const zoom=(perspective?(this.width<600?.86:1.04):this.topDownZoom())*(this.presentation.zoom||1);
       const width = map.w * T, height = map.h * T;
       const cx = clamp(state.player.x, Math.min(width / 2, this.width / zoom * .44), Math.max(width / 2, width - this.width / zoom * .44));
       const pitch = perspective ? .69 : 1, oy = this.height * .52;

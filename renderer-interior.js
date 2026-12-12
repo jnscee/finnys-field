@@ -773,7 +773,7 @@
     }
     interiorView(map, state, visual) {
       const perspective=this.presentation.perspective;
-      const zoom=perspective?(this.width<600?.86:1.04):this.topDownZoom();
+      const zoom=(perspective?(this.width<600?.86:1.04):this.topDownZoom())*(this.presentation.zoom||1);
       const worldW = map.w * T, worldH = map.h * T;
       const desired = { x: 0, y: 0, ox: this.width * .5, oy: this.height * .52, zoom,
         pitch: perspective ? .76 : 1,
