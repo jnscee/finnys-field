@@ -281,14 +281,15 @@
   const birthdayToday = (s, npc) => { const b = BIRTHDAYS[npc], d = season(s); return !!b && b[0] === d.index && b[1] === d.day; };
   const gift = F.gift;
   F.gift = (s, npc, item) => {
-    const before = num(s.relationships[npc]);
+    const before = +s.relationships[npc] || 0;
     const r = gift(s, npc, item);
     if (!r.ok) return r;
     const t = TASTES[npc] || { love: [], like: [], dislike: [] };
     const tier = t.love.includes(item) ? 'love' : (t.like.includes(item) || r.liked) ? 'like' : t.dislike.includes(item) ? 'dislike' : 'neutral';
     const birthday = birthdayToday(s, npc);
-    const amount = ({ love: 12, like: 8, dislike: 1, neutral: 4 })[tier] * (birthday ? 2 : 1);
-    s.relationships[npc] = before + amount; F.save(s);
+    const amount = ({ love: 3.2, like: 1.8, dislike: -.8, neutral: .8 })[tier] * (birthday ? 8 : 1);   // 스타듀밸리: 80·45·20·-20점, 생일 8배
+    if (amount > 4) G.relBonus?.(s, npc, amount - 4);
+    s.relationships[npc] = Math.max(0, Math.round((before + amount) * 100) / 100); F.save(s);
     const reaction = birthday ? REACT[npc]?.birthday : tier === 'love' || tier === 'dislike' ? REACT[npc]?.[tier] : '';
     return { ...r, amount, liked: tier === 'love' || tier === 'like', loved: tier === 'love', disliked: tier === 'dislike', birthday, reaction,
       text: `${F.NPC_NAMES[npc]}에게 ${I[item].name}${josa(I[item].name, '을', '를')} 건넸습니다.${birthday ? ' 생일 선물!' : ''} 친밀도 +${amount}` };
@@ -475,7 +476,7 @@
       out.push({ title: `축제 · ${f.name} (${costText(f.cost)})`, start: () => {
         if (!has(s, f.cost)) return fail(`${f.name}에는 ${costText(f.cost)}${josa(costText(f.cost), '이', '가')} 필요합니다.`);
         spend(s, f.cost); c.festivals[festivalKey(s, f)] = s.day;
-        for (const id of Object.keys(F.NPC_NAMES)) s.relationships[id] = (+s.relationships[id] || 0) + 2;
+        for (const id of Object.keys(F.NPC_NAMES)) { G.relBonus?.(s, id, 2); s.relationships[id] = (+s.relationships[id] || 0) + 2; }
         const got = grant(s, f.reward);
         remember(s, f.name, `${SEASONS[f.season]} ${f.day}일, ${f.name}에 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 냈다.`);
         F.save(s);

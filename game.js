@@ -1260,6 +1260,7 @@
     field?.updateFacing?.();
     const obj=interactionTarget(),targetKey=interactionKey(obj);
     {const near=!obj&&!repeat&&buddyFacing();if(near){talkBuddy(near);return;}}
+    if(!obj&&!repeat&&window.GardenChop){const d=DIR[S.player.face],tree=window.GardenChop.facing(S,S.player.x+d.x*40,S.player.y+d.y*40);if(tree){const r=window.GardenChop.hit(S,tree);if(r.ok){sfx(r.fell?'quest':'hit');addEffect('shockwave',(tree.x+tree.w/2)*T,(tree.y+tree.h)*T,{maxAge:.35,color:'#c79a5a',radius:r.fell?90:40});if(r.fell){renderer?.bSceneCache?.delete(S.mapId);renderer?.bShadowCache?.clear?.();lastPaintKey='';}updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return;}}
     if(interactionCooldown>0){if(!repeat&&obj)pendingInteraction={life:.2,targetKey};return;}
     pendingInteraction=null;
     if(repeat&&(!obj||obj.kind!=='plot'||obj.action!=='harvest'||lastInteractionTarget===targetKey))return;
@@ -1412,10 +1413,13 @@
       for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ax,ny=y+ay;if(nx<0||ny<0||nx>=W||ny>=H||prev.has(key(nx,ny))||!open(nx,ny))continue;prev.set(key(nx,ny),key(x,y));queue.push([nx,ny]);}}
     const path=[];
     if(found){let k=key(tx,ty);while(k!==-1&&k!==key(sx,sy)){path.unshift({x:(k%W+.5)*T,y:(Math.floor(k/W)+.5)*T});k=prev.get(k);}path.pop();}
+    else{const d=Math.hypot(to.x-from.x,to.y-from.y),n=Math.max(1,Math.ceil(d/T));for(let k=1;k<n;k++)path.push({x:from.x+(to.x-from.x)*k/n,y:from.y+(to.y-from.y)*k/n});}
     path.push({x:to.x,y:to.y});
     return {path,i:0,stuck:0};
   }
   // 지금 있는 층에서 목적지 층으로 가려면 지나야 하는 첫 문·계단의 자리.
+  function portalHops(target){const seen=new Set([S.mapId]),queue=[[S.mapId,0]];for(let i=0;i<queue.length;i++){const [id,d]=queue[i];if(id===target)return d;for(const p of F.MAPS[id]?.portals||[]){if(!p.to||seen.has(p.to))continue;seen.add(p.to);queue.push([p.to,d+1]);}}return 1;}
+  let npcPending=[];
   function portalToward(target){
     const seen=new Set([S.mapId]),queue=[[S.mapId,null]];
     for(let i=0;i<queue.length;i++){const [id,first]=queue[i];if(id===target&&first)return {x:(first.x+first.w/2)*T,y:(first.y+first.h/2)*T};
@@ -1435,7 +1439,7 @@
         if(old && !old.leaving && !!old.arrival===!!o.arrival && Math.abs(old.homeX-spot.x)<1 && Math.abs(old.homeY-spot.y)<1) return old;
         if(old&&!old.arrival&&!o.arrival)return {...base,x:old.x,y:old.y,face:old.face,walkTime:old.walkTime||0,travel:npcTravel(old,spot)};
         const from=!old&&!o.arrival&&npcWhere[o.id]&&npcWhere[o.id]!==S.mapId?portalToward(npcWhere[o.id]):null;
-        if(from)return {...base,x:from.x,y:from.y,face:'down',walkTime:0,travel:npcTravel(from,spot)};
+        if(from){const who={...base,x:from.x,y:from.y,face:'down',walkTime:0,travel:npcTravel(from,spot)},hops=portalHops(npcWhere[o.id]);if(hops>1){npcPending=npcPending.filter(p=>p.n.id!==o.id).concat({n:who,wait:(hops-1)*7});return null;}return who;}
         return {...base,x:spot.x,y:spot.y,face:'down',walkTime:0};
       });
       for(const old of before){
@@ -1444,7 +1448,7 @@
         const door=where[old.id]&&where[old.id]!==S.mapId?portalToward(where[old.id]):null;
         if(door)next.push({...old,leaving:true,destination:null,travel:npcTravel(old,door)});
       }
-      npcs=next;npcWhere=where;
+      npcs=next.filter(Boolean);npcWhere=where;npcPending=npcPending.filter(p=>here.some(o=>o.id===p.n.id)&&!npcs.some(n=>n.id===p.n.id));
       miniDirty=true;
     }
     const speeds={ciel:22,sebastian:27,meyrin:26,bard:23,tanaka:17};
@@ -1494,6 +1498,7 @@
       else n.walkTime=0;
     }
     if(npcs.some(n=>n.gone))npcs=npcs.filter(n=>!n.gone);
+    if(npcPending.length){for(const p of npcPending)p.wait-=dt;const ready=npcPending.filter(p=>p.wait<=0);if(ready.length){npcPending=npcPending.filter(p=>p.wait>0);npcs=npcs.concat(ready.map(p=>p.n));}}
   }
   function update(dt,time){
     if(paused())return;cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;
@@ -1853,7 +1858,7 @@
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});
+    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';}};renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');requestAnimationFrame(frame);
   }

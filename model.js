@@ -17,7 +17,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const SAVE_MIGRATION_KEY = 'phantomhive-garden-slots-migrated-v1';
   const SAVE_FORMAT = 'phantomhive-garden-slot';
   const CROPS = {
-    turnip: { id: 'turnip', name: '순무', days: 2, price: 14, sell: 42, color: '#e7ded2', leaf: '#72a34b', icon: '🥬', description: '이틀이면 자라는 첫 채소. 주방 납품에 필요합니다.' },
+    turnip: { id: 'turnip', name: '순무', days: 2, price: 14, sell: 42, color: '#e7ded2', leaf: '#72a34b', icon: '🥬', description: '나흘이면 자라는 첫 채소. 주방 납품에 필요합니다.' },
     carrot: { id: 'carrot', name: '당근', days: 3, price: 22, sell: 68, color: '#e49039', leaf: '#6b9d4c', icon: '🥕', description: '달고 단단한 당근. 따뜻한 수프의 재료입니다.' },
     potato: { id: 'potato', name: '감자', days: 4, price: 28, sell: 92, color: '#c8a16b', leaf: '#668d4c', icon: '🥔', description: '포슬포슬한 감자. 든든한 도시락을 만들 수 있습니다.' },
     strawberry: { id: 'strawberry', name: '딸기', days: 4, regrow: 2, price: 55, sell: 68, color: '#d95b64', leaf: '#669d51', icon: '🍓', description: '첫 수확 뒤에도 이틀마다 다시 열매를 맺습니다.' },
@@ -1169,7 +1169,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (id === 'gardenExtension' || id === 'greenhouse') syncGardenPlots(s);
     const delivery = receiveItems(s, q.rewards.items);
     const recipient = id === 'greenhouse' ? 'tanaka' : 'sebastian';
-    s.relationships[recipient] = Math.min(100, (+s.relationships[recipient] || 0) + 10);
+    s.relationships[recipient] = Math.min(100, Math.round(((+s.relationships[recipient] || 0) + 2) * 100) / 100);
     const events = {
       prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겼습니다. 남쪽 화단에서 길러 응접실에 쓸 꽃 세 송이를 준비하세요.'],
       firstHarvest: ['세바스찬', '피니, 모양도 단단함도 나쁘지 않군요. 오늘 저녁에 쓰겠습니다.', '다음 주방 납품은 당근과 감자입니다. 남쪽 채소밭 정비도 맡아 주세요.'],
@@ -1189,7 +1189,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function interactNPC(s, id) {
     if (!DIALOGUE[id]) return result(false, '지금은 대화할 수 없습니다.');
-    if (!s.talkedToday[id]) { s.relationships[id] = (+s.relationships[id] || 0) + 2; s.talkedToday[id] = true; }
+    if (!s.talkedToday[id]) { s.relationships[id] = Math.round(((+s.relationships[id] || 0) + .8) * 100) / 100; s.talkedToday[id] = true; }   // 하루 첫 대화 +20점
     let index = (s.day - 1) % DIALOGUE[id].length;
     const gardenDuties = ['gardenExtension', 'receptionFlowers', 'pantryDelivery', 'rareTrial', 'orchardStart'];
     if (id === 'sebastian') index = !s.quests.prepare ? 0 : !s.quests.firstHarvest ? 1 : gardenDuties.some(q => !s.quests[q]) ? 2 : 3;
@@ -1209,7 +1209,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (s.giftsToday[npcId]) return result(false, '오늘은 이미 선물을 건넸습니다.');
     if (!removeItem(s, itemId, 1)) return result(false, '이 물품을 가지고 있지 않습니다.');
     const favorites = { ciel: ['strawberry','jam'], sebastian: ['herb','tea'], bard: ['potato','carrot','lunch'], meyrin: ['rose','strawberry'], tanaka: ['tea','herb'] };
-    const liked = favorites[npcId].includes(itemId); const amount = liked ? 8 : 4; s.relationships[npcId] += amount; s.giftsToday[npcId] = true; save(s);
+    const liked = favorites[npcId].includes(itemId); const amount = liked ? 1.8 : .8; s.relationships[npcId] += amount; s.giftsToday[npcId] = true; save(s);
     return result(true, `${NPC_NAMES[npcId]}에게 ${josa(ITEMS[itemId].name, '을', '를')} 건넸습니다. 친밀도 +${amount}`, { liked, amount });
   }
   function gather(s, objectId, mapId = s.mapId) {

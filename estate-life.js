@@ -41,7 +41,7 @@
       if(!e.terrace||s.mapId!=='garden'||e.teaWeek===week(s))return fail('다과회는 매주 한 번 뒤뜰에서 열 수 있습니다.');
       if(!enough(s,menu(s)))return fail('이번 주 다과를 준비하세요.');
       pay(s,menu(s));e.teaWeek=week(s);
-      for(const id of Object.keys(F.NPC_NAMES))s.relationships[id]=Math.min(100,(s.relationships[id]||0)+3);
+      for(const id of Object.keys(F.NPC_NAMES))s.relationships[id]=Math.min(100,(+s.relationships[id]||0)+2);
       s.gold+=192;s.stats.earned+=192;
       const gift=F.receiveItems(s,{[F.featuredCrop(s,1)+'_seed']:5});
       text=`전원 친밀도 +3 · £192 · ${F.ITEMS[F.featuredCrop(s,1)+'_seed'].name} 5개${gift.text?' · '+gift.text:''}`;record(s,'뒤뜰 다과회',text);

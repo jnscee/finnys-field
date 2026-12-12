@@ -536,7 +536,7 @@
       } });
       if (num(c.bonds[npc]) >= 3 && s.day - num(c.hang[npc]?.day) >= 7) out.push({ title: '함께 시간 보내기 (30분)', start: () => {
         const h = HANG[npc], n = num(c.hang[npc]?.n); c.hang[npc] = { day: s.day, n: n + 1 };
-        s.relationships[npc] = (+s.relationships[npc] || 0) + 3; F.advanceMinutes(s, 30); const got = grant(s, h[0]); F.save(s);
+        s.relationships[npc] = Math.round(((+s.relationships[npc] || 0) + .8) * 100) / 100; F.advanceMinutes(s, 30); const got = grant(s, h[0]); F.save(s);
         return ok(`${N[npc]}${josa(N[npc], '과', '와')} 시간을 보냈습니다 · 친밀도 +3 · ${got}`, { lines: h[1 + n % 2], sceneTitle: '함께 보내는 시간' });
       } });
       if (npc === 'sebastian' && c.cat.adopted && !c.cat.told) out.push({ title: '일화 · 정원의 고양이', start: () => {

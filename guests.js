@@ -55,13 +55,13 @@
         'frances|머리카락은 여전히 흐트러져 있지만…… 일은 흐트러지지 않았어.', 'frances|팬텀하이브의 정원사로 인정하지. 시엘을 잘 부탁한다.'] }] },
     soma: { name: '소마', role: '벵골의 왕자', when: [4, 11], hours: [600, 1080], at: ['garden', 24.4, 16.7], rain: ['hall', 'dining'],
       style: { skin: '#b9825a', hair: '#5a3f7a', hairLight: '#7b5ea0', coat: '#e7d8b0', coatLight: '#f6ecd0', pants: '#d9b24a', height: 46 },
-      hello: ['오오, 피니! 오늘은 무엇을 캤느냐!', '피니! 이 몸이 놀러 와 주었다!', '시엘은 또 일이냐. 재미없는 녀석이다!'],
-      chat: ['영국의 겨울은 춥다! 그래도 이 정원의 온실은 벵골 같아서 좋구나.', '아그니의 카레는 세계 제일이다. 너도 먹어 보면 안다!', '이 몸도 밭을 갈아 보고 싶다! ……괭이가 생각보다 무겁구나.'],
-      love: ['curry', 'curry_bun'], like: ['tomato', 'potato', 'apple', 'corn', 'chai'], thanks: '오오! 이 몸에게 바치는 것이냐! 기특하다, 피니!',
-      requests: [{ title: '왕자의 밭 체험', want: { turnip: 5 }, reward: { gold: 250 }, ask: '이 몸이 직접 뽑았다고 시엘에게 자랑하고 싶다! 순무를 다섯 개 가져와라!', done: '하하하! 이건 이 몸이 뽑은 순무다! ……라고 말해도 되겠지?' }],
+      hello: ['오, 피니! 오늘은 뭐 캤어?', '피니! 나 놀러 왔어!', '시엘은 또 일해? 진짜 재미없는 녀석이라니까.'],
+      chat: ['영국 겨울은 너무 추워! 그래도 여기 온실은 벵골 같아서 좋아.', '아그니 카레는 세계 최고야. 너도 먹어 보면 알 거야!', '나도 밭 좀 갈아 볼래! ……괭이가 생각보다 무겁네.'],
+      love: ['curry', 'curry_bun'], like: ['tomato', 'potato', 'apple', 'corn', 'chai'], thanks: '오, 나 주는 거야? 고마워, 피니!',
+      requests: [{ title: '왕자의 밭 체험', want: { turnip: 5 }, reward: { gold: 250 }, ask: '시엘한테 내가 직접 뽑았다고 자랑하고 싶어! 순무 다섯 개만 갖다줄래?', done: '하하하! 이거 내가 뽑은 순무야! ……라고 해도 되지?' }],
       bonds: [{ rel: 40, title: '왕자의 화분', reward: { gold: 300, items: { tomato_seed: 4 } }, memory: '소마 님이 벵골에서 가져온 씨앗을 화분에 심으셨다. 매주 보러 오시겠다고 한다.', lines: [
-        'soma|피니! 이 몸에게도 화분을 하나 다오. 벵골에서 가져온 씨앗을 심을 것이다.', '피니안|좋아요! 흙은 이만큼 담고, 물은 손가락 한 마디만큼 주세요.',
-        'soma|……싹이 나지 않으면 어쩌지. 이 몸은 무엇 하나 스스로 해 본 적이 없다.', '피니안|매일 들여다보면 꼭 나와요. 저도 처음에는 순무 하나 못 키웠는걸요.', 'soma|그렇군! 그러면 매주 보러 오겠다. 이 몸의 화분을 잘 지켜라, 피니!'] }] },
+        'soma|피니! 나도 화분 하나 줘. 벵골에서 가져온 씨앗 심어 볼래.', '피니안|좋아요! 흙은 이만큼 담고, 물은 손가락 한 마디만큼 주세요.',
+        'soma|……싹 안 나면 어떡하지. 나 뭘 직접 해 본 적이 별로 없거든.', '피니안|매일 들여다보면 꼭 나와요. 저도 처음에는 순무 하나 못 키웠는걸요.', 'soma|그렇구나! 그럼 매주 보러 올게. 내 화분 잘 부탁해, 피니!'] }] },
     agni: { name: '아그니', role: '소마의 집사', when: [4, 11], hours: [600, 1080], at: ['hall', 'kitchen'], rain: ['hall', 'kitchen'],
       style: { skin: '#a87650', hair: '#e8e6e0', hairLight: '#f6f5f1', coat: '#2f6a4f', coatLight: '#4f8c6f', pants: '#e6e0cc', height: 52 },
       hello: ['나마스테, 피니안 님. 오늘도 좋은 흙냄새가 납니다.', '피니안 님, 소마 님이 폐를 끼치고 있지는 않습니까?', '오늘도 신께서 이 밭을 굽어보고 계십니다.'],
@@ -139,7 +139,7 @@
   const cast = lines => lines.map(l => { const m = typeof l === 'string' && /^([a-z]+)\|(.*)$/s.exec(l); return m && ALL_NAMES[m[1]] ? { speaker: m[1], text: m[2] } : l; });
 
   /* ---------------- 상태 ---------------- */
-  function gstate(s, id) { const c = ensure(s); if (!rec(c.guests[id])) c.guests[id] = {}; const g = c.guests[id]; g.rel = num(g.rel); g.req = num(g.req); g.bond = num(g.bond); return g; }
+  function gstate(s, id) { const c = ensure(s); if (!rec(c.guests[id])) c.guests[id] = {}; const g = c.guests[id]; g.rel = Number.isFinite(+g.rel) ? +g.rel : 0; g.req = num(g.req); g.bond = num(g.bond); return g; }
   function saga(s) { const c = ensure(s); return c.saga; }
   const WEEK = ['토', '일', '월', '화', '수', '목', '금'];
   const visitDays = g => g.when.map(d => `${d >= 1 && d <= 7 ? '1·3' : '2·4'}째 주 ${WEEK[d % 7]}요일`).join(' · ');
@@ -243,7 +243,7 @@
     if (!g || !st) return fail('건넬 수 없습니다.');
     if (!F.GIFT_TYPES.includes(I[k]?.type) || !(num(s.inventory[k]) > 0)) return fail('선물할 수 없는 물건입니다.');
     if (st.gift === s.day) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
-    const tier = g.love.includes(k) ? 12 : g.like.includes(k) ? 8 : 4; F.removeItem(s, k, 1); st.gift = s.day; st.rel += tier; F.save(s);
+    const tier = g.love.includes(k) ? 3.2 : g.like.includes(k) ? 1.8 : .8; F.removeItem(s, k, 1); st.gift = s.day; st.rel += tier; F.save(s);
     return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도 +${tier}`, { dialogue: [g.thanks], liked: tier > 4 });
   }
   G.arrivalPose = (s,id,fraction) => {
@@ -291,9 +291,9 @@
     { title: '왕자의 카레빵', who: 'agni', cost: { potato: 10, carrot: 10, tomato: 8 }, reward: { gold: 300, recipes: ['curry', 'curry_bun'] },
       goal: '아그니에게 감자 10개, 당근 10개, 토마토 8개를 가져가세요.', memory: '아그니 씨에게 카레와 카레빵 만드는 법을 배웠다. 소마 님이 다음에는 내가 만든 카레빵을 드시겠다고 한다.', lines: [
         'agni|피니안 님, 소마 님께서 이 밭의 채소로 만든 카레를 드시고 싶다고 하십니다.', '피니안|감자랑 당근, 토마토예요! 오늘 아침에 캤어요.',
-        'agni|훌륭합니다. 흙이 좋으면 채소가 달고, 채소가 달면 향신료를 줄여도 됩니다.', 'soma|아그니! 냄새만으로 배가 고프다! 피니, 너도 앉아라!',
-        'agni|피니안 님, 팬텀 사의 카레빵을 아십니까? 이 카레를 빵 반죽에 싸서 튀긴 것입니다.', 'agni|만드는 법을 적어 드리겠습니다. 바르도 님의 주방에서도 만드실 수 있을 겁니다.',
-        'soma|다음에 올 때는 피니가 만든 카레빵을 먹겠다! 약속이다!'] },
+        'agni|훌륭합니다. 흙이 좋으면 채소가 달고, 채소가 달면 향신료를 줄여도 됩니다.', 'soma|아그니! 냄새만 맡아도 배고파! 피니, 너도 앉아!',
+        'agni|피니안 님, 팬텀 사의 카레빵을 아십니까? 이 카레를 빵 반죽에 싸서 튀긴 것입니다.', 'agni|만드는 법은 세바스찬 님께 전해 두겠습니다. 저택 주방에서도 만드실 수 있을 겁니다.',
+        'soma|다음에 올 땐 피니가 만든 카레빵 먹을래! 약속이야!'] },
     { title: '여왕의 집사들', who: 'grey', cost: { curry_bun: 4, white_tart: 3 }, reward: { gold: 500, items: { fertilizer: 10 } },
       goal: '찰스 그레이에게 카레빵 4개와 백딸기 타르트 3개를 가져가세요.', memory: '여왕 폐하께서 가든파티 식탁을 내 밭에 맡기고 싶어 하신다. 조건은 특상품만 올리는 것이다.', lines: [
         'grey|아, 이 집이지? 카레빵 냄새가 대문까지 났단 말이지. ……음, 음! 이거 맛있네!', 'phipps|그레이. 용건이 먼저다.',
@@ -312,8 +312,8 @@
         'meyrin|식탁보도 한 장도 안 찢었습니다요! 피니 씨의 꽃을 가운데에 놓았습니다요!', 'tanaka|호호호. 선대께서도 이 정원의 수확물이 왕실 식탁에 오르는 날은 보지 못하셨지요.',
         'snake|……잘됐다, 라고 모두가 말했어. 나도 그렇게 생각해.', 'grey|폐하, 이쪽이 그 흰 딸기입니다. 아, 제 몫은 따로 빼 뒀어요.',
         'phipps|폐하께서 전하라 하셨다. “흙을 사랑하는 아이가 기른 것은 맛이 정직하구나. 정원사에게 고맙다고 전해 다오.”', 'lizzy|시엘, 들었어? 피니가 여왕 폐하께 칭찬받았어! 너무 멋져!',
-        'soma|당연하다! 이 몸의 친구의 정원사니까!', 'ciel|……시끄러워. 조용히 좀 해.', 'ciel|피니.', '피니안|네, 도련님!',
-        'ciel|여왕 폐하의 식탁에 올랐다고 달라지는 건 없어. 내일도 물 주고, 잡초 뽑고, 장부 적어.', 'ciel|……잘했어. 이 정원은 네 거야. 앞으로도 계속.', '피니안|네! 내일도, 그다음 날도요! 여기는 제 밭이니까요!'] }
+        'soma|당연하지! 내 친구네 정원사잖아!', 'ciel|……시끄러워. 조용히 좀 해.', 'ciel|피니.', '피니안|네, 도련님!',
+        'ciel|여왕 폐하의 식탁에 올랐다고 달라지는 건 없어. 내일도 물 주고, 잡초 뽑고, 보고하러 와.', 'ciel|……잘했어. 이 정원은 네 거야. 앞으로도 계속.', '피니안|네! 내일도, 그다음 날도요! 여기는 제 밭이니까요!'] }
   ];
   // 본편은 철을 따라 열린다: 2장 여름, 3장 여름 15일, 4장 가을, 5장 가을 15일, 6장 겨울, 마지막 장은 이듬해 봄부터.
   const SAGA_FROM = [29, 43, 57, 71, 85, 113], sagaDate = d => { const x = F.getSeason({ day: d }); return `${x.year > 1 ? x.year + '년째 ' : ''}${x.name} ${x.day}일`; };
@@ -376,13 +376,13 @@
     if (!st.met) { st.met = s.day; F.save(s); }
     const story = sagaScene(s, id); if (story) choices.push(story);
     choices.push({ text: '이야기 나누기', start: () => {
-      const first = st.talked !== s.day; if (first) { st.talked = s.day; st.rel += 2; st.chat = num(st.chat) + 1; F.save(s); }
+      const first = st.talked !== s.day; if (first) { st.talked = s.day; st.rel = Math.round((st.rel + .8) * 100) / 100; st.chat = num(st.chat) + 1; F.save(s); }
       return ok(first ? `${g.name} 친밀도 +2` : '', { lines: [pick(g.chat, num(st.chat))] });
     } });
     const rq = g.requests[st.req];
     if (rq) choices.push(st.asked ? { text: `부탁 · ${rq.title} (${costText(rq.want)})`, start: () => {
       if (!has(s, rq.want)) return fail(`${rq.title}에는 ${costText(rq.want)}${josa(costText(rq.want), '이', '가')} 필요합니다.`);
-      spend(s, rq.want); st.req++; st.asked = false; st.rel += 8; const got = grant(s, rq.reward);
+      spend(s, rq.want); st.req++; st.asked = false; st.rel += 6; const got = grant(s, rq.reward);
       remember(s, `${g.name}의 부탁 · ${rq.title}`, `${costText(rq.want)}${josa(costText(rq.want), '을', '를')} 가져다주었다.`); F.save(s);
       return ok(`부탁 완료 · ${g.name} 친밀도 +8 · ${got}`, { lines: [rq.done], sceneTitle: rq.title });
     } } : { text: `부탁 듣기 · ${rq.title}`, start: () => { st.asked = true; F.save(s); return ok(`부탁 · ${rq.title} · ${costText(rq.want)}`, { lines: [rq.ask], sceneTitle: rq.title }); } });

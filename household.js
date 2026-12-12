@@ -259,7 +259,7 @@
     if(action==='finish'){
       if(!q.ready||q.done)return fail('부탁을 먼저 마쳐 주세요.');
       if(q.it&&!F.removeItem(s,q.key,q.n))return fail('건넬 물건이 부족합니다.');
-      s.gold+=q.reward;s.relationships[id]=score+4;
+      s.gold+=q.reward;s.relationships[id]=score+6;
       d.last=q.index;d.index=null;d.paid=s.day;d.count=num(d.count)+1;
       return finish(`부탁 완료 · ${coin(q.reward)} · 친밀도 +4`,q.end,'quest');
     }

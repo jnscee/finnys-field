@@ -86,7 +86,7 @@
     { id: 'lizzy_violet', from: '엘리자베스', title: '꽃 답례', when: s => grel(s, 'lizzy') >= 12, gift: { violet: 2 },
       body: '피니! 지난번 꽃 정말 고마웠어! 시엘 방에도 하나 꽂아 뒀어. 답례로 제비꽃을 보낼게. 귀여운 화단으로 만들어 줘!' },
     { id: 'soma_bun', from: '소마', title: '왕자의 하사품', when: s => grel(s, 'soma') >= 12, gift: { curry_bun: 1 },
-      body: '정원사여! 이 몸이 벵골의 향신료로 만든 카레빵이다! 감사히 먹어라! ……아그니가 만들었지만 말이다!' },
+      body: '피니! 벵골 향신료로 만든 카레빵이야! 맛있게 먹어! ……사실 아그니가 만들었어.' },
     { id: 'tanaka_book', from: '다나카', title: '두꺼워진 도감', when: s => count(s) >= 20, gift: { fertilizer: 3 },
       body: '도감이 꽤 두꺼워졌더군요. 호호호. 옛 정원사가 쓰던 퇴비를 조금 드리지요.' },
     { id: 'ciel_ending', from: '시엘', title: '가든파티 건', when: s => !!ensure(s).saga?.ended, gold: 480,

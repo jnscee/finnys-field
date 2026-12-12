@@ -36,9 +36,28 @@
   const relState = s => { const c = ensure(s), w = Math.floor((s.day - 1) / 7); if (!rec(c.relDay) || c.relDay.day !== s.day) c.relDay = { day: s.day, talk: {} }; if (!rec(c.relDay.talk)) c.relDay.talk = {}; if (!rec(c.relWeek) || c.relWeek.week !== w) c.relWeek = { week: w, gifts: {} }; return c; };
   function talkGain(s, id) {
     const c = relState(s); if (c.relDay.talk[id] || !(id in (s.relationships || {}))) return 0;
-    c.relDay.talk[id] = 1; s.relationships[id] = r1(val(s.relationships[id]) + TALK); return TALK;
+    if (s.talkedToday?.[id]) { c.relDay.talk[id] = 1; return 0; }   // 오늘 이미 말을 걸었다
+    c.relDay.talk[id] = 1; if (rec(s.talkedToday)) s.talkedToday[id] = true; s.relationships[id] = r1(val(s.relationships[id]) + TALK); return TALK;
   }
   const label = n => n > 0 ? '친밀도가 올랐습니다' : n < 0 ? '친밀도가 내려갔습니다' : '친밀도는 그대로입니다';
+  // 하루에 한 사람당 오를 수 있는 양: 대화 0.8 + 아주 좋아하는 선물 3.2 = 4. 부탁·장면·축제·생일 선물은 그만큼 더 허용한다.
+  const DAY_CAP = 4;
+  function bonus(s, id, n) { const c = relState(s); if (!rec(c.relDay.bonus)) c.relDay.bonus = {}; c.relDay.bonus[id] = val(c.relDay.bonus[id]) + n; }
+  const save0 = F.save;
+  F.save = (s, ...rest) => {
+    try {
+      const c = relState(s); if (!rec(c.relDay.base)) c.relDay.base = {};
+      // 예전 규칙으로 너무 빨리 오른 친밀도를 한 번만 되돌린다(하루 2까지 오른 것으로 친다).
+      if (!c.relFix) { c.relFix = 1; const top = Math.max(2, num(s.day) * 2); for (const id of Object.keys(s.relationships || {})) if (val(s.relationships[id]) > top) s.relationships[id] = top; for (const g of Object.values(c.guests || {})) if (rec(g) && val(g.rel) > top) g.rel = top; c.relDay.base = {}; }
+      for (const id of Object.keys(s.relationships || {})) {
+        const v = val(s.relationships[id]); if (!(id in c.relDay.base)) { c.relDay.base[id] = v; continue; }
+        const cap = r1(val(c.relDay.base[id]) + DAY_CAP + val(c.relDay.bonus?.[id]));
+        if (v > cap) s.relationships[id] = cap;
+        if (v > 100) s.relationships[id] = 100;
+      }
+    } catch (e) { /* 저장은 계속한다 */ }
+    return save0(s, ...rest);
+  };
   const H = window.Household, act = H?.act;
   if (act) H.act = (s, id, action) => {
     const before = val(s.relationships?.[id]), r = act(s, id, action);
@@ -48,12 +67,12 @@
     if (/^reply/.test(action)) { s.relationships[id] = before; gain = talkGain(s, id); }
     else if (/^gift:/.test(action)) {
       const n = num(c.relWeek.gifts[id]);
-      if (n >= 2) gain = 0; else { c.relWeek.gifts[id] = n + 1; gain = delta >= 20 ? 6.4 : delta >= 10 ? 3.2 : delta >= 6 ? 1.8 : delta >= 3 ? .8 : -.8; }
+      if (n >= 2) gain = 0; else { c.relWeek.gifts[id] = n + 1; gain = delta; if (delta > 4) bonus(s, id, delta - 4); }
       s.relationships[id] = r1(Math.max(0, before + gain));
       if (n >= 2) r.text = (r.text || '') + ' 이번 주에는 이미 선물을 두 번 했습니다.';
     }
-    else if (action === 'finish') { gain = QUEST; s.relationships[id] = r1(before + gain); }
-    else { gain = Math.min(delta, 4); s.relationships[id] = r1(before + gain); }
+    else if (action === 'finish') { gain = QUEST; bonus(s, id, QUEST); s.relationships[id] = r1(before + gain); }
+    else { gain = Math.min(delta, .8); s.relationships[id] = r1(before + gain); }
     if (r.text) r.text = r.text.replace(/친밀도 [+-]?\d+/, label(gain));
     F.save(s); return r;
   };
@@ -71,5 +90,5 @@
       today(s); F.save(s);
     }
   });
-  G.dailyCard = card; G.dailyToday = s => progress(s, today(s)); G.talkGain = talkGain;
+  G.dailyCard = card; G.dailyToday = s => progress(s, today(s)); G.talkGain = talkGain; G.relBonus = bonus;
 })();
