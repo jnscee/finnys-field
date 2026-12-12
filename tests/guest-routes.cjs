@@ -9,12 +9,12 @@ global.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(
 for (const name of ['model','content','life','guests','fields','manor','after','more','together','daily']) require('../'+name+'.js');
 const F=FarmModel,G=GardenContent,T=F.TILE, maps=Object.values(F.MAPS);
 const visitors={
-  edward:[[9],660,960,'foyer','garden','study'],
+  edward:[[9],660,960,'grandFoyer','garden','study'],
   lizzy:[[2,9],600,1020,'reception','garden','privateLounge'],
-  frances:[[2],600,900,'foyer','garden','dining'],
+  frances:[[2],600,900,'grandFoyer','garden','dining'],
   soma:[[4,11],600,1080,'kitchen','garden','musicRoom'],
   agni:[[4,11],600,1080,'kitchen','dining','kitchen'],
-  phipps:[[6,13],780,960,'foyer','garden'],
+  phipps:[[6,13],780,960,'grandFoyer','garden'],
   grey:[[6,13],780,960,'dining','kitchen'],
   nina:[[8],660,960,'reception','linenRoom','privateLounge'],
   lau:[[1,7],840,1080,'reception','study','reception']
@@ -90,8 +90,10 @@ function checkTrail(id,start,end,expected,exiting=false) {
 for (const [id,[days,start,end,...stops]] of Object.entries(visitors)) {
   assert.deepEqual(G.GUESTS[id].when,days);
   assert.deepEqual(G.GUESTS[id].hours,[start,end]);
-  s.day=days[0];s.minutes=start;s.quests.firstHarvest=false;
-  assert(!G.guestPresent(s,id));assert(!G.coachAt(s));assert(G.guestPresent(s,'snake'));
+  s.day=days[0];s.minutes=start;s.quests.firstHarvest=false;s.flags.opened=false;s.stats.harvested=0;
+  if(s.day<4){assert(!G.guestPresent(s,id));assert(!G.coachAt(s));}
+  else assert(F.opened(s));
+  assert(G.guestPresent(s,'snake'));
   s.quests.firstHarvest=true;
   if (['phipps','grey'].includes(id)) {
     s.content.saga.stage=2;assert(!G.guestPresent(s,id));assert(!G.coachAt(s));

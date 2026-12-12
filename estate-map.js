@@ -102,12 +102,11 @@
         out+=rect(x,16.65,11.85,1.52,'#514f65',.18)+rect(x,17.7,11.85,.45,'#ba9469');
         for(let i=0;i<5;i++)out+=rect(x+.7+i*2.35,16.87,.53,.58,'#f7d58f');
       }
-      for (const x of [7,16.6]) for (const y of [4.6,11.5]) {
-        out+=rect(x,y,4.4,1,'#709662',.35)+repeat(5,i=>use('flower',x+.42+i*.88,y+.63,.52));
-      }
       for (const b of m.solids) {
+        if(b.kind==='parterre')out+=rect(b.x,b.y-.53,b.w,b.h+.53,'#427351',.22)+repeat(5,i=>use('flower',b.x+.42+i*.85,b.y,.56));
+        if(b.kind==='griffin')out+=circle(b.x+.33,b.y+.15,.44,'#f4d492');
         if (b.kind==='gardenBench') out+=rect(b.x,b.y,b.w,b.h,'#885f42',.1);
-        if (b.kind==='birdbath') out+=circle(b.x+.5,b.y+.3,.56,'#fff4cc')+circle(b.x+.5,b.y+.3,.42,'#74afc4');
+        if (b.kind==='birdbath') out+=circle(b.x+b.w/2,b.y+.65,1.23,'#fff4cc')+circle(b.x+b.w/2,b.y+.65,.99,'#74afc4');
       }
     }
     const trees=[];
@@ -134,7 +133,7 @@
     if(meadow) {
       out+=repeat(12,i=>use('flower',9.6+i*1.98+(i>=6?.76:0),8.25,.99));
       out+=repeat(9,i=>use('flower',9.6+i*1.05,21.8,.84));
-      out+=repeat(7,i=>use('tree',32.8+i,3.2+(i%2),1.1));
+
       out+=rect(31.6,11.45,2.2,.79,'#a77349')+rect(31.66,11.51,2.08,.28,'#efc187');
       out+=circle(14.7,20.2,1.05,'#c99463')+circle(14.7,20,1,'#fff4cf')+use('flower',14.7,20,.96)+use('crate',18.12,12.26,.95);
       out+=rect(23.8,28.8,6.4,4.4,'#e4d9b8')+rect(24,29,6,4,'#c3a186');
@@ -224,7 +223,7 @@
       const {x,y,w,h,kind}=b;
       if(kind==='wall')out+=rect(x,y,w,h,'#665747',.045)+rect(x+.04,y+.035,Math.max(.04,w-.08),Math.max(.03,h-.16),'#9d896b',.04);
       else if(kind==='stairs')out+=rect(x,y,w,h,'#5f7d8b')+repeat(7,i=>rect(x+.12,y+.06+i*h/7,w-.24,h/7-.11,'#f2f1d8',.04));
-      else if(!kind.startsWith('painting'))out+=rect(x,y,w,h,'#76624d44',.08);
+      else out+=rect(x,y,w,h,'#76624d44',.08);
     }
     return out;
   }
@@ -414,7 +413,8 @@
         const start=zone===current?{x:S.player.x/F.TILE,y:S.player.y/F.TILE}:prev?{x:prev.spawn.x/F.TILE,y:prev.spawn.y/F.TILE}:null;
         const goal=edges[pos]?centre(edges[pos]):zone===target?.map?target.point:null;
         const points=walkingLine(F,map,start,goal);
-        return `<div class="em-panel">${overview?`<h4>${names[zone]}</h4>`:''}${atlas(F,S,npcs,map,quest,target,points)}</div>`;
+        const size=overview?` style="width:${100*map.w/F.MAPS[sub[1]].w}%;margin-inline:auto"`:'';
+        return `<div class="em-panel"${size}>${overview?`<h4>${names[zone]}</h4>`:''}${atlas(F,S,npcs,map,quest,target,points)}</div>`;
       }
       const rooms=(m.rooms||[]).filter(landmark);
       const links=m.portals.map(p=>buttonTo(p.to,`<span>${exits[p.id]?.[0]||p.label}</span><b>${names[p.to]}${p.requiredFlag&&!S.flags[p.requiredFlag]?' · 잠김':'  ›'}</b>`,'em-link')).join('');
@@ -446,7 +446,8 @@
         overview=false;
         if(d.room){
           const map=F.MAPS[zone],r=map.rooms.find(o=>o.id===d.room);
-          const obj=d.room==='workRoom'?map.objects.find(o=>o.id==='room_tools'):null;
+          const facility={workRoom:'room_tools',reception:'reception_vase',dining:'diningTable',winterSalon:'salonSeat'}[d.room];
+          const obj=facility?map.objects.find(o=>o.id===facility):null;
           target={map:zone,id:r.id,label:roomName(r),point:centre(obj||r)};
         }else if(d.who){
           const obj=F.MAPS[zone].objects.find(o=>o.id===d.who&&o.kind==='npc');

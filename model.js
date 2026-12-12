@@ -93,9 +93,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   // The rendered base and the blocking rectangle share their front centre.
   const lamp = (x,y) => rect(x-.23,y-.32,.46,.32,'lamp');
   // Manor positions use one architectural plan; furniture keeps its character-relative size.
-  const HALL_W = 36, HALL_H = 27, HALL_LAYOUT_VERSION = 12;
+  const HALL_W = 36, HALL_H = 27, HALL_LAYOUT_VERSION = 13;
   const MANOR_FURNITURE_SCALE = .72;
-  const hallAt = (x, y) => ({ x: x * HALL_W / 1448, y: y * HALL_H / 1086 });
+  const hallAt = (x,y,map) => ({x:x*(map?.w||HALL_W)/1448, y:y*(map?.h||HALL_H)/1086});
+  const HOUSE_WIDTH = 28.9, HOUSE_AXIS = 20.7;
   const hallRect = (x, y, w, h, kind, facing = "down") => {
     const bounds = { ...hallAt(x, y), w: w * HALL_W / 1448, h: h * HALL_H / 1086 };
     if (!kind || kind === 'wall' || kind === 'stairs') return { ...bounds, kind };
@@ -119,6 +120,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     gardenRack:[45,25], keyCabinet:[43,23], bootStand:[44,24], guestScreen:[87,24],
     formalTable:[204,85], grandPiano:[111,50], cello:[43,23], harp:[62,36], scoreStand:[36,21],
     musicDesk:[75,35], desk:[76,36], earlDesk:[102,45], bookWheel:[64,34], globe:[44,24],
+    ridingBed:[78,70], princeBed:[84,72], teakBed:[75,68], campaignBed:[78,67],
+    silverBed:[79,70], quiltBed:[80,70], lacquerBed:[81,69], roseBed:[86,74],
+    saddleRack:[54,30], marigoldChest:[69,34], dressForm:[36,26], celadonCabinet:[78,32],
+    dressingTable:[66,36], guestLuggage:[60,29], craneScreen:[81,22], oakArmoire:[70,36],
+    mantel:[78,33], urn:[38,24], teaBrazier:[52,25], sewingMachine:[66,35],
+    divan:[99,36],teakSeat:[91,39],silverSeat:[94,39],berrySeat:[94,39],roseSeat:[96,38],
     canopyBed:[112,77], crestChest:[69,31], uniformValet:[49,24], mapCabinet:[44,25]
   };
   // Short end toward the aisle. Keep the footprint under the rotated sprite.
@@ -127,7 +134,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function furnish(list) {
     return list.map(([kind,cx,front,facing="down"])=>{
       const side=facing==='left'||facing==='right';
-      const [w,h]=kind.startsWith('painting')?[67,12]:(side && sideSize[kind] || furnishingSize[kind]);
+      const [w,h]=(side && sideSize[kind] || furnishingSize[kind]);
       const base=hallRect(cx-w/2,front-h,w,h);
       return {...frontFootprint(base,base.w*.87,base.h*.84),kind,facing,furnitureBase:base,fitted:true};
     });
@@ -137,7 +144,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       id: 'garden', name: '팬텀하이브 저택 · 뒤뜰', shortName: '뒤뜰 정원', w: 40, h: 42, ground: 'grass',
       solids: [
         lamp(5.8,10.1), lamp(18.5,17.5), lamp(22.2,19), lamp(7.4,24.3), lamp(30,19.4),
-        outdoorProp(9.2, 0, 22.8, 8.25, 'mansion', .85, 1.65), outdoorProp(5.15, 4.8, 4.05, 3.7, 'shed', .48, 1.15),
+        // Close the house and both planted wings all the way up to the map edge.
+        outdoorProp(HOUSE_AXIS-HOUSE_WIDTH/2,0,HOUSE_WIDTH,7.82,'mansion',0,7.82),
+        rect(0,0,HOUSE_AXIS-HOUSE_WIDTH/2,7.82,'tree'),
+        rect(HOUSE_AXIS+HOUSE_WIDTH/2,0,40-HOUSE_AXIS-HOUSE_WIDTH/2,7.82,'tree'),
+        outdoorProp(1.72,4.8,3.85,3.46,'shed',.28,1.15),
         rect(28.4, 13.0, 7.8, 5.7, 'pond'), rect(27.5, 14.0, 9.0, 3.8, 'pond'),
         outdoorProp(2.0, 16.5, 6.8, 5.1, 'greenhouse', .55, 1.25), outdoorProp(31.4, 19.7, 4.6, 3.5, 'shed', .48, 1.15),
         rect(8.3, 11.2, .15, 4.8, 'fence'), rect(17.35, 11.2, .15, 4.8, 'fence'),
@@ -154,12 +165,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         outdoorProp(10.45, 19.95, 1.1, .75, 'birdbath', .18, .36),
         rect(19.1, 24.5, .35, .6, 'archPost'), rect(21.95, 24.5, .35, .6, 'archPost'),
         rect(24.45, 24.45, .55, .55, 'orchardTree'), rect(27.25, 24.45, .55, .55, 'orchardTree'), rect(30.05, 24.45, .55, .55, 'orchardTree'),
-        rect(0, 0, 4.8, 8.1, 'tree'), rect(0, 10.0, 3.0, 6.1, 'tree'),
+        rect(0, 10.0, 3.0, 6.1, 'tree'),
         rect(37.3, 12.1, 2.7, 6.7, 'tree'), rect(0, 40.3, 17.4, 1.7, 'wall'), rect(22.7, 40.3, 17.3, 1.7, 'wall')
       ],
       objects: [
         { id: 'sebastian', kind: 'npc', x: 19, y: 10, label: '세바스찬', portrait: 'sebastian', role: '집사', color: '#28313b' },
-        { id: 'seedShop', kind: 'shop', x: 7.1, y: 8.9, label: '씨앗과 물품', color: '#bc9258' },
+        { id: 'seedShop', kind: 'shop', x: 3.65, y: 8.94, label: '씨앗과 물품', color: '#bc9258' },
         { id: 'shipping', kind: 'ship', x: 18.1, y: 12.3, label: '출하 상자' },
         { id: 'workbench', kind: 'workbench', x: 33.1, y: 23.7, label: '농기구 작업대' },
         { id: 'greenhouse', kind: 'greenhouse', x: 5.3, y: 22.15, label: '오래된 온실' },
@@ -178,17 +189,17 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       rooms: [
         { id: 'washroom', name:'세탁실', ...hallRect(52,332,139,146) },
         { id: 'kitchen', name: '주방', ...hallRect(52, 208, 523, 270) },
-        { id: 'reception', name: '대응접실', ...hallRect(874, 201, 522, 276) },
+        { id: 'silverPantry', name: '은식기실', ...hallRect(874, 201, 522, 276) },
         { id: 'servicePassage', name: '작업용품실', ...hallRect(52, 600, 110, 394) },
-        { id: 'dining', name: '연회 식당', ...hallRect(172, 743, 403, 251) },
-        { id: 'musicRoom', name: '연주실', ...hallRect(874, 742, 522, 252) },
+        { id: 'packingRoom', name: '식료품 포장실', ...hallRect(172, 743, 403, 251) },
+        { id: 'gardenOffice', name: '정원 관리실', ...hallRect(874, 742, 522, 252) },
         { id: 'foyer', name: '중앙 홀', ...hallRect(603, 326, 237, 702) },
         { id: 'crossHall', name: '1층 복도', ...hallRect(52, 502, 1344, 97) }
       ],
       solids: [
         hallRect(18, 42, 34, 1013, 'wall'), hallRect(1396, 42, 36, 1013, 'wall'),
         hallRect(52,42,638,35,'wall'), hallRect(758,42,638,35,'wall'), hallRect(52, 77, 523, 131, 'wall'), hallRect(874, 77, 522, 124, 'wall'),
-        hallRect(624,154,61,166,'stairs'),
+        hallRect(606,115,80,205,'stairs'),
         // Four open doors lead into the central hall. The crossing stays clear.
         hallRect(575, 42, 30, 297, 'wall'), hallRect(575, 420, 30, 82, 'wall'),
         hallRect(842, 42, 32, 297, 'wall'), hallRect(842, 420, 32, 82, 'wall'),
@@ -205,33 +216,34 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
           ['bench',317,442,'up'],['mangle',101,377,'right'],['tub',135,451],
           // Mudroom storage runs along both sides of the rear door.
           ['gardenRack',78,672],['bootStand',135,739,'left'],['keyCabinet',77,818,'right'],['bootStand',135,903,'left'],
-          // A conversation group and a separate tea alcove.
-          ['hallClock',908,254],['displayHutch',993,254,'right'],['giltSofa',1135,290],['displayHutch',1278,254,'left'],['fern',1360,250],
-          ['salonChair',1030,352,'right'],['marbleTea',1135,354],['salonChair',1240,352,'left'],
-          ['giltSofa',1135,449,'up'],['dessertCart',942,449,'right'],['fern',1001,453],['tea',1314,435,'left'],['chair',1368,444,'left'],
-          // Each cover section includes its own upholstered chairs.
-          ['formalTable',332,902],['candle',206,889],['candle',458,889],['fern',207,789],
-          ['displayHutch',524,796,'left'],['silverCart',533,865,'left'],['cloche',531,938,'left'],['fern',210,964],['dessertCart',426,965,'left'],
-          // Recital platform and two banks of chairs flanking a centre aisle.
-          ['cello',925,830,'right'],['scoreStand',998,827,'right'],['grandPiano',1109,841],['scoreStand',1210,827,'left'],['harp',1290,835,'left'],
-          ['fern',1363,793],['musicDesk',1337,944,'left'],['chair',1276,941,'right'],['fern',909,954],
-          ...[891,953].flatMap(y=>[969,1018,1067,1153,1202,1251].map(x=>['diningChair',x,y,'up'])),
+          // Butler's pantry. Clean glass, silver and tea sets leave by the west door.
+          ['displayHutch',932,254],['crockery',1020,253],['sink',1108,256],['crockery',1196,253],
+          ['displayHutch',1283,254],['hallClock',1360,254],
+          ['silverCart',947,308],['prepIsland',1105,363],['marbleTea',1227,359],
+          ['displayHutch',1355,366,'left'],['cloche',933,451],['silverCart',1016,451],
+          ['bench',1104,440,'up'],['teaBrazier',1280,452],['fern',1362,452],
+          // The service passage brings ingredients from the garden to the kitchen.
+          ['spiceChest',219,788],['oakArmoire',306,793],['spiceChest',379,789],['linen',534,789],
+          ['crockery',217,894],['cuttingTable',342,879],['chair',342,928,'up'],
+          ['guestLuggage',221,966],['prepIsland',487,934],['cloche',551,962],
+          // Garden office and equipment by the back entrance.
+          ['books',923,790],['mapCabinet',997,790],['keyCabinet',1053,790],['gardenRack',1217,792],
+          ['gardenRack',1273,792],['bootStand',1345,791],['desk',1030,880],['chair',1027,929,'up'],
+          ['globe',940,945],['bench',1186,952,'up'],['bootStand',1332,938],['fern',1363,863],
           ['hallClock',785,680],['fern',647,975],['fern',801,975]
         ])
       ],
       objects: [
         { id: 'bard', kind: 'npc', ...hallAt(430, 292), label: '바르도', portrait: 'bard', role: '요리사', color: '#d5bb79' },
         { id: 'meyrin', kind: 'npc', ...hallAt(770, 555), label: '메이린', portrait: 'meyrin', role: '하녀', color: '#805c71' },
-        { id: 'tanaka', kind: 'npc', ...hallAt(477, 911), label: '타나카', portrait: 'tanaka', role: '하우스 스튜어드', color: '#a99e91' },
         { id: 'stove', kind: 'stove', ...hallAt(345, 258), label: '주방 레인지 · 요리' },
         { id: 'pantry', kind: 'inspect', ...hallAt(117, 266), label: '식료품 선반' },
-        { id: 'kitchenSeat', kind:'inspect', rest:true, ...hallAt(319,462), label:'주방 긴의자 · 낮 휴식' },
-        { id: 'diningTable', kind: 'inspect', ...hallAt(330, 937), label: '식탁 · 식사' }
+        { id: 'kitchenSeat', kind:'inspect', rest:true, ...hallAt(319,462), label:'주방 긴의자 · 낮 휴식' }
       ],
       portals: [
         { id: 'grandDoor', ...hallRect(690,64,68,33), to: 'grandHall', spawn: hallSpawn(724,920,'up'), label:'북관 · 대현관 홀', sign:'대현관 ↑' },
         { id: 'hallExit', ...hallRect(681, 968, 86, 30), to: 'garden', spawn: { ...point(20.7, 9.6), face: 'down' }, label: '중앙 홀 후문 · 뒤뜰로', sign: '뒤뜰 ↓' },
-        { id: 'hallStairsUp', ...hallRect(624,323,61,32), to: 'hall2', spawn: hallSpawn(654,378), label: '2층 · 서재와 침실' }
+        { id: 'hallStairsUp', ...hallRect(606,320,80,35), to: 'hall2', spawn: hallSpawn(654,378), label: '2층 · 서재와 침실' }
       ], spawns: []
     },
     hall2: {
@@ -248,7 +260,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       solids: [
         hallRect(27, 31, 29, 1026, 'wall'), hallRect(1394, 31, 29, 1026, 'wall'),
         hallRect(56,31,634,35,'wall'), hallRect(758,31,636,35,'wall'), hallRect(56, 66, 538, 129, 'wall'), hallRect(851, 66, 543, 129, 'wall'),
-        hallRect(627,154,58,166,'stairs'), hallRect(762,154,58,166,'stairs'), hallRect(627,987,195,70,'wall'),
+        hallRect(606,115,80,205,'stairs'), hallRect(762,115,80,205,'stairs'), hallRect(627,987,195,70,'wall'),
         hallRect(594, 31, 33, 295, 'wall'), hallRect(594, 384, 33, 108, 'wall'),
         hallRect(822, 31, 29, 295, 'wall'), hallRect(822, 384, 29, 108, 'wall'),
         hallRect(56, 458, 217, 34, 'wall'), hallRect(384, 458, 210, 34, 'wall'),
@@ -280,8 +292,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         { id: 'bookshelf', kind: 'inspect', ...hallAt(1008, 260), label: '농사 참고서' }
       ],
       portals: [
-        { id: 'hall2StairsDown', ...hallRect(627,323,58,32), to: 'hall', spawn: hallSpawn(654,378), label: '1층 · 홀과 주방' },
-        { id: 'hall2StairsUp', ...hallRect(762,323,58,32), to: 'hall3', spawn: hallSpawn(789,378), label: '3층 · 사용인실' }
+        { id: 'hall2StairsDown', ...hallRect(606,320,80,35), to: 'hall', spawn: hallSpawn(654,378), label: '1층 · 홀과 주방' },
+        { id: 'hall2StairsUp', ...hallRect(762,320,80,35), to: 'hall3', spawn: hallSpawn(789,378), label: '3층 · 사용인실' }
       ], spawns: []
     },
     hall3: {
@@ -304,7 +316,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       solids: [
         hallRect(24, 43, 31, 1018, 'wall'), hallRect(1392, 43, 32, 1018, 'wall'),
         hallRect(55,43,635,31,'wall'), hallRect(758,43,634,31,'wall'), hallRect(55, 74, 549, 96, 'wall'), hallRect(844, 74, 548, 96, 'wall'),
-        hallRect(762,154,54,166,'stairs'), hallRect(636,987,180,74,'wall'),
+        hallRect(762,115,80,205,'stairs'), hallRect(636,987,180,74,'wall'),
         hallRect(604, 43, 32, 295, 'wall'), hallRect(604, 410, 32, 93, 'wall'),
         hallRect(816, 43, 28, 295, 'wall'), hallRect(816, 410, 28, 93, 'wall'),
         hallRect(55, 472, 549, 31, 'wall'), hallRect(844,472,370,31,'wall'), hallRect(1300,472,92,31,'wall'), hallRect(1136,170,14,215,'wall'),
@@ -334,7 +346,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         { id: 'wardrobe', kind: 'inspect', ...hallAt(512, 254), label: '작업복 보관함' }
       ],
       portals: [
-        { id: 'hall3StairsDown', ...hallRect(762,323,54,32), to: 'hall2', spawn: hallSpawn(789,378), label: '2층 · 서재와 침실' }
+        { id: 'hall3StairsDown', ...hallRect(762,320,80,35), to: 'hall2', spawn: hallSpawn(789,378), label: '2층 · 서재와 침실' }
       ], spawns: []
     },
     woods: {
@@ -391,35 +403,55 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   MAPS.grandHall = {
     id:'grandHall', name:'팬텀하이브 저택 · 대현관 홀', shortName:'대현관 홀', ground:'marble', interior:true, floor:1,
     w:HALL_W,h:HALL_H,entry:hallSpawn(724,920,'up'),
-    rooms:[{id:'portraitGallery',name:'흉상 회랑',...hallRect(52,154,418,832)},
-      {id:'grandFoyer',name:'대현관 홀',...hallRect(486,154,461,832)},
-      {id:'winterSalon',name:'겨울 살롱',...hallRect(963,154,433,832)}],
-    solids:[...northWalls(true), ...northPartitions,
+    // Two pairs of rooms open directly onto the entrance hall. The
+    // serving carts come through the southern door, on the kitchen side.
+    rooms:[
+      {id:'reception',name:'대응접실',...hallRect(52,154,502,348)},
+      {id:'musicRoom',name:'연주실',...hallRect(894,154,502,348)},
+      {id:'grandFoyer',name:'대현관 홀',...hallRect(570,154,308,832)},
+      {id:'dining',name:'연회 식당',...hallRect(52,600,502,386)},
+      {id:'winterSalon',name:'겨울 살롱',...hallRect(894,600,502,386)}
+    ],
+    solids:[...northWalls(true),
+      ...[554,878].flatMap(x=>[hallRect(x,154,16,146,'wall'),hallRect(x,400,16,344,'wall'),hallRect(x,844,16,142,'wall')]),
+      ...[52,894].map(x=>hallRect(x,502,502,98,'wall')),
       ...furnish([
-        // Keep both the processional carpet and the cross passage open.
-        ...[554,894].flatMap(x=>[
-          ['fern',x,218],['candle',x,297],['bust',x,390],['emeraldSofa',x,596],['marbleTea',x,665],
-          ['salonChair',x,740,'up'],['candle',x,828],['fern',x,947]
-        ]),
-        ...[625,823].flatMap(x=>[['bust',x,234],['fern',x,405],['fern',x,752],['bust',x,919]]),
-        ...[236,421,659,878].flatMap(y=>[['bust',109,y],['bust',406,y],['bench',257,y+29,'up']]),
-        ['mirror',257,510],['fern',105,546],['fern',413,546],
-        ['books',1017,249],['books',1096,249],['hallClock',1334,257],['fern',1225,235],
-        ['desk',1100,352,'right'],['chair',1174,355,'left'],['emeraldSofa',1321,381,'left'],
-        ['emeraldSofa',1148,511],['marbleTea',1148,586],['salonChair',1040,584,'right'],['salonChair',1256,584,'left'],['fern',1344,548],
-        ['desk',1056,739],['chair',1057,796,'up'],['cheval',1197,758,'left'],['displayHutch',1321,741],
-        ['fern',1015,936],['jadeSeat',1175,895],['tea',1175,962],['fern',1341,936]
+        ...[616,832].flatMap(x=>[['fern',x,218],['bust',x,275],['candle',x,450],
+          ['bench',x,534,'up'],['fern',x,596],['bust',x,695],['candle',x,886],['fern',x,949]]),
+        // Rose salon. Guests stop by the east armchair. The vase stays on the marble table.
+        ['hallClock',92,218],['displayHutch',171,209],['displayHutch',436,209],['fern',514,213],
+        ['giltSofa',294,252],['salonChair',188,317,'right'],['marbleTea',294,318],['salonChair',398,317,'left'],
+        ['giltSofa',294,405,'up'],['books',89,326,'right'],['fern',99,470],
+        ['tea',170,458],['salonChair',110,419,'right'],['salonChair',227,461,'left'],
+        ['dessertCart',433,460],['fern',511,474],
+        // Recital stage and seats separated by a central aisle.
+        ['fern',934,213],['cello',1002,250],['scoreStand',1058,257],['grandPiano',1145,257],
+        ['scoreStand',1232,257],['harp',1302,252],['fern',1360,213],
+        ['musicDesk',1353,379,'left'],['books',1354,466,'left'],['urn',938,457],
+        ...[370,429,485].flatMap(y=>[1000,1046,1092,1198,1244,1290].map(x=>['diningChair',x,y,'up'])),
+        // Banquet room. Pair the long tables on the axis of the hearth.
+        ['displayHutch',112,665],['displayHutch',195,665],['crockery',411,665],['displayHutch',494,665],
+        ['fern',90,737],['cloche',513,716],['formalTable',219,827],['formalTable',374,827],
+        ['candle',102,816],['candle',103,877],['silverCart',489,910],['dessertCart',411,947],
+        ['fern',91,958],['bench',225,944,'up'],['fern',516,960],
+        // Winter salon. A secluded reading nook and a separate place for tea.
+        ['books',962,666],['libraryCase',1042,666],['books',1123,666],['cheval',1233,667],['fern',1361,664],
+        ['desk',1024,737],['chair',1024,780,'up'],['globe',1140,743],['jadeSeat',1293,746],
+        ['tea',1293,809],['salonChair',1236,813,'right'],['salonChair',1350,813,'left'],
+        ['emeraldSofa',1081,893],['marbleTea',1081,953],['salonChair',976,934,'right'],['salonChair',1178,934,'left'],
+        ['fern',929,958],['hallClock',1351,932],['teaBrazier',1274,947]
       ])],
-    objects:[{id:'salonSeat',kind:'inspect',rest:true,...hallAt(1148,521),label:'겨울 살롱 소파 · 낮 휴식'}],
+    objects:[
+      { id: 'tanaka', kind: 'npc', ...hallAt(453, 868), label: '타나카', portrait: 'tanaka', role: '하우스 스튜어드', color: '#a99e91' },
+      {id:'diningTable',kind:'inspect',...hallAt(299,851),label:'식탁 · 식사'},
+      {id:'salonSeat',kind:'inspect',rest:true,...hallAt(1081,916),label:'겨울 살롱 소파 · 낮 휴식'}
+    ],
     portals:[{id:'galleryReturn',...hallRect(690,952,68,34),to:'hall',spawn:hallSpawn(724,135,'down'),label:'본관 · 중앙 홀',sign:'본관 ↓'}],spawns:[]
   };
 
-  for (const [mainId, wingId, wingName, rooms, fittings] of [
-    ['hall2', 'upperGallery', '2층 북관', [], []],
-    ['hall3', 'staffGallery', '3층 북관', ['사용인 공용 세면실', '사용인 휴게 홀', '재봉실'], [
-      
-      [576,388,110,52,'sofa','right'], [725,423,75,40,'tea'], [812,449,45,38,'chair'],
-      [993,333,82,45,'linen','right'], [1118,432,85,46,'desk'], [1137,501,36,32,'chair']]]
+  for (const [mainId, wingId, wingName, rooms] of [
+    ['hall2','upperGallery','2층 북관',[]],
+    ['hall3','staffGallery','3층 북관',['사용인 공용 세면실','사용인 휴게 홀','재봉실']]
   ]) {
     const main = MAPS[mainId], hall = MAPS.grandHall;
     main.portals.push({id:wingId+'Door', ...hallRect(690,64,68,33), to:wingId,
@@ -427,8 +459,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     MAPS[wingId] = {
       id:wingId, name:'팬텀하이브 저택 · '+wingName, shortName:wingName, floor:main.floor,
       w:hall.w, h:hall.h, interior:true, ground:'wood', entry:hallSpawn(724,920,'up'),
-      rooms:rooms.map((name,i)=>({...hall.rooms[i],id:wingId+i,name})),
-      solids:[...northWalls(), ...(main.floor===3 ? northPartitions : []), ...fittings.map(args=>hallRect(...args))],
+      rooms:rooms.map((name,i)=>({id:wingId+i,name,...hallRect([52,486,963][i],154,[418,461,433][i],832)})),
+      solids:[...northWalls(), ...(main.floor===3 ? northPartitions : [])],
       objects:[], spawns:[], portals:[{id:wingId+'Return', ...hallRect(690,952,68,34),to:mainId,
         spawn:hallSpawn(724,135,'down'), label:main.shortName+' 본관', sign:'본관 ↓'}]
     };
@@ -436,38 +468,61 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   // The north wing keeps the same outside walls on all storeys. On the guest
   // floor bedrooms open onto a cross gallery, with a map vestibule at its centre.
   const guestFloor = MAPS.upperGallery;
+  // Each suite has its own plan. Feet are local to the top left of the room.
+  // Leave a walkable strip from the gallery to the guest's stopping point.
   const guestRooms = [
-    // Room bounds exclude walls. Keep a clear centre aisle from each door.
-    ['francesRoom','프랜시스의 객실',52,154,327,'ridingBed','saddleRack','emeraldSofa','cheval', '#517969'],
-    ['somaRoom','소마의 객실',391,154,327,'princeBed','marigoldChest','divan','craneScreen','#805782'],
-    ['agniRoom','아그니의 객실',730,154,327,'teakBed','spiceChest','teakSeat','oakArmoire','#a17c49'],
-    ['phippsRoom','핍스의 객실',1069,154,327,'campaignBed','uniformValet','navySeat','oakArmoire','#485a73'],
-    ['greyRoom','그레이의 객실',52,636,294,'silverBed','dessertCart','silverSeat','mantel','#827583'],
-    ['ninaRoom','니나의 객실',358,636,294,'quiltBed','dressForm','berrySeat','cheval','#a35c72'],
-    ['lauRoom','라우의 객실',796,636,294,'lacquerBed','celadonCabinet','jadeSeat','craneScreen','#43776d'],
-    ['roseGuestRoom','리지의 장미 객실',1102,636,294,'roseBed','dressingTable','roseSeat','guestScreen','#ac647a']
+    ['francesRoom','프랜시스의 객실',52,154,327,'#35594b',[
+      ['ridingBed',64,128],['saddleRack',263,70],['bootStand',258,132],['cheval',115,67],
+      ['desk',258,240],['chair',257,280,'up'],['emeraldSofa',66,237],['tea',66,284],['fern',25,331],['teaBrazier',206,325],['mapCabinet',208,77]
+    ]],
+    ['somaRoom','소마의 객실',391,154,327,'#783874',[
+      ['princeBed',264,137],['fern',207,89],['marigoldChest',263,191],
+      ['craneScreen',64,63],['divan',65,135],['marbleTea',65,186],
+      ['salonChair',32,239,'right'],['salonChair',105,239,'left'],['urn',291,321],['teaBrazier',235,283],['teakSeat',76,317],['fern',295,233]
+    ]],
+    ['agniRoom','아그니의 객실',730,154,327,'#995633',[
+      ['spiceChest',49,54],['teaBrazier',114,62],['desk',68,134],['chair',70,179,'up'],
+      ['teakBed',65,309],['oakArmoire',268,90],['teakSeat',255,210],['tea',257,261],['fern',295,307],['potRack',203,59],['spiceChest',219,317]
+    ]],
+    ['phippsRoom','핍스의 객실',1069,154,327,'#344961',[
+      ['campaignBed',66,156],['candle',124,104],['uniformValet',224,75],['oakArmoire',280,83],
+      ['navySeat',267,182],['marbleTea',260,229],['crestChest',259,310],
+      ['desk',67,266],['chair',67,306,'up'],['hallClock',27,70],['mapCabinet',148,60],['globe',132,309]
+    ]],
+    ['greyRoom','그레이의 객실',52,636,294,'#87728e',[
+      ['mantel',56,68],['dessertCart',59,152],['silverBed',233,142],
+      ['silverSeat',147,266],['marbleTea',148,315],
+      ['salonChair',62,309,'right'],['salonChair',236,309,'left'],['fern',263,203],['displayHutch',206,64],['teaBrazier',79,218]
+    ]],
+    ['ninaRoom','니나의 객실',358,636,294,'#98465e',[
+      ['dressForm',32,87],['cheval',88,82],['cuttingTable',61,173],['sewingMachine',61,267],
+      ['chair',63,304,'up'],['berrySeat',229,95],['tea',225,147],['quiltBed',236,304],
+      ['guestLuggage',144,316],['linen',226,71],['fern',277,316]
+    ]],
+    ['lauRoom','라우의 객실',796,636,294,'#1b5558',[
+      ['celadonCabinet',231,74],['craneScreen',63,72],['lacquerBed',58,205],['urn',42,308],
+      ['jadeSeat',231,208],['teaBrazier',223,263],['fern',270,318],['crestChest',115,310],['books',56,69],['candle',180,286]
+    ]],
+    ['roseGuestRoom','리지의 장미 객실',1102,636,294,'#b96176',[
+      ['dressingTable',238,81],['chair',240,122,'up'],['guestScreen',62,99],
+      ['roseSeat',65,209],['marbleTea',69,265],['guestLuggage',65,323],
+      ['roseBed',227,279],['candle',280,254],['fern',169,325],['fern',194,66],['crestChest',235,330]
+    ]]
   ];
-  for (const [id,name,x,y,w,bed,signature,seat,accent,rug] of guestRooms) {
-    const north = y===154, doorY=north?504:624;
+  for (const [id,name,x,y,w,rug,items] of guestRooms) {
+    const doorY=y===154?504:624;
     guestFloor.rooms.push({id,name,rug,...hallRect(x,y,w,350)});
     if (x>52) guestFloor.solids.push(hallRect(x-12,y,12,350,'wall'));
-    const left=x+14, right=x+w-102;
-    guestFloor.solids.push(
-      hallRect(x-12,doorY,w/2-27,12,'wall'),hallRect(x+w/2+39,doorY,w/2-39,12,'wall'),
-      hallRect(left,y+27,108,105,bed,'right'),hallRect(right,y+31,82,74,signature,'left'),
-      hallRect(left,y+140,71,37,id==='roseGuestRoom'?'guestLuggage':'crestChest'),
-      hallRect(right,y+129,80,61,accent,'left'),
-      hallRect(left,y+212,112,60,seat,'down'),hallRect(left+21,y+287,72,40,'marbleTea'),
-      hallRect(right+13,y+246,59,51,north?'candle':'urn')
-    );
+    guestFloor.solids.push(hallRect(x-12,doorY,w/2-27,12,'wall'),
+      hallRect(x+w/2+39,doorY,w/2-39,12,'wall'),
+      ...furnish(items.map(([kind,dx,dy,face])=>[kind,x+dx,y+dy,face])));
   }
   guestFloor.solids.push(hallRect(652,636,12,350,'wall'),...furnish([
-    ['mapCabinet',687,733,'right'],['globe',760,800],['mapCabinet',687,913,'right'],
-    ...[98,330,446,658,790,1004,1136,1350].map((x,i)=>['painting'+i,x,532]),
+    ['mapCabinet',686,733],['globe',762,800],['mapCabinet',686,913],
     ...[136,410,1032,1318].map(x=>['bench',x,613,'up']),
     ...[69,296,595,855,1134,1370].map(x=>['fern',x,616])
   ]));
-  guestFloor.rooms.push({id:'pictureGallery',name:'그림 회랑',...hallRect(52,516,1344,108)},
+  guestFloor.rooms.push({id:'pictureGallery',name:'객실 회랑',...hallRect(52,516,1344,108)},
     {id:'mapVestibule',name:'지도실',...hallRect(664,624,120,362)});
   MAPS.staffGallery.solids.push(...furnish([
     ['linen',103,221,'right'],['linen',418,221,'left'],['bench',256,245],
@@ -475,7 +530,19 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     ['fern',96,478],['mangle',198,501,'right'],['linen',412,586,'left'],['bench',180,608,'up'],
     ['guestScreen',108,709,'right'],['guestScreen',200,709],['guestScreen',410,710,'left'],
     ['tub',120,804],['tub',226,804],['tub',403,803],
-    ['bootStand',103,949,'right'],['bench',205,939,'up'],['linen',409,947,'left']
+    ['emeraldSofa',593,373,'right'],['tea',718,361],['emeraldSofa',831,373,'left'],
+    ['fern',533,398],['fern',902,398],['candle',722,226],
+    ['desk',1161,370],['chair',1160,411,'up'],['linen',1324,389],
+    ['fern',560,256],['books',633,250],['books',808,250],['fern',877,256],
+    ['emeraldSofa',590,701],['marbleTea',595,759],['salonChair',550,813,'right'],['salonChair',649,813,'left'],
+    ['desk',841,698],['chair',843,744,'up'],['books',881,886],['hallClock',558,907],
+    ['dressForm',1023,253],['cheval',1105,253],['guestScreen',1187,254],
+    ['sewingMachine',1283,417],['chair',1282,464,'up'],['linen',1324,702],
+    ['cuttingTable',1252,735],['dressForm',1181,891],['linen',1039,904],['fern',1356,932],
+    ['bench',261,663,'up'],['linen',111,611],['linen',409,611],['mangle',270,927],
+    ['fern',551,613],['fern',896,613],['candle',807,908],
+    ['dressForm',1018,416],['linen',1312,249],['sewingMachine',1145,717],['chair',1145,766,'up'],
+    ['guestLuggage',1266,927],['cheval',1333,782],['bootStand',103,949,'right'],['bench',205,939,'up'],['linen',409,947,'left']
   ]));
   // Chairs below the desks face the work surface.
   for(const map of [MAPS.hall3,MAPS.staffGallery]){
@@ -487,7 +554,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   const roomAccents = {
     hall3:[[248,341,66,39,'gardenRack'],[861,299,56,40,'sewingMachine','right'],[492,768,61,44,'keyCabinet','left'],[875,912,58,39,'teaBrazier'],[75,383,65,40,'bootStand','right']],
-    staffGallery:[[1100,735,94,52,'cuttingTable']]
+    staffGallery:[[1018,851,94,52,'cuttingTable']]
   };
   for (const [mapId,items] of Object.entries(roomAccents)) {
     MAPS[mapId].solids.push(...items.map(item=>hallRect(...item)));
@@ -500,18 +567,49 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     w:28, h:18, entry:{...point(14,14.9),face:'up'}, spawns:[], objects:[],
     solids:[
       lamp(12,6), lamp(16,6), lamp(12,9.5), lamp(16,9.5),
-      ...[0,27].flatMap(x=>[rect(x,0,1,1.3,'tree'),rect(x,3,1,15,'tree')]),
+      ...[0,27].flatMap(x=>[rect(x,0,1,1.3,'boundaryTree'),rect(x,3,1,15,'tree')]),
       rect(1,1,11.5,.3,'fence'), rect(15.5,1,11.5,.3,'fence'),
       rect(1,16.8,11.4,.3,'fence'), rect(15.6,16.8,11.4,.3,'fence'),
       ...[5,23].flatMap(x=>[rect(x-.7,3,1.4,1.4,'tree'),rect(x-.7,12,1.4,1.4,'tree'),
         rect(x-1,8,2,.7,'gardenBench')]),
-      ...[10,18].map(x=>rect(x-.5,8,1,.7,'birdbath'))
+      ...[8.8,19.2].flatMap(x=>[
+        rect(x-1.27,7.25,2.54,1.24,'birdbath'),
+        ...[5.68,12.92].map(y=>rect(x-2.12,y-.92,4.24,.92,'parterre')),
+      ]),
+      ...[11.62,16.38].flatMap(x=>[3.93,14.85].map(y=>rect(x-.33,y-.48,.66,.48,'griffin'))),
+      ...[10.95,17.05].flatMap(x=>[6.7,11.3].map(y=>rect(x-.18,y-.22,.36,.22,'pennant')))
     ],
     portals:[{id:'frontEntry', x:12.6,y:16,w:2.8,h:1,to:'grandHall',
       spawn:hallSpawn(724,183,'down'),label:'정문 · 대현관 홀'}]
   };
   // The 3F bench opens the existing tool upgrade menu from its south side.
   MAPS.hall3.objects.push({id:'room_tools',kind:'workbench',...hallAt(1200,900),label:'사용인 작업대 · 도구 개량'});
+  // The three north wings share a 48 x 36 footprint. Enlarge the rooms
+  // around the furniture, keeping the furnishings and characters at 1:1.
+  const northScale = 4/3;
+  const northRooms = [MAPS.grandHall, MAPS.upperGallery, MAPS.staffGallery];
+  const scalePlan = p => ({...p,x:p.x*northScale,y:p.y*northScale,
+    ...(p.w===undefined?{}:{w:p.w*northScale,h:p.h*northScale})});
+  function placeNorthFurniture(b) {
+    const foot=r=>({...r,x:(r.x+r.w/2)*northScale-r.w/2,y:(r.y+r.h)*northScale-r.h});
+    return b.furnitureBase ? {...foot(b),furnitureBase:foot(b.furnitureBase)} : scalePlan(b);
+  }
+  for(const m of northRooms){
+    m.w*=northScale;m.h*=northScale;
+    m.rooms=m.rooms.map(scalePlan);
+    m.solids=m.solids.map(placeNorthFurniture);
+    m.objects=m.objects.map(scalePlan);
+    m.portals=m.portals.map(scalePlan);
+    m.entry=scalePlan(m.entry);
+  }
+  for(const m of Object.values(MAPS))for(const p of m.portals){
+    if(northRooms.includes(MAPS[p.to]))p.spawn=scalePlan(p.spawn);
+  }
+  // Non-directional pieces use their straight elevation. Only exact profiles
+  // and purpose-drawn rear faces are allowed to select a side or back view.
+  for(const m of Object.values(MAPS))for(const o of m.solids){
+    if(o.furnitureBase && !['chair','diningChair','salonChair','sofa','emeraldSofa','giltSofa','bench','books','libraryCase','desk','musicDesk','displayHutch','tea','table'].includes(o.kind))o.facing='down';
+  }
   const NPC_NAMES = { sebastian: '세바스찬', ciel: '시엘', bard: '바르도', meyrin: '메이린', tanaka: '타나카' };
   const DIALOGUE = {
     sebastian: [
@@ -621,7 +719,14 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.player.hp = Math.max(1, Math.min(s.player.maxHp, num(s.player.hp, 120)));
     s.player.rp = Math.max(0, Math.min(s.player.maxRp, num(s.player.rp, 100)));
     s.player.x = num(s.player.x, 13.5 * TILE); s.player.y = num(s.player.y, 10.5 * TILE);
-    if (MAPS[s.mapId].interior && s.hallLayoutVersion !== HALL_LAYOUT_VERSION && (s.hallLayoutVersion !== 11 || !canStand(s.mapId,s.player.x,s.player.y))) { const entry = MAPS[s.mapId].entry; s.player.x = entry.x; s.player.y = entry.y; s.player.face = entry.face; }
+    const savedMap=MAPS[s.mapId];
+    if(savedMap.interior && s.hallLayoutVersion!==HALL_LAYOUT_VERSION){
+      if([11,12].includes(s.hallLayoutVersion)){
+        if(northRooms.includes(savedMap)){
+          s.player.x*=northScale;s.player.y*=northScale;
+        }
+      }else Object.assign(s.player,savedMap.entry);
+    }
     s.hallLayoutVersion = HALL_LAYOUT_VERSION;
     s.plots = s.plots.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map(p => Object.assign({ tilled: false, crop: null, watered: false, growth: 0, quality: 1 }, p, { crop: CROPS[p.crop] ? p.crop : null }));
     if (!s.plots.length) s.plots = defaults.plots;
@@ -640,6 +745,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       const nearby=[[px,b],[px,t],[l,py],[r,py]].sort(([x,y],[u,v])=>Math.hypot(px-x,py-y)-Math.hypot(px-u,py-v));
       const spot=nearby.find(([x,y])=>canStand(s.mapId,x,y));
       if(spot)[s.player.x,s.player.y]=spot;
+    }
+    // Preserve the room or yard and the rest of the slot when new decor
+    // occupies the saved tile. The new northern boundary has no back route.
+    if(!canStand(s.mapId,s.player.x,s.player.y)){
+      const x=s.player.x,y=s.mapId==='garden'?Math.max(8.8*TILE,s.player.y):s.player.y;
+      let closest=Infinity;
+      for(let j=-12;j<=12;j++)for(let i=-12;i<=12;i++){
+        const d=i*i+j*j,px=x+i*TILE/4,py=y+j*TILE/4;
+        if(d<closest && canStand(s.mapId,px,py)){closest=d;s.player.x=px;s.player.y=py;}
+      }
     }
     // Imported saves can use old room coordinates now covered by furniture.
     if (!canStand(s.mapId, s.player.x, s.player.y)) {
@@ -1317,7 +1432,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { hallAt, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { hallAt, HOUSE_WIDTH, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

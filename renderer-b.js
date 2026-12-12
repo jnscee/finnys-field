@@ -84,7 +84,6 @@
   // Authored sheet rectangles, in source pixels. Decorative finials and the
   // greenhouse cornice extend beyond the nominal quadrant boundaries.
   const estateCells = {
-    pavilions: [[0,0,625,630], [640,0,614,630], [0,637,646,617], [650,660,604,594]],
     grounds: [[0,0,580,633], [602,0,652,630], [0,665,600,589], [611,636,643,618]],
     terrace: [[0,0,635,627],[635,0,619,627],[0,627,593,627],[593,627,661,627]],
     court: [[0,0,656,580], [666,0,588,580], [0,593,620,661], [650,582,604,672]]
@@ -97,12 +96,12 @@
       this.bArt = {}; this.bView = null; this.bOutdoor = false; this.bLabels = []; this.focusMarks=[];
       this.measurePerformance=false; this.frameTimings=null;
       const files = {
-        shelters:'camp-shelters.webp',campGear:'camp-gear.webp',timber:'timber-trees.webp', rear:'estate-rear.webp', terrace:'garden-terrace.webp', manor: 'estate-manor.webp', pavilions: 'estate-pavilions.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
+        shelters:'camp-shelters.webp',campGear:'camp-gear.webp',timber:'timber-trees.webp', rear:'estate-rear.webp', terrace:'garden-terrace.webp', manor: 'estate-manor.webp', pavilions:'garden-buildings.webp', heraldry:'court-heraldry.webp', annex:'estate-annex.webp', crowns:'forest-crowns.webp', grounds: 'estate-grounds.webp', court: 'estate-court.webp',
         garden: 'b-garden-atlas.webp', buildings: 'b-buildings-atlas.webp'
       };
       const loading = Object.entries(files).map(([key, file]) => new Promise(resolve => {
         const img = new Image(); img.onload = () => { this.bArt[key] = img; resolve(true); }; img.onerror = () => resolve(false);
-        img.src = 'assets/' + file + '?v=8';
+        img.src = 'assets/' + file + '?v=9';
       }));
       const originalReady = this.ready;
       this.ready = Promise.all([originalReady, ...loading]).then(() => {
@@ -168,43 +167,20 @@
       }
       if (x0 > x1) return null;
       const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-      const max = key==='shelters'?510:key === 'manor' ? 984 : key === 'pavilions' && index === 2 ? 300 : key === 'garden' ? 180 : 222;
+      const max = key==='shelters'?510:key === 'manor' ? 1388 : key==='pavilions'?318:key==='annex'?310 : key === 'garden' ? 180 : 222;
       const ratio = Math.min(1, max / Math.max(cw, ch));
       const img = canvas(Math.max(1, Math.round(cw * ratio)), Math.max(1, Math.round(ch * ratio)));
       const d = img.getContext('2d');
       // Sample fine masonry once, then keep the cached pixel edges crisp as the camera moves.
-      d.imageSmoothingEnabled = key === 'manor' || !!estateCells[key];
+      d.imageSmoothingEnabled = key!=='garden' && key!=='buildings';
       d.imageSmoothingQuality = 'high';
-      if (key==='manor') {
-        // The wings project past the recessed door. Bake the raised terrace
-        // into the same sprite so its seams stay aligned at every camera pitch.
-        const u=img.width/2, bottom=img.height;
-        d.save(); d.translate(u,bottom);
-        this.gardenCourt(d,-275,-108,550,93);
-        for (const side of [-1,1]) {
-          d.save(); d.scale(side,1);
-          fill(d,81,-20,196,18,'#755443');
-          fill(d,81,-18,196,11,'#b68e6c');
-          for(let i=84;i<276;i+=31) fill(d,i,-15,2,9,'#845d46');
-          fill(d,81,-22,196,5,'#efd1a4');
-          fill(d,81,-22,196,2,'#fff1cc');
-          d.restore();
-        }
-        for(let i=0;i<6;i++) {
-          const half=69+i*4, y=-32+i*6;
-          fill(d,-half,y,half*2,6,'#73513c');
-          fill(d,-half+2,y,half*2-4,4,'#c7a27e');
-          fill(d,-half+2,y,half*2-4,2,'#ffe4b4');
-        }
-        d.restore();
-      }
       d.drawImage(tmp, x0, y0, cw, ch, 0, 0, img.width, img.height);
       const silhouette = canvas(img.width, img.height), s = silhouette.getContext('2d');
       s.drawImage(img, 0, 0); s.globalCompositeOperation = 'source-in'; fill(s, 0, 0, img.width, img.height, '#142525');
       const value = { img, shadow: silhouette, w: img.width, h: img.height };
       // Reuse the source alpha already read for trimming. Empty space around
       // a roof, through an arch or below a bench must not hide the whole prop.
-      if (estateCells[key] || key==='manor') {
+      if (estateCells[key] || ['pavilions','annex','heraldry','manor'].includes(key)) {
         const mask = value.mask = new Uint8Array(64*64);
         for (let row=0; row<64; row++) for (let col=0; col<64; col++) {
           const x=x0+Math.floor((col+.5)*cw/64), y=y0+Math.floor((row+.5)*ch/64);
@@ -243,8 +219,7 @@
         path([[20.7, 36.4], [35, 36.4]], 1.4);
         path([[23, 33.9], [23, 39.25], [35, 39.25], [35, 33.9]], 1.0);
         path([[20.7, 37], [12, 37], [12, 35.8]], 1.3);
-        // A continuation of the lane is visible when the roof fades.
-        path([[5.2, 4.4], [7.1, 4.4], [7.1, 3.0], [33.5, 3.0]], 1.15);
+        path([[3.65,8],[3.65,9.2]],1.55);
         pave();
         this.gardenCourt(c, 29.8 * T, 10.95 * T, 5.8 * T, 1.95 * T);
         this.gardenCourt(c, 9.6 * T, 19.05 * T, 8.8 * T, 2.7 * T);
@@ -285,12 +260,11 @@
         }
         for (const solid of map.solids) if (['mansion', 'shed', 'greenhouse'].includes(solid.kind)) {
           const o=solid.outdoorBase||solid;
-          // Lay stone only under the actual facade, including the glasshouse
-          // offset. The collision box is deliberately smaller than the eaves.
-          const glass=o.kind==='greenhouse',cx=(o.x+o.w/2-(glass?.83:0))*T;
+          // Lay stone only under the actual facade, with the stoop centred at the doorway.
+          const glass=o.kind==='greenhouse',cx=(o.x+o.w/2)*T;
           const width=glass?281:o.w*T,edge=(o.y+o.h)*T;
           this.gardenCourt(c,cx-width/2,edge-65,width,66);
-          const entry = o.kind==='greenhouse' ? 5.5 : o.kind==='shed' && o.x>20 ? 33.1 : o.x+o.w/2;
+          const entry = o.kind==='greenhouse' ? 5.4 : o.kind==='shed' && o.x>20 ? 33.1 : o.x+o.w/2;
           const xx = entry*T, yy = (o.y + o.h) * T;
           if(o.kind==='mansion')continue;
           for (let j = 0; j < 3; j++) {
@@ -306,12 +280,34 @@
         path([[x,-1],[x,18]],3);
         path([[5,8.8],[23,8.8]],1.65);
         pave();
-        this.gardenCourt(c,11.8*T,13.2*T,4.4*T,4.8*T);
-        for (const x of [7,16.6]) {
-          for (const y of [4.6,11.5]) {
-            this.flowerBorder(c,x*T,y*T,4.4*T,.65*T,'rose');
-            this.flowerBorder(c,x*T,(y+.7)*T,4.4*T,.35*T,'white');
+        // An uninterrupted processional avenue between two sunken gardens.
+        this.gardenCourt(c,12.45*T,3*T,3.1*T,14.5*T);
+        for(const x of [8.8,19.2]){
+          this.gardenCourt(c,(x-1.87)*T,6.85*T,3.74*T,2.84*T);
+          this.inlaidStone(c,x*T,7.95*T,86,53);
+          for(const y of [5.65,12.9]){
+            this.flowerBedEdge(c,(x-2.26)*T,(y-1.72)*T,4.52*T,1.83*T);
+            this.flowerBorder(c,(x-2.23)*T,(y+.18)*T,4.46*T,.46*T,'white');
           }
+          this.flowerBorder(c,(x-2.2)*T,15.08*T,4.4*T,.61*T,'rose');
+        }
+        for(const x of [3.34,24.66]){
+          for(const y of [5.17,10.58,14.98])this.flowerBorder(c,(x-1.51)*T,y*T,3.02*T,.94*T,'rose');
+        }
+        for(const dx of [-1,1]){
+          for(const [pad,w,tint] of [[68,8,'#305756'],[65,2,'#edb754'],[58,2,'#9b7255']])
+            fill(c,14*T+dx*pad-w/2,3*T,w,13.62*T,tint);
+        }
+        for(const y of [4.32,8.86,13.24]){
+          const cx=14*T,cy=y*T;
+          for(const [r,colour] of [[50,'#70512f'],[46,'#dfb765'],[41,'#23454d'],[34,'#2a5962']]){
+            oval(c,cx,cy,r,r*.85,colour);
+          }
+          for(let i=0;i<8;i++){
+            const a=i*Math.PI/4;
+            oval(c,cx+Math.cos(a)*20,cy+Math.sin(a)*17,6,5,i%2?'#ddad55':'#fff0bf');
+          }
+          oval(c,cx,cy,11,10,'#ca9a4e');oval(c,cx,cy,7,6,'#ffd985');
         }
       } else if (map.id === 'woods') {
         path([[0, 14.6], [8, 14.6], [13, 10], [21, 10], [26, 13], [40, 12.2]], 2);
@@ -333,8 +329,8 @@
         }
         oval(c,18*T,12.5*T,102,75,'#98694a75');oval(c,18*T,12.5*T,61,46,'#6d483d7d');
         const roll=this.bFrame('campGear',2);
-        if(roll)for(const [x,y,theta] of [[8.4,7.5,-.23],[6.7,7.9,.25],[20.2,17.8,.16],[18.3,18.1,-.15]]){
-          c.save();c.translate(x*T,y*T);c.rotate(theta);c.drawImage(roll.img,-40,-39,80,78);c.restore();
+        if(roll)for(const [x,y] of [[8.4,7.5],[6.7,7.5],[20.2,18.1],[18.3,18.1]]){
+          c.save();c.translate(x*T,y*T);c.drawImage(roll.img,-40,-39,80,78);c.restore();
         }
       } else if(map.trails){
         for(const t of map.trails)path(t[0],t[1]);
@@ -342,7 +338,7 @@
       if (forest) pave();
       const ponds = map.solids.filter(o => o.kind === 'pond');
       if (ponds.length) this.pool(c, ponds, frost);
-      this.retaining(c, 0, 6, map.w * T, 1, frost);
+
       if(!forest){
         // Thin stone plinths stay on the paving when a lamp fades behind the player.
         for(const o of map.solids){
@@ -742,56 +738,32 @@
     // Tree crowns beyond the playable boundary. Draw one seamless repeated
     // pattern only when the unprojected screen extends past the map.
     woodland(c, map) {
-      const v = this.bView, a = unproject(v, 0, 0), b = unproject(v, this.width, this.height);
-      if (a.y > 10 && b.y < map.h * T - 10 && a.x > 10 && 2 * v.x - a.x < map.w * T - 10) return;
-      const frost = this.presentation.atmosphere === 'frost';
-      const tree = this.bFrame('garden', 0);
-      if (!this.bHorizon || this.bHorizon.frost !== frost || this.bHorizon.tree !== tree) {
-        const woods = canvas(384, 198), d = woods.getContext('2d');
-        d.imageSmoothingEnabled = false;
-        fill(d, 0, 0, 384, 198, frost ? '#7ba5a3' : '#214538');
-        if (tree) for (let row = -3; row <= 6; row++) {
-          for (let i = -2; i < 9; i++) {
-            const n = noise((i + 8) % 8, (row + 6) % 6);
-            const x = i * 48 + (row & 1) * 24 - 15, y = row * 33 - 25 + n * 13;
-            d.globalAlpha = .77 + .23 * n;
-            d.drawImage(tree.img, Math.floor(x), Math.floor(y), Math.round(79 + n * 14), Math.round(89 + n * 25));
-          }
+      const v=this.bView, frost=this.presentation.atmosphere==='frost';
+      const views=[0,1,2,3].map(i=>this.bFrame('crowns',i));
+      if(!this.bHorizon||this.bHorizon.frost!==frost||this.bHorizon.tree!==views[0]){
+        // Tile the same crowns past the visible bounds in every direction.
+        // The overlap also hides the texture seam at extra wide resolutions.
+        const woods=canvas(480,256),d=woods.getContext('2d');
+        d.imageSmoothingEnabled=false;
+        fill(d,0,0,480,256,frost?'#7ba5a3':'#113c36');
+        for(let j=-3;j<10;j++)for(let i=-2;i<=12;i++){
+          const n=noise((i+10)%10,(j+8)%8),art=views[Math.floor(n*4)]||views[0];
+          if(art)d.drawImage(art.img,i*48+(j&1)*24-42,j*32-43+Math.floor(n*9),84,84);
         }
-        d.globalAlpha = 1; fill(d, 0, 0, 384, 198, frost ? '#d7eee8a8' : '#103b30cc');
-        // A darker line of tree trunks grounds the northern wall. The strip
-        // sits entirely beyond the walkable world, even in the flat view.
-        const ridge = canvas(480, 105), r = ridge.getContext('2d');
-        r.imageSmoothingEnabled = false;
-        if (tree) for (let i = -1; i <= 10; i++) {
-          const n = noise(i, 119), h = 66 + Math.round(36 * n);
-          r.drawImage(tree.img, i * 48 - 15, 112 - h, 70 + Math.floor(n * 9), h);
-        }
-        r.globalCompositeOperation = 'source-atop';
-        fill(r, 0, 0, 480, 105, frost ? '#d5e7def0' : '#102f2888');
-        this.bHorizon = { frost, tree, ridge, pattern: c.createPattern(woods, 'repeat') };
+        fill(d,0,0,480,256,frost?'#d7eee878':'#102f3447');
+        this.bHorizon={frost,tree:views[0],pattern:c.createPattern(woods,'repeat')};
       }
-      const x = Math.round(v.x * .22), y = Math.round(v.y * .18);
-      c.save(); c.scale(2, 2); c.translate(-x, -y);
-      c.fillStyle = this.bHorizon.pattern || '#2b5442'; c.fillRect(x, y, this.width / 2, this.height / 2); c.restore();
-      const southern = project(v, 0, map.h * T);
-      if (southern.y < this.height) {
-        const w = Math.round(960 * southern.scale), h = Math.round(210 * southern.scale);
-        for (let left = Math.round(southern.x % w) - w; left < this.width; left += w)
-          c.drawImage(this.bHorizon.ridge, left, Math.round(southern.y - h * .13), w, h);
-      }
-      const northern = project(v, 0, 0);
-      if (northern.y > 0) {
-        const w = Math.round(960 * northern.scale), h = Math.round(210 * northern.scale);
-        for (let left = Math.round(northern.x % w) - w; left < this.width; left += w)
-          c.drawImage(this.bHorizon.ridge, left, Math.ceil(northern.y - h) + 2, w, h);
-      }
+      const p=project(v,0,0),z=2*v.zoom;
+      const x=Math.round(p.x)%(480*z),y=Math.round(p.y)%(256*z);
+      c.save();c.translate(x,y);c.scale(z,z);
+      c.fillStyle=this.bHorizon.pattern||'#2b5442';
+      c.fillRect(-x/z,-y/z,this.width/z,this.height/z);c.restore();
     }
     // The road past the north rail is scenery, aligned with the paved drive.
     // Continue the same stone pattern and layer the canopy over its shoulders.
     forecourtEdges(c,map) {
       const north=project(this.bView,map.coachStop.x*T,0);
-      const stone=this.ground(map),oak=this.bFrame('garden',0)?.img;
+      const stone=this.ground(map),oak=this.bFrame('crowns',0)?.img;
       if(north.y>0&&oak){
         if(this.avenue?.stone!==stone){
           const strip=canvas(280,360),g=strip.getContext('2d');
@@ -817,7 +789,7 @@
     forecourtRoof(c) {
       const p=project(this.bView,14*T,16.95*T),roof=this.bArt.rear;
       if(roof&&p.y<this.height+100){
-        const w=Math.round(28.9*T*p.scale),h=Math.round(w*roof.naturalHeight/roof.naturalWidth);
+        const w=Math.round(this.model.HOUSE_WIDTH*T*p.scale),h=Math.round(w*roof.naturalHeight/roof.naturalWidth);
         // The arched landing continues under the recessed centre of the roof.
         this.billboard(c,14*T,16.95*T,()=>{
           this.gardenCourt(c,14*T-102,16.95*T,204,120);
@@ -825,36 +797,50 @@
         c.drawImage(roof,Math.round(p.x-w/2),Math.round(p.y-76*p.scale),w,h);
       }
     }
-    // Cover the last line of trunks with overlapping crowns through the
-    // bottom of the actual viewport. No colliders or harvestable trees here.
-    forestApron(c,map) {
-      if(map.id!=='garden'&&!map.wild&&!['woods','camp'].includes(map.id))return;
-      const p=project(this.bView,0,map.h*T);
-      if(p.y>=this.height+10 || p.scale<=0)return;
-      const trees=[this.bFrame('garden',0),this.bFrame('garden',1)];
-      if(!trees[0])return;
-      const frost=this.presentation.atmosphere==='frost';
-      if(this.fringe?.tree!==trees[0]||this.fringe.frost!==frost){
-        // One tile covers five staggered rows at half resolution.
-        const woods=canvas(640,278),g=woods.getContext('2d');
-        g.imageSmoothingEnabled=false;
-        for(let row=0;row<7;row++)for(let col=-2;col<19;col++){
-          const i=(col+16)%16,n=noise(i,row,169),r=noise(i,row,13);
-          const tree=trees[n>.70?1:0]||trees[0];
-          const w=80+Math.floor(r*19),h=Math.round(w*1.3);
-          const x=col*40+20*(row%2)-47+Math.round(n*11),y=row*38+Math.round(r*13);
-          g.drawImage(tree.img,x,y,w,h);
+    // Blend the actual ground edge into the continuous forest. Crowns
+    // have no trunks. The inner row is drawn below actors and doorway signs.
+    borderCanopy(c,map){
+      const v=this.bView,W=map.w*T,H=map.h*T;
+      const court=map.id==='forecourt';
+      const crowns=[0,1,2,3].map(i=>this.bFrame('crowns',i));
+      if(!crowns[0])return;
+      const stamp=(x,y,i,j,size)=>{
+        const p=project(v,x,y),n=noise(i+55,j+6),d=Math.round((size+n*16)*p.scale);
+        if(d<=0||p.x+d/2<0||p.x-d/2>this.width||p.y+d/2<0||p.y-d/2>this.height)return;
+        const art=crowns[Math.floor(n*4)]||crowns[0];
+        c.drawImage(art.img,Math.round(p.x-d/2),Math.round(p.y-d/2),d,d);
+      };
+      for(let row=2;row>=0;row--){
+        const offset=row*55;
+        for(let i=-2;i<=Math.ceil(W/63)+2;i++){
+          const x=63*i+row*27;
+          if(!court||Math.abs(x-W/2)>136)stamp(x,-32-offset+noise(i,28)*21,i,row,155);
         }
-        g.globalCompositeOperation='source-atop';
-        fill(g,0,0,640,278,frost?'#d5e7de99':'#11372d32');
-        this.fringe={woods,tree:trees[0],frost};
+        for(const side of [0,1]){
+          for(let i=-3;i<=Math.ceil(H/56)+4;i++){
+            const y=56*i+(row%2)*28;
+            const road=(court&&Math.abs(y/T-map.coachStop.roadY)<1.55) ||
+              map.portals.some(p=>(side?p.x>map.w-3:p.x<3) && y/T>p.y-.65 && y/T<p.y+p.h+.65);
+            const inset=(road?-40:-35)+noise(i,side*51)*17-offset;
+            stamp(side?W-inset:inset,y,i,side*9+row+4,road?128:155);
+          }
+        }
       }
-      const w=Math.max(1,Math.round(1280*p.scale)),h=Math.max(1,Math.round(556*p.scale));
-      const offset=Math.round(p.x%w);
-      c.save();c.imageSmoothingEnabled=false;
-      for(let y=Math.round(p.y-8);y<this.height;y+=Math.ceil(h*.68))
-        for(let x=offset-w;x<this.width;x+=w)c.drawImage(this.fringe.woods,x,y,w,h);
-      c.restore();
+    }
+    forestApron(c,map){
+      const y0=map.h*T+(map.id==='forecourt'?245:map.id==='woods'?-18:map.id==='camp'?0:56);
+      const crowns=[0,1,2,3].map(i=>this.bFrame('crowns',i));
+      if(!crowns[0])return;
+      for(let j=0;j<4;j++){
+        const y=y0+j*59;
+        for(let i=-3;i<map.w+3;i++){
+          const n=noise(i,j+825),p=project(this.bView,i*59+(j%2)*29,y+Math.floor(n*15));
+          const d=Math.round((149+n*24)*p.scale);
+          if(d<=0||p.x+d/2<0||p.x-d/2>this.width||p.y+d/2<0||p.y-d/2>this.height)continue;
+          const art=crowns[Math.floor(n*4)]||crowns[0];
+          c.drawImage(art.img,Math.round(p.x-d/2),Math.round(p.y-d/2),d,d);
+        }
+      }
     }
     // The only screen-space lighting pass. A small cached colour ramp avoids
     // blur and leaves the UI, prompts and markers at their designed contrast.
@@ -973,44 +959,49 @@
         const o = solid.outdoorBase || solid;
         const cx = o.x + o.w/2, base = o.y + o.h;
         if(map.id==='camp'&&o.kind==='tent'&&this.bArt.shelters)
-          estate('shelters',cx<20?0:1,'building',cx,base,o.w*T,cx<20?'pavilion':'shelter');
+          estate(cx<20?'shelters':'annex',cx<20?0:1,'building',cx,base,(cx<20?o.w:5.4)*T,cx<20?'pavilion':'shelter');
         else if(map.id==='camp'&&o.kind==='crates'&&this.bArt.shelters)
           estate('shelters',cx<20?2:3,'ornament',cx,base,o.w*T*1.04,'cargo');
+        else if(o.kind==='parterre')estate('heraldry',2,'shrub',cx,base,204,'roses');
+        else if(o.kind==='griffin')estate('heraldry',1,'ornament',cx,base,62,'griffin');
+        else if(o.kind==='pennant')estate('heraldry',3,'ornament',cx,base,43,'pennant');
         else if(o.kind==='guidePost')estate('campGear',1,'ornament',cx,base,59,'sign');
         else if(map.id==='camp'&&o.kind==='lamp'&&this.bArt.campGear)
           estate('campGear',3,'lamp',cx,base,50,'lantern');
         else if(o.kind==='lamp')add('lamp',cx,base,28,106,3);
         else if (o.kind === 'mansion') add('manor', cx, base, o.w * T, 440);
         else if (o.kind === 'greenhouse') {
-          // The door sits 3/4 across the glasshouse. Keep its stoop in reach of the old interaction point.
-          estate('pavilions',2,'building',cx-.83,base,281,'greenhouse');
+          estate('pavilions',2,'building',cx,base,281,'greenhouse');
           estate('court',2,'pot',7.85,base-.18,43);
         } else if (o.kind === 'shed') {
           const west=o.x<10;
           estate('pavilions',west?0:1,'building',cx,base,o.w*T,west?'seedShop':'workbench');
         } else if (o.kind === 'ranch') {
           const coop=o.ranch==='coop';
-          estate('grounds',coop?0:1,'building',cx+(coop?-.46:.47),base,coop?149:222,o.ranch);
+          estate(coop?'annex':'pavilions',coop?0:3,'building',cx,base,coop?145:217,o.ranch);
         } else if (o.kind === 'gardenBench') {
           if(this.bArt.terrace)estate('terrace',1,'ornament',cx,base,105,'bench',cx>map.w/2);
           else estate('grounds',2,'ornament',cx,base,112,'bench',cx>map.w/2);
         } else if (o.kind === 'birdbath') {
-          if(this.bArt.terrace)estate('terrace',2,'ornament',cx,base,76,'fountain');
+          if(map.id==='forecourt')estate('heraldry',0,'ornament',cx,base,147,'fountain');
+          else if(this.bArt.terrace)estate('terrace',2,'ornament',cx,base,76,'fountain');
           else estate('court',1,'ornament',cx,base,77,'fountain');
         }
         else if (o.kind === 'teaTable') {
           if(this.bArt.terrace)estate('terrace',0,'ornament',cx,base,144,'tea');
-          else estate('pavilions',3,'ornament',cx,base,144,'tea');
+          else items.push({kind:'solid',x:cx*T,y:base*T,w:144,h:70,o});
         }
         else if (o.kind === 'orchardTree') add('tree', o.x + o.w / 2, o.y + o.h, 119, 152, 0);
-        else if (o.kind === 'archPost') continue; // Both posts share one rose walk.
+        else if (o.kind === 'archPost'||o.kind==='boundaryTree') continue; // Both posts share one rose walk.
         else if (o.kind === 'tree') {
           if(solid.chopId)timberTree(cx,o.y+o.h*.8,solid.chopId);
           else if (o.w < 2 && o.h < 2) add('tree', o.x + o.w / 2, o.y + o.h * .8, 146, 184, 0);
-          else {
-            for (let y = o.y + Math.min(.8, o.h / 2); y < o.y + o.h; y += 2) for (let x = o.x + Math.min(.75, o.w / 2); x < o.x + o.w; x += 2.45) {
-              const n = noise(x * 10, y * 10); add('tree', x + (n - .5) * .5, y, 139 + n * 26, 182 + n * 40, n > .75 ? 1 : 0);
-            }
+          else if(!(map.id==='woods'&&o.y>=26)){
+            for(let y=o.y+.65;y<o.y+o.h+.35;y+=1.19)
+              for(let x=o.x+.58;x<o.x+o.w+.4;x+=1.32){
+                const n=noise(x*10,y*10);
+                estate('crowns',Math.floor(n*4),'tree',x,y+.34,137+n*18,'canopy');
+              }
           }
         } else if (o.kind === 'fence') {
           if (o.h > o.w) {
@@ -1023,50 +1014,35 @@
         }
         else if (o.kind !== 'pond' && o.kind !== 'wall') items.push({ kind: 'solid', x: (o.x + o.w / 2) * T, y: (o.y + o.h) * T, w: o.w * T, h: o.h * T, o });
       }
-      // 가장자리 숲: 맵 밖에 나무를 엇갈려 세워 사각형 경계선을 가린다. 장식이라 충돌은 없다.
-      const edgeTree=(x,y)=>{const n=noise(x*7.3,y*5.1);add('tree',x+(n-.5)*.5,y+(n-.5)*.3,142+n*34,186+n*44,n>.72?1:0);};
-      const sideForest=(x,ranges)=>{for(const [a,b] of ranges)for(let y=a;y<=b;y+=2.05){edgeTree(x<0?-.55:map.w+.55,y);edgeTree(x<0?-1.75:map.w+1.75,y+1.02);}};
-      if (map.id === 'woods' || map.id === 'camp' || map.wild) {
-        // 출입 오솔길(서쪽·동쪽 포털) 앞뒤 2칸은 비워 둔다.
-        const open=(map.portals||[]).map(p=>[p.x<map.w/2?-1:1,p.y-2,p.y+p.h+2]);
-        for(const side of [-1,1]){
-          const gaps=open.filter(o=>o[0]===side).sort((a,b)=>a[1]-b[1]),ranges=[];let start=.8;
-          for(const [,a,b] of gaps){if(a>start)ranges.push([start,a]);start=b;}
-          if(start<map.h-.4)ranges.push([start,map.h-.4]);
-          sideForest(side,ranges);
-        }
-      }
       if (map.id === 'forecourt') {
         estate('court',0,'ornament',14,16.95,204,'gate');
         for(const side of [-1,1]){
           estate('terrace',3,'pot',14+side*3.2,16.61,118,'roses',side===1);
           for(let j=0;j<4;j++)add('shrub',14+side*(5.2+j*1.82),16.58,96,68,2);
         }
-        for (const x of [12,16]) {
-          estate('court',3,'pot',x,14.25,53);
-          for (const y of [4.3,11.2]) estate('court',2,'pot',x===12?6.4:21.6,y,48);
-        }
-        for (const x of [7.4,8.9,10.4,17.6,19.1,20.6]) {
-          for (const y of [4.3,11.2]) add('shrub',x,y,79,56,2);
-        }
+        for(const x of [6.14,21.86])for(const y of [5.6,12.85])estate('court',2,'pot',x,y,45);
+        for(const x of [3.15,24.85])for(const y of [4.5,10.4,14.68])estate('terrace',3,'pot',x,y,119,'roses');
+        for(const x of [7.25,8.9,10.48,17.52,19.1,20.75])add('shrub',x,14.95,82,58,2);
       }
       if (map.id === 'garden') {
         for (const side of [-1,1]) {
-          for(const offset of [3.8,5.05])add('shrub',20.6+offset*side,8.42,64,44,2);
+          for(const offset of [3.8,5.05,11.8,13.1])add('shrub',20.7+offset*side,8.15,73,49,2);
+          estate('heraldry',1,'ornament',20.7+side*2.08,8.08,52,'griffin');
           if(this.bArt.terrace)estate('terrace',3,'pot',20.6+8.7*side,8.39,127,'roses',side>0);
           else for(const offset of [8.3,9.6])add('shrub',20.6+offset*side,8.42,68,46,2);
-          for (const offset of [2.5,6.3,10.86]) estate('court',2,'pot',20.6+offset*side,8.38,46);
+          for (const offset of [2.99,6.3,10.86]) estate('court',2,'pot',20.6+offset*side,8.38,46);
         }
         for (const [x, y] of [[18.4, 10.5], [22.7, 10.5], [29.75, 12.55], [35.6, 12.55], [9.5, 21.45], [18.55, 21.45], [8.95, 23.2]]) estate('court',3,'pot',x,y,41);
         for (const [x, y] of [[4.6, 14.4], [5.4, 15.7], [9.6, 25.1], [18.6, 25.1], [36.8, 20.4]]) add('shrub', x, y, 72, 54, 2);
         for(const tree of window.GardenChop?.gardenTrees?.()||[])timberTree(...tree.deco,tree.chopId);
         if (map.solids.some(o => o.kind === 'archPost')) estate('grounds',3,'ornament',20.7,25.1,184,'roseWalk');
 
-        sideForest(-1,[[17.2,39.6]]);sideForest(1,[[.8,6.6],[19.6,39.6]]);
+
         // Follow the actual boundary. The old south arch now leads to the beds.
         for(const wall of map.solids.filter(o=>o.kind==='wall'&&o.y>=map.h-3))
           items.push({kind:'fence',x:wall.x*T,y:(wall.y+.3)*T,w:wall.w*T,h:0});
       }
+      for(const prop of items)prop.facing='down';
       items.sort((a,b)=>a.y-b.y);
       this.bSceneCache.set(map.id, items); return items;
     }
@@ -1118,7 +1094,7 @@
       const p = project(this.bView, item.x, item.y), width = item.w * p.scale, height = (item.kind === 'manor' && frame ? item.w * frame.h / frame.w : item.h) * p.scale;
       if (p.x + width / 2 < -10 || p.x - width / 2 > this.width + 10 || p.y < -20 || p.y - height > this.height + 10) return;
       const building = item.kind === 'manor' || item.kind === 'building';
-      const covered = this.coversPlayer(item, p, width, height, state.player);
+      const covered = item.feature!=='canopy' && this.coversPlayer(item, p, width, height, state.player);
       if (!frame) {
         this.billboard(c, item.x, item.y, () => {
           if (covered) c.globalAlpha = .10;
@@ -1129,13 +1105,14 @@
       const alpha = !covered ? 1 : building ? .25 : .4;
       c.save(); c.globalAlpha = alpha; c.imageSmoothingEnabled = false;
       if (item.flip) { c.translate(2*p.x,0); c.scale(-1,1); }
-      c.drawImage(frame.img, Math.round(p.x - width / 2), Math.round(p.y - height), Math.round(width), Math.round(height));
+      this.drawInked(c,frame.img,p.x-width/2,p.y-height,width,height,item.kind==='tree'?'foliage':'prop');
       if (item.feature === 'greenhouse' && !state.flags?.greenhouseRestored) c.drawImage(this.greenhouseDamage(item), Math.round(p.x - width / 2), Math.round(p.y - height), Math.round(width), Math.round(height));
       c.restore();
       if (covered || !this.presentation.lighting || (state.minutes>=400 && state.minutes<1050)) return;
       const lamp = (dx,up,size) => (this.bLamps ||= []).push({x:p.x+dx*width,y:p.y-height*up,s:p.scale*size});
+      if(item.feature==='fountain'&&this.lastState.mapId==='forecourt')lamp(0,.42,.80);
       if (item.feature==='gate') { lamp(-.39,.81,.82); lamp(.39,.81,.82); }
-      if (item.kind==='manor') { lamp(-.058,.345,.66); lamp(.058,.345,.66); }
+      if(item.kind==='manor'){lamp(-.06,.30,.72);lamp(.06,.30,.72);}
       if (item.feature==='seedShop') lamp(-.012,.41,.52);
       if (item.feature==='pavilion'){lamp(-.185,.35,.85);lamp(.185,.35,.85);}
       if (item.feature==='lantern') lamp(-.19,.55,.88);
@@ -1224,7 +1201,7 @@
       // Chipped panes on the left and cross-bracing over the actual double door.
       shape([[.13,.52],[.17,.49],[.17,.60],[.153,.57],[.13,.62]],'#224549');
       shape([[.35,.54],[.401,.54],[.40,.62],[.38,.60],[.35,.66]],'#274852');
-      for(const [x1,y1,x2,y2] of [[.64,.68,.86,.87],[.64,.90,.86,.62]]){
+      for(const [x1,y1,x2,y2] of [[.38,.71,.62,.91],[.38,.91,.62,.71]]){
         for(const [thick,color] of [[.048,'#553728'],[.035,'#b07a48']]){
           c.lineWidth=h*thick;c.strokeStyle=color;c.beginPath();c.moveTo(w*x1,h*y1);c.lineTo(w*x2,h*y2);c.stroke();
         }
@@ -1718,6 +1695,7 @@
       const floorStart=measuring?performance.now():0;
       this.floorImage(c, this.updatePlotGround(map, state), map);
       if(map.id==='forecourt')this.forecourtEdges(c,map);
+      this.borderCanopy(c,map);
       const sceneStart=measuring?performance.now():0;
       const scene = this.scene(map);
       const shadows=this.sceneShadows(map,scene);
@@ -1764,7 +1742,7 @@
         ])layers.push({y:y*T,draw:()=>this.gardenSign(c,x,y,text,kind,muted)});
       }
       for (const o of map.objects || []) {
-        // The workshop's counter is in its perspective sprite. Preserve its X prompt.
+        // The workshop sprite includes the counter. Keep the interaction prompt.
         if (map.id==='garden' && o.kind==='workbench' && this.bArt.pavilions) continue;
         if (o.kind === 'npc' || o.kind === 'shop' || o.kind === 'greenhouse' || o.kind === 'inspect' || o.kind === 'orchard') continue;
         if (o.kind === 'gather' && (state.gathered?.[map.id + ':' + o.id] || state.gathered?.[o.id] || state.flags?.['gather_' + o.id] === state.day)) continue;

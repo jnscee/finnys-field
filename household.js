@@ -84,7 +84,7 @@
       boost:'작업복 기력 22 → 44'
     },
     tanaka:{
-      role:'하우스 스튜어드',place:'1층 식당',map:'hall',likes:['tea','herb'],color:'#d9e7cf',
+      role:'하우스 스튜어드',place:'1층 북관 연회 식당',map:'grandHall',likes:['tea','herb'],color:'#d9e7cf',
       like:'향이 참 좋군요. 호호호. 이왕이면 한 잔 더 우리도록 하죠.',
       gift:'고맙습니다. 두고두고 잘 쓰겠습니다.',
       intro:s=>s.flags.greenhouseRestored?'온실 유리가 깨끗해졌군요.':s.quests.camp?'오래된 온실을 다시 써 볼까요?':s.weather==='rain'?'호호호. 오늘은 물뿌리개를 쉴 수 있겠군요.':'마침 차가 있습니다. 한 잔 하시지요.',

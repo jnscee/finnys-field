@@ -50,7 +50,7 @@ const s=F.newGame(),g=GardenContent;
 g.ensure(s);
 for(const [k,hits] of [['weed',1],['stone',2],['branch',1],['log',3]]){
   const d={id:'test',k,v:2,x:12.5,y:19.5};
-  s.content.debris={seeded:1,list:[d]};
+  s.content.debris={seeded:1,wild:{woods:1},list:[d]};
   const before=s.player.rp;
   for(let i=1;i<=hits;i++){
     const result=D.hit(s,d);

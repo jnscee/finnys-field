@@ -5,7 +5,8 @@
   const FLOWERS = { rose: ['#c8384e', '#e86a7c'], tulip: ['#e8873a', '#f4b25a'], violet: ['#7a5bb8', '#a88ae0'], sunflower: ['#e9b61f', '#f7d65a'] };
   const ORDER = ['rose', 'tulip', 'violet', 'sunflower'];
   const HOUSE = ['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'];
-  const hall = F.MAPS.hall, table = hall?.solids.find(s => s.kind === 'marbleTea' && s.x > 21 && s.x < 35 && s.y < 12);
+  const hall = F.MAPS.grandHall, room = hall.rooms.find(r => r.id === 'reception');
+  const table = hall.solids.find(o => o.kind === 'marbleTea' && o.x >= room.x && o.x < room.x+room.w && o.y >= room.y && o.y < room.y+room.h);
   if (!table) return;
   const top = { x: table.x + table.w / 2, y: table.y + .1 };
   hall.objects.push({ id: 'reception_vase', kind: 'roomSpot', live: true, x: top.x, y: table.y + table.h + .55, label: '응접실 꽃병 · 꽃 바꾸기', act: ['vase', 'swap'] });
@@ -41,7 +42,7 @@
     ensure(c) { if (!c.vase || typeof c.vase !== 'object') c.vase = {}; },
     actions: { vase: (s) => swap(s) },
     layers(s, map) {
-      if (map.id !== 'hall') return [];
+      if (map.id !== hall.id) return [];
       const v = state(s), wilt = v.flower && s.day - num(v.day) >= 3;
       return [{ x: top.x * T, y: (table.y + table.h) * T + 1, draw: g => drawVase(g, top.x * T, top.y * T + 6, v.flower, wilt) }];
     }

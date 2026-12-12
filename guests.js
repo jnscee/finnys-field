@@ -33,13 +33,13 @@
         { rel: 60, title: '뱀이 지키는 밭', reward: { gold: 300 }, guard: true, memory: '오늘 밤부터 워즈워스와 단이 밭을 돌며 쥐를 쫓아 준다. 뱀들 몫의 달걀을 챙겨 두기로 약속했다.', lines: [
           'snake|피니. 밤에 밭에 쥐가 왔었어. 순무를 갉으려고 했다, 라고 단이 말했어.', '피니안|앗, 그래서 잎에 이빨 자국이 있었구나!',
           'snake|그래서 오늘 밤부터 워즈워스랑 단이 밭을 돌기로 했어. 쥐는 한 마리도 못 들어와, 라고 단이 말했어.', '피니안|고마워요! 그럼 뱀들 몫으로 달걀을 따로 챙겨 둘게요.', 'snake|……약속이다, 라고 모두가 말했어.'] }] },
-    edward: { name:'에드워드 미드포드', role:'엘리자베스의 오빠', when:[9], hours:[660,960], at:['hall','foyer'], rain:['hall','foyer'],
+    edward: { name:'에드워드 미드포드', role:'엘리자베스의 오빠', when:[9], hours:[660,960], at:['grandHall','grandFoyer'], rain:['grandHall','grandFoyer'],
       style:{skin:'#f2d2b4',hair:'#d4aa62',hairLight:'#fae3a1',coat:'#262735',coatLight:'#454251',pants:'#252631',height:46},
       hello:['실례하지. 엘리자베스가 먼저 와 있을 텐데.', '정원사군. 오늘은 어느 쪽에 꽃이 피었나?'],
       chat:['아까부터 정원에 웃음소리가 들리는군. ……그래, 즐거워 보이니 됐어.', '엘리자베스가 자네를 칭찬하더군. 장미에 가시 하나 남기지 않고 다듬어 준다고.', '시엘을 만나러 온 거야. 동생을 따라온 건…… 겸사겸사지.'],
       love:['rose','white_tart'], like:['tea','strawberry','violet'], thanks:'고맙네. 잘 받겠어.',
       requests:[], bonds:[] },
-    lizzy: { name: '엘리자베스', role: '시엘의 약혼녀', when: [2, 9], hours: [600, 1020], at: ['garden', 16.5, 21.7], rain: ['hall', 'reception'],
+    lizzy: { name: '엘리자베스', role: '시엘의 약혼녀', when: [2, 9], hours: [600, 1020], at: ['garden', 16.5, 21.7], rain: ['grandHall', 'reception'],
       style: { skin: '#f3d6c2', hair: '#f0cf6a', hairLight: '#f8e6a0', coat: '#e58aa6', coatLight: '#f4b9c9', pants: '#f7dfe6', height: 41 },
       hello: ['피니안! 오늘 정원도 너~무 귀여워!', '어머, 피니! 그 꽃 좀 보여 줘! 너~무 귀엽다!', '안녕, 피니안! 시엘은 오늘도 서재에 있어?'],
       chat: ['이 정원에 리본을 달면 훨씬 귀여울 것 같지 않아?', '시엘은 웃으면 귀여운데 맨날 찡그려. 피니가 간지럼이라도 태워 봐!', '어머님은 정원 검사할 때 자를 들고 오셔. 진짜야! 피니안, 고랑 똑바로!'],
@@ -50,7 +50,7 @@
       bonds: [{ rel: 40, title: '가위를 쥔 손', reward: { gold: 300, items: { rose_seed: 6 } }, memory: '엘리자베스 님이 가지를 한 번에 잘라 내셨다. 도련님께는 비밀이다. 우리는 비밀이 있는 정원 친구다.', lines: [
         'lizzy|피니, 그 가지치기 가위 좀 빌려 줄래? ……이 가지, 여기서 자르면 되지?', '피니안|와! 한 번에 깨끗하게 잘렸어요. 손목 쓰는 게 세바스찬 씨 같아요!',
         'lizzy|쉿! ……시엘한테는 비밀이야. 시엘 앞에서는 지켜 주고 싶은 귀여운 약혼녀이고 싶거든.', '피니안|힘이 세도 귀여울 수 있어요! 저도 힘은 세지만 꽃을 좋아하잖아요.', 'lizzy|……후후, 그러네. 고마워, 피니. 우리 둘 다 비밀이 있는 정원 친구네.'] }] },
-    frances: { name: '미드포드 후작부인', role: '시엘의 숙모', when: [2], hours: [600, 900], at: ['garden', 20.6, 15.3], rain: ['hall', 'musicRoom'],
+    frances: { name: '미드포드 후작부인', role: '시엘의 숙모', when: [2], hours: [600, 900], at: ['garden', 20.6, 15.3], rain: ['grandHall', 'musicRoom'],
       style: { skin: '#ecd2bd', hair: '#e9d28a', hairLight: '#f4e6b4', coat: '#3f5a4a', coatLight: '#5f7c69', pants: '#33483c', height: 50 },
       hello: ['정원사인가. 등을 펴라.', '팬텀하이브의 정원이 흐트러지지 않았는지 보러 왔다.', '인사는 짧게. 손은 일을 계속하도록.'],
       chat: ['밭고랑이 곧군. 곧은 고랑은 곧은 마음에서 나온다.', '시엘은 당주다. 당주의 식탁에 오르는 것은 무엇이든 최고여야 한다.', '사냥철에는 이 숲도 쓸 만하겠어. 침입자 따위가 드나들게 두지 마라.'],
@@ -59,7 +59,7 @@
       bonds: [{ rel: 40, title: '후작부인의 합격점', need: s => Object.keys(ensure(s).bundles.done).length >= 2, hint: '납품 목록 2개 완료', reward: { gold: 500 }, memory: '후작부인께서 나를 팬텀하이브의 정원사로 인정하셨다. 머리카락은 여전히 흐트러져 있다고 하셨지만.', lines: [
         'frances|정원사. 저택 창가와 선반이 네 밭에서 난 것으로 채워졌더군.', '피니안|네! 납품 목록을 하나씩 채우고 있어요.',
         'frances|머리카락은 여전히 흐트러져 있지만…… 일은 흐트러지지 않았어.', 'frances|팬텀하이브의 정원사로 인정하지. 시엘을 잘 부탁한다.'] }] },
-    soma: { name: '소마', role: '벵골의 왕자', when: [4, 11], hours: [600, 1080], at: ['garden', 24.4, 16.7], rain: ['hall', 'dining'],
+    soma: { name: '소마', role: '벵골의 왕자', when: [4, 11], hours: [600, 1080], at: ['garden', 24.4, 16.7], rain: ['grandHall', 'dining'],
       style: { skin: '#b9825a', hair: '#5a3f7a', hairLight: '#7b5ea0', coat: '#e7d8b0', coatLight: '#f6ecd0', pants: '#d9b24a', height: 46 },
       hello: ['오, 피니! 오늘은 뭐 캤어?', '피니! 나 놀러 왔어!', '시엘은 또 일해? 진짜 재미없는 녀석이라니까.'],
       chat: ['영국 겨울은 너무 추워! 그래도 여기 온실은 벵골 같아서 좋아.', '아그니 카레는 세계 최고야. 너도 먹어 보면 알 거야!', '나도 밭 좀 갈아 볼래! ……괭이가 생각보다 무겁네.'],
@@ -77,7 +77,7 @@
       bonds: [{ rel: 40, title: '한 잔의 짜이', reward: { recipe: 'chai' }, memory: '아그니 씨에게 짜이 끓이는 법을 배웠다. 우유를 먼저 끓이고, 찻잎은 불을 줄인 뒤에 넣는다.', lines: [
         'agni|피니안 님, 우유와 찻잎이 있으시다면 짜이를 끓여 드리겠습니다.', '피니안|짜이요? 달콤하고 매운 냄새가 나요!',
         'agni|우유를 먼저 끓이고, 찻잎은 불을 줄인 뒤에 넣습니다. 서두르면 쓴맛이 납니다.', 'agni|밭일로 지친 날에 드십시오. 만드는 법은 여기에 적어 두었습니다.'] }] },
-    phipps: { name: '찰스 핍스', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['hall', 'foyer'], rain: ['hall', 'foyer'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
+    phipps: { name: '찰스 핍스', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['grandHall', 'grandFoyer'], rain: ['grandHall', 'grandFoyer'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
       style: { skin: '#ead6c6', hair: '#e9e9e4', hairLight: '#f7f7f3', coat: '#f1f1ec', coatLight: '#ffffff', pants: '#e2e2dc', height: 54 },
       hello: ['……여왕 폐하의 집사, 찰스 핍스다.', '울타리 못이 하나 헐거웠다. 고쳐 두었다.', '……실례한다.'],
       chat: ['그레이가 주방을 비웠다면 미리 사과해 두지.', '폐하께서는 정원 산책을 즐기신다. 꽃 이름을 모두 외우고 계시지.', '작업복 소매가 터졌더군. ……꿰매 두었다. 병아리 자수는 덤이다.'],
@@ -86,7 +86,7 @@
       bonds: [{ rel: 40, title: '병아리 자수', reward: { gold: 300 }, memory: '핍스 씨가 해진 장갑에 가죽을 덧대 주셨다. 손등에는 병아리 자수가 있다.', lines: [
         'phipps|소년. 장갑을 내놓아라.', '피니안|네? 아, 손가락 끝이 다 해졌어요. 힘 조절을 못 해서…….',
         'phipps|……가죽을 덧대고 두 번 박았다. 네 힘으로도 한 철은 버틸 것이다.', '피니안|와, 손등에 병아리가 있어요! 감사합니다, 핍스 씨!', 'phipps|……병아리는 눈에 잘 띄어서 잃어버리기는 힘들 거다.'] }] },
-    grey: { name: '찰스 그레이', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['hall', 'dining'], rain: ['hall', 'dining'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
+    grey: { name: '찰스 그레이', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['grandHall', 'dining'], rain: ['grandHall', 'dining'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
       style: { skin: '#edd8c8', hair: '#dcdcd6', hairLight: '#f2f2ee', coat: '#ececE6', coatLight: '#ffffff', pants: '#dedede', height: 44 },
       hello: ['아~ 배고파. 정원사 군, 뭐 먹을 거 없어?', '여기 밭에서 난 건 다 맛있단 말이지. 오늘은 뭐가 익었어?', '핍스가 또 뭘 고치고 있어. 지루해 죽겠네~.'],
       chat: ['여왕 폐하의 집사는 배가 든든해야 검이 잘 나가는 법이라고.', '이 저택 주방은 가끔 폭발하던데, 맛은 괜찮단 말이지.', '백딸기? 그거 맛있더라. 한 바구니 더 없어?'],
@@ -95,14 +95,14 @@
       bonds: [{ rel: 40, title: '검과 포크', reward: { gold: 400 }, memory: '그레이 씨가 내가 던진 장작을 검으로 두 동강 냈다. 여왕 폐하의 호위로 오라고 했지만, 나는 여기 밭이 좋다.', lines: [
         'grey|정원사 군, 저 장작 좀 던져 봐. 세게.', '피니안|세게요? 진짜 세게 던지면 위험한데…… 에잇!',
         'grey|……오, 두 동강. 검이 안 밀렸으면 저택 벽에 구멍이 났겠는걸.', 'grey|너, 정원사 그만두면 폐하 호위로 와도 되겠는데? 밥은 잘 나온단 말이지~.', '피니안|저는 여기 밭이 좋아요! 밥도 여기가 제일 맛있고요!', 'grey|하하, 그건 인정. 그러면 내가 계속 먹으러 올게.'] }] },
-    nina: { name: '니나 홉킨스', role: '재단사', when: [8], hours: [660, 960], at: ['hall', 'reception'], rain: ['hall', 'reception'],
+    nina: { name: '니나 홉킨스', role: '재단사', when: [8], hours: [660, 960], at: ['grandHall', 'reception'], rain: ['grandHall', 'reception'],
       style: { skin: '#f0d4c0', hair: '#8a4a2a', hairLight: '#b06a40', coat: '#7a3f6a', coatLight: '#a8628f', pants: '#3a2a3a', height: 47 },
       hello: ['어머나, 정원사 소년! 그 반바지, 아주 훌륭한 선택이야!', '새 옷감이 들어왔어! 계절은 옷으로 맞이하는 거라고!', '미스터 딱딱이는 어디 갔지? 뭐, 없는 편이 일하기 좋지만!'],
       chat: ['백작님의 옷은 계절마다 새로 지어야 해. 성장기 소년의 치수는 매달 달라지거든!', '작업복도 옷이야. 주머니 위치 하나로 하루가 달라진다고!', '레이스와 리본은 정의야. 미스터 딱딱이는 그걸 몰라!'],
       love: ['rose', 'violet', 'rosewater'], like: ['yarn', 'wool', 'strawberry'], thanks: '어머, 영감이 솟는걸! 고마워!',
       requests: [{ title: '겨울 옷감', want: { yarn: 6 }, reward: { gold: 400 }, ask: '백작님 겨울 외투에 넣을 털실이 필요해. 이 저택 양털로 자은 것으로 여섯 타래!', done: '촉감이 훌륭해! 이건 걸작이 될 거야!' }],
       bonds: [] },
-    lau: { name: '라우', role: '곤륜 상회 지사장', when: [1, 7], hours: [840, 1080], at: ['hall', 'reception'], rain: ['hall', 'reception'],
+    lau: { name: '라우', role: '곤륜 상회 지사장', when: [1, 7], hours: [840, 1080], at: ['grandHall', 'reception'], rain: ['grandHall', 'reception'],
       style: { skin: '#ecd3b8', hair: '#2a2a33', hairLight: '#4a4a57', coat: '#2f6a66', coatLight: '#4f8f8a', pants: '#263c44', height: 50 },
       hello: ['이런, 정원사 군~. 오늘은 좋은 물건 있어?', '백작네 밭이 소문이 자자하던데. ……근데 무슨 소문이었더라?', '차 한 잔 얻어 마시러 왔단 말야~.'],
       chat: ['장사는 흐름을 읽는 거야. ……근데 방금 무슨 얘기 하고 있었지?', '동쪽에선 이런 흰 열매를 약으로 쓰기도 해. ……아마도 말야.', '란마오도 이 집 과자를 좋아하거든. 다음엔 같이 와야겠다~.'],
@@ -151,15 +151,15 @@
   const visitDays = g => g.when.map(d => `${d >= 1 && d <= 7 ? '1·3' : '2·4'}째 주 ${WEEK[d % 7]}요일`).join(' · ');
   // 손님별 동선: [맑은 날, 비 오는 날]. 각 칸은 [지도, 방] 또는 [지도, x, y].
   const ROUTES = {
-    edward: [[['hall','foyer'], ['garden',20.6,15.3], ['hall2','study']], [['hall','foyer'], ['hall','dining'], ['hall2','study']]],
-    lizzy: [[['hall', 'reception'], ['garden', 16.5, 21.7], ['hall2', 'privateLounge']], [['hall', 'reception'], ['hall', 'musicRoom'], ['hall2', 'privateLounge']]],
-    frances: [[['hall', 'foyer'], ['garden', 20.6, 15.3], ['hall', 'dining']], [['hall', 'foyer'], ['hall', 'musicRoom'], ['hall', 'dining']]],
-    soma: [[['hall', 'kitchen'], ['garden', 24.4, 16.7], ['hall', 'musicRoom']], [['hall', 'kitchen'], ['hall', 'dining'], ['hall', 'musicRoom']]],
-    agni: [[['hall', 'kitchen'], ['hall', 'dining'], ['hall', 'kitchen']], [['hall', 'kitchen'], ['hall', 'dining'], ['hall', 'kitchen']]],
-    phipps: [[['hall', 'foyer'], ['garden', 20.6, 15.3]], [['hall', 'foyer'], ['hall', 'reception']]],
-    grey: [[['hall', 'dining'], ['hall', 'kitchen']], [['hall', 'dining'], ['hall', 'kitchen']]],
-    nina: [[['hall', 'reception'], ['hall3', 'linenRoom'], ['hall2', 'privateLounge']], [['hall', 'reception'], ['hall3', 'linenRoom'], ['hall2', 'privateLounge']]],
-    lau: [[['hall', 'reception'], ['hall2', 'study'], ['hall', 'reception']], [['hall', 'reception'], ['hall2', 'study'], ['hall', 'reception']]],
+    edward: [[['grandHall','grandFoyer'], ['garden',20.6,15.3], ['hall2','study']], [['grandHall','grandFoyer'], ['grandHall', 'dining'], ['hall2','study']]],
+    lizzy: [[['grandHall', 'reception'], ['garden', 16.5, 21.7], ['hall2', 'privateLounge']], [['grandHall', 'reception'], ['grandHall', 'musicRoom'], ['hall2', 'privateLounge']]],
+    frances: [[['grandHall', 'grandFoyer'], ['garden', 20.6, 15.3], ['grandHall', 'dining']], [['grandHall', 'grandFoyer'], ['grandHall', 'musicRoom'], ['grandHall', 'dining']]],
+    soma: [[['hall', 'kitchen'], ['garden', 24.4, 16.7], ['grandHall', 'musicRoom']], [['hall', 'kitchen'], ['grandHall', 'dining'], ['grandHall', 'musicRoom']]],
+    agni: [[['hall', 'kitchen'], ['grandHall', 'dining'], ['hall', 'kitchen']], [['hall', 'kitchen'], ['grandHall', 'dining'], ['hall', 'kitchen']]],
+    phipps: [[['grandHall', 'grandFoyer'], ['garden', 20.6, 15.3]], [['grandHall', 'grandFoyer'], ['grandHall', 'reception']]],
+    grey: [[['grandHall', 'dining'], ['hall', 'kitchen']], [['grandHall', 'dining'], ['hall', 'kitchen']]],
+    nina: [[['grandHall', 'reception'], ['hall3', 'linenRoom'], ['hall2', 'privateLounge']], [['grandHall', 'reception'], ['hall3', 'linenRoom'], ['hall2', 'privateLounge']]],
+    lau: [[['grandHall', 'reception'], ['hall2', 'study'], ['grandHall', 'reception']], [['grandHall', 'reception'], ['hall2', 'study'], ['grandHall', 'reception']]],
   };
   // 지도에 얼굴로 표시할 그림 조각: [그림, 전체 폭, 전체 높이, 머리 중심 x, y, 한 변].
   const HEADS = { finnian: [0, 0, .50, .245, .43], sebastian: [1, 0, .486, .277, .337], ciel: [2, 0, .454, .269, .329], meyrin: [0, 1, .483, .275, .42], bard: [1, 1, .466, .309, .30], tanaka: [2, 1, .455, .265, .37] };
@@ -173,7 +173,7 @@
   // Paths share a trunk from the coach stop. Between two rooms walk back
   // only as far as the last common junction. Never interpolate map IDs.
   const stop = F.MAPS.forecourt.coachStop;
-  const point = (map,x,y) => ({map,...(F.MAPS[map].interior ? F.hallAt(x,y) : {x,y})});
+  const point = (map,x,y) => ({map,...(F.MAPS[map].interior ? F.hallAt(x,y,F.MAPS[map]) : {x,y})});
   function crossing(from,to) {
     const threshold = (map,dest) => {
       const p = F.MAPS[map].portals.find(v=>v.to===dest);
@@ -182,8 +182,11 @@
     return [threshold(from,to), threshold(to,from)];
   }
   const ground = (x,y) => point('hall',x,y), second = (x,y) => point('hall2',x,y);
-  const drive = [point('forecourt',stop.x,stop.y), point('forecourt',14,5),
-    ...crossing('forecourt','grandHall'), ...crossing('grandHall','hall'), ground(724,362)];
+  const north = (x,y) => point('grandHall',x,y);
+  const entrance = [point('forecourt',stop.x,stop.y), point('forecourt',14,5),
+    ...crossing('forecourt','grandHall'), north(724,350)];
+  const banquet = [...entrance,north(724,794)];
+  const drive = [...banquet,...crossing('grandHall','hall'), ground(724,362)];
   const west = [...drive,ground(655,362)];
   const landing = [...west,...crossing('hall','hall2'), second(655,358)];
   const centre = [...landing,second(724,358)];
@@ -191,11 +194,11 @@
   const south = [...drive,ground(724,801)];
   const outdoors = [...south,...crossing('hall','garden'),point('garden',20.7,15.3)];
   const paths = {
-    reception:[...drive,ground(856,380),ground(1039,377)],
-    foyer:[...drive,ground(781,493)],
+    reception:[...entrance,north(460,350)],
+    grandFoyer:[...entrance,north(789,382)],
     kitchen:[...west,ground(590,386),ground(485,390)],
-    dining:[...south,ground(575,817),ground(474,817)],
-    musicRoom:[...south,ground(859,785),ground(969,773)],
+    dining:[...banquet,north(469,794)],
+    musicRoom:[...entrance,north(950,350)],
     privateLounge:[...centre,second(724,546),second(330,546),second(330,790)],
     study:[...landing,second(490,355)],
     linenRoom:[...centre,second(790,358),...crossing('hall2','hall3'),
@@ -215,7 +218,7 @@
   function destination(id,[map,room,y]) {
     if (map==='garden') return [...outdoors, point(map,room,y)];
     if (room==='kitchen' && id==='soma') return [...paths.kitchen,ground(369,391)];
-    if (room==='dining' && id==='agni') return [...paths.dining,ground(411,768)];
+    if (room==='dining' && id==='agni') return [...paths.dining,north(469,752),north(392,723)];
     return paths[room];
   }
   const walkSpeed=1.28, messengerSpeed=1.78; // tiles per game minute
@@ -233,7 +236,10 @@
         steps.push({a,b:a,duration:stairs?1.2:.36,face:stairs?'up':a.y>F.MAPS[a.map].h/2?'down':'up'});
       } else {
         const length=Math.hypot(dx,dy);
-        if (length>0) steps.push({a,b,duration:length/walkSpeed,
+        // Keep right when walking the processional carpet. Ease back to the
+        // centre at either end so door and junction coordinates stay exact.
+        const lane=a.map==='grandHall' && Math.abs(dx)<.01 && length>4 ? -Math.sign(dy)*.52 : 0;
+        if (length>0) steps.push({a,b,lane,duration:length/walkSpeed,
           face:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'});
       }
     }
@@ -260,20 +266,20 @@
       // The second passenger boards just before the coach leaves.
       if (following.has(id)) last.push(...leg([first,drive[1]],[first]),wait(first,2));
     }
-    // The royal messengers have only three hours. Match their pace on
-    // the shared drive and keep it below the player's normal run speed.
-    if (end-start<=180) {
-      for (const step of [...initial,...walks.flat(),...last]) {
-        if (step.a!==step.b) step.duration*=walkSpeed/messengerSpeed;
-      }
-    }
+    // Keep the carriage, stairs and room breaks fixed. A longer route
+    // (e.g. Lau visiting the study and returning to the salon) may require
+    // a brisker pace so that every stop fits inside the original visit.
+    const all=[...initial,...walks.flat(),...last];
+    const moving=duration(all.filter(s=>s.a!==s.b));
+    const available=end-start-(duration(all)-moving)-activities.length*6;
+    const pace=Math.min(1,available/moving,end-start<=180?walkSpeed/messengerSpeed:1);
+    for(const step of all)if(step.a!==step.b)step.duration*=pace;
     // Share the remaining time among the original sunny/rainy activities.
     const stay=(end-start-duration(initial)-duration(walks.flat())-duration(last))/activities.length;
     const steps=[...initial];
     // Agni sets the table ahead of Soma. Keep them apart at the kitchen
     // door and give each a separate place at dinner on rainy days.
-    // Edward reaches the stair before his sister crosses the central hall.
-    const offsets=id==='agni' ? [-9,12,-3] : id==='edward' ? [-13,0,13] : [];
+    const offsets=id==='agni' ? [-17,9,8] : [];
     walks.forEach((walk,i)=>steps.push(...walk,wait(activities[i].at(-1),stay+(offsets[i]||0))));
     steps.push(...last);
     return steps;
@@ -281,10 +287,11 @@
   const visits = Object.fromEntries(Object.entries(ROUTES).map(([id,routes])=>
     [id,routes.map(route=>itinerary(id,route))]));
   function sample(steps,elapsed,departing=false) {
-    for (const {a,b,duration,face} of steps) {
+    for (const {a,b,duration,face,lane=0} of steps) {
       if (elapsed<duration) {
         const t=elapsed/duration;
-        return [a.map,a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,{face,moving:a!==b,departing}];
+        const side=lane*Math.min(1,Math.min(t,1-t)*Math.abs(b.y-a.y)/1.4);
+        return [a.map,a.x+(b.x-a.x)*t+side,a.y+(b.y-a.y)*t,{face,moving:a!==b,departing}];
       }
       elapsed-=duration;
     }
@@ -298,14 +305,14 @@
   const SNAKE_DAY = [
     [0, 390, ['hall3', 'snakeRoom'], '뱀들을 깨우는 중'],
     [390, 480, ['hall3', 'workRoom'], '구두를 닦는 중'],
-    [480, 570, ['hall', 'foyer'], '현관에서 문을 지키는 중'],
+    [480, 570, ['grandHall', 'grandFoyer'], '현관에서 문을 지키는 중'],
     [570, 660, ['hall', 'kitchen'], '은식기를 나르는 중'],
-    [660, 720, ['hall', 'reception'], '응접실 의자를 정돈하는 중'],
-    [720, 780, ['hall', 'dining'], '점심 시중을 드는 중'],
-    [780, 900, ['garden', 7.3, 24.7], '뱀들을 볕에 쬐어 주는 중', ['hall', 'musicRoom'], '난롯가에서 뱀들을 데워 주는 중'],
+    [660, 720, ['grandHall', 'reception'], '응접실 의자를 정돈하는 중'],
+    [720, 780, ['grandHall', 'dining'], '점심 시중을 드는 중'],
+    [780, 900, ['garden', 7.3, 24.7], '뱀들을 볕에 쬐어 주는 중', ['grandHall', 'musicRoom'], '연주실에서 뱀들을 돌보는 중'],
     [900, 1020, ['hall', 'washroom'], '빨래 바구니를 나르는 중'],
-    [1020, 1140, ['hall', 'dining'], '저녁 시중을 드는 중'],
-    [1140, 1200, ['hall', 'foyer'], '현관 문단속을 하는 중'],
+    [1020, 1140, ['grandHall', 'dining'], '저녁 시중을 드는 중'],
+    [1140, 1200, ['grandHall', 'grandFoyer'], '현관 문단속을 하는 중'],
     [1200, 1500, ['hall3', 'snakeRoom'], '뱀들 수를 세고 잘 준비하는 중']];
   function snakeSlot(s) {
     const m = s.minutes, e = SNAKE_DAY.find(r => m >= r[0] && m < r[1]) || SNAKE_DAY[0], wet = s.weather === 'rain' && e[4];
