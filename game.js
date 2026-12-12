@@ -1557,7 +1557,7 @@
   }
   // 앞에 있는 잔해나 나무를 치운다(X·우클릭과 좌클릭 모두). 치웠으면 true.
   function frontWork(){
-    if(window.GardenDebris){const d=DIR[S.player.face],db=window.GardenDebris.facing(S,S.player.x+d.x*34,S.player.y+d.y*34);if(db){faceToward(db.x*T-S.player.x,db.y*T-S.player.y);const r=window.GardenDebris.hit(S,db);if(r.ok){startWork('harvest');sfx(r.done?(db.k==='weed'?'harvest':'quest'):'hit');addEffect(db.k==='weed'?'sparkle':'dust',db.x*T,db.y*T);if(r.done)addEffect('text',db.x*T,db.y*T-24,{text:r.text.replace(/^[^.!]*[.!] ?/,'+ '),color:'#f6e6a9'});miniDirty=true;updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
+    if(window.GardenDebris){const d=DIR[S.player.face],db=window.GardenDebris.facing(S,S.player.x+d.x*34,S.player.y+d.y*34);if(db){faceToward(db.x*T-S.player.x,db.y*T-S.player.y);const r=window.GardenDebris.hit(S,db);if(r.ok){startWork('harvest');const soft=['weed','fern','shroom','berry','herbp'].includes(db.k);sfx(r.done?(soft?'harvest':'quest'):'hit');addEffect(soft?'sparkle':'dust',db.x*T,db.y*T);if(r.done)addEffect('text',db.x*T,db.y*T-24,{text:r.text.replace(/^[^.!]*[.!] ?/,'+ '),color:'#f6e6a9'});miniDirty=true;updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
     if(window.GardenChop){const d=DIR[S.player.face],tree=window.GardenChop.facing(S,S.player.x+d.x*40,S.player.y+d.y*40);if(tree){const r=window.GardenChop.hit(S,tree);if(r.ok){startWork('hoe');sfx(r.fell?'quest':'hit');addEffect('shockwave',(tree.x+tree.w/2)*T,(tree.y+tree.h)*T,{maxAge:.35,color:'#c79a5a',radius:r.fell?90:40});if(r.fell){renderer?.bSceneCache?.delete(S.mapId);renderer?.bShadowCache?.clear?.();lastPaintKey='';}updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
     return false;
   }

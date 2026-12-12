@@ -4,10 +4,19 @@
   'use strict';
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G) return;
   const { num, rec, ensure, hash } = G._, T = 48, MAP = 'garden', CAP = 60, START = 42;
+  // 숲은 훨씬 풍성하게: 처음 90개, 밤마다 12~18개, 최대 130개.
+  const AREA = { garden: { cap: CAP, start: START }, woods: { cap: 130, start: 90 } };
+  const mapOf = d => d.m || MAP;
   const KIND = {
     weed: { label: '잡초 뽑기', hits: 1, rp: 0, min: 2, drop: (r) => ({ fiber: r < 35 ? 2 : 1 }), done: '잡초를 뽑았습니다.' },
     stone: { label: '돌 치우기', hits: 2, rp: 2, min: 5, drop: (r) => ({ stone: r < 50 ? 2 : 1 }), done: '돌을 들어 옮겼습니다.', more: '돌이 들썩입니다. 한 번만 더!' },
     branch: { label: '잔가지 줍기', hits: 1, rp: 0, min: 2, drop: (r) => ({ timber: r < 40 ? 2 : 1 }), done: '잔가지를 주웠습니다.' },
+    fern: { label: '고사리 꺾기', hits: 1, rp: 0, drop: (r) => ({ fiber: r < 40 ? 3 : 2 }), done: '고사리를 꺾었습니다.' },
+    shroom: { label: '버섯 따기', hits: 1, rp: 0, drop: (r) => ({ mushroom: r < 35 ? 2 : 1 }), done: '버섯을 땄습니다.' },
+    berry: { label: '덤불 뒤지기', hits: 1, rp: 1, drop: (r, s) => { const list = G._.FORAGE?.[F.getSeason(s).index] || ['wild_greens']; return { [list[r % list.length]]: r < 30 ? 2 : 1 }; }, done: '덤불에서 찾아냈습니다.' },
+    herbp: { label: '허브 뜯기', hits: 1, rp: 0, drop: (r) => ({ herb: r < 40 ? 2 : 1 }), done: '야생 허브를 뜯었습니다.' },
+    rock: { label: '큰 바위 치우기', hits: 3, rp: 3, drop: (r) => ({ stone: r < 40 ? 5 : 4 }), done: '큰 바위를 번쩍 들어 옮겼습니다.', more: '바위가 흔들립니다. 조금만 더!' },
+    ore: { label: '철광석 바위 깨기', hits: 3, rp: 3, drop: (r) => ({ iron: r < 30 ? 2 : 1, stone: 1 }), done: '맨손으로 바위를 쪼갰습니다.', more: '금이 가기 시작했습니다!' },
     log: { label: '통나무 치우기', hits: 3, rp: 3, min: 10, drop: (r) => ({ timber: r < 30 ? 6 : 5 }), done: '통나무를 번쩍 들어 장작 더미로 옮겼습니다.', more: '꿈쩍도 안 합니다…… 아니, 조금 움직였습니다!' }
   };
   // 길·밭·화단·과수원 자리를 피해 풀밭에만 생긴다. (renderer-b.js의 뒤뜰 길과 같은 좌표)
@@ -27,8 +36,22 @@
     const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L));
     return Math.hypot(px - ax - t * dx, py - ay - t * dy);
   };
-  let SPOTS = null;
-  function spots() {
+  let SPOTS = null; const WILD = {};
+  // 숲: 설 수 있는 칸 가운데 문·물건 곁만 피한다.
+  function wildSpots(map) {
+    if (WILD[map]) return WILD[map];
+    const m = F.MAPS[map], out = [];
+    for (let y = 2; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) {
+      const cx = x + .5, cy = y + .5;
+      if (!F.canStand(map, cx * T, cy * T, 14)) continue;
+      if ((m.objects || []).some(o => Math.hypot(o.x - cx, o.y - cy) < 1.5)) continue;
+      if ((m.portals || []).some(p => Math.hypot((p.x ?? 0) + (p.w ?? 0) / 2 - cx, (p.y ?? 0) + (p.h ?? 0) / 2 - cy) < 2.4)) continue;
+      out.push([cx, cy]);
+    }
+    return WILD[map] = out;
+  }
+  function spots(map = MAP) {
+    if (map !== MAP) return wildSpots(map);
     if (SPOTS) return SPOTS;
     const m = F.MAPS[MAP]; SPOTS = [];
     for (let y = 2; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) {
@@ -45,35 +68,48 @@
   const state = s => { const c = ensure(s); if (!rec(c.debris)) c.debris = {}; if (!Array.isArray(c.debris.list)) c.debris.list = []; return c.debris; };
   const plotNear = (s, x, y) => (s.plots || []).some(p => Math.abs(p.x + .5 - x) < 1.2 && Math.abs(p.y + .5 - y) < 1.2);
   // 계절마다 생기는 것이 다르다: 봄·여름엔 잡초, 가을엔 잔가지, 겨울엔 거의 안 생긴다.
-  function pickKind(s, r) {
+  const WOOD_KINDS = ['fern', 'branch', 'stone', 'shroom', 'berry', 'herbp', 'log', 'rock', 'ore', 'weed'];
+  function pickKind(s, r, map = MAP) {
     const season = F.getSeason(s).index;
+    if (map !== MAP) {
+      // 봄엔 고사리·허브, 여름엔 열매, 가을엔 버섯·잔가지, 겨울엔 돌과 잔가지
+      const ww = [[20, 14, 9, 8, 13, 13, 6, 5, 4, 8], [16, 12, 9, 8, 20, 11, 6, 5, 4, 9], [10, 20, 9, 20, 12, 6, 8, 5, 4, 6], [4, 28, 20, 5, 10, 2, 10, 10, 9, 2]][season];
+      let a = 0; for (const [i, k] of WOOD_KINDS.entries()) { a += ww[i]; if (r < a) return k; }
+      return 'fern';
+    }
     const w = [[55, 25, 17, 3], [62, 20, 15, 3], [30, 25, 40, 5], [5, 45, 45, 5]][season];
     let acc = 0; for (const [i, k] of ['weed', 'stone', 'branch', 'log'].entries()) { acc += w[i]; if (r < acc) return k; }
     return 'weed';
   }
-  function spawn(s, n, salt) {
-    const st = state(s), all = spots(), used = new Set(st.list.map(d => d.x + ',' + d.y));
+  function spawn(s, n, salt, map = MAP) {
+    const st = state(s), all = spots(map), used = new Set(st.list.filter(d => mapOf(d) === map).map(d => d.x + ',' + d.y));
+    if (!all.length) return;
     const px = s.player.x / T, py = s.player.y / T;
     for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
       const h = hash(s.day, salt, tries) >>> 0, [x, y] = all[h % all.length];
-      if (used.has(x + ',' + y) || plotNear(s, x, y) || (s.mapId === MAP && Math.hypot(px - x, py - y) < 2)) continue;
-      const kind = pickKind(s, (h >>> 8) % 100);
-      if (kind === 'log' && st.list.filter(d => d.k === 'log').length >= 3) continue;
-      st.list.push({ id: `${s.day}-${salt}-${tries}`, k: kind, x, y, v: (h >>> 16) % 4 });
+      if (used.has(x + ',' + y) || (map === MAP && plotNear(s, x, y)) || (s.mapId === map && Math.hypot(px - x, py - y) < 2)) continue;
+      const kind = pickKind(s, (h >>> 8) % 100, map);
+      if (map === MAP && kind === 'log' && st.list.filter(d => d.k === 'log' && mapOf(d) === MAP).length >= 3) continue;
+      if (map !== MAP && kind === 'ore' && st.list.filter(d => d.k === 'ore').length >= 6) continue;
+      const item = { id: `${map === MAP ? '' : map + '-'}${s.day}-${salt}-${tries}`, k: kind, x, y, v: (h >>> 16) % 4 };
+      if (map !== MAP) item.m = map;
+      st.list.push(item);
       used.add(x + ',' + y); i++;
     }
   }
   function fresh(s) {
     const st = state(s);
     if (!st.seeded) { st.seeded = s.day || 1; spawn(s, START, 'seed'); }
-    st.list = st.list.filter(d => KIND[d.k] && !plotNear(s, d.x, d.y));
+    if (!rec(st.wild)) st.wild = {};
+    for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map] && !st.wild[map]) { st.wild[map] = s.day || 1; spawn(s, AREA[map].start, 'seed-' + map, map); }
+    st.list = st.list.filter(d => KIND[d.k] && (mapOf(d) !== MAP || !plotNear(s, d.x, d.y)));
     return st;
   }
   function facing(s, px, py) {
-    if (s.mapId !== MAP) return null;
+    if (!AREA[s.mapId]) return null;
     const st = fresh(s), x = px / T, y = py / T;
     let best = null, bd = 1;
-    for (const d of st.list) { const dist = Math.hypot(d.x - x, d.y - y); if (dist < bd) { bd = dist; best = d; } }
+    for (const d of st.list) { if (mapOf(d) !== s.mapId) continue; const dist = Math.hypot(d.x - x, d.y - y); if (dist < bd) { bd = dist; best = d; } }
     return best ? { ...best, label: KIND[best.k].label } : null;
   }
   function hit(s, target) {
@@ -84,9 +120,9 @@
     d.n = num(d.n) + 1;
     if (d.n < k.hits) { F.save(s); return { ok: true, text: k.more || '조금 더!' }; }
     st.list = st.list.filter(x => x !== d);
-    const got = k.drop((hash(s.day, d.id) >>> 0) % 100), names = [];
+    const got = k.drop((hash(s.day, d.id) >>> 0) % 100, s), names = [];
     for (const [item, q] of Object.entries(got)) if (F.ITEMS[item] && F.addItem(s, item, q)) names.push(`${F.ITEMS[item].name} ${q}개`);
-    s.stats.gathered = num(s.stats.gathered) + 1; st.cleared = num(st.cleared) + 1; F.gainSkill?.(s, 'foraging', d.k === 'log' ? 6 : 2); F.save(s);
+    s.stats.gathered = num(s.stats.gathered) + 1; st.cleared = num(st.cleared) + 1; F.gainSkill?.(s, 'foraging', ['log', 'rock', 'ore'].includes(d.k) ? 6 : 2); F.save(s);
     return { ok: true, done: true, kind: d.k, x: d.x, y: d.y, text: `${k.done} ${names.join(', ')}` };
   }
 
@@ -135,16 +171,52 @@
       if (n) { g.fillStyle = 'rgba(255,240,200,.35)'; g.fillRect(x - 28, y - 22, 52 * n / 3, 3); }
     }
   };
+  Object.assign(DRAW, {
+    fern(g, x, y, v) {
+      shadow(g, x, y + 2, 17, 5); g.lineCap = 'round';
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * .5, len = 20 + ((i + v) % 3) * 3, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len * .9;
+        g.strokeStyle = ['#2f6b3a', '#3d8246', '#2a5c33'][(i + v) % 3]; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * len * .5, y - len * .7, ex, ey); g.stroke();
+        g.lineWidth = 1.6; for (let k = 1; k < 5; k++) { const t = k / 5, bx = x + (ex - x) * t, by = y + (ey - y) * t - Math.sin(t * Math.PI) * 6; g.beginPath(); g.moveTo(bx - 4, by - 2); g.lineTo(bx + 4, by + 1); g.stroke(); } }
+    },
+    shroom(g, x, y, v) {
+      shadow(g, x, y + 2, 15, 5);
+      for (const [ox, h, r] of [[-8, 9, 6], [2, 13, 8], [10, 7, 5]]) { g.fillStyle = '#efe3c8'; g.fillRect(x + ox - 2, y - h, 4, h);
+        g.fillStyle = v % 2 ? '#a5673c' : '#8f5a36'; g.beginPath(); g.ellipse(x + ox, y - h, r, r * .62, 0, Math.PI, 0); g.fill(); g.fillStyle = 'rgba(255,240,210,.5)'; g.beginPath(); g.arc(x + ox - r * .3, y - h - r * .25, 1.4, 0, Math.PI * 2); g.fill(); }
+    },
+    berry(g, x, y, v) {
+      shadow(g, x, y + 2, 20, 6);
+      for (const [ox, oy, r] of [[-9, -9, 11], [8, -10, 12], [0, -18, 11]]) { g.fillStyle = ['#2f6b3a', '#3a7a42', '#28603a'][(v + ox + 20) % 3]; g.beginPath(); g.arc(x + ox, y + oy, r, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = ['#c0355a', '#7a4ad0', '#d98a2a', '#c23a3a'][v % 4]; for (const [ox, oy] of [[-10, -12], [-2, -20], [6, -8], [11, -15], [1, -9]]) { g.beginPath(); g.arc(x + ox, y + oy, 2.3, 0, Math.PI * 2); g.fill(); }
+    },
+    herbp(g, x, y, v) {
+      shadow(g, x, y + 2, 14, 5); g.lineCap = 'round';
+      for (let i = 0; i < 7; i++) { const ox = (i - 3) * 4, len = 12 + ((i * 5 + v) % 6); g.strokeStyle = ['#6bb061', '#84c070', '#5a9a52'][i % 3]; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x + ox, y); g.lineTo(x + ox * 1.25, y - len); g.stroke();
+        g.fillStyle = '#b79ae0'; g.beginPath(); g.arc(x + ox * 1.25, y - len - 1, 2, 0, Math.PI * 2); g.fill(); }
+    },
+    rock(g, x, y, v, n) {
+      shadow(g, x + 2, y + 3, 28, 8);
+      g.fillStyle = '#6f6d66'; g.beginPath(); g.moveTo(x - 24, y); g.lineTo(x - 19, y - 20); g.lineTo(x - 4, y - 30); g.lineTo(x + 15, y - 25); g.lineTo(x + 25, y - 8); g.lineTo(x + 21, y); g.closePath(); g.fill();
+      g.fillStyle = '#918e85'; g.beginPath(); g.moveTo(x - 17, y - 18); g.lineTo(x - 4, y - 28); g.lineTo(x + 12, y - 23); g.lineTo(x + 3, y - 12); g.closePath(); g.fill();
+      if (n) { g.strokeStyle = '#3c3a36'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 6, y - 26); g.lineTo(x - 1, y - 14); g.lineTo(x + 6 * n, y - 6); g.stroke(); }
+    },
+    ore(g, x, y, v, n) {
+      DRAW.rock(g, x, y, v, n);
+      g.fillStyle = '#c9783c'; for (const [ox, oy] of [[-12, -12], [-2, -20], [9, -15], [14, -6], [-6, -5]]) { g.beginPath(); g.arc(x + ox, y + oy, 2.6, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#f0c08a'; for (const [ox, oy] of [[-11, -13], [10, -16]]) { g.beginPath(); g.arc(x + ox, y + oy, 1, 0, Math.PI * 2); g.fill(); }
+    }
+  });
   G.extend({
     ensure(c) { if (!rec(c.debris)) c.debris = { list: [] }; },
     sleep(s) {
       const st = fresh(s), season = F.getSeason(s).index;
-      const n = Math.max(0, Math.min(CAP - st.list.length, [6, 6, 5, 2][season] + ((hash(s.day, 'debris') >>> 0) % 3)));
+      const here = map => st.list.filter(d => mapOf(d) === map).length;
+      const n = Math.max(0, Math.min(CAP - here(MAP), [6, 6, 5, 2][season] + ((hash(s.day, 'debris') >>> 0) % 3)));
       spawn(s, n, 'night');
+      for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map]) spawn(s, Math.max(0, Math.min(AREA[map].cap - here(map), [16, 16, 14, 9][season] + ((hash(s.day, 'wild', map) >>> 0) % 5))), 'night-' + map, map);
     },
     layers(s, map) {
-      if (map.id !== MAP) return [];
-      return fresh(s).list.map(d => {
+      if (!AREA[map.id]) return [];
+      return fresh(s).list.filter(d => mapOf(d) === map.id && DRAW[d.k]).map(d => {
         const x=d.x*T,y=d.y*T+8;
         return {x,y,draw(g,renderer){
           if(renderer?.gardenDebris(g,x,y,d.k,num(d.v),num(d.n)))return;
