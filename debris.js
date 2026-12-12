@@ -114,7 +114,7 @@
   }
   function hit(s, target) {
     const st = fresh(s), d = st.list.find(x => x.id === target.id); if (!d) return { ok: false, text: '이미 치웠습니다.' };
-    const k = KIND[d.k], rp = k.rp + (mapOf(d) !== MAP ? 1 : 0);   // 숲에서는 무엇을 줍든 기력이 1 더 든다
+    const k = KIND[d.k], rp = mapOf(d) !== MAP && !['rock', 'ore'].includes(d.k) ? 0 : k.rp;   // 숲에서는 큰 바위를 치울 때만 기력이 든다
     if (num(s.player.rp) < rp) return { ok: false, text: '치울 기력이 부족합니다.' };
     s.player.rp -= rp;
     d.n = num(d.n) + 1;

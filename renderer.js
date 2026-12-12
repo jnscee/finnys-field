@@ -1027,7 +1027,7 @@
       // 흐린 하늘빛: 가운데는 거의 투명하게 (그라디언트는 크기가 바뀔 때만 다시 만든다)
       if(this.rainSky?.w!==W||this.rainSky?.h!==H){
         const g=c.createRadialGradient(cx,cy,Math.min(W,H)*.18,cx,cy,Math.hypot(W,H)*.6);
-        g.addColorStop(0,'rgba(40,60,82,.12)');g.addColorStop(.55,'rgba(38,58,80,.3)');g.addColorStop(1,'rgba(28,44,64,.52)');
+        g.addColorStop(0,'rgba(40,60,82,.07)');g.addColorStop(.55,'rgba(38,58,80,.18)');g.addColorStop(1,'rgba(28,44,64,.34)');
         this.rainSky={w:W,h:H,g};
       }
       c.fillStyle=this.rainSky.g;c.fillRect(0,0,W,H);
@@ -1044,15 +1044,15 @@
         c.strokeStyle=`rgba(215,232,246,${alpha*.42})`;c.lineWidth=width*2.6;c.stroke(paths[2]);
       };
       if(!calm){
-        layer(Math.min(200,Math.floor(area/5200)),2,.34,18,1.1,.55,-.025);   // 먼 빗줄기
-        layer(Math.min(90,Math.floor(area/11000)),7,.55,28,1.7,.8,-.04);    // 가까운 빗줄기
+        layer(Math.min(200,Math.floor(area/5200)),2,.34,18,1.1,.34,-.025);   // 먼 빗줄기
+        layer(Math.min(90,Math.floor(area/11000)),7,.55,28,1.7,.5,-.04);    // 가까운 빗줄기
         // 땅에 번지는 물결
         const rings=[new Path2D(),new Path2D(),new Path2D()];
         for(let i=0;i<Math.min(46,Math.floor(area/22000));i++){
           const t=time*.0016+noise(i,31)*7,cyc=t%1,k=Math.floor(t),x=noise(i,33+k)*W,y=H*.2+noise(i,37+k)*H*.78;
           const ring=rings[cyc<.34?0:cyc<.67?1:2],rx=3+cyc*16;ring.moveTo(x+rx,y);ring.ellipse(x,y,rx,1.2+cyc*5,0,0,Math.PI*2);
         }
-        c.lineWidth=1.4;[.5,.3,.14].forEach((a,i)=>{c.strokeStyle=`rgba(225,240,250,${a})`;c.stroke(rings[i]);});
+        c.lineWidth=1.4;[.32,.2,.1].forEach((a,i)=>{c.strokeStyle=`rgba(225,240,250,${a})`;c.stroke(rings[i]);});
       }else layer(Math.min(90,Math.floor(area/12000)),2,0,18,1.2,.4,0);
       c.restore();
     }

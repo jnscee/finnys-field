@@ -1912,6 +1912,7 @@
       miniDirty=true;
     }
     const speeds={ciel:22,sebastian:27,meyrin:26,bard:23,tanaka:17};
+    const PACE={tanaka:50,ciel:62,snake:62,sebastian:84,meyrin:80};   // 방을 옮길 때의 걸음 속도(피니안의 걷기는 148)
     for(const n of npcs){
       if (n.arrival) {
         const {x,y,face,moving}=n.arrival,went=Math.hypot(x-n.x,y-n.y);
@@ -1922,7 +1923,7 @@
         const tr=n.travel,goal=tr.path[tr.i],dx=goal.x-n.x,dy=goal.y-n.y,d=Math.hypot(dx,dy),ox=n.x,oy=n.y;
         if(d<=(tr.outdoors ? .05 : 4)){tr.i++;tr.stuck=0;if(tr.i>=tr.path.length){n.x=goal.x;n.y=goal.y;n.travel=null;n.destination=null;n.restTime=2;if(n.leaving)n.gone=true;}}
         else{
-          const st=Math.min(d,118*dt);moveEntity(n,dx/d*st,dy/d*st);
+          const st=Math.min(d,(PACE[n.id]||72)*dt);moveEntity(n,dx/d*st,dy/d*st);
           if(Math.hypot(n.x-ox,n.y-oy)<st*.2){if(Math.abs(dx)>4)moveEntity(n,Math.sign(dx)*st,0);if(n.x===ox&&Math.abs(dy)>4)moveEntity(n,0,Math.sign(dy)*st);}
           if(Math.hypot(n.x-ox,n.y-oy)<st*.2){
             tr.stuck+=dt;

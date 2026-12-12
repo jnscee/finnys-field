@@ -40,6 +40,8 @@
   function hit(s, tree) {
     const st = state(s), id = tree.chopId;
     if (isDown(s, id)) {   // 그루터기 뽑기: 피니안은 힘이 세서 뿌리째 뽑는다
+      if (num(s.player.rp) < 2) return { ok: false, text: '그루터기를 뽑을 기력이 부족합니다.' };
+      s.player.rp -= 2;
       if (!rec(st.pulled)) st.pulled = {}; st.pulled[id] = s.day; F.addItem(s, 'timber', 2); F.save(s);
       return { ok: true, fell: true, text: tree.garden ? '그루터기를 뿌리째 뽑았습니다! 목재 2개 · 이 자리는 깨끗해졌습니다.' : `그루터기를 뿌리째 뽑았습니다! 목재 2개 · ${REGROW}일쯤 뒤에 새 나무가 자랍니다.` };
     }
