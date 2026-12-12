@@ -1766,7 +1766,7 @@
       const npcs = visual.entities?.length ? visual.entities : (map.objects || []).filter(o => o.kind === 'npc').map(o => ({ ...o, x: o.x * T, y: o.y * T, type: 'npc' }));
       for (const p of npcs) if(this.visible(p.x,p.y))layers.push({ y: p.y, draw: () => this.billboard(c, p.x, p.y, () => super.person(c, p, time, state)) });
       for (const e of visual.enemies || []) if (!e.dead && e.hp > 0&&this.visible(e.x,e.y)) layers.push({ y: e.y, draw: () => this.billboard(c, e.x, e.y, () => super.enemy(c, e, time)) });
-      const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
+      const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, running: !!visual.running, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
       for (const l of window.GardenContent?.worldLayers?.(state, map) || []) if (this.visible(l.x, l.y, 260)) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.y, () => l.draw(c,this)) });
       this.drawDepthLayers(c,scene,layers,state,map);
