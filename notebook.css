@@ -300,3 +300,13 @@ body:has(#modal:not(.hidden)) #tipCard,body:has(#dialogue:not(.hidden)) #tipCard
     var(--paper)}
   #modal .modal-card::before {width:22px}
 }
+
+/* 예산: 시계 아래 한 줄(자리가 넓어 큰 금액도 들어간다) + 돈을 쓰는 창의 제목 옆 */
+#hud .gold-line {display:flex;margin-top:5px}
+#hud .gold-line .gold {flex:1;justify-content:flex-start;gap:7px;padding:3px 12px 3px 8px}
+#hud .gold-line .gold b {font-variant-numeric:tabular-nums;white-space:nowrap}
+#modal .modal-coin {display:inline-flex;align-items:center;gap:6px;margin-left:auto;margin-right:48px;padding:4px 14px 4px 8px;border-radius:99px;
+  background:#ffe192;box-shadow:0 2px 0 #e1b85e;color:#81572c;white-space:nowrap}
+#modal .modal-coin b {font-size:17px;font-weight:400}
+#modal .modal-coin .coin {display:block;width:16px;height:16px}
+#modal .modal-card > header > div {flex:0 1 auto;min-width:0}

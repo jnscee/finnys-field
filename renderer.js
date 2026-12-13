@@ -527,6 +527,18 @@
         this.anchoredPose(c,im,3,2,fishing.index,p.x,p.y,sc,cw/2,ch*(423/444));c.restore();return true;
       }
       if(isPlayer&&this.drawWork(c,p,ground))return true;
+      // 피니안 주먹: assets/attack-finnian.webp(4×4, 행=아래·위·왼쪽·오른쪽, 열=준비·당기기·주먹 뻗기·마무리)가 있으면 그 그림. 처음 주먹을 낼 때 받는다.
+      if(isPlayer&&p.actionKind==='punch'&&p.attackT>0&&!calm){
+        if(!this.artLoads.attack_finnian)this.loadSheet(['attack_finnian','attack-finnian.webp']);
+        if(this.art.attack_finnian){
+          const u=1-p.attackT/(p.attackDur||.2),i=u<.18?0:u<.42?1:u<.78?2:3,d={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.face]||[0,1];
+          const reach=[-2,1,p.attackHeavy?12:8,3][i],fitP=actorFit.finnian||[76,1];
+          ground(19,7);
+          c.save();if(p.invincible>0&&Math.sin(time*.035)>0)c.globalAlpha=.48;
+          this.anchoredPose(c,'attack_finnian',4,4,({down:0,up:1,left:2,right:3}[p.face]??0)*4+i,p.x+reach*d[0],p.y+reach*d[1],fitP[0]/224,128,241);
+          c.restore();return true;
+        }
+      }
       const fit=actorFit[id]||[76,1];
       const dir={down:0,up:1,left:2,right:3}[p.face]??0;
       if(p.strike&&this.art['attack_'+id]){

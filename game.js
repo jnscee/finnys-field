@@ -1168,7 +1168,18 @@
     // A panel may hand off to another NPC screen in the same action.
     if(conversationMusic)queueMicrotask(syncMusic);
   }
+  // 돈을 쓰는 창(가게·작업대·씨앗·도감·사업·목장)에는 제목 옆에 지금 예산을 보여 준다.
+  const MONEY_VIEWS=new Set(['shop','workbench','seeds']),MONEY_PANELS=new Set(['seedbook','biz','ranch','missions']);
+  function modalCoin(){
+    const head=$('modal')?.querySelector('.modal-card>header');if(!head||!S)return;
+    let el=$('modalCoin');
+    const show=started&&!!modalType&&(MONEY_VIEWS.has(modalType)||(modalType==='panel'&&MONEY_PANELS.has($('modal').dataset.panel)));
+    if(!show){el?.remove();return;}
+    if(!el){el=document.createElement('span');el.id='modalCoin';el.className='modal-coin';el.title='정원 예산';head.insertBefore(el,$('closeModal'));}
+    const t=coin(S.gold);if(el.dataset.v!==t){el.dataset.v=t;el.innerHTML=`<span class="coin"></span><b>${esc(t)}</b>`;}
+  }
   function openModal(type,title,content,tabs=[]){
+    queueMicrotask(modalCoin);
     if(type!=='panel')delete $('modal').dataset.panel;
     if(modalType!==type)hideFeedback();
     if(smallUI()){
@@ -2208,7 +2219,7 @@
     if(paused()||cooldown>0||(heavy&&heavyCooldown>0))return;
     const heavyRp=window.GardenContent?.growth?.heavyCost(S)??10;
     if(heavy&&S.player.rp<heavyRp){toast(`괴력 충격에는 기력 ${heavyRp}이 필요합니다.`,'error');return;}
-    cooldown=heavy?.85:.34*(window.GardenContent?.weaponQuick?.(S)||1);hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=heavyRp;heavyCooldown=window.GardenContent?.growth?.heavyWait(S)??4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
+    cooldown=heavy?.85:.34*(window.GardenContent?.weaponQuick?.(S)||1);hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;S.player.attackDur=S.player.attackT;S.player.attackHeavy=!!heavy;if(heavy){S.player.rp-=heavyRp;heavyCooldown=window.GardenContent?.growth?.heavyWait(S)??4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
     const d=DIR[S.player.face];let hits=0;
     enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0))*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
     if(hits)shake=heavy?8:3;
@@ -2621,7 +2632,7 @@
       const ic={rain:[RAIN,'비'],storm:[RAIN.replace('#88bcce','#6a7f96'),'폭풍'],snow:['<svg viewBox="0 0 28 28"><path d="M14 3v22M4.5 8.5l19 11M4.5 19.5l19-11" stroke="#9cc8e0" stroke-width="2.6" stroke-linecap="round"/></svg>','눈'],
         wind:['<svg viewBox="0 0 28 28"><path d="M3 10h15a4 4 0 1 0-4-4M3 16h20a4 4 0 1 1-4 4M3 22h9" fill="none" stroke="#8fb35a" stroke-width="2.6" stroke-linecap="round"/></svg>','바람'],
         fog:['<svg viewBox="0 0 28 28"><path d="M4 9h20M2 14h24M5 19h18M8 24h12" stroke="#b8bcc4" stroke-width="2.6" stroke-linecap="round"/></svg>','안개']}[k]||[SUN,'맑음'];return ic[0]+ic[1];})());hudText('time',`${String(Math.floor(S.minutes/60)%24).padStart(2,'0')}:${String(Math.floor(S.minutes%60)).padStart(2,'0')}`);
-    hudText('gold',coin(S.gold));hudText('placeName',F.getRoom(S)?.name||map().shortName);hudText('placeSub',map().floor?`${map().floor}층`:'');hudText('slotBadge',S.saveSlotId?`저장 슬롯 ${S.saveSlotId}`:'자동 저장에서 플레이');
+    hudText('gold',coin(S.gold));modalCoin();hudText('placeName',F.getRoom(S)?.name||map().shortName);hudText('placeSub',map().floor?`${map().floor}층`:'');hudText('slotBadge',S.saveSlotId?`저장 슬롯 ${S.saveSlotId}`:'자동 저장에서 플레이');
     const activeQuests=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).active&&!S.quests[q]);
     const qid=activeQuests.includes(S.trackedQuest)?S.trackedQuest:activeQuests.find(q=>F.getQuestStatus(S,q).ready)||activeQuests[0];
     const guide=window.GardenTutorial?.firstWeek(S);
@@ -3078,7 +3089,7 @@
     const maxCorner=narrow?w*.45:Math.min(w*.31,360);
     const fit=(el,limit,below,key)=>{
       if(!el.offsetHeight)return;
-      const k=Math.min(1,limit/el.offsetWidth,(compact?58:100)/el.offsetHeight);
+      const k=Math.min(1,limit/el.offsetWidth,(compact?58:el===clock?128:100)/el.offsetHeight);   // 시계는 예산 줄까지 세 줄
       el.style.scale=String(k);
       const bottom=el.offsetHeight*k+el.offsetTop;
       const shift=Math.max(0,Math.ceil(el===clock&&narrow?Math.max(bottom,player.offsetTop+player.offsetHeight*Number(player.style.scale)):bottom)+8-(below.offsetTop||el.offsetTop+72));
