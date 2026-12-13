@@ -6,6 +6,7 @@
   const EXTRA = ['lizzy', 'soma', 'grey', 'snake'];
   const CAST = [...LEADS, ...EXTRA];
   const KINDS = ['happy', 'panic', 'angry', 'shock'];
+  const NO_ANGRY = ['finnian', 'sebastian', 'ciel', 'bard', 'tanaka', 'soma', 'grey', 'snake'];
   const TAG = { 기쁨: 'happy', 웃음: 'happy', 당황: 'panic', 질림: 'panic', 화남: 'angry', 짜증: 'angry', 놀람: 'shock', 기본: '' };
   for (const k of KINDS) TAG[k] = k;
   TAG.base = '';
@@ -31,6 +32,7 @@
     if (m && Object.hasOwn(TAG, m[1])) { t = t.slice(m[0].length); if (e == null) e = TAG[m[1]]; }
     if (e == null) e = guess(id, t);
     if (!CAST.includes(id) || !KINDS.includes(e)) e = '';
+    if (e === 'angry' && NO_ANGRY.includes(id)) e = '';   // 남자 캐릭터의 화난 그림은 너무 과해서 쓰지 않는다(기본 그림)
     return { emo: e, text: t };
   }
 
