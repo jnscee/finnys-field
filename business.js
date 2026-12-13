@@ -476,7 +476,9 @@
   };
 
   // ---------- 장부 화면(5-4) ----------
-  const TABS = [['home', '사업 현황'], ['dev', '상품 개발'], ['proto', '시제품'], ['prod', '출시 상품'], ['chan', '거래처'], ['contract', '납품 계약'], ['stock', '재고'], ['stats', '판매 통계'], ['invest', '연구 및 투자'], ['years', '결산 기록']];
+  // 동물의숲풍 정리: 열 갈래를 네 갈래로 묶는다(명세 5-4의 열 가지 내용은 모두 그대로 들어 있다).
+  const TABS = [['home', '현황'], ['goods', '상품'], ['trade', '거래'], ['record', '기록']];
+  const GROUP = { home: 'home', dev: 'goods', proto: 'goods', prod: 'goods', goods: 'goods', chan: 'trade', contract: 'trade', stock: 'trade', trade: 'trade', stats: 'record', invest: 'record', years: 'record', record: 'record' };
   // 6단계: assets/phantom-products.webp(5×5, 상품 순서대로)가 있으면 그림, 없으면 이모지
   const pIcon = p => { const st0 = window.GardenAssets?.css?.('phantom-products', PRODUCTS.indexOf(p)); return st0 ? `<span class="bz-icon art"><i style="${st0}"></i></span>` : `<span class="bz-icon">${p.icon}</span>`; };
   const day2 = d => { const x = F.getSeason({ day: d }); return `${x.year > 1 ? x.year + '년째 ' : ''}${x.name} ${x.day}일`; };
@@ -508,7 +510,7 @@
   }
   function tabProto(s, b) {
     const list = Object.entries(b.dev).filter(([, d]) => ['proto', 'tasted', 'failed', 'approved', 'renew'].includes(d.st));
-    if (!list.length) return '<div class="empty-state">시제품이 없습니다. 상품 개발 탭에서 주방에 있을 때 만들 수 있습니다.</div>';
+    if (!list.length) return '<div class="empty-state">시제품이 없습니다. 아래 '상품 개발'에서, 주방에 있을 때 만들 수 있습니다.</div>';
     return `<div class="bz-list">${list.map(([id, d]) => {
       const p = PR[id], sc = d.score;
       const judges = sc ? `<div class="bz-judges">${Object.entries(sc.judges).map(([j, v]) => `<span title="${JUDGES[j][1]}"><b>${JUDGES[j][0]}</b><i style="width:${v}%"></i><em>${v}</em></span>`).join('')}</div>` : '';
@@ -566,14 +568,19 @@
   }
   function panel(s) {
     if (!open(s)) return '<div class="empty-state">의뢰 「희귀 품종 시험 재배」를 마치면 팬텀 사 식품 사업이 시작됩니다.</div>';
-    const b = st(s), T = { home: tabHome, dev: tabDev, proto: tabProto, prod: tabProd, chan: tabChan, contract: tabContract, stock: tabStock, stats: tabStats, invest: tabInvest, years: tabYears }[b.ui.tab] || tabHome;
-    const badge = { proto: Object.values(b.dev).filter(d => ['proto', 'tasted', 'approved', 'renew'].includes(d.st)).length, contract: b.offers.length };
+    const b = st(s), g = GROUP[b.ui.tab] || 'home', sec = (t, html) => `<h4 class="book-heading">${t}</h4>${html}`;
+    const T = { home: tabHome,
+      goods: (s0, b0) => sec('시제품 · 시식회 · 보고', tabProto(s0, b0)) + sec('출시 상품', tabProd(s0, b0)) + `<details class="bz-more"${Object.keys(b0.prod).length ? '' : ' open'}><summary class="book-heading">상품 개발 (후보 ${PRODUCTS.length}종)</summary>${tabDev(s0, b0)}</details>`,
+      trade: (s0, b0) => sec('재고 · 생산', tabStock(s0, b0)) + sec('납품 계약', tabContract(s0, b0)) + sec('거래처', tabChan(s0, b0)),
+      record: (s0, b0) => sec('판매 통계', tabStats(s0, b0)) + sec('연구 및 투자', tabInvest(s0, b0)) + sec('결산 기록', tabYears(s0, b0)) }[g];
+    b.ui.tab = g;
+    const badge = { goods: Object.values(b.dev).filter(d => ['proto', 'tasted', 'approved', 'renew'].includes(d.st)).length, trade: b.offers.length };
     return `<div class="bz"><nav class="bz-tabs">${TABS.map(([k, n]) => `<button class="${b.ui.tab === k ? 'on' : ''}" data-content="biz:tab:${k}">${n}${badge[k] ? `<i>${badge[k]}</i>` : ''}</button>`).join('')}</nav><section>${T(s, b)}</section></div>`;
   }
 
   function act(s, a, x, y) {
     const b = st(s);
-    if (a === 'tab') { if (TABS.some(t => t[0] === x)) b.ui.tab = x; F.save(s); return ok('', { panel: 'biz' }); }
+    if (a === 'tab') { if (GROUP[x]) b.ui.tab = GROUP[x]; F.save(s); return ok('', { panel: 'biz' }); }
     if (a === 'mode') { b.ui.mode = x === 'low' ? 'low' : 'best'; F.save(s); return ok('', { panel: 'biz' }); }
     if (a === 'proto') return proto(s, x);
     if (a === 'taste') return taste(s, x);

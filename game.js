@@ -2624,7 +2624,8 @@
     mixAudio();sfx('click');updateHUD();
     if(modalType==='settings')openSettings();
   }
-  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));}
+  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));}
+  window.GardenUI={open:k=>routeOpen(k)};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
   $('newGameBtn').onclick=()=>openSaveMenu('new');
   // The first visit uses the available screen space. An explicit choice wins.
   const questKey='phantomhive-garden-quest-details';
