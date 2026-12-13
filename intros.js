@@ -102,7 +102,7 @@
       const x = due(s, npc)[0]; if (!x) return [];
       const scene = { title: '안내 · ' + x.title, start: () => play(s, x.id) };
       // 첫 안내도 시엘의 의뢰 안에 둔다. 방에 들어갈 때의 자동 안내는 유지한다.
-      if (x.id === 'missions') { scene.title = '안내 · 주간 의뢰 받는 법'; scene.mark = '?'; }
+      if (x.id === 'missions') { scene.title = '안내 · 주간 의뢰 받는 법'; scene.mark = ''; }
       return [scene];
     }
   });

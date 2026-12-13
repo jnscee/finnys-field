@@ -56,16 +56,18 @@ assert(/무기 강화/.test(G.weaponBench(S, () => '')));
 // --- 의뢰 ---
 S.stats.enemiesDefeated = 3; S.flags.deepOpen = true; S.day = 15;
 const list = C.missions(S); assert(list.length >= 2 && list.some(m => m.kind === 'defend'));
+const menu = () => G.npcScenes(S, 'ciel').filter(x => x.title === '여왕의 번견 의뢰');
+assert.equal(menu().length, 1);
+assert.equal(menu()[0].mark, '?', '이번 주에 처음 확인하는 의뢰');
+assert.equal(menu()[0].start().panel, 'missions');
+assert.equal(menu()[0].mark, '', '확인한 뒤 진행 중인 의뢰');
 const hunt = list.find(m => m.kind === 'hunt'); S.mapId = hunt.map; for (let i = 0; i < hunt.n; i++) G.defeated(S, { id: 'x' + i });
 assert(hunt.done); const g1 = S.gold; r = G.action(S, 'missions', 'claim', list.indexOf(hunt)); assert(r.ok && S.gold > g1); assert(!G.action(S, 'missions', 'claim', list.indexOf(hunt)).ok, '한 번만');
 const def = list.find(m => m.kind === 'defend'); S.day = def.day; S.minutes = 600; assert(!G.extraSpawns(S, 'garden').some(e => e.defender), '낮엔 없음');
 S.minutes = 1230; const sp = G.extraSpawns(S, 'garden').filter(e => e.defender); assert.equal(sp.length, 4, '밤엔 습격');
 S.mapId = 'garden'; for (const e of sp) G.defeated(S, e); assert(def.done, '방어 완료');
 assert(/여왕의 번견/.test(G.panel(S, 'missions').html));
-const watchdog = G.npcScenes(S, 'ciel').filter(x => x.title === '여왕의 번견 의뢰');
-assert.equal(watchdog.length, 1);
-assert.notEqual(watchdog[0].mark, undefined, '첫 메뉴의 이야기 이벤트가 아닌 의뢰 항목');
-assert.equal(watchdog[0].start().panel, 'missions');
+assert.equal(menu()[0].mark, '!', '끝낸 의뢰를 보고할 수 있음');
 S.day = 22; assert.notEqual(C.missions(S), list, '매주 새 의뢰');
 // --- 미궁이 열리는 조건 ---
 const s2 = F.newGame(); F.normalize(s2); G.ensure(s2); s2.flags.deepOpen = true; s2.stats.enemiesDefeated = 3; s2.skills.combat = 3; s2.skillXP.combat = 400; s2.minutes = 1300; F.sleep(s2); assert(s2.flags.mazeOpen, '전투 숙련 3이면 미궁');

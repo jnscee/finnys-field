@@ -1135,7 +1135,10 @@
     finishDialogueLine();
     dialogue.picking=true;
     $('dialogue').dataset.phase='choices';
-    $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>`<button data-reply="${i}" class="${c.ready?'ready':c.pending?'pending':''}">${c.ready?`<i class="choice-badge">${c.event?'새 이야기':'완료 가능'}</i>`:''}${esc(c.text)}</button>`).join('');
+    $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>{
+      const badge=c.event&&c.ready?'새 이야기':c.ready?'완료 가능':c.fresh?'새 의뢰':'';
+      return `<button data-reply="${i}" class="${badge?'ready':c.pending?'pending':''}">${badge?`<i class="choice-badge">${badge}</i>`:''}${esc(c.text)}</button>`;
+    }).join('');
     $('dialogueChoices').scrollTop=0;$('dialogueChoices').firstElementChild?.focus();
   }
   function chooseReply(i){
@@ -1261,7 +1264,7 @@
         if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
         updateHUD(true);showDialogue(npc,row[2],()=>openNPC(npc),[],{sceneTitle:'흰 열매의 쓰임새'});
       }});
-    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,social:!!ev.social,event:!ev.social&&!REPEAT.test(ev.title)&&ev.mark===undefined,ready:ev.ready??(ev.mark!==undefined?!!ev.mark:(!ev.social&&!REPEAT.test(ev.title))),run:()=>{
+    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,social:!!ev.social,event:!ev.social&&!REPEAT.test(ev.title)&&ev.mark===undefined,fresh:ev.mark==='?',ready:ev.ready??(ev.mark!==undefined?ev.mark==='!':(!ev.social&&!REPEAT.test(ev.title))),run:()=>{
       const r=ev.start();
       if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
       updateHUD(true);miniDirty=true;sfx('quest');playScene(npc,r);
@@ -1292,7 +1295,7 @@
     if(social.length)top.push({text:'함께하기',run:()=>{showDialogue(npc,hello,null,[...social,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
     top.push({text:'선물하기',run:()=>openGiftPicker(npc)});
-    if(tasks.length)top.push({text:'의뢰',ready:tasks.some(c=>c.ready),run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
+    if(tasks.length)top.push({text:'의뢰',ready:tasks.some(c=>c.ready),fresh:tasks.some(c=>c.fresh),run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push({text:'대화 마치기',run:focusWorld});
     showDialogue(npc,hello,null,top);
     if(skipLine)presentChoices();
