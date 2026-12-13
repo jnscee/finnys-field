@@ -512,6 +512,16 @@
         return true;
       }
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
+      // 6단계: 생활 동작 그림 assets/life-<인물>-<동작>.webp가 있으면 걷기 그림 대신 쓴다(없으면 아래 걷기 그림과 머리 위 표시)
+      const lifeAct=!isPlayer&&(p.lifeAct||window.GardenNpcLife?.actNow?.(id)),lifeArt=lifeAct&&!p.moving&&window.GardenAssets?.img('life-'+id+'-'+lifeAct);
+      if(lifeArt){
+        const slow=lifeAct==='sleep'||lifeAct==='window',col=Math.floor(performance.now()/(slow?600:300))%4,h=fit[0];
+        ground(17,6);
+        this.anchoredPose(c,lifeArt,4,4,dir*4+col,p.x,p.y,h/224,128,241);
+        if(this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,p.x,p.y-h-20,'X · '+(p.name||p.label||this.model.NPC_NAMES[id]),'#fff0c7');
+        if(p.mark)this.questMark(c,p.x,p.y-h-(this.interactionTarget?.id===p.id?52:26),p.mark,time);
+        return true;
+      }
       const walkKey='walk_'+id;
       // A gifted seasonal outfit takes priority over Ciel's default uniform.
       if(this.art[walkKey]&&!(id==='ciel'&&guestArt)){

@@ -198,7 +198,7 @@
           if (speaking) {
             const d = Math.hypot(s.player.x - n.x, s.player.y - n.y) / T, text = lines[i][1];
             out.push({ x: n.x, y: n.y + 400, draw: g => bubble(g, n.x, n.y - HEAD, d <= 4 ? text : short(text), d <= 4, NAME(id)) });
-          } else if (c.act?.[id] && D.ACTS[c.act[id]]) {
+          } else if (c.act?.[id] && D.ACTS[c.act[id]] && !window.GardenAssets?.img('life-' + id + '-' + c.act[id])) {   // 동작 그림이 있으면 표시는 쓰지 않는다
             const icon = D.ACTS[c.act[id]][0];
             out.push({ x: n.x, y: n.y + 390, draw: g => { g.save(); g.font = '15px sans-serif'; g.textAlign = 'center'; g.globalAlpha = .9; g.fillText(icon, n.x + 16, n.y - HEAD + 10); g.restore(); } });
           }
@@ -252,5 +252,17 @@
     return out;
   };
 
-  window.GardenNpcLife = { st, plan, activeAt, place, guestPose, lineIndex, titleOf, linesOf, joinOf, okAt, EV, GA };
+  // 지금 이 인물이 이벤트 자리에서 하고 있는 생활 동작(손님 포함). 렌더러가 생활 동작 그림을 고를 때 쓴다.
+  let actMemo = { key: '', map: {} };
+  function actNow(id) {
+    const s = window.GardenScene?.state?.(); if (!s?.content?.npcLife) return '';
+    const key = s.day + ':' + Math.floor(num(s.minutes));
+    if (actMemo.key !== key) {
+      const m = {};
+      try { for (const e of activeAt(s, s.minutes)) { const c = condOf(e); for (const w of c.who) if (c.act?.[w]) m[w] = c.act[w]; } } catch (_) {}
+      actMemo = { key, map: m };
+    }
+    return actMemo.map[id] || '';
+  }
+  window.GardenNpcLife = { actNow, st, plan, activeAt, place, guestPose, lineIndex, titleOf, linesOf, joinOf, okAt, EV, GA };
 })();

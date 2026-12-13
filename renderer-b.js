@@ -1441,7 +1441,11 @@
       const p=project(this.bView,x,y),s=p.scale;
       oval(c,p.x,p.y,31*s*size,10*s*size,'#253e314d');
       this.sprite(c,item,state);
-      if(stage==='mature'&&status?.blossom){   // 1-6: 봄에는 꽃이 핀다
+      const bloomArt=stage==='mature'&&status?.blossom&&window.GardenAssets?.img('orchard-blossoms');
+      if(bloomArt){   // 6단계: assets/orchard-blossoms.webp(나무 7종, 나무 그림과 같은 크기·자리)
+        const order=['apple','pear','cherry','apricot','peach','plum','fig'],i=order.indexOf(species);
+        if(i>=0)window.GardenAssets.draw(c,'orchard-blossoms',i,p.x,p.y,item.w*s);
+      }else if(stage==='mature'&&status?.blossom){   // 1-6: 봄에는 꽃이 핀다
         const unit=Math.max(1,Math.round(s*2)),bc=status.blossom;
         for(const [dx,dy] of [[-.3,-.66],[-.1,-.74],[.14,-.7],[.3,-.6],[-.2,-.52],[.04,-.56],[.24,-.46],[-.34,-.42],[-.06,-.4],[.16,-.34]]){
           const xx=Math.round(p.x+dx*item.w*s),yy=Math.round(p.y+dy*item.h*s);

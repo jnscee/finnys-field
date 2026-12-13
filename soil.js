@@ -156,6 +156,7 @@
     }
   });
   function drawGiant(g, crop, cx, by) {
+    if (window.GardenAssets?.draw(g, 'giant-crops', Object.keys(GIANT).indexOf(crop), cx, by, 3 * T)) return;   // 6단계: assets/giant-crops.webp
     const [a, b, c] = GIANT[crop], u = 6;
     g.save(); g.imageSmoothingEnabled = false;
     g.fillStyle = 'rgba(40,30,20,.3)'; g.beginPath(); g.ellipse(cx, by, 66, 16, 0, 0, Math.PI * 2); g.fill();

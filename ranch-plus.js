@@ -208,8 +208,9 @@
   // ---------- 그리기(3-2 크기, 3-5 털색) ----------
   const tinted = {};
   function sheet(kind, coat, baby) {
-    const im = G.RANCH.img(kind + '.webp'); if (!im) return null;
-    const col = baby && (kind === 'hen' || kind === 'duck') ? '#f3d64e' : COATS[coat]?.[1];
+    // 6단계: assets/<동물>-baby.webp(아기 전용 그림)·assets/horse.webp가 있으면 그것을 쓴다
+    const A = window.GardenAssets, babyArt = baby && A?.img(kind + '-baby'), im = babyArt || (kind === 'horse' ? A?.img('horse') : G.RANCH.img(kind + '.webp')); if (!im) return null;
+    const col = baby && !babyArt && (kind === 'hen' || kind === 'duck') ? '#f3d64e' : COATS[coat]?.[1];
     if (!col) return im;
     const key = kind + ':' + col; if (tinted[key]) return tinted[key];
     const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d');
@@ -237,8 +238,9 @@
     const sg = stage(s, a), scale = [.52, .76, 1][sg], h = (A[a.kind]?.h || 40) * scale, x = p.x * T, y = p.y * T;
     g.save(); g.globalAlpha = .22; g.fillStyle = '#2d3b22'; g.beginPath(); g.ellipse(x, y, h * .38, h * .12, 0, 0, Math.PI * 2); g.fill(); g.restore();
     g.imageSmoothingEnabled = false;
-    if (a.kind === 'horse') drawHorse(g, a, p, x, y, h, now);
-    else { const im = sheet(a.kind, a.coat, sg === 0); if (im) cellOf(g, im, p.frame, x, y, h * 256 / (a.kind === 'cow' ? 190 : 213)); }
+    const im0 = a.kind === 'horse' ? sheet('horse', a.coat, sg === 0) : null;
+    if (a.kind === 'horse' && !im0) drawHorse(g, a, p, x, y, h, now);
+    else { const im = im0 || sheet(a.kind, a.coat, sg === 0); if (im) cellOf(g, im, p.frame, x, y, h * 256 / (a.kind === 'cow' ? 190 : 213)); }
     const mark = (t, col, dy = 0) => { g.save(); g.fillStyle = col; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.strokeStyle = '#fff9e8'; g.lineWidth = 3; g.strokeText(t, x, y - h - 4 + dy); g.fillText(t, x, y - h - 4 + dy); g.restore(); };
     if (p.act === 'sleep') mark('z', '#5b6a8a', -Math.abs(Math.sin(now / 600)) * 6);
     else if (a.sick) mark('✚', '#c0504d');

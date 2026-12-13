@@ -109,6 +109,11 @@
     const x = b.x * T, y = b.y * T + 6;
     g.save(); g.globalAlpha *= alpha;
     g.fillStyle = 'rgba(40,30,20,.28)'; g.beginPath(); g.ellipse(x, y + 2, 24, 7, 0, 0, Math.PI * 2); g.fill();
+    const art = window.GardenAssets;   // 6단계: assets/storage-chests.webp(색 6칸)가 있으면 그것을 쓴다
+    if (art?.draw(g, 'storage-chests', Math.max(0, COLORS.findIndex(([k]) => k === b.color)), x, y, 48)) {
+      if (tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(x - 26, y - 48, 52, 52); }
+      g.restore(); return;
+    }
     const frame = renderer?.bFrame?.('pondProps', 0);
     if (frame) {
       const w = 48, h = Math.round(w * frame.h / frame.w);

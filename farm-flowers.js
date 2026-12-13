@@ -25,6 +25,7 @@
     sunflower: { name: '해바라기', seed: 'sunflower_seed', days: 7, again: 4, base: ['yellow', 'lemon'], all: ['yellow', 'lemon', 'red', 'bronze'],
       mix: { 'lemon|yellow': 'red', 'red|yellow': 'bronze' }, honey: 'sunflower_honey' }
   };
+  const FLOWER_ROWS = Object.entries(KINDS).flatMap(([k, v]) => v.all.map(c => k + ':' + c));   // 에셋 시트의 줄 순서
   const BREED = .3;   // 밤마다 빈 칸 하나에 새 포기가 돋을 확률(같은 꽃 두 포기가 곁에 피어 있을 때)
   const RARE = { blue: .25, black: .5, striped: .5, bronze: .5 };   // 드문 색은 조합이 맞아도 이 확률로만
 
@@ -214,7 +215,22 @@
   window.GardenLand?.blockers?.push((s, tx, ty) => st(s).list.some(x => x.map === 'farmland' && tx >= x.x - 1 && tx <= x.x + x.w && ty >= x.y - 1 && ty <= x.y + x.h + 1));
 
   const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  const BORDER_ORDER = ['soil', 'wood', 'brick', 'stone'];
+  // 6단계: assets/flower-bed-borders.webp(재료 4종 × 3×3 조각, 조각은 화면에서 반 칸)가 있으면 아홉 조각으로 늘여 그린다
+  function drawBedArt(g, x, alpha, tint) {
+    const A = window.GardenAssets, m = Math.max(0, BORDER_ORDER.indexOf(x.border));
+    if (!A?.img('flower-bed-borders')) return false;
+    const X = x.x * T, Y = x.y * T, W = x.w * T, H = x.h * T, u = T / 2, cols = W / u, rows = H / u;
+    g.save(); g.globalAlpha *= alpha; g.fillStyle = 'rgba(40,30,20,.25)'; g.fillRect(X, Y + 4, W, H); g.restore();
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const sr = r === 0 ? 0 : r === rows - 1 ? 2 : 1, sc = c === 0 ? 0 : c === cols - 1 ? 2 : 1;
+      A.draw(g, 'flower-bed-borders', sr * 12 + m * 3 + sc, X + c * u, Y + r * u, u, 0, 0, alpha);
+    }
+    if (tint) { g.save(); g.fillStyle = tint; g.fillRect(X, Y, W, H); g.restore(); }
+    return true;
+  }
   function drawBed(g, s, x, alpha = 1, tint = '') {
+    if (drawBedArt(g, x, alpha, tint)) return;
     const X = x.x * T, Y = x.y * T, W = x.w * T, H = x.h * T, Bd = BORDERS[x.border] || BORDERS.soil;
     g.save(); g.globalAlpha *= alpha; g.imageSmoothingEnabled = false;
     px(g, X, Y + 4, W, H, 'rgba(40,30,20,.25)');
@@ -229,6 +245,9 @@
   }
   function drawFlower(g, s, f, cx, cy) {
     const sg = stage(s, f), col = COL[f.c][1], o = (dx, dy, w, h, c) => px(g, cx + dx * 3, cy + dy * 3, w * 3, h * 3, c);
+    // 6단계: assets/garden-flowers.webp(꽃·색 20줄 × 새싹·잎·봉오리·개화·겨울잠)가 있으면 그것을 쓴다
+    const row = FLOWER_ROWS.indexOf(f.k + ':' + f.c);
+    if (row >= 0 && window.GardenAssets?.draw(g, 'garden-flowers', row * 5 + (sg === 9 ? 4 : Math.min(3, Math.max(0, sg))), cx, cy, 48)) return;
     if (sg === 9) { o(-1, -3, 1, 3, '#7a5a3a'); o(0, -4, 1, 4, '#8a6a44'); return; }
     if (sg === 0) { o(-1, -2, 1, 2, '#8fc06a'); o(0, -3, 1, 3, '#5f8a3e'); return; }
     o(0, -7, 1, 7, '#4f7a2e'); o(-2, -4, 2, 1, '#8fc06a'); o(1, -5, 2, 1, '#8fc06a');

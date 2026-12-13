@@ -163,6 +163,9 @@
   const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   const L = '#3b2a1c';
   function drawBody(g, kind, x, y, working) {
+    // 6단계: assets/farm-machines.webp(기계 15줄 × 쉼·작업1·작업2)가 있으면 그것을 쓴다
+    const row = Object.keys(KINDS).indexOf(kind);
+    if (row >= 0 && window.GardenAssets?.draw(g, 'farm-machines', row * 3 + (working ? 1 + Math.floor((typeof performance !== 'undefined' ? performance.now() : 0) / 400) % 2 : 0), x, y + 3, 64)) return;
     const k = KINDS[kind], o = (dx, dy, w, h, c) => px(g, x + dx * 3, y + dy * 3, w * 3, h * 3, c), tone = k.tone;
     const steam = (dx, c = '#f4ead8') => { if (!working) return; g.globalAlpha *= .7; o(dx, -16, 1, 2, c); o(dx + 1, -19, 1, 2, c); g.globalAlpha /= .7; };
     switch (k.shape) {

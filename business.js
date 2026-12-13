@@ -473,7 +473,8 @@
 
   // ---------- 장부 화면(5-4) ----------
   const TABS = [['home', '사업 현황'], ['dev', '상품 개발'], ['proto', '시제품'], ['prod', '출시 상품'], ['chan', '거래처'], ['contract', '납품 계약'], ['stock', '재고'], ['stats', '판매 통계'], ['invest', '연구 및 투자'], ['years', '결산 기록']];
-  const pIcon = p => `<span class="bz-icon">${p.icon}</span>`;
+  // 6단계: assets/phantom-products.webp(5×5, 상품 순서대로)가 있으면 그림, 없으면 이모지
+  const pIcon = p => { const st0 = window.GardenAssets?.css?.('phantom-products', PRODUCTS.indexOf(p)); return st0 ? `<span class="bz-icon art"><i style="${st0}"></i></span>` : `<span class="bz-icon">${p.icon}</span>`; };
   const day2 = d => { const x = F.getSeason({ day: d }); return `${x.year > 1 ? x.year + '년째 ' : ''}${x.name} ${x.day}일`; };
   const recipeText = (s, p) => Object.entries(recipeOf(s, p)).map(([id, n]) => `${I[id]?.name || id} ${n}`).join(' · ');
   const btn = (act, label, on = true, cls = 'small-btn') => `<button class="${cls}" data-content="biz:${act}" ${on ? '' : 'disabled'}>${label}</button>`;
