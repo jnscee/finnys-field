@@ -72,12 +72,12 @@ r = act('start', cask.id, 'age_wine.0'); assert.equal(r.ok, true, r.text); pass(
 assert.equal(S.inventory.wine_prime, 1);
 assert.equal(act('start', cask.id, 'age2_wine.0').ok, true); pass( 48 * 60); act('collect', cask.id);
 assert.equal(S.inventory.wine_gold, 1);
-// 씨앗 추출기: 작물 등급만큼 씨앗이 많다
+// 씨앗 추출기(2-2): 수확물 1개 → 씨앗 1~3개 (자세한 개량 시험은 tests/variety.cjs)
 const sm = place('seedmaker'); S.inventory.carrot_prime = 1;
 const sj = M.jobsOf(S, sm).map(j => j.id); assert(sj.includes('seed_carrot'));
 const seeds = S.inventory.carrot_seed || 0;
 assert.equal(act('start', sm.id, 'seed_carrot.1').ok, true); pass( 120); act('collect', sm.id);
-assert.equal(S.inventory.carrot_seed - seeds, 3);
+const ns = S.inventory.carrot_seed - seeds; assert(ns >= 1 && ns <= 3, '씨앗 1~3개(2-2)');
 // 퇴비통: 아무 작물 6개
 const cp = place('compost'); S.inventory.turnip = 3; S.inventory.potato = 3; S.inventory.beet_prime = 2;
 const fert = S.inventory.fertilizer || 0;

@@ -65,7 +65,7 @@
       unlock: s => s.day >= 8 || '2주 차(8일)부터' },
     loom: { name: '방직기', shape: 'loom', tone: '#a4703c', jobs: ['yarn', 'cloth'], cost: { timber: 45, fiber: 20, iron: 5 }, desc: '양털로 털실을 잣고, 털실로 옷감을 짭니다.',
       unlock: s => hasAnimal(s, 'sheep') || '목장에 양이 있을 때' },
-    seedmaker: { name: '씨앗 추출기', shape: 'seed', tone: '#7f9e6d', jobs: 'seeds', cost: { timber: 25, stone: 20, iron: 8 }, desc: '작물 하나에서 씨앗을 받아 냅니다. 좋은 작물일수록 씨앗이 많습니다.',
+    seedmaker: { name: '씨앗 추출기', shape: 'seed', tone: '#7f9e6d', jobs: 'seeds', cost: { timber: 25, stone: 20, iron: 8 }, desc: '수확물 하나에서 씨앗 1~3개를 받습니다. 품종 레벨을 이어받고, 좋은 등급일수록 품종이 개량될 확률이 높습니다.',
       unlock: s => s.day >= 8 || '2주 차(8일)부터' },
     compost: { name: '퇴비통', shape: 'barrel', tone: '#7a6a44', lid: '#4f6a3a', jobs: ['compost', 'compost_s'], cost: { timber: 20, stone: 5 }, desc: '식물 섬유나 남은 작물로 비료를 만듭니다.' },
     beehive: { name: '벌통', shape: 'hive', tone: '#efe3c4', jobs: ['honey'], cost: { timber: 40, fiber: 10, iron: 2 }, desc: '이틀마다 꿀이 모입니다(겨울에는 쉽니다). 꽃 곁에 두면 좋습니다.',
@@ -147,7 +147,16 @@
     return got;
   }
   // 기계 하나의 완성품(벌통은 곁의 꽃에 따라 꿀이 달라진다: 1-5 farm-flowers.js가 honeyOf를 채운다)
-  const outFor = (s, x) => { const j = job(x.job.p); if (j.id === 'honey') { const h = window.GardenMachines?.honeyOf?.(s, x); if (h && I[h]) return { [h]: 1 }; } return output(j, x.job.q); };
+  // 2-2 씨앗 추출: 수확물 1개 → 씨앗 1~3개, 품종 레벨은 그대로 이어받고, 등급이 좋을수록 개량(+1) 확률이 높다. 레벨은 절대 내려가지 않는다.
+  const VMAX = 10, UP = [.12, .3, .5];
+  const upChance = (q, L) => L >= VMAX ? 0 : UP[q] || UP[0];
+  const hash = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
+  function seedResult(x) {
+    const c = x.job.p.slice(5), L = Math.max(1, Math.floor(num(x.job.lv)) || 1), q = x.job.q;
+    const n = 1 + Math.floor(hash(`${x.id}:${x.job.start}:n`) * 3), up = hash(`${x.id}:${x.job.start}:u`) < upChance(q, L);
+    return { c, seed: c + '_seed', n, from: L, to: up ? L + 1 : L, up };
+  }
+  const outFor = (s, x) => { const j = job(x.job.p); if (j.seed) { const r = seedResult(x); return { [r.seed]: r.n }; } if (j.id === 'honey') { const h = window.GardenMachines?.honeyOf?.(s, x); if (h && I[h]) return { [h]: 1 }; } return output(j, x.job.q); };
   const inText = (j, q) => Object.entries(j.in).map(([id, n]) => `${id === 'fish' ? '물고기' : id === 'scrap' ? '작물·채집물' : (graded(id) && q ? QN[q] + ' ' : '') + I[id].name} ${n}개`).join(' · ');
 
   // ---------- 그리기 (임시 도트: 정식 스프라이트는 6단계 에셋 문서) ----------
@@ -265,26 +274,41 @@
     const x = byId(s, id); if (!x) return fail('기계를 찾지 못했습니다.');
     const panel = 'machine-' + x.id;
     if (a === 'start') {
-      const [jid, qs] = String(b || '').split('.'), j = job(jid), q = Math.max(0, Math.min(2, Math.floor(num(qs))));
+      const [jid, qs, ls] = String(b || '').split('.'), j = job(jid), q = Math.max(0, Math.min(2, Math.floor(num(qs)))), V = window.GardenVariety;
       if (!j || !canDo(x.kind, jid)) return fail('이 기계로는 할 수 없는 일입니다.');
       if (x.job) return fail('이미 일을 하고 있습니다.');
       if (!grades(j).includes(q)) return fail('그 등급으로는 맡길 수 없습니다.');
       if (j.auto && winter(s)) return fail('겨울에는 벌이 쉽니다.');
+      if (j.seed) {   // 씨앗 추출기: 고른 품종 레벨의 작물 1개
+        const id = Object.keys(j.in)[0] + Q[q], L = Math.max(1, Math.min(VMAX, Math.floor(num(ls)) || 1));
+        if (V ? !V.takeAt(s, id, L, 1) : !F.removeItem(s, id, 1)) return fail(`${I[id]?.name || '작물'} Lv.${L}${josa(I[id]?.name || '작물', '이', '가')} 없습니다.`);
+        begin(s, x, j, q); x.job.lv = L; F.save(s); sync(s);
+        return ok(`${I[id].name} Lv.${L}에서 씨앗을 받기 시작했습니다. 개량 확률 ${Math.round(upChance(q, L) * 100)}%`, { panel });
+      }
       if (!canPay(s, j, q)) return fail(`${inText(j, q)}${josa(inText(j, q), '이', '가')} 필요합니다.`);
-      pay(s, j, q); begin(s, x, j, q); F.save(s); sync(s);
+      let lv = 1;
+      if (V) lv = Math.round(V.avg(V.use(s, () => pay(s, j, q), { high: () => !V.V(s).opt.useLow }).taken)); else pay(s, j, q);
+      begin(s, x, j, q); if (lv > 1) x.job.lv = lv; F.save(s); sync(s);
       return ok(`${j.name}${josa(j.name, '을', '를')} 시작했습니다. ${timeText(j.min)} 뒤에 완성됩니다.`, { panel });
     }
     if (a === 'collect') {
       if (!ready(s, x)) return fail('아직 완성되지 않았습니다.');
       const j = job(x.job.p), got = outFor(s, x);
       if (Object.entries(got).some(([i, n]) => F.roomFor(s, i) < n)) return fail('가방에 자리가 없습니다.');
-      x.job = null; const d = F.receiveItems(s, got);
+      const V = window.GardenVariety, sr = j.seed ? seedResult(x) : null, lv = sr ? sr.to : Math.max(1, Math.floor(num(x.job.lv)) || 1);
+      x.job = null;
+      const d = V ? V.use(s, () => F.receiveItems(s, got), { level: () => lv }).r : F.receiveItems(s, got);
       const again = autoStart(s, x);
+      if (sr && V) {
+        const notes = sr.up ? V.improved(s, sr.c, sr.from, sr.to, '씨앗 추출') : (V.reachLevel(s, sr.c, sr.to), []);
+        F.save(s); sync(s);
+        return ok(sr.up ? `✨ 품종 개량 성공! ${I[sr.seed].name} Lv.${sr.from} → Lv.${sr.to} · ${sr.n}개${notes.length ? ' · ' + notes.join(' ') : ''}` : `${I[sr.seed].name} Lv.${sr.to} ${sr.n}개를 받았습니다.`, { panel, improved: sr.up, sound: sr.up ? 'quest' : '' });
+      }
       F.save(s); sync(s);
       return ok(`${KINDS[x.kind].name}에서 꺼냈습니다 · ${F.inventoryText(got)}${d.text ? ' ' + d.text : ''}${again ? ' 벌들이 다시 꿀을 모읍니다.' : ''}`, { panel });
     }
     if (a === 'again') {   // 꺼내고 같은 일을 같은 등급으로 바로 다시 맡기기
-      const last = x.job && `${x.job.p}.${x.job.q}`, r = act(s, 'collect', id);
+      const last = x.job && `${x.job.p}.${x.job.q}.${x.job.lv || 1}`, r = act(s, 'collect', id);
       if (!r.ok || !last || x.job) return r;
       const r2 = act(s, 'start', id, last);
       return r2.ok ? ok(`${r.text} · 다시 맡겼습니다.`, { panel }) : ok(`${r.text} (${r2.text})`, { panel });
@@ -306,10 +330,24 @@
     const k = KINDS[x.kind];
     if (k.jobs !== 'seeds') return k.jobs.map(job).filter(Boolean);
     // 씨앗 추출기: 가진 작물 가운데 씨앗이 있는 것(등급 무관)
+    const V = window.GardenVariety, out = [];
     const crops = [...new Set(Object.keys(s.inventory).filter(id => num(s.inventory[id]) > 0 && I[id]?.type === 'crop').map(baseOf))].filter(c => I[c + '_seed']);
-    return crops.map(c => job('seed_' + c)).filter(Boolean);
+    for (const c of crops) {
+      const j = job('seed_' + c); if (!j) continue;
+      const byL = {};   // 레벨 → [보통 수, 특상 수, 최상 수]
+      Q.forEach((suf, q) => { const d = V ? V.dist(s, 'bag', c + suf) : { 1: num(s.inventory[c + suf]) }; for (const [L, n] of Object.entries(d)) if (n > 0) (byL[L] ||= [0, 0, 0])[q] += n; });
+      for (const L of Object.keys(byL).map(Number).sort((a, b) => b - a)) out.push({ ...j, L, counts: byL[L], name: `${I[c].name} Lv.${L}` });
+    }
+    return out;
   };
   function tile(s, icon, x, j) {
+    if (j.seed) {   // 씨앗 추출기 칸: 레벨·등급별 개량 확률과 예상 결과
+      const c = Object.keys(j.in)[0], seed = c + '_seed';
+      const btns = j.counts.map((n, q) => n > 0 ? `<button class="small-btn${q ? ' mc-q q' + q : ''}" data-content="machine:start:${x.id}:${j.id}.${q}.${j.L}" ${x.job ? 'disabled' : ''} title="${QN[q]} ${n}개">${QN[q]} · ${Math.round(upChance(q, j.L) * 100)}%</button>` : '').join('');
+      return `<article class="cl-tile can"><div class="cl-head"><span class="cl-out">${icon(seed)}<em>1~3</em></span><span class="cl-days">${timeText(j.min)}</span></div><h4>${j.name}</h4>
+        <div class="mc-seedinfo">${j.L >= VMAX ? `Lv.${VMAX} 최고 품종 · 씨앗만 받습니다` : `씨앗 Lv.${j.L} 그대로, 개량되면 Lv.${j.L + 1}`}<br><small>보통 ${Math.round(UP[0] * 100)}% · 특상 ${Math.round(UP[1] * 100)}% · 최상 ${Math.round(UP[2] * 100)}%</small></div>
+        <div class="cl-ings">${j.counts.map((n, q) => n ? `<span class="cl-ing ok">${icon(c + Q[q])}<em>${n}</em></span>` : '').join('')}</div><div class="mc-btns">${btns}</div></article>`;
+    }
     const out = Object.keys(j.out)[0], ing = (q) => Object.entries(j.in).map(([id, n]) => {
       const shown = id === 'fish' ? '<span class="emoji-icon">🐟</span>' : id === 'scrap' ? '<span class="emoji-icon">🥬</span>' : icon(graded(id) && q ? id + Q[q] : id);
       return `<span class="cl-ing ${have(s, id, q) >= n ? 'ok' : ''}">${shown}<em>${Math.min(99, have(s, id, q))}/${n}</em></span>`;
@@ -326,6 +364,7 @@
     if (!x.job) head = `<p class="mc-state">${x.kind === 'beehive' && winter(s) ? '겨울이라 벌들이 쉬고 있습니다.' : '쉬는 중 · 아래에서 맡길 일을 고르세요.'}</p>`;
     else {
       const j = job(x.job.p), left = x.job.end - t, got = outFor(s, x), out = Object.keys(got)[0];
+      if (j.seed && left > 0) { got[out] = '1~3'; }
       head = left > 0
         ? `<div class="mc-job"><span class="cl-ico">${icon(out)}</span><div><b>${j.name}${x.job.q ? ` · ${QN[x.job.q]}` : ''}</b><i class="cl-bar"><i style="width:${Math.round(Math.min(1, 1 - left / j.min) * 100)}%"></i></i><small>${timeText(left)} 남음 · ${F.inventoryText(got)}</small></div></div>`
         : `<div class="mc-job done"><span class="cl-ico">${icon(out)}</span><div><b>${j.name} 완성!</b><small>${F.inventoryText(got)}</small></div>
@@ -333,7 +372,7 @@
     }
     const list = jobsOf(s, x);
     const tiles = list.length ? list.map(j => tile(s, icon, x, j)).join('') : '<p class="mc-state">씨앗을 받을 작물이 가방에 없습니다.</p>';
-    const note = k.jobs === 'seeds' ? '작물 하나로 씨앗 2개, 특상은 3개, 최상은 4개를 받습니다.' : x.kind === 'cask' ? '보통 → 특상, 특상 → 최상으로 한 단계씩 숙성합니다.' : '특상·최상 재료로 맡기면 완성품도 같은 등급이 됩니다.';
+    const note = k.jobs === 'seeds' ? '레벨은 내려가지 않으며 최대 Lv.10입니다. 개량된 품종은 종자 도감에 등록됩니다.' : x.kind === 'cask' ? '보통 → 특상, 특상 → 최상으로 한 단계씩 숙성합니다.' : '특상·최상 재료로 맡기면 완성품도 같은 등급이 됩니다.';
     return `<div class="cl-wrap mc-wrap"><div class="cl-top mc-top">${artOf(x.kind)}<div><b>${k.name}</b><small>${k.desc} ${note} 자는 동안에도 돌아갑니다.</small></div></div>
       ${head}<h3 class="book-heading">맡길 수 있는 일</h3><div class="cl-grid">${tiles}</div></div>`;
   }

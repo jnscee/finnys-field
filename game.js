@@ -1250,8 +1250,8 @@
   }
   function bagDetail(id){
     if(!id)return `<div class="bag-empty">${artIcon('bag')}<p>${modalTab==='storage'?'가방에서 물건을 골라 맡길 수 있습니다. 가방에 다 담지 못한 보상도 여기로 옵니다.':'아직 담긴 물건이 없습니다.'}</p></div>`;
-    if(modalTab==='storage')return `<div class="pocket-head"><div class="pocket-art">${itemIcon(id)}</div><div><span>보관함</span><h3>${F.ITEMS[id].name} ×${S.storage[id]}</h3></div></div><p>${F.ITEMS[id].description}</p>${storageButtons(id)}`;
-    return pocketDetail(id)+storageButtons(id);
+    if(modalTab==='storage')return `<div class="pocket-head"><div class="pocket-art">${itemIcon(id)}</div><div><span>보관함</span><h3>${F.ITEMS[id].name} ×${S.storage[id]}</h3></div></div><p>${F.ITEMS[id].description}</p>${window.GardenVariety?.detail?.(S,id,'c0')||''}${storageButtons(id)}`;
+    return pocketDetail(id)+(window.GardenVariety?.detail?.(S,id,'bag')||'')+storageButtons(id);
   }
   function openBag(tab='all'){
     modalTab=tab;
@@ -2584,7 +2584,7 @@
     mixAudio();sfx('click');updateHUD();
     if(modalType==='settings')openSettings();
   }
-  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');}
+  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));}
   $('newGameBtn').onclick=()=>openSaveMenu('new');
   // The first visit uses the available screen space. An explicit choice wins.
   const questKey='phantomhive-garden-quest-details';
@@ -2624,7 +2624,7 @@
       return;
     }
     if(d.content&&['journal','ranch','panel','workbench'].includes(modalType)){
-      const [key,a,c,x]=d.content.split(':'),r=window.GardenContent.action(S,key,a,c,x);
+      const [key,a,c,x]=d.content.split(':'),r=window.GardenContent.action(S,key,a,c,x);if(r.improved){for(let k=0;k<4;k++)setTimeout(()=>burst(innerWidth/2+(Math.random()-.5)*360,innerHeight/2+(Math.random()-.5)*200,'golden'),k*140);sfx('quest');}/* 2-2 품종 개량 성공 연출 */
       if(r.text)applyResult(r,{sound:key==='ranch'&&a==='pet'?S.content.ranch.animals[c]?.kind:key==='cat'?'cat':'quest'});updateHUD(true);miniDirty=true;
       if(r.close)closeModal();else if(r.panel)openPanel(r.panel);else if(modalType==='panel')openPanel(panelId);else if(modalType==='ranch')openRanch();else if(modalType==='workbench')openWorkbench();else openJournal(r.tab||modalTab);return;
     }

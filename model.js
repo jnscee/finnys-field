@@ -912,7 +912,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       const tilled = !!(crop || saved?.tilled);
       return { ...p, greenhouse: true, tilled, crop, watered: tilled && !!saved?.watered,
         growth: crop ? Math.max(0, Math.min(CROPS[crop].days, Math.floor(num(saved.growth)))) : 0,
-        quality: crop && saved.quality === 2 ? 2 : 1, boxTrial: crop === 'white_strawberry' && !!saved.boxTrial };
+        quality: crop && saved.quality === 2 ? 2 : 1, boxTrial: crop === 'white_strawberry' && !!saved.boxTrial,
+        ...(crop && saved.lv > 1 ? { lv: Math.min(10, Math.floor(saved.lv)) } : {}), ...(saved?.soil && typeof saved.soil === 'object' ? { soil: saved.soil } : {}) };   // 2단계: 품종 레벨·토양
     });
   }
   function makePlots(x0, y0, w, h, zone = 'vegetables') { const out = []; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) out.push({ x, y, zone, tilled: false, crop: null, watered: false, growth: 0, quality: 1 }); return out; }

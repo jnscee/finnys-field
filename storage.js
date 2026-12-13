@@ -58,15 +58,16 @@
   function moveIn(s, b, id, n) {   // 가방 → 상자
     const k = Math.min(n, room(s, b, id)); if (k <= 0) return 0;
     if (b.id === 'c0') return F.deposit(s, id, k).ok ? k : 0;
-    if (!F.removeItem(s, id, k)) return 0;
-    b.items[id] = num(b.items[id]) + k; return k;
+    // 품종 레벨 장부(variety.js)도 같은 수만큼 함께 옮긴다
+    const go = () => { if (!F.removeItem(s, id, k)) return 0; b.items[id] = num(b.items[id]) + k; return k; };
+    return window.GardenVariety ? window.GardenVariety.transfer(s, 'bag', b.id, id, go) : go();
   }
   function moveOut(s, b, id, n) {  // 상자 → 가방
     const k = Math.min(n, F.roomFor(s, id)); if (k <= 0) return 0;
     if (b.id === 'c0') return F.withdraw(s, id, k).ok ? k : 0;
     if (num(b.items[id]) < k) return 0;
-    b.items[id] -= k; if (!b.items[id]) delete b.items[id];
-    s.inventory[id] = num(s.inventory[id]) + k; return k;
+    const go = () => { b.items[id] -= k; if (!b.items[id]) delete b.items[id]; s.inventory[id] = num(s.inventory[id]) + k; return k; };
+    return window.GardenVariety ? window.GardenVariety.transfer(s, b.id, 'bag', id, go) : go();
   }
   function sortItems(items) {
     const order = SORTS.map(([k]) => k);
