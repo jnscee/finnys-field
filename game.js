@@ -60,7 +60,15 @@
   let lastPaintKey='',nearbyMap='',nearbyObjects=[],nearbyPortals=[];
   let lastFrame = 0, tick = 0, hudTick = 0, miniTick = 0, miniDirty = true, saveTick = 0, cooldown = 0, dodgeCooldown = 0, dodgeTime = 0, heavyCooldown = 0, invincible = 0, shake = 0, walkTime = 0, actionCooldown = 0;
   let joystick = {x:0,y:0}, mouseHeld = false, wheelTick = 0, lastQuestReady = '', defeatPending = false;
-  function readSetting(key){try{return localStorage.getItem(key);}catch(_){return null;}}
+  function readSetting(key){
+    try {
+      const value=localStorage.getItem(key);
+      if(value!==null && ['phantomhive-sound','phantomhive-music','phantomhive-effects','garden-compact','garden-click-effects'].includes(key) && !['on','off'].includes(value)){
+        localStorage.removeItem(key);return null;
+      }
+      return value;
+    } catch(_){return null;}
+  }
   function storeSetting(key,value){try{localStorage.setItem(key,value);}catch(_){toast('설정은 이번 플레이에만 적용됩니다. 브라우저 저장 공간에 접근할 수 없습니다.','error');}}
   const pcGraphics = window.FinnyDesktop === true;
   const PRESENTATION_KEY = pcGraphics && window.location.protocol!=='finny:' ? 'finny-pc-presentation' : 'phantomhive-garden-b-presentation';
@@ -68,18 +76,22 @@
   // 화면 확대: 스타듀밸리처럼 75%~200%. 화면 크기에 맞춘 기본 배율에 곱한다.
   const ZOOM_MIN=.75,ZOOM_MAX=2,zoomValue=v=>{const n=Math.round((+v||1)*20)/20;return Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,n));};
   const presentation = (()=>{
+    const raw = readSetting(PRESENTATION_KEY);
+    let value = {};
     try {
-      const value=JSON.parse(readSetting(PRESENTATION_KEY)||'null')||{};
-      // Start the new top-down view once, including users of the old default.
-      // Preserve the optional lens preference for explicit F8 switches.
-      const next={...presentationDefaults,
-        perspective:value.version>=3 && value.perspective===true,
-        edgeBlur:['off','soft','strong'].includes(value.edgeBlur)?value.edgeBlur:presentationDefaults.edgeBlur,
-        lighting:value.lighting!==false,quality:value.quality==='low'?'low':'standard',
-        atmosphere:value.version>=2&&value.atmosphere==='frost'?'frost':'garden',zoom:zoomValue(value.zoom??1)};
-      if(value.version!==next.version){try{localStorage.setItem(PRESENTATION_KEY,JSON.stringify(next));}catch(_){}}
-      return next;
-    } catch (_) {return {...presentationDefaults};}
+      const parsed = raw && raw.length <= 4096 ? JSON.parse(raw) : null;
+      if(parsed && typeof parsed==='object' && !Array.isArray(parsed)) value=parsed;
+    } catch (_) {}
+    if (!Number.isInteger(value.version)) value.version=0;
+    // Start the new top-down view once, including users of the old default.
+    // Preserve the optional lens preference for explicit F8 switches.
+    const next={...presentationDefaults,
+      perspective:value.version>=3 && value.perspective===true,
+      edgeBlur:['off','soft','strong'].includes(value.edgeBlur)?value.edgeBlur:presentationDefaults.edgeBlur,
+      lighting:value.lighting!==false,quality:value.quality==='low'?'low':'standard',
+      atmosphere:value.version>=2&&value.atmosphere==='frost'?'frost':'garden',zoom:zoomValue(Number.isFinite(value.zoom)?value.zoom:1)};
+    if(raw!==JSON.stringify(next)){try{localStorage.setItem(PRESENTATION_KEY,JSON.stringify(next));}catch(_){}}
+    return next;
   })();
   let performanceStage=0, slowFrames=0;
   function applyPresentation(){
@@ -169,7 +181,7 @@
   function clearInput(){field?.reset();keys={};moveOrder=[];joystick={x:0,y:0};mouseHeld=false;interactHeld=false;pendingTool=null;pendingInteraction=null;lastToolTarget='';lastInteractionTarget='';interactionCooldown=0;wheelAmount=0;}
   const DIR = {down:{x:0,y:1},up:{x:0,y:-1},left:{x:-1,y:0},right:{x:1,y:0}};
   const MOVE_KEYS = {KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
-  const paused = () => !started || !!modalType || !!dialogue || transition || !!$('endingCard') || document.hidden;
+  const paused = () => window.finnyPaused || !started || !!modalType || !!dialogue || transition || !!$('endingCard') || document.hidden;
   const map = () => F.MAPS[S.mapId];
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
   const titleMusicFile = 'Stardew Valley Overture - ConcernedApe.mp3';
@@ -253,7 +265,10 @@
   const MUSIC_CACHE_SIZE = 6;
   let playingMusic = null, musicRequest = null;
   const MUSIC_VOLUME_KEY='finny-music-volume';
-  const savedMusicVolume=()=>{try{const v=parseFloat(localStorage.getItem(MUSIC_VOLUME_KEY));return Number.isFinite(v)?Math.max(0,Math.min(1,v)):0.45;}catch{return 0.45;}};
+  const savedMusicVolume=()=>{try{const raw=localStorage.getItem(MUSIC_VOLUME_KEY),v=Number(raw);
+    const volume=raw?.trim() && Number.isFinite(v)?Math.max(0,Math.min(1,v)):0.45;
+    if(raw!==null && raw!==String(volume))try{localStorage.setItem(MUSIC_VOLUME_KEY,String(volume));}catch{}
+    return volume;}catch{return 0.45;}};
   let musicVolume=savedMusicVolume();
   document.addEventListener('input',e=>{
     const el=e.target;if(!el||el.id!=='musicVolume')return;
@@ -272,7 +287,7 @@
     musicNotice.textContent = message;
     musicNotice.hidden = !message;
   }
-  function musicAllowed(){ return soundOn && musicOn && !document.hidden; }
+  function musicAllowed(){ return soundOn && musicOn && !document.hidden && !window.finnyPaused; }
   function musicURL(scene, folder=''){
     return scene.startsWith('https://') ? scene : musicRoot+folder+scene.split('/').map(encodeURIComponent).join('/');
   }
@@ -593,7 +608,7 @@
   window.systemNotice=systemNotice;
   function saved(show=false){
     const r=F.save(S);
-    if(!r.ok){if(show)toast(r.text,'error');return r;}
+    if(!r.ok){toast(r.text,'error');return r;}
     if(show)showSavedStatus('자동 저장 완료');
     return r;
   }
@@ -1566,8 +1581,8 @@
   function updateWebFrame(){
     if(!document.documentElement.classList.contains('web-fullscreen')){
       document.documentElement.classList.add('web-fullscreen');
-      renderer?.resize();lastPaintKey='';miniDirty=true;
     }
+    refreshDisplay();
     const button = document.querySelector('[data-web-fullscreen]');
     if(button) button.textContent = document.fullscreenElement ? '전체화면 종료' : '전체화면으로';
   }
@@ -1624,7 +1639,7 @@
       else actions=`<button class="primary" data-slot-load="${record.id}" ${ready?'':'disabled'}>${ready?'불러오기':empty?'빈 슬롯':'읽을 수 없음'}</button>`;
       if(ready)actions+=`<button class="small-btn" data-slot-export="${record.id}">파일 내보내기</button>`;
     }
-    const body=ready?`<div class="save-slot-meta"><strong>${esc(saveSummary(s))}</strong><span>피니안 Lv. ${s.level} · ${coin(s.gold)} · ${esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원')}</span><span>완료 의뢰 ${s.questsDone} / ${Object.keys(F.QUESTS).length} · 재배 중 ${s.cropCount}칸${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</span></div><div class="save-slot-time">저장 ${esc(savedDate(record.savedAt))}</div>`:empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
+    const body=ready?`<div class="save-slot-meta"><strong>${esc(saveSummary(s))}</strong><span>피니안 Lv. ${s.level} · ${coin(s.gold)} · ${esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원')}</span><span>완료 의뢰 ${s.questsDone} / ${Object.keys(F.QUESTS).length} · 재배 중 ${s.cropCount}칸${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</span></div><div class="save-slot-time">${record.recovered?'이전 자동 저장으로 복구 · ':'저장 '}${esc(savedDate(record.savedAt))}</div>`:empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
     return `<article class="save-slot-card ${empty?'empty':''} ${current?'current':''} ${auto?'autosave':''} ${record.status==='corrupt'?'corrupt':''}"><div class="save-slot-portrait ${ready?'portrait finnian':''}" aria-hidden="true">${ready?'':icon(auto?'save':'seed')}</div><div class="save-slot-body"><div class="save-slot-topline"><span class="save-slot-number">${auto?'AUTO':String(record.id).padStart(2,'0')}</span><h3 class="save-slot-name">${esc(record.label)}</h3>${current?'<span class="save-current-badge">현재 슬롯</span>':''}</div>${body}</div>${actions?`<div class="save-slot-actions">${actions}</div>`:''}</article>`;
   }
   function openSaveMenu(mode=started?'save':'load'){
@@ -1659,7 +1674,7 @@
   }
   function commitSlotAction(action){
     if(transition)return;
-    if(action.kind==='load'){beginGame(action.snapshot);toast(action.id==='auto'?'자동 저장을 불러왔습니다.':`슬롯 ${action.id}에서 불러왔습니다.`,'good');return;}
+    if(action.kind==='load'){beginGame(action.snapshot);toast(action.record.recovered?'이전 자동 저장에서 복구했습니다.':action.id==='auto'?'자동 저장을 불러왔습니다.':`슬롯 ${action.id}에서 불러왔습니다.`,'good');return;}
     const latest=F.getSaveSlots().find(r=>r.id===action.id);
     if(!latest||latest.status==='unavailable'){toast('저장 공간에 접근할 수 없습니다.','error');return;}
     if(latest.savedAt!==action.record.savedAt||latest.status!==action.record.status){action.record=latest;confirmSlotAction(action);return;}
@@ -2438,7 +2453,7 @@
   function scheduleFrame(){if(document.hidden)setTimeout(()=>requestAnimationFrame(frame),1000);else if(paused())setTimeout(()=>requestAnimationFrame(frame),67);else requestAnimationFrame(frame);}
   function frame(time){
     const dt=Math.min(.1,(time-lastFrame)/1000||.016);lastFrame=time;const frameStart=performance.now();
-    if(document.hidden||!started){scheduleFrame();return;}
+    if(window.finnyPaused||document.hidden||!started){scheduleFrame();return;}
     try{
       update(dt,time);const isPaused=paused();
       if(!isPaused){for(let i=effects.length-1;i>=0;i--){const ef=effects[i];if(ef.follow&&!ef.follow.gone){ef.x=ef.follow.x;ef.y=ef.follow.y-(ef.lift||0);}effects[i].age+=dt;if(effects[i].age>=effects[i].maxAge)effects.splice(i,1);}shake=Math.max(0,shake-dt*30);}
@@ -2699,14 +2714,12 @@
     if(e.target.id!=='saveImport'||!e.target.files[0])return;
     const file=e.target.files[0],token=++importReadToken;e.target.value='';
     try{
-      const raw=JSON.parse(await file.text());if(token!==importReadToken||modalType!=='saves')return;
+      if(file.size>F.IMPORT_BYTES){toast('4MB 이하의 저장 파일을 선택해 주세요.','error');return;}
+      const text=await file.text();if(token!==importReadToken||modalType!=='saves')return;
+      const raw=JSON.parse(text);
       const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
       if(object(raw)&&raw.version===1){toast('새 뒤뜰부터 저장이 초기화되어 이전 버전 저장 파일은 사용할 수 없습니다.','error');return;}
-      if(!object(raw)||raw.version!==F.SAVE_VERSION||!object(raw.player)||!object(raw.inventory)
-        ||!['day','minutes','gold'].every(k=>Number.isFinite(raw[k]))||raw.day<1
-        ||!['x','y','hp','rp','maxHp','maxRp'].every(k=>Number.isFinite(raw.player[k]))||raw.player.maxHp<=0||raw.player.maxRp<=0
-        ||!Array.isArray(raw.plots)||!raw.plots.length||!raw.plots.every(p=>object(p)&&Number.isFinite(p.x)&&Number.isFinite(p.y)))throw Error('잘못된 저장 파일');
-      const normalized=F.normalize(JSON.parse(JSON.stringify(raw)));if(!normalized)throw Error('잘못된 저장 파일');
+      const normalized=F.saveSnapshot(raw);if(!normalized)throw Error('잘못된 저장 파일');
       pendingImport={state:normalized,name:file.name};sfx('tab');openSaveMenu('import');
     }catch(_){if(token===importReadToken){pendingImport=null;toast('올바른 놀러와요 피니의 밭 저장 파일을 선택해 주세요.','error');}}
   });
@@ -2770,20 +2783,76 @@
     if(e.code==='Tab'){const ids=Object.keys(F.CROPS).map(k=>k+'_seed').filter(k=>S.inventory[k]>0);if(ids.length){S.selectedSeed=ids[(ids.indexOf(S.selectedSeed)+1)%ids.length];selectTool('seed');}}
   });
   document.addEventListener('keyup',e=>{delete keys[e.code];if(MOVE_KEYS[e.code]){moveOrder=moveOrder.filter(k=>k!==e.code);if(started&&!paused()&&dodgeTime<=0){faceMovement();field?.updateFacing?.();}}if(e.code==='KeyC')lastToolTarget='';if(e.code==='KeyX')lastInteractionTarget='';});
-  window.addEventListener('blur',()=>{clearInput();if(started)saved();});
-  document.addEventListener('visibilitychange',()=>{syncMusic();clearInput();if(document.hidden&&started)saved();});
-  window.addEventListener('beforeunload',()=>{if(started)saved();});
+  // Focus, visibility and Windows lock/sleep may change in any order.
+  const holds = new Set();
+  function setHold(reason, active){
+    if(active)holds.add(reason);else holds.delete(reason);
+    const next=holds.size>0;
+    if(next===!!window.finnyPaused)return;
+    window.finnyPaused=next;
+    clearInput();endJoy();lastFrame=performance.now();movementTiming.last=0;
+    window.dispatchEvent(new CustomEvent('finny-pause',{detail:next}));
+    if(next&&started)saved();
+    syncMusic();
+  }
+  window.addEventListener('blur',()=>setHold('blur',true));
+  window.addEventListener('focus',()=>setHold('blur',false));
+  document.addEventListener('visibilitychange',()=>setHold('hidden',document.hidden));
+  window.addEventListener('finny-power',e=>setHold('power',e.detail===true));
+  window.addEventListener('beforeunload',()=>{if(started&&!window.finnyPaused)saved();});
   const joystickEl=$('joystick');let joyId=null;
   function updateJoy(e){const r=joystickEl.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy),max=31;if(d>max){dx=dx/d*max;dy=dy/d*max;}joystick={x:dx/max,y:dy/max};$('joystickKnob').style.transform=`translate(${dx}px,${dy}px)`;}
   joystickEl.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joystickEl.setPointerCapture(e.pointerId);updateJoy(e);});joystickEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)updateJoy(e);});function endJoy(){joyId=null;joystick={x:0,y:0};$('joystickKnob').style.transform='';}joystickEl.addEventListener('pointerup',endJoy);joystickEl.addEventListener('pointercancel',endJoy);
   $('mobileAction').onclick=mobileUse;$('mobileAttack').addEventListener('pointerdown',e=>{e.preventDefault();keys.KeyJ=true;attack();});['pointerup','pointerleave','pointercancel'].forEach(ev=>$('mobileAttack').addEventListener(ev,()=>{keys.KeyJ=false;}));$('mobileDodge').onclick=dodge;
-  window.addEventListener('resize',()=>{renderer?.resize();lastPaintKey='';miniDirty=true;});
+  function fitHud(){
+    const hud=$('hud'), w=hud.clientWidth;
+    if(!w)return;
+    const clock=$('farmClock'), player=hud.querySelector('.player-panel');
+    const rail=hud.querySelector('.menu-rail'), extra=hud.querySelector('.extra-info');
+    const narrow=w<670, compact=hud.classList.contains('compact');
+    const maxCorner=narrow?w*.45:Math.min(w*.31,360);
+    const fit=(el,limit,below,key)=>{
+      if(!el.offsetHeight)return;
+      const k=Math.min(1,limit/el.offsetWidth,(compact?58:100)/el.offsetHeight);
+      el.style.scale=String(k);
+      const bottom=el.offsetHeight*k+el.offsetTop;
+      const shift=Math.max(0,Math.ceil(el===clock&&narrow?Math.max(bottom,player.offsetTop+player.offsetHeight*Number(player.style.scale)):bottom)+8-(below.offsetTop||el.offsetTop+72));
+      hud.style.setProperty(key,shift+'px');
+    };
+    fit(player,Math.min(w*.47,maxCorner+32),extra,'--player-offset');
+    fit(clock,maxCorner,rail,'--clock-offset');
+    const quest=hud.querySelector('.quest-panel');
+    if(quest.offsetHeight)quest.style.scale=String(Math.min(1,hud.clientHeight*.32/quest.offsetHeight));
+    const toast=$('toastStack');
+    const playerBottom=player.offsetTop+player.offsetHeight*Number(player.style.scale);
+    toast.style.translate='0 '+Math.max(0,Math.ceil(playerBottom)+8-toast.offsetTop)+'px';
+  }
+  function refreshDisplay(){
+    fitHud();
+    if(!renderer)return;
+    renderer.resize();lastPaintKey='';miniDirty=true;
+  }
+  function watchDisplay(){
+    const boxes=new ResizeObserver(entries=>{
+      if(entries.some(e=>e.target===$('world')))refreshDisplay();
+      else fitHud();
+    });
+    for(const node of [$('world'),$('farmClock'),$('hud').querySelector('.player-panel'),$('hud').querySelector('.quest-panel')])boxes.observe(node);
+    function trackDensity(){
+      matchMedia('(resolution: '+window.devicePixelRatio+'dppx)').addEventListener('change',trackDensity,{once:true});
+      refreshDisplay();
+    }
+    trackDensity();
+    window.addEventListener('resize',refreshDisplay);
+    window.addEventListener('finny-display',refreshDisplay);
+    document.fonts?.ready.then(fitHud);
+  }
   async function init(){
     if(!window.WorldRenderer){$('loading').textContent='화면을 준비하지 못했습니다. 새로고침해 주세요.';return;}
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},renderer,state:()=>S,map:()=>S?.mapId,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};renderer.measurePerformance=true;applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
+    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},renderer,state:()=>S,map:()=>S?.mapId,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};renderer.measurePerformance=true;watchDisplay();applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');requestAnimationFrame(frame);
   }

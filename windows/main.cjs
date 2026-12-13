@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, net, session } = require('electron');
+const { app, BrowserWindow, protocol, net, session, powerMonitor, screen } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
@@ -35,10 +35,60 @@ async function checkForUpdate() {
   } catch (error) { note('error ' + (error && error.message || error)); }
 }
 let window;
+const windowFile = path.join(app.getPath('userData'), 'window.json');
+function fitWindow(bounds, area) {
+  const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
+  const minWidth = Math.min(640, area.width), minHeight = Math.min(480, area.height);
+  const width = clamp(bounds.width, minWidth, area.width);
+  const height = clamp(bounds.height, minHeight, area.height);
+  const x = clamp(bounds.x, area.x, area.x + area.width - width);
+  const y = clamp(bounds.y, area.y, area.y + area.height - height);
+  return { x, y, width, height, minWidth, minHeight };
+}
+function initialWindow() {
+  try {
+    const b = JSON.parse(fs.readFileSync(windowFile, 'utf8'));
+    if ([b.x,b.y,b.width,b.height].every(v => Number.isInteger(v) && Math.abs(v) < 100000)
+        && b.width > 0 && b.height > 0) {
+      return fitWindow(b, screen.getDisplayMatching(b).workArea);
+    }
+  } catch { /* First launch or unreadable preferences. */ }
+  const a = screen.getPrimaryDisplay().workArea;
+  return fitWindow({ x:a.x+Math.round((a.width-1366)/2), y:a.y+Math.round((a.height-820)/2),
+    width:1366, height:820 }, a);
+}
+function watchDisplays(win) {
+  let timer;
+  const recover = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (win.isDestroyed() || win.isMinimized()) return;
+      if (!win.isFullScreen() && !win.isMaximized()) {
+        const b = win.getBounds();
+        const { minWidth, minHeight, ...rect } = fitWindow(b, screen.getDisplayMatching(b).workArea);
+        win.setMinimumSize(minWidth, minHeight);
+        if (Object.keys(rect).some(k => rect[k] !== b[k])) win.setBounds(rect);
+      }
+      win.webContents.executeJavaScript("window.dispatchEvent(new Event('finny-display'))").catch(() => {});
+    }, 120);
+  };
+  const events = ['display-removed','display-added','display-metrics-changed'];
+  for (const event of events) screen.on(event, recover);
+  for (const event of ['restore','unmaximize','leave-full-screen','enter-full-screen']) win.on(event, recover);
+  win.on('close', () => {
+    try { fs.writeFileSync(windowFile, JSON.stringify(win.getNormalBounds())); }
+    catch (err) { note('window preferences: '+err.message); }
+  });
+  win.once('closed', () => {
+    clearTimeout(timer);
+    for (const event of events) screen.removeListener(event, recover);
+  });
+}
 function openWindow() {
-  window = new BrowserWindow({ width: 1366, height: 820, minWidth: 800, minHeight: 520,
+  window = new BrowserWindow({ ...initialWindow(),
     title: '놀러와요 피니의 밭', autoHideMenuBar: true, backgroundColor: '#203b30',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
+  watchDisplays(window);
   window.removeMenu();
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
@@ -65,7 +115,19 @@ else {
       return net.fetch(pathToFileURL(path.join(root,name)).href);
     });
     session.defaultSession.setPermissionRequestHandler((_wc,_permission,done)=>done(false));
+    const holds = new Set();
+    function notifyPower() {
+      if (!window || window.isDestroyed()) return;
+      window.webContents.executeJavaScript(
+        `window.dispatchEvent(new CustomEvent('finny-power',{detail:${holds.size > 0}}))`
+      ).catch(() => {});
+    }
+    for (const [start, end] of [['lock-screen','unlock-screen'], ['suspend','resume']]) {
+      powerMonitor.on(start, () => { holds.add(start); notifyPower(); });
+      powerMonitor.on(end, () => { holds.delete(start); notifyPower(); });
+    }
     openWindow();
+    window.webContents.on('did-finish-load', notifyPower);
   });
 }
 app.on('window-all-closed', () => app.quit());

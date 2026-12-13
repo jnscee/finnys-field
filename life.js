@@ -378,7 +378,7 @@
           if (m.pos >= m.zone[0] - 1 && m.pos <= m.zone[1] + 1) game.hits++;
           game.round++; if (game.round >= g[4]) finishGame(s, game.hits, g[4]); else round();
         } };
-        const step = t => { if (!mini) return; const dt = Math.min(.05, (t - mini.last) / 1000); mini.last = t; mini.pos += mini.dir * (80 + game.round * 18) * dt;
+        const step = t => { if (!mini) return; if (window.finnyPaused) { mini.last=t; mini.raf=requestAnimationFrame(step); return; } const dt = Math.min(.05, (t - mini.last) / 1000); mini.last = t; mini.pos += mini.dir * (80 + game.round * 18) * dt;
           if (mini.pos > 100) { mini.pos = 100; mini.dir = -1; } if (mini.pos < 0) { mini.pos = 0; mini.dir = 1; } mark.style.left = mini.pos + '%'; mini.raf = requestAnimationFrame(step); };
         mini.raf = requestAnimationFrame(step);
         stage.querySelector('[data-mini]').onclick = () => mini?.hit();
@@ -396,8 +396,20 @@
         if (mini.input >= g[4]) finishGame(s, g[4], g[4]);
       } };
       status.textContent = '순서를 잘 보세요…';
-      seq.forEach((v, k) => { mini.timers.push(setTimeout(() => cells[v]?.classList.add('lit'), 500 + k * 700)); mini.timers.push(setTimeout(() => cells[v]?.classList.remove('lit'), 1000 + k * 700)); });
-      mini.timers.push(setTimeout(() => { if (!mini) return; mini.ready = true; cells.forEach(b => { b.disabled = false; }); status.textContent = '같은 순서로 고르세요. 숫자 키 1~4도 쓸 수 있습니다.'; cells[0].focus(); }, 700 + seq.length * 700));
+      const owner = mini;
+      const cues = [];
+      const cue = (run, at) => cues.push({run, at});
+      seq.forEach((v, k) => { cue(() => cells[v]?.classList.add('lit'), 500 + k * 700); cue(() => cells[v]?.classList.remove('lit'), 1000 + k * 700); });
+      cue(() => { if (!mini) return; mini.ready = true; cells.forEach(b => { b.disabled = false; }); status.textContent = '같은 순서로 고르세요. 숫자 키 1~4도 쓸 수 있습니다.'; cells[0].focus(); }, 700 + seq.length * 700);
+      let elapsed=0, last=performance.now();
+      const play = now => {
+        if (mini !== owner) return;
+        if (!window.finnyPaused) elapsed += Math.min(100, now - last);
+        last = now;
+        while (cues.length && elapsed >= cues[0].at) cues.shift().run();
+        if (cues.length) owner.raf=requestAnimationFrame(play);
+      };
+      owner.raf=requestAnimationFrame(play);
       cells.forEach((b, i) => { b.onclick = () => mini?.pick(i); });
     }
   }

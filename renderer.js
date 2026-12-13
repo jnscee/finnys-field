@@ -82,8 +82,10 @@
       this.width = Math.max(1, box.width || window.innerWidth);
       this.height = Math.max(1, box.height || window.innerHeight);
       this.dpr = 1;
-      this.canvas.width = Math.round(this.width * this.dpr);
-      this.canvas.height = Math.round(this.height * this.dpr);
+      // Resizing a canvas clears it, even when the dimensions did not change.
+      const width=Math.round(this.width*this.dpr), height=Math.round(this.height*this.dpr);
+      if(this.canvas.width!==width)this.canvas.width=width;
+      if(this.canvas.height!==height)this.canvas.height=height;
       this.ctx.imageSmoothingEnabled = false;
       this.ctx.imageSmoothingQuality = 'low';
       this.labelCache.clear();

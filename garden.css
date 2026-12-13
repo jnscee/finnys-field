@@ -479,3 +479,48 @@ button.em-person:hover{background:#efe4c5}
 .area-banner .ab-floor{font-style:normal;font-size:12px;line-height:1;padding:5px 8px;border-radius:999px;background:#2f8572;color:#fff}
 .area-banner strong{display:inline;margin:0;font-size:20px;font-weight:400;color:#287d6c}
 .area-banner small{font-size:13px;color:#99805c;padding-left:8px;border-left:1px solid #e2d3b2}
+
+/* Let the two HUD corners measure their text before fitting them to the viewport. */
+#hud #farmClock{width:max-content;min-width:236px;white-space:nowrap;transform-origin:top right}
+#hud .player-panel{transform-origin:top left}
+#hud .player-name{white-space:nowrap}
+#hud .meter{min-height:1.12em}
+#hud .meter b{line-height:1.18;top:50%;transform:translateY(-50%);white-space:nowrap}
+#hud .player-panel{min-width:max-content}
+#hud .player-info{min-width:max-content}
+#hud .menu-rail,#hud .quest-panel{translate:0 var(--clock-offset,0px)}
+#hud .extra-info{translate:0 var(--player-offset,0px)}
+#hud .view-switch{height:auto;min-height:29px}
+@media(max-width:850px),(max-height:595px){
+ #hud #farmClock{min-width:167px}
+ #hud .meter{font-size:12px}
+ #hud .menu-rail button[data-key]:after{display:none}
+ #hud .toolbar{max-width:100%}
+}
+@media(orientation:portrait){
+ #hud .place-panel{max-width:34%;padding-inline:10px}
+ #hud #placeSub,#hud .slot-badge{display:none}
+ #hud .quest-panel{max-width:45%}
+ #hud .toolbar-caption{max-width:95%}
+}
+@media(max-width:440px){
+ #hud #farmClock{min-width:150px}
+ #hud .avatar{display:none}
+ #hud .place-panel{max-width:calc(100% - 224px)}
+ #hud .player-panel{padding-inline:9px}
+}
+@media(max-width:367px){
+ #hud #farmClock{min-width:136px}
+ #hud .place-panel{display:none}
+}
+#hud.compact #farmClock{min-width:0}
+#hud .tool-slot :is(.tool-count,.hotkey){font-size:clamp(11px,1.4vmin,15px)!important;line-height:1.1;height:auto;padding-block:1px}
+#mobileControls .mobile-actions button{font-size:clamp(14px,3.8vw,17px)!important;white-space:nowrap;padding:0}
+#hud .quest-panel{transform-origin:right top}
+#hud .quest-heading{flex-wrap:wrap;row-gap:4px}
+#hud #questOpen{overflow-wrap:anywhere;min-width:0}
+@media(max-width:690px){
+ #hud .place-panel{translate:0 var(--player-offset,0px)}
+ #hud .quest-panel{width:min(230px,49vw)}
+}
+#hud #farmClock{transition:background-color .13s,box-shadow .15s;animation:none}
