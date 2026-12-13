@@ -2453,7 +2453,8 @@
     else{hudText('questTitle','의뢰 완료');hudText('questDesc','농사·제작·순찰을 계속 진행할 수 있습니다.');hudText('questCount','모든 의뢰 완료');hudWidth('questFill','100%');}
     hudHTML('questExtra',questExtra(qid));
     const tl=slotInfo(selectedSlot),aim=field?.aim(),plot=field?.pointing?aim:activePlot(),obj=aim?null:interactionHintTarget();
-    const hint=frontHint(obj,plot).replace('C / 좌클릭',aim?'좌클릭':'C').replace('X / 우클릭',aim?'우클릭':obj?.kind==='plot'?'X':'X / 우클릭');
+    let hint=frontHint(obj,plot).replace('C / 좌클릭',aim?'좌클릭':'C').replace('X / 우클릭',aim?'우클릭':obj?.kind==='plot'?'X':'X / 우클릭');
+    const soilHint=hint&&plot&&(!obj||obj.kind==='plot')?window.GardenSoil?.hint?.(S,plot.plot):'';if(soilHint)hint+=`<small class="soil-hint">${esc(soilHint)}</small>`;   // 2-4 땅심·비료·품종
     const hideHint=!hint||!!dialogue;
     hudHTML('contextHint',hint);
     if(hudCache.hintHidden!==hideHint){
