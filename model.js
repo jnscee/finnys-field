@@ -1146,7 +1146,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       day: s.day, minutes: s.minutes, mapId: s.mapId, gold: s.gold,
       level: s.player.level, weather: s.weather, saveSlotId: s.saveSlotId,
       questsDone: Object.keys(QUESTS).filter(id => s.quests[id]).length,
-      cropCount: allPlots(s).filter(p => !!p.crop).length
+      cropCount: allPlots(s).filter(p => !!p.crop).length,
+      playMs: Math.max(0, Math.floor(+s.content?.playMs || 0))   // 실제로 플레이한 시간(창이 열려 있고 멈추지 않은 동안)
     };
   }
   function readPrimary(id, backup = false) {

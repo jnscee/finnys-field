@@ -939,3 +939,4 @@ body.farm-editing #acDock{visibility:hidden}
 /* 바로가기 아이콘이 수첩 역할을 하므로 오른쪽 수첩 버튼은 감춘다(P 키는 그대로) */
 #hud.ac .ac-phone{display:none!important}
 #hud.ac .ac-dock{right:var(--edge,22px)!important}
+.save-playtime{font-weight:500;color:#2f6650}

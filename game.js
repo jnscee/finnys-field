@@ -1882,6 +1882,7 @@
     const season=F.getSeason(s),minutes=s.minutes||0;
     return `${season.year}년 ${season.name} ${season.day}일 · ${String(Math.floor(minutes/60)%24).padStart(2,'0')}:${String(Math.floor(minutes%60)).padStart(2,'0')}`;
   }
+  function playTimeText(ms){const m=Math.floor((+ms||0)/60000),h=Math.floor(m/60);return h?`${h}시간 ${m%60}분`:`${m}분`;}
   function savedDate(value){
     if(!value||!Number.isFinite(Date.parse(value)))return '저장 시각 없음';
     return new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}).format(new Date(value));
@@ -1898,7 +1899,7 @@
       else actions=`<button class="primary" data-slot-load="${record.id}" ${ready?'':'disabled'}>${ready?'불러오기':empty?'빈 슬롯':'읽을 수 없음'}</button>`;
       if(ready)actions+=`<button class="small-btn" data-slot-export="${record.id}">파일 내보내기</button>`;
     }
-    const body=ready?`<div class="save-slot-meta"><strong>${esc(saveSummary(s))}</strong><span>피니안 Lv. ${s.level} · ${coin(s.gold)} · ${esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원')}</span><span>완료 의뢰 ${s.questsDone} / ${Object.keys(F.QUESTS).length} · 재배 중 ${s.cropCount}칸${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</span></div><div class="save-slot-time">${record.recovered?'이전 자동 저장으로 복구 · ':'저장 '}${esc(savedDate(record.savedAt))}</div>`:empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
+    const body=ready?`<div class="save-slot-meta"><strong>${esc(saveSummary(s))}</strong><span>피니안 Lv. ${s.level} · ${coin(s.gold)} · ${esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원')}</span><span class="save-playtime">플레이 시간 ${playTimeText(s.playMs)}</span><span>완료 의뢰 ${s.questsDone} / ${Object.keys(F.QUESTS).length} · 재배 중 ${s.cropCount}칸${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</span></div><div class="save-slot-time">${record.recovered?'이전 자동 저장으로 복구 · ':'저장 '}${esc(savedDate(record.savedAt))}</div>`:empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
     return `<article class="save-slot-card ${empty?'empty':''} ${current?'current':''} ${auto?'autosave':''} ${record.status==='corrupt'?'corrupt':''}"><div class="save-slot-portrait ${ready?'portrait finnian':''}" aria-hidden="true">${ready?'':icon(auto?'save':'seed')}</div><div class="save-slot-body"><div class="save-slot-topline"><span class="save-slot-number">${auto?'AUTO':String(record.id).padStart(2,'0')}</span><h3 class="save-slot-name">${esc(record.label)}</h3>${current?'<span class="save-current-badge">현재 슬롯</span>':''}</div>${body}</div>${actions?`<div class="save-slot-actions">${actions}</div>`:''}</article>`;
   }
   function openSaveMenu(mode=started?'save':'load'){
@@ -3000,6 +3001,7 @@
     try{
       // Bound each movement/collision step, draw only once. Do not catch up
       // minutes spent sleeping, paused or on a stalled device.
+      if(S?.content&&!paused())S.content.playMs=(+S.content.playMs||0)+dt*1000;   // 플레이 시간(멈춤·다른 창·숨김 중에는 세지 않는다)
       const steps=Math.max(1,Math.ceil(dt/.05)),step=dt/steps;
       // 낚시 중에도 시간은 흐른다(스타듀밸리처럼). 다른 창이 열려 있을 때는 멈춘다.
       if(modalType==='fishing'&&!transition&&!dialogue){tick+=dt/.7;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}if(S.minutes>=1440&&!transition){closeModal();}}   /* 자정이 되면 낚시를 멈추고 밤 처리로 */

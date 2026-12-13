@@ -955,15 +955,18 @@
     // 비 오는 날 아침·낮·저녁은 비 오는 날 인사를 쓴다(맑은 날 인사에는 볕·노을 이야기가 많다).
     const wet = rain && RAIN_TIME[id]?.[slot];
     const timed = wet ? wet.map((_, i) => `R.${slot}.${i}`) : (TIME[id]?.[slot] || []).filter(t => !rain || !/별|달이|볕|햇|노을/.test(t)).map(t => `T.${slot}.${TIME[id][slot].indexOf(t)}`);
-    const base = [...d.t[tier].map((_, i) => `t.${tier}.${i}`), ...d.s[season].map((_, i) => `s.${season}.${i}`), ...(rain ? d.r.map((_, i) => `r.${i}`) : [])]
+    const base = [...d.t.slice(0, tier + 1).flatMap((arr, k) => (arr || []).map((_, i) => `t.${k}.${i}`)),   // 지금 친밀도까지의 묶음을 모두(낮은 단계 말도 계속 나온다)
+       ...d.s[season].map((_, i) => `s.${season}.${i}`), ...(rain ? d.r.map((_, i) => `r.${i}`) : [])]
       .filter(k => fits(textOf(id, k) || '', slot) && !(rain && /볕|햇살|햇빛|맑은 날/.test(textOf(id, k) || '')));
     const recent = Array.isArray(st.recent?.[id]) ? st.recent[id] : [];
     const fresh = keys => { const k = keys.filter(x => !recent.includes(x)); if (k.length) return k; const older = keys.filter(x => !recent.slice(-Math.max(1, Math.floor(keys.length / 2))).includes(x)); return older.length ? older : keys; };
     // 시간대 인사 반, 나머지 반(시간대 말이 없으면 나머지만)
-    const pick = timed.length && (!base.length || Math.random() < .5) ? fresh(timed) : fresh(base.length ? base : timed);
+    // 시간대 인사는 가끔(4번에 1번 꼴), 아직 안 쓴 것이 있을 때만. 나머지는 넓은 묶음에서 안 쓴 말부터.
+    const timedFresh = timed.filter(x => !recent.includes(x)), baseFresh = base.filter(x => !recent.includes(x));
+    const pick = timedFresh.length && (!baseFresh.length || Math.random() < .25) ? timedFresh : baseFresh.length ? baseFresh : fresh(base.length ? base : timed);
     if (!pick.length) return null;
     const key = pick[Math.floor(Math.random() * pick.length)];
-    if (!rec(st.recent)) st.recent = {}; st.recent[id] = [...recent, key].slice(-40);   // 최근 40마디는 다시 쓰지 않는다(모두 쓰면 그때 다시)
+    if (!rec(st.recent)) st.recent = {}; st.recent[id] = [...recent, key].slice(-150);   // 최근 150마디는 다시 쓰지 않는다(모두 쓰면 그때 다시)
     st.slot[id] = { day: s.day, slot, rain, key };
     return textOf(id, key);
   }
