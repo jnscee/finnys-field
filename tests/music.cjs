@@ -107,6 +107,30 @@ test('Meyrin uses the LaTale Ancient Forest track, distinct from the manor playl
   assert.equal(choose({interior:true},'meyrin').currentTime,24);
 });
 
+test('Sebastian keeps field music through day 7, then plays The Tallest Tree until the conversation ends',async()=>{
+  const {ctx,choose}=game();
+  for(const day of [1,7]){
+    ctx.S.day=day;
+    const field=choose();await field.ready();
+    ctx.startConversationMusic('sebastian');
+    assert.equal(choose({},'sebastian'),field);
+    assert.equal(choose({},null,'npc'),field);
+  }
+  ctx.S.day=8;
+  const field=choose();await field.ready();field.currentTime=31;
+  ctx.startConversationMusic('sebastian');
+  const theme=choose({},'sebastian');await theme.ready();
+  assert.equal(theme.src,'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20The%20Tallest%20Tree%20-%20Mob%20Theme.m4a');
+  theme.currentTime=9;
+  for(const modal of ['npc','gift','npc']){
+    assert.equal(choose({},null,modal),theme);
+    assert.equal(theme.currentTime,9);
+  }
+  assert.equal(choose(),field);await field.ready();
+  assert.equal(field.currentTime,31);
+  assert(theme.paused);
+});
+
 test('A failed Meyrin download retries once without interrupting the previous track',async()=>{
   const {ctx,choose}=game();
   const farm=choose();await farm.ready();farm.currentTime=12;

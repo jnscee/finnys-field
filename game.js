@@ -244,7 +244,7 @@
     meyrin: "https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Ancient%20Forest%20(%EA%B3%A0%EB%AA%A9%EB%82%98%EB%AC%B4%20%EC%88%B2)%20-%20Girl's%20Heart%20(%E5%B0%91%E5%A5%B3%E5%BF%83)%20(%EC%86%8C%EB%85%80%EC%8B%AC).m4a",
     bard: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 3 Wandering Caravan(1).m4a',
     tanaka: "https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cherry%20Lake%20(%EB%B2%9A%EB%82%98%EB%AC%B4%20%ED%98%B8%EC%88%AB%EA%B0%80)%20-%20AKAI%20ITO.m4a",
-    sebastian: 'Suikoden Tierkreis OST - D2 - 03. One Who Watches Over the Stars.m4a',
+    sebastian: 'LaTale Music - The Tallest Tree - Mob Theme.m4a',
     ciel: "https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cash%20Shop%20(%EC%BA%90%EC%89%AC%EC%83%B5)%20-%20Dear%2C%20HyeJin.m4a",
     lizzy: 'Suikoden Tierkreis OST - D1 - 25. The People of the Sea.m4a',
     frances: "Suikoden Tierkreis OST - D1 - 24. Porpoise's Home.m4a",
