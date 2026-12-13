@@ -973,6 +973,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     for (const key of ['player','skills','skillXP','quests','flags','relationships','stats','upgrades','shipping','gathered','openedChests','talkedToday','giftsToday','defeated']) s[key] = Object.assign({}, defaults[key], s[key] || {});
     s.inventory = itemCounts(s.inventory);
     s.storage = itemCounts(s.storage);
+    s.shipping = itemCounts(s.shipping);
+    if (!['left','right','up','down'].includes(s.player.face)) s.player.face = 'down';
+    for (const key of ['level','xp','attack']) {
+      const n = s.player[key];
+      if (!Number.isSafeInteger(n) || n < (key === 'level' ? 1 : 0)) s.player[key] = defaults.player[key];
+    }
+    s.player.xp = Math.min(s.player.xp, s.player.level * 160 - 1);
     s.upgrades.satchel = bagLevel(s);
     const oldKeys=Array.isArray(s.quickSlots)?s.quickSlots:Object.prototype.hasOwnProperty.call(s,'quickSlots')?[]:defaults.quickSlots;
     const validQuick=id=>stockedHotbarItem(s,id,['seed',...GIFT_TYPES])?id:null;
@@ -1002,7 +1009,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.version = SAVE_VERSION; s.day = Math.max(1, Math.floor(num(s.day, 1))); s.minutes = Math.min(1440, Math.max(360, num(s.minutes, 390)));
     s.can = Number.isFinite(+s.can) ? Math.max(0, Math.min(canCapacity(s), Math.floor(+s.can))) : canCapacity(s);
     s.gold = Math.max(0, Math.floor(num(s.gold, 0))); s.weather = s.weather === 'rain' ? 'rain' : 'sunny';
-    s.mapId = MAPS[s.mapId] ? s.mapId : 'garden';
+    s.mapId = typeof s.mapId === "string" && Object.hasOwn(MAPS,s.mapId) ? s.mapId : 'garden';
     s.player.hp = Math.max(1, Math.min(s.player.maxHp, num(s.player.hp, 120)));
     s.player.rp = Math.max(0, Math.min(s.player.maxRp, num(s.player.rp, 100)));
     s.player.x = num(s.player.x, 13.5 * TILE); s.player.y = num(s.player.y, 10.5 * TILE);
@@ -1015,7 +1022,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       }else if(s.hallLayoutVersion!==13) Object.assign(s.player,savedMap.entry);
     }
     s.hallLayoutVersion = HALL_LAYOUT_VERSION;
-    s.plots = s.plots.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map(p => Object.assign({ tilled: false, crop: null, watered: false, growth: 0, quality: 1 }, p, { crop: CROPS[p.crop] ? p.crop : null }));
+    s.plots = s.plots.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map(p => Object.assign({ tilled: false, crop: null, watered: false, growth: 0, quality: 1 }, p, { crop: Object.hasOwn(CROPS,p.crop) ? p.crop : null }));
     if (!s.plots.length) s.plots = defaults.plots;
     syncGardenPlots(s);
     // 구버전에서 상자 씨앗만 사라진 경우에 한해 시험 재배를 다시 시작할 수 있게 한다.
@@ -1058,6 +1065,34 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function slotKey(id) { return id === 'auto' ? AUTO_SAVE_KEY : validManualSlot(id) ? SAVE_SLOT_PREFIX + id : null; }
   function slotLabel(id) { return id === 'auto' ? '자동 저장' : `저장 슬롯 ${id}`; }
   function record(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
+  const IMPORT_BYTES = 4 * 1024 * 1024;
+  // Keep legacy overflow and quest rewards. A single item may exceed the
+  // physical chest capacity, but implausible counts must never enter a slot.
+  function validTree(value, depth = 0) {
+    if (depth > 48) return false;
+    if (typeof value === 'number') return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
+    if (!value || typeof value !== 'object') return true;
+    if (Array.isArray(value)) return value.length <= 20000 && value.every(v => validTree(v, depth + 1));
+    return Object.keys(value).every(k => k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && validTree(value[k], depth + 1));
+  }
+  function validCollections(s) {
+    for (const key of ['inventory','storage','shipping']) {
+      const items = s[key];
+      if (items == null && key !== 'inventory') continue;
+      if (!record(items) || !Object.values(items).every(n => Number.isSafeInteger(n) && n >= 0 && n <= 99999)) return false;
+    }
+    for (const key of ['flags','quests','skills','skillXP','relationships','stats','upgrades','content','tutorial']) {
+      if (s[key] != null && !record(s[key])) return false;
+    }
+    if (s.journal != null && (!Array.isArray(s.journal) || !s.journal.every(j => record(j) && Number.isFinite(j.day) && typeof j.title === 'string' && typeof j.text === 'string'))) return false;
+    for (const key of ['plots','greenhousePlots','landPlots']) {
+      const plots = s[key];
+      if (plots == null && key !== 'plots') continue;
+      if (!Array.isArray(plots) || plots.length > 4096 || !plots.every(p => record(p) &&
+          Number.isFinite(p.x) && Number.isFinite(p.y) && (p.crop == null || typeof p.crop === 'string'))) return false;
+    }
+    return true;
+  }
   function validSaveState(s) {
     // Reject broken/foreign files before normalization can supply defaults.
     return record(s) && s.version === SAVE_VERSION && record(s.player) && record(s.inventory)
@@ -1066,13 +1101,14 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       && Number.isFinite(s.player.hp) && Number.isFinite(s.player.rp)
       && Number.isFinite(s.player.maxHp) && s.player.maxHp > 0
       && Number.isFinite(s.player.maxRp) && s.player.maxRp > 0
-      && Array.isArray(s.plots) && s.plots.length > 0
-      && s.plots.every(p => record(p) && Number.isFinite(p.x) && Number.isFinite(p.y));
+      && validCollections(s) && s.plots.length > 0;
   }
   function saveSnapshot(s) {
-    if (!validSaveState(s)) return null;
+    if (!record(s) || !validTree(s)) return null;
     const copy = JSON.parse(JSON.stringify(s));
-    return validSaveState(copy) ? normalize(copy) : null;
+    if (!validSaveState(copy)) return null;
+    const normalized = normalize(copy);
+    return normalized && validCollections(normalized) ? normalized : null;
   }
   function saveSummary(s) {
     return {
@@ -1082,12 +1118,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       cropCount: allPlots(s).filter(p => !!p.crop).length
     };
   }
-  function readSlot(id) {
+  function readPrimary(id, backup = false) {
     const base = { id, type: id === 'auto' ? 'auto' : 'manual', status: 'empty', label: slotLabel(id), savedAt: null, summary: null };
     const key = slotKey(id);
     if (!key) return { ...base, status: 'corrupt' };
     let raw;
-    try { raw = localStorage.getItem(key); }
+    try { raw = localStorage.getItem(backup ? key + ".previous" : key); }
     catch (e) { return { ...base, status: 'unavailable' }; }
     if (raw === null) return base;
     try {
@@ -1100,6 +1136,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       state.savedAt = wrapper.savedAt;
       return { ...base, status: 'ready', savedAt: wrapper.savedAt, summary: saveSummary(state), state };
     } catch (e) { return { ...base, status: 'corrupt' }; }
+  }
+  function readSlot(id) {
+    const current = readPrimary(id);
+    if (id !== 'auto' || !['empty','corrupt'].includes(current.status)) return current;
+    const previous = readPrimary(id, true);
+    return previous.status === 'ready' ? { ...previous, recovered: true } : current;
   }
   function getSaveSlots() {
     return [...Array.from({ length: SAVE_SLOT_COUNT }, (_, i) => i + 1), 'auto'].map(id => {
@@ -1118,8 +1160,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (validManualSlot(id)) snapshot.saveSlotId = id;
     snapshot.savedAt = savedAt;
     try {
-      // Each write replaces just one key. Other manual snapshots are never read-modify-written.
-      localStorage.setItem(key, JSON.stringify({ format: SAVE_FORMAT, version: 1, slotId: id, savedAt, state: snapshot }));
+      const serialized = JSON.stringify({ format: SAVE_FORMAT, version: 1, slotId: id, savedAt, state: snapshot });
+      // Never rotate corrupt data onto the last known good checkpoint.
+      if (id === 'auto') {
+        const raw = localStorage.getItem(key);
+        const previous = key + '.previous';
+        if (raw && readPrimary(id).status === 'ready') {
+          if (localStorage.getItem(previous) !== raw) localStorage.setItem(previous, raw);
+        }
+      }
+      localStorage.setItem(key, serialized);
     } catch (e) {
       return result(false, '저장하지 못했습니다. 브라우저 저장 공간을 확인하거나 저장 파일을 내보내 주세요.', { status: 'unavailable', slotId: id });
     }
@@ -1768,7 +1818,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

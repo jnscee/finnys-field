@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, net, session } = require('electron');
+const { app, BrowserWindow, protocol, net, session, powerMonitor } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
@@ -65,7 +65,19 @@ else {
       return net.fetch(pathToFileURL(path.join(root,name)).href);
     });
     session.defaultSession.setPermissionRequestHandler((_wc,_permission,done)=>done(false));
+    const holds = new Set();
+    function notifyPower() {
+      if (!window || window.isDestroyed()) return;
+      window.webContents.executeJavaScript(
+        `window.dispatchEvent(new CustomEvent('finny-power',{detail:${holds.size > 0}}))`
+      ).catch(() => {});
+    }
+    for (const [start, end] of [['lock-screen','unlock-screen'], ['suspend','resume']]) {
+      powerMonitor.on(start, () => { holds.add(start); notifyPower(); });
+      powerMonitor.on(end, () => { holds.delete(start); notifyPower(); });
+    }
     openWindow();
+    window.webContents.on('did-finish-load', notifyPower);
   });
 }
 app.on('window-all-closed', () => app.quit());

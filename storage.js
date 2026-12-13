@@ -12,7 +12,7 @@
   const cap = s => st(s).n * PER;
   const used = s => Object.entries(s.storage || {}).reduce((n, [id, v]) => n + (I[id] && v > 0 ? Math.ceil(v / F.STACK_SIZE) : 0), 0);
   const room = (s, id) => Math.max(0, cap(s) - used(s)) * F.STACK_SIZE + (num(s.storage?.[id]) % F.STACK_SIZE ? F.STACK_SIZE - num(s.storage[id]) % F.STACK_SIZE : 0);
-  const stacks = src => { const out = []; for (const [id, v] of Object.entries(src || {})) { if (!I[id]) continue; for (let n = num(v); n > 0; n -= F.STACK_SIZE) out.push({ id, qty: Math.min(n, F.STACK_SIZE) }); } return out; };
+  const stacks = (src, limit) => { const out = []; for (const [id, v] of Object.entries(src || {})) { if (!Object.hasOwn(I, id)) continue; for (let n = num(v); n > 0 && out.length < limit; n -= F.STACK_SIZE) out.push({ id, qty: Math.min(n, F.STACK_SIZE) }); } return out; };
 
   // 지은 상자 수만큼 정원에 말 걸 수 있는 상자를 둔다.
   function sync(s) {
@@ -86,7 +86,7 @@
       <button class="small-btn" data-content="chest:build:${where}" ${okk ? '' : 'disabled'}>만들기</button></div>`;
   }
   function panel(s, icon) {
-    const box = stacks(s.storage), bag = F.bagStacks(s), C = cap(s), B = F.bagCapacity(s);
+    const box = stacks(s.storage, cap(s)), bag = F.bagStacks(s), C = cap(s), B = F.bagCapacity(s);
     const top = []; for (let i = 0; i < C; i++) top.push(cell(icon, box[i], 'take'));
     const low = []; for (let i = 0; i < B; i++) low.push(cell(icon, bag[i], 'put'));
     return `<div class="ch-wrap"><div class="ch-head"><b>보관 상자</b><small>${used(s)} / ${C}칸 · 칸을 누르면 묶음째 옮깁니다</small><button class="small-btn" data-content="chest:stack">같은 물건 채워 넣기</button></div>
