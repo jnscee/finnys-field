@@ -657,6 +657,16 @@
     if(sound)sfx(sound);
   }
   window.systemNotice=systemNotice;
+  // 새 기능 쪽지: 수첩에 붙인 메모처럼 왼쪽에 잠시 붙어 있다. 누르거나 12초 뒤 사라진다.
+  let tipTimer=0;
+  function showTip(t){
+    if(!t?.rows?.length)return;
+    let el=$('tipCard');if(!el){el=document.createElement('aside');el.id='tipCard';el.setAttribute('role','status');el.addEventListener('click',()=>el.classList.remove('show'));document.body.append(el);}
+    el.innerHTML=`<span class="tc-head">새로 생긴 일</span><b class="tc-title">${esc(t.title)}</b><ul>${t.rows.map(([k,v])=>`<li><kbd>${esc(k)}</kbd><span>${esc(v)}</span></li>`).join('')}</ul><small>눌러서 닫기</small>`;
+    el.classList.remove('show');void el.offsetWidth;el.classList.add('show');sfx('accept');
+    clearTimeout(tipTimer);tipTimer=setTimeout(()=>el.classList.remove('show'),12000);
+  }
+  window.showTip=showTip;
   function saved(show=false){
     const r=F.save(S);
     if(!r.ok){toast(r.text,'error');return r;}
@@ -833,7 +843,7 @@
       autoEventAt=time;S.player.moving=false;clearInput();faceToward(n.x-S.player.x,n.y-S.player.y);
       if(p.kind==='welcome'){const lines=window.Household.welcome(S,n.id);F.save(S);showDialogue(n.id,lines,null,[]);return;}
       if(p.kind==='lesson'){const lesson=window.GardenTutorial.lessonFor(S,n.id);if(lesson)playLesson(n.id,lesson,focusWorld);return;}
-      if(p.kind==='scene'){const r=p.ev.start();if(!r?.ok){if(r?.text)toast(r.text,'error');return;}updateHUD(true);miniDirty=true;sfx('quest');showDialogue(n.id,r.lines||[],()=>{if(r.text)toast(r.text,'good');focusWorld();},[],{sceneTitle:r.sceneTitle});return;}
+      if(p.kind==='scene'){const r=p.ev.start();if(!r?.ok){if(r?.text)toast(r.text,'error');return;}updateHUD(true);miniDirty=true;sfx('quest');showDialogue(n.id,r.lines||[],()=>{if(r.tip)showTip(r.tip);if(r.text)toast(r.text,'good');focusWorld();},[],{sceneTitle:r.sceneTitle});return;}
       if(p.kind==='story'){const r=window.Household.act(S,n.id,'scene');if(!r?.ok)return;updateHUD(true);sfx('quest');showDialogue(n.id,r.dialogue||[],()=>{if(r.text)toast(r.text,'good');focusWorld();},[]);return;}
     }
   }
@@ -1044,6 +1054,7 @@
     if(skip)presentChoices();
   }
   function talkNPC(npc){
+    if(window.GardenNpcLife?.talk?.(npc)){startConversationMusic(npc);return;}   // 이벤트 중인 사람(머리 위 ! 말풍선)
     if(guestOnly(npc))return openGuest(npc);
     F.interactNPC(S,npc);updateHUD();
     // 처음 말을 건 사용인이라면 인사부터 한다.

@@ -194,6 +194,16 @@
     for (const l of lines) { g.fillText(l, bx + 9, ty); ty += lh; }
     g.restore();
   }
+  // 이벤트 말풍선: 동그란 말풍선 안에 '…'. 의뢰 표시(? 초록, ! 금색)와 헷갈리지 않게 분홍.
+  function mark(g, x, y) {
+    g.save(); g.translate(Math.round(x), Math.round(y));
+    g.fillStyle = '#fff4f0'; g.strokeStyle = '#b8465a'; g.lineWidth = 2.5;
+    g.beginPath(); g.ellipse(0, -6, 15, 12, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-5, 4); g.lineTo(-9, 12); g.lineTo(2, 5); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(0, -6, 13, 10, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#b8465a'; g.font = "20px 'Garden Round',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('…', 0, -8);
+    g.restore();
+  }
   const HEAD = 84;
   G.extend({
     ensure(c, s) { if (s) st(s); },
@@ -206,10 +216,10 @@
         for (const id of c.who) {
           const n = list.find(q => q.id === id); if (!n) continue;
           const slot = p.who[id]; if (Math.hypot(n.x / T - slot.x, n.y / T - slot.y) > 1.2) continue;   // 아직 오는 중
-          const speaking = i >= 0 && i < lines.length && lines[i][0] === id;
-          if (speaking) {
-            const d = Math.hypot(s.player.x - n.x, s.player.y - n.y) / T, text = String(lines[i][1]).replace(/^\s*\[[^\]\s]{1,6}\]\s*/, '');
-            out.push({ x: n.x, y: n.y + 400, draw: g => bubble(g, n.x, n.y - HEAD, d <= 4 ? text : short(text), d <= 4, NAME(id)) });
+          const unheard = i >= 0 && !st(s).heard[`${s.day}:${e.k}:${e.id}`];
+          if (unheard) {
+            const bob = Math.sin(now * .005 + n.x * .01) * 2.5;
+            out.push({ x: n.x, y: n.y + 400, draw: g => mark(g, n.x, n.y - HEAD - 6 + bob) });
           } else if (c.act?.[id] && D.ACTS[c.act[id]] && !window.GardenAssets?.img('life-' + id + '-' + c.act[id])) {   // 동작 그림이 있으면 표시는 쓰지 않는다
             const icon = D.ACTS[c.act[id]][0];
             out.push({ x: n.x, y: n.y + 390, draw: g => { g.save(); g.font = '15px sans-serif'; g.textAlign = 'center'; g.globalAlpha = .9; g.fillText(icon, n.x + 16, n.y - HEAD + 10); g.restore(); } });
@@ -221,19 +231,16 @@
   });
 
   // ---------- 엿듣기 창 ----------
-  function near(s, e) {
+  function near(s, e, r = 4.5) {
     const p = place(s, e); if (!p || p.map !== s.mapId) return false;
-    return Object.values(p.who).some(q => Math.hypot(s.player.x / T - q.x, s.player.y / T - q.y) <= 4.5);
+    return Object.values(p.who).some(q => Math.hypot(s.player.x / T - q.x, s.player.y / T - q.y) <= r);
   }
-  // 근처(4.5칸)에 가면 일반 대화처럼 대화창 + 스탠딩으로 한 번 보여 준다. 끼어들 수 있는 이벤트는 마지막에 선택지.
-  function overhear() {
-    const s = window.GardenScene?.state?.(), UI = window.GardenUI;
-    const modal = document.getElementById('modal'), dlg = document.getElementById('dialogue');
-    if (!s?.content?.npcLife || !UI?.say || (modal && !modal.classList.contains('hidden')) || (dlg && !dlg.classList.contains('hidden')) || window.GardenScene?.busy?.()) return;
-    const L = st(s);
-    const e = activeAt(s, s.minutes).find(x => near(s, x) && lineIndex(x, s.minutes) >= 0 && !L.heard[`${s.day}:${x.k}:${x.id}`]);
-    if (!e) return;
-    const key = `${s.day}:${e.k}:${e.id}`;
+  // 이벤트 중인 사람 머리 위에 말풍선(!)이 뜨고, 그중 한 명에게 말을 걸면 대화창+스탠딩으로 재생한다(하루 한 번).
+  // 끼어들 수 있는 이벤트는 마지막에 선택지.
+  const pending = (s, npc) => !s?.content?.npcLife ? null : activeAt(s, s.minutes).find(x => condOf(x).who.includes(npc) && lineIndex(x, s.minutes) >= 0 && !st(s).heard[`${s.day}:${x.k}:${x.id}`] && place(s, x)?.map === s.mapId) || null;
+  function play(s, e) {
+    const UI = window.GardenUI; if (!UI?.say) return false;
+    const L = st(s), key = `${s.day}:${e.k}:${e.id}`;
     L.heard[key] = 1; L.log.unshift({ d: s.day, t: titleOf(e) }); L.log.length = Math.min(L.log.length, 40); F.save(s);
     const who = condOf(e).who, first = who[0];
     const say = (lines, choices) => UI.say(first, lines, null, choices || [], { sceneTitle: titleOf(e) });
@@ -246,8 +253,19 @@
       ];
     }
     say(toLines(linesOf(e)), choices);
+    return true;
   }
-  if (typeof document !== 'undefined' && document.body && typeof setInterval === 'function') setInterval(() => { try { overhear(); } catch (_) {} }, 400);
+  // 이벤트 공간(참가자 둘레 3.5칸) 안으로 들어가면 저절로 대화창이 뜬다. 창·대화가 열려 있거나 편집 중이면 기다린다.
+  function approach() {
+    const s = window.GardenScene?.state?.(); if (!s?.content?.npcLife) return;
+    const modal = document.getElementById('modal'), dlg = document.getElementById('dialogue');
+    if ((modal && !modal.classList.contains('hidden')) || (dlg && !dlg.classList.contains('hidden')) || window.GardenScene?.busy?.() || document.body.classList.contains('farm-editing')) return;
+    const e = activeAt(s, s.minutes).find(x => lineIndex(x, s.minutes) >= 0 && !st(s).heard[`${s.day}:${x.k}:${x.id}`] && near(s, x, 3.5));
+    if (e) play(s, e);
+  }
+  if (typeof document !== 'undefined' && document.body && typeof setInterval === 'function') setInterval(() => { try { approach(); } catch (_) {} }, 300);
+  // game.js talkNPC도 먼저 묻는다: 이 사람이 이벤트 중이면 그 이벤트를 보여 주고 true.
+  function talk(npc) { const s = window.GardenScene?.state?.(), e = pending(s, npc); return e ? play(s, e) : false; }
 
   // ---------- 끼어들기(대화 참여·선택지) ----------
   const toLines = arr => (arr || []).map(([speaker, text]) => ({ speaker, text }));
@@ -286,5 +304,5 @@
   }
   // 의자에 앉은 인물의 그림을 들어 올릴 높이(px). actNow를 먼저 불러야 최신이다.
   function liftNow(id) { actNow(id); return actMemo.lift?.[id] || 0; }
-  window.GardenNpcLife = { actNow, liftNow, st, plan, activeAt, place, guestPose, lineIndex, titleOf, linesOf, joinOf, okAt, EV, GA };
+  window.GardenNpcLife = { actNow, liftNow, talk, pending, st, plan, activeAt, place, guestPose, lineIndex, titleOf, linesOf, joinOf, okAt, EV, GA };
 })();

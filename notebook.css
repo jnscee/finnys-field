@@ -193,3 +193,19 @@
 @media (max-width:760px), (max-height:520px){
   #modal .modal-card,#modal:is([data-view],[data-panel]) .modal-card {height:calc(100dvh - 22px)}
 }
+
+/* ---------- 새 기능 쪽지(showTip) ---------- */
+#tipCard{position:fixed;left:max(18px,env(safe-area-inset-left));top:120px;z-index:58;width:min(330px,82vw);
+  padding:16px 18px 12px 22px;border-radius:4px;
+  background:repeating-linear-gradient(#fffbea 0 25px,#eee3c4 25px 26px) 0 46px/100% 100% no-repeat,#fffbea;
+  box-shadow:0 2px 0 #e6d6a8,4px 8px 18px rgb(40 30 10 / .22);color:#4a3a28;font-family:var(--round,sans-serif);
+  transform:translateX(-120%) rotate(-1.2deg);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.15),opacity .25s;cursor:pointer}
+#tipCard.show{transform:translateX(0) rotate(-1.2deg);opacity:1}
+#tipCard::before{content:"";position:absolute;top:-9px;left:50%;width:70px;height:20px;transform:translateX(-50%) rotate(2deg);background:rgb(236 200 120 / .75);box-shadow:0 1px 2px rgb(0 0 0 / .08)}
+#tipCard .tc-head{display:block;font-size:12px;color:#b8465a;margin-bottom:2px}
+#tipCard .tc-title{display:inline;font-size:19px;font-weight:400;background:linear-gradient(transparent 58%,#ffe08a 58% 92%,transparent 92%)}
+#tipCard ul{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:4px}
+#tipCard li{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;font-size:14px;line-height:1.35;min-height:22px}
+#tipCard kbd{justify-self:start;min-width:26px;text-align:center;padding:2px 8px;border-radius:7px;background:#f3e6c4;box-shadow:0 2px 0 #dcc896;color:#6a4f2c;font:13px var(--round,sans-serif)}
+#tipCard small{display:block;text-align:right;color:#a8946f;font-size:11px}
+@media (prefers-reduced-motion:reduce){#tipCard{transition:none}}

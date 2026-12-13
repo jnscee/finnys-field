@@ -18,7 +18,7 @@ const intro = npc => (G.npcScenes(S, npc) || []).filter(x => /^안내 · /.test(
 for (const n of ['sebastian', 'bard', 'meyrin', 'ciel', 'tanaka', 'snake']) assert.equal(intro(n).length, 0, '처음엔 없음 ' + n);
 S.flags.fieldOpen = true; S.day = 10;
 let list = intro('sebastian'); assert.equal(list.length, 1, '하나씩'); assert(/개간지/.test(list[0].title), '먼저 열린 것부터');
-const r = list[0].start(); assert(r.ok && r.lines.length >= 3 && /새 기능/.test(r.text));
+const r = list[0].start(); assert(r.ok && r.lines.length >= 3 && r.tip && r.tip.rows.length >= 2 && !r.text);
 assert(r.lines.every(l => l.speaker && l.text));
 list = intro('sebastian'); assert(/편집 모드/.test(list[0].title), '다음 안내');
 list[0].start(); assert.equal(intro('sebastian').length, 0, '한 번씩');
