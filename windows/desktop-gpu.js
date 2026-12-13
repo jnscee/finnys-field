@@ -57,7 +57,7 @@
       // Dark contours receive much less scattered light than the lit surfaces.
       float receive=smoothstep(.08,.60,value);
       float shade=1.-smoothstep(.13,.62,value);
-      vec3 graded=mix(vec3(value),color,.80);   // 옥토패스식: 채도를 낮춘다
+      vec3 graded=mix(vec3(value),color,.90)*1.05;   // 채도는 살짝만 낮추고 명도는 조금 올린다
       graded+=(graded-.5)*.30*(1.-abs(value*2.-1.));
       graded*=mix(vec3(.86,.90,1.),vec3(1.05,1.0,.90),smoothstep(.25,.85,value));   // 그늘은 차갑게, 밝은 곳은 따뜻하게
       graded*=mix(vec3(1.),vec3(.85,.92,.98),shade);
