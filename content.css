@@ -762,3 +762,14 @@ body.farm-editing .quickbar,body.farm-editing .menu-rail{opacity:.35;pointer-eve
 .bz-log{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px}.bz-log small{color:#8a6c48;margin-right:6px}.bz-log .plus{color:#3d7a3a}.bz-log .minus{color:#a0603a}
 @media (max-width:640px){.bz-table{display:block;overflow-x:auto}}
 .bz-icon.art{padding:2px}.bz-icon.art i{display:block;width:100%;height:100%;image-rendering:pixelated}
+/* 축제 놀이(festivals.js) */
+.fg-grid{display:grid;grid-template-columns:repeat(5,52px);gap:6px;justify-content:center;margin:8px 0}
+.fg-bush{width:52px;height:52px;border-radius:14px;font-size:26px;--button:#e6f0cf;border:2px solid #9cba78}.fg-bush.ok{--button:#fff4c9}.fg-bush.bad{--button:#f6d6cf}
+.fg-mix{display:grid;gap:8px;max-width:420px;margin:6px auto}.fg-mix label{display:grid;grid-template-columns:56px 1fr 24px;align-items:center;gap:8px;font-weight:700;color:#5b3f24}
+.fg-mix input{accent-color:#c2742c}.fg-notes{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px;color:#6d5430}
+.fg-rhythm{display:grid;justify-items:center;gap:10px;margin:8px 0}.fg-target{position:relative;width:86px;height:86px;border-radius:50%;background:#fff9e8;border:4px solid #5b3f24;display:grid;place-items:center;font-size:34px}
+.fg-ring{position:absolute;inset:-4px;border-radius:50%;border:4px solid #c2742c;pointer-events:none}
+.fg-target.ok{animation:fgok .3s}.fg-target.bad{animation:fgbad .3s}@keyframes fgok{50%{background:#d9f0c4}}@keyframes fgbad{50%{background:#f6d6cf}}
+.fg-power{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:8px 0}.fg-bar{position:relative;width:38px;height:170px;border-radius:12px;background:#efe0bd;border:3px solid #5b3f24;overflow:hidden}
+.fg-zone{position:absolute;z-index:1;left:0;right:0;bottom:78%;height:14%;border-top:3px solid #3f7a2a;border-bottom:3px solid #3f7a2a;background:#8fc06a55}.fg-fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#e0803a,#c2742c)}
+.fg-cups{position:relative;height:90px;width:100%;max-width:360px;margin:12px auto}.fg-cup{position:absolute;top:10px;width:70px;height:70px;border-radius:16px;font-size:34px;transition:left .22s ease}.fg-cup.gift{box-shadow:0 0 0 4px #e8c04a}

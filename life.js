@@ -376,6 +376,8 @@
   function mountGame(box, s) {
     const g = GAMES[game.fest], stage = box.querySelector('.fest-stage'), status = box.querySelector('.fest-status'); if (!stage) return;
     stopMini();
+    const ext = G.FEST_KINDS?.[g[0]];   // festivals.js의 새 놀이(달걀 찾기·향신료 배합·박자·힘 막대·상자 따라가기)
+    if (ext) { ext({ stage, status, g, s, done: (h, t) => { if (game && !game.result) finishGame(s, h, t); }, set: m => { mini = m; }, get: () => mini }); return; }
     if (g[0] === 'timing') {
       const round = () => {
         const zone = game.fest === 'harvestThanks' ? 14 : 20, start = 12 + Math.random() * (76 - zone);
