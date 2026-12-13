@@ -408,6 +408,10 @@
   function overnight(s, notes, yesterday) {
     if (!open(s)) return;
     const b = st(s), y = season(s).year;
+    if (!b.welcome) {   // 사업이 열린 첫 아침: 시엘의 편지로 알린다
+      b.welcome = s.day;
+      if (G.sendLetter?.(s, { id: 'biz_open', from: '시엘', title: '팬텀 사 식품 사업', body: '백딸기 결과는 봤어. 팬텀 사에서 식품 사업을 시작한다. 시제품은 주방에서 만들고, 사용인들 시식회를 거쳐서 나한테 보고해. 장부는 서재 책상에 있어. ……바르도한테 불 조절은 맡기지 마.' })) notes.push('시엘의 편지가 왔습니다 · 팬텀 사 식품 사업이 시작되었습니다(서재의 업무 장부).');
+    }
     // 1. 생산분 입고
     const done = b.queue.filter(q => q.day < s.day); b.queue = b.queue.filter(q => q.day >= s.day);
     let made = 0;

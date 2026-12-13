@@ -74,6 +74,7 @@ assert(!act('make', 'wsjam').ok, '하루 생산 묶음 한도(1)');
 assert.equal(b().prod.wsjam.stock, 0);
 const before = S.gold; sleep();
 assert.equal(b().prod.wsjam.stock + b().prod.wsjam.sold, B.unitsOf(b()), '다음 날 입고(+그날 판매)');
+assert(S.content.mail?.some(m => m.id === 'biz_open'), '사업 시작 편지'); { const n = S.content.mail.filter(m => m.id === 'biz_open').length; sleep(); assert.equal(S.content.mail.filter(m => m.id === 'biz_open').length, n, '편지는 한 번'); }
 
 // --- 판매: 거래처 수요가 한도. 재고가 많아도 하루에 다 팔리지 않는다 ---
 b().prod.wsjam.stock = 60; let sold0 = b().prod.wsjam.sold;
