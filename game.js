@@ -557,11 +557,11 @@
     if(amb.stepBank||amb.stepLoading||!audioContext)return amb.stepBank;
     amb.stepLoading=true;
     const decode=()=>{const src=window.STEP_SOUNDS||{},out={};Promise.all(Object.entries(src).map(([k,url])=>{const bin=atob(url.split(',')[1]),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return audioContext.decodeAudioData(bytes.buffer).then(b=>{out[k]=b;});})).then(()=>{amb.stepBank=out;}).catch(()=>{});};
-    if(window.STEP_SOUNDS)decode();else{const sc=document.createElement('script');sc.src='step-sounds.js?v=1';sc.onload=decode;document.head.append(sc);}
+    if(window.STEP_SOUNDS)decode();else{const sc=document.createElement('script');sc.src='step-sounds.js?v=2';sc.onload=decode;document.head.append(sc);}
     return null;
   }
-  const STEP_GAIN={dirt:.16,grass:.13,shoe:.1};
-  function stepSurface(kind,inside){return kind==='dirt'?'dirt':inside||kind==='wood'||kind==='tile'||kind==='carpet'||kind==='stone'?'shoe':'grass';}
+  const STEP_GAIN={dirt:.16,grass:.13,shoe:.1,stone:.12};
+  function stepSurface(kind,inside){return kind==='dirt'?'dirt':inside||kind==='wood'||kind==='tile'||kind==='carpet'?'shoe':kind==='stone'?'stone':'grass';}   // 바깥 돌길은 돌길 소리
   function stepLoop(kind,moving,run,soft){
     const bank=stepBank();if(!bank)return false;
     const t=audioContext.currentTime,cur=amb.step;
