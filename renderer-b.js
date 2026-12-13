@@ -949,9 +949,9 @@
       if (!this.presentation.lighting || this.presentation.quality === 'low') return;
       const W = this.width, H = this.height;
       c.save(); c.setTransform(1,0,0,1,0,0);
-      c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgb(0,8,30)'; c.fillRect(0,0,W,H);        // 어두운 영역: 블루를 조금 띄운다
+      c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgb(0,4,16)'; c.fillRect(0,0,W,H);        // 어두운 영역: 블루를 조금 띄운다
       c.globalCompositeOperation = 'overlay'; c.fillStyle = 'rgb(134,132,118)'; c.fillRect(0,0,W,H);  // 중간 영역: 옐로
-      c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(232,240,255)'; c.fillRect(0,0,W,H); // 밝은 영역: 빨강·초록을 살짝 눌러 블루 쪽으로
+      c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(244,247,255)'; c.fillRect(0,0,W,H); // 밝은 영역: 빨강·초록을 살짝 눌러 블루 쪽으로
       c.restore();
     }
     sunlight(c, state) {
