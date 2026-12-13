@@ -729,3 +729,7 @@ body.farm-editing .quickbar,body.farm-editing .menu-rail{opacity:.35;pointer-eve
 .rk-log{margin:0;padding-left:18px;color:#6d5430;font-size:13px;display:grid;gap:2px}
 .rk-tree{display:grid;gap:4px}.rk-node{margin-left:calc(var(--d) * 18px)}.rk-node>span{display:inline-flex;gap:6px;align-items:baseline;padding:3px 10px;border-radius:9px;background:#f6ead0;color:#5b3f24;font-weight:700;font-size:13px}.rk-node>span small{color:#8a6c48;font-weight:400}
 .rk-kids{display:grid;gap:4px;margin-top:4px;border-left:2px dashed #d9bf8f}
+/* NPC 일상 이벤트 엿듣기 (4단계) */
+.npc-life-log{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:40;width:min(440px,90vw);padding:10px 14px;border-radius:14px;background:rgba(255,249,232,.94);border:2px solid #b58a55;box-shadow:0 6px 16px #0003;color:#3b2a1c;font-size:13px;pointer-events:none;display:grid;gap:3px}
+.npc-life-log b{color:#8a5a30;font-size:12px}.npc-life-log p{margin:0;line-height:1.45}.npc-life-log em{font-style:normal;font-weight:700;color:#5b3f24;margin-right:6px}
+.npc-life-log.hidden{display:none}.npc-life-join{color:#4f7a2e;font-weight:700}

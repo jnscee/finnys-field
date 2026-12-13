@@ -340,7 +340,13 @@
   };
   G.SNAKE_DAY = SNAKE_DAY;
   G.snakeMap = s => snakeSlot(s)[2][0];
+  // 4단계: NPC 일상 이벤트(npc-life.js)가 같은 맵 안에서 손님을 이벤트 자리로 걸어오게 할 수 있다.
   function present(s,id,minute=s.minutes,includeExit=false) {
+    const w=presentBase(s,id,minute,includeExit);
+    return window.GardenNpcLife?.guestPose?.(s,id,minute,w,m=>presentBase(s,id,m,includeExit)) || w;
+  }
+  G.guestBasePose = (s,id,minute=s.minutes) => presentBase(s,id,minute,true);
+  function presentBase(s,id,minute=s.minutes,includeExit=false) {
     const g=GUESTS[id];
     if (!g || (!g.resident && !F.opened(s))) return null;
     if (g.resident) { const e = snakeSlot(s); return e[2].slice(); }
