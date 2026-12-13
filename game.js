@@ -560,7 +560,7 @@
     if(window.STEP_SOUNDS)decode();else{const sc=document.createElement('script');sc.src='step-sounds.js?v=1';sc.onload=decode;document.head.append(sc);}
     return null;
   }
-  const STEP_GAIN={dirt:.32,grass:.26,shoe:.2};
+  const STEP_GAIN={dirt:.16,grass:.13,shoe:.1};
   function stepSurface(kind,inside){return kind==='dirt'?'dirt':inside||kind==='wood'||kind==='tile'||kind==='carpet'||kind==='stone'?'shoe':'grass';}
   function stepLoop(kind,moving,run,soft){
     const bank=stepBank();if(!bank)return false;
@@ -573,7 +573,7 @@
     amb.step.g.gain.setTargetAtTime((STEP_GAIN[kind]||.22)*(run?1:.8),t,.08);
     return true;
   }
-  function stairSound(){const b=stepBank()?.stairs;if(!b)return;const src=audioContext.createBufferSource(),g=audioContext.createGain();src.buffer=b;g.gain.value=.11;src.connect(g);g.connect(effectBus);src.start();}
+  function stairSound(){const b=stepBank()?.stairs;if(!b)return;const src=audioContext.createBufferSource(),g=audioContext.createGain();src.buffer=b;g.gain.value=.06;src.connect(g);g.connect(effectBus);src.start();}
   function rainLoop(on,inside){
     if(!amb.rain&&on&&!amb.rainLoading){
       amb.rainLoading=true;
@@ -584,7 +584,7 @@
     }
     if(!amb.rain)return;
     const t=audioContext.currentTime;
-    amb.rain.g.gain.setTargetAtTime(on?(inside?.12:.26):.0001,t,.8);
+    amb.rain.g.gain.setTargetAtTime(on?(inside?.06:.13):.0001,t,.8);
     amb.rain.lp.frequency.setTargetAtTime(inside?900:12000,t,.4);   // 안에서는 창 너머로 먹먹하게
   }
   function chirp(){const base=2300+Math.random()*1300,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)note(base*(1+i*.04),.07,.012,i*.11,base*(1.25+Math.random()*.2),'sine');}
