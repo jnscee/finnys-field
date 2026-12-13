@@ -5,10 +5,10 @@
 (function (global) {
   'use strict';
 
-  const SOFT_RADIAL = 'radial-gradient(ellipse 62% 62% at 50% 51%,transparent 0%,transparent 53%,rgba(0,0,0,.32) 72%,rgba(0,0,0,.87) 91%,#000 100%)';
-  const STRONG_RADIAL = 'radial-gradient(ellipse 62% 62% at 50% 51%,transparent 0%,transparent 43%,rgba(0,0,0,.62) 72%,rgba(0,0,0,.98) 91%,#000 100%)';
-  const SOFT_ENDS = 'linear-gradient(to bottom,#000e 0%,transparent 28%,transparent 74%,#000d 100%)';
-  const STRONG_ENDS = 'linear-gradient(to bottom,#000 0%,#000c 12%,transparent 36%,transparent 66%,#000c 86%,#000 100%)';   // 위아래를 넓게: 젤다 꿈꾸는 섬 같은 틸트시프트
+  const SOFT_RADIAL = 'radial-gradient(ellipse 70% 70% at 50% 50%,transparent 0%,transparent 84%,rgba(0,0,0,.35) 100%)';
+  const STRONG_RADIAL = 'radial-gradient(ellipse 70% 70% at 50% 50%,transparent 0%,transparent 78%,rgba(0,0,0,.55) 100%)';
+  const SOFT_ENDS = 'linear-gradient(to bottom,#000c 0%,transparent 16%,transparent 80%,#000c 100%)';
+  const STRONG_ENDS = 'linear-gradient(to bottom,#000 0%,#0009 10%,transparent 21%,transparent 74%,#0009 87%,#000 100%)';   // 옥토패스 트래블러·꿈꾸는 섬 비율: 위 약 1/5, 아래 약 1/4만 흐린다
 
   function create(worldCanvas) {
     const doc = worldCanvas && (worldCanvas.ownerDocument || global.document);
@@ -95,7 +95,7 @@
       if (level === 'off') { applyVisibility(); return false; }
       const masks = [], operations = [], webkitOperations = [];
       const strong = level === 'strong';
-      const clearRadius = strong ? .43 : .53;
+      const clearRadius = strong ? .78 : .84;
       for (const hole of options.holes || []) {
         if (!hole || ![hole.x, hole.y, hole.rx, hole.ry].every(Number.isFinite) || hole.rx <= 0 || hole.ry <= 0) continue;
         const x = Math.round(hole.x), y = Math.round(hole.y), rx = Math.max(1, Math.round(hole.rx)), ry = Math.max(1, Math.round(hole.ry));
@@ -103,14 +103,14 @@
         // A hole wholly inside both transparent gradient regions changes no pixels.
         const farX = (Math.abs(x - width * .5) + rx) / (width * .62);
         const farY = (Math.abs(y - height * .51) + ry) / (height * .62);
-        if (y - ry >= height * (strong ? .36 : .28) && y + ry <= height * (strong ? .66 : .74)
+        if (y - ry >= height * (strong ? .21 : .16) && y + ry <= height * (strong ? .74 : .80)
             && farX * farX + farY * farY < clearRadius * clearRadius) continue;
         masks.push(`radial-gradient(ellipse ${rx}px ${ry}px at ${x}px ${y}px,transparent 0%,transparent 70%,#000 100%)`);
         operations.push('intersect'); webkitOperations.push('source-in');
       }
       masks.push(strong ? STRONG_RADIAL : SOFT_RADIAL, strong ? STRONG_ENDS : SOFT_ENDS);
       operations.push('add', 'add'); webkitOperations.push('source-over', 'source-over');
-      const mask = masks.join(','), ops = operations.join(','), blur = strong ? 'blur(9px)' : 'blur(5px)';
+      const mask = masks.join(','), ops = operations.join(','), blur = strong ? 'blur(6px)' : 'blur(3.5px)';
       if (mask !== lastMask) {
         if (webkitMask) overlay.style.setProperty('-webkit-mask-image', mask);
         if (standardMask) overlay.style.setProperty('mask-image', mask);

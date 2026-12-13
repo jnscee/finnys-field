@@ -32,8 +32,8 @@
     vec2 player=subjects[0].xy/size;
     float depth=pos.y/size.y-player.y;
     // Top-down mode uses exact texel colours, with no simulated focal plane.
-    float nearField=smoothstep(.10,.42,depth);
-    float farField=smoothstep(.08,.38,-depth);
+    float nearField=smoothstep(.20,.46,depth);
+    float farField=smoothstep(.22,.46,-depth);
     float band=max(nearField,farField);   // 위·아래를 넓고 깊게 흐린다(틸트시프트)
     float focus=strength>0.?1.:0.;
     for(int i=0;i<16;i++){
@@ -57,14 +57,15 @@
       // Dark contours receive much less scattered light than the lit surfaces.
       float receive=smoothstep(.08,.60,value);
       float shade=1.-smoothstep(.13,.62,value);
-      vec3 graded=mix(vec3(value),color,1.+.26*daylight);
-      graded+=(graded-.5)*.20*(1.-abs(value*2.-1.));
+      vec3 graded=mix(vec3(value),color,.80);   // 옥토패스식: 채도를 낮춘다
+      graded+=(graded-.5)*.30*(1.-abs(value*2.-1.));
+      graded*=mix(vec3(.86,.90,1.),vec3(1.05,1.0,.90),smoothstep(.25,.85,value));   // 그늘은 차갑게, 밝은 곳은 따뜻하게
       graded*=mix(vec3(1.),vec3(.85,.92,.98),shade);
       // Separate the grass and earth midtones without tinting neutral stone.
       float green=smoothstep(.015,.17,color.g-max(color.r*.9,color.b));
       float ochre=smoothstep(.04,.25,color.r-color.b)*(1.-green);
       graded+=daylight*value*(1.-value)*
-        (green*vec3(-.22,.17,-.26)+ochre*vec3(.29,.12,-.18));
+        (green*vec3(-.06,.04,-.08)+ochre*vec3(.12,.05,-.08));
       vec2 screen=pos/size;
       float beamX=screen.x-sunlight.x-(.5-sunlight.x)*screen.y*.56;
       float beam=exp(-beamX*beamX/(.011+.028*screen.y))*
@@ -91,6 +92,8 @@
       twilight+=sunlight.y*smoothstep(.34,.90,value)*vec3(.23,.083,.009);
       twilight+=(1.-twilight)*scatter*vec3(.62,.34,.10);
       twilight+=halo*vec3(.18,.10,.035);
+      vec2 vig=screen-.5;graded*=1.-.30*smoothstep(.18,.62,dot(vig,vig)*1.6);   // 가장자리를 어둡게(비네트)
+      twilight*=1.-.30*smoothstep(.18,.62,dot(vig,vig)*1.6);
       color=mix(color,mix(graded,twilight,dusk),light);
     }
     pixel=vec4(color,1.);
@@ -143,7 +146,7 @@
         const state=renderer.lastState,settings=renderer.presentation;
         gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,world);
         gl.uniform2f(u.size,width,height);gl.uniform1i(u.count,n);gl.uniform4fv(u['subjects[0]'],points);
-        gl.uniform1f(u.strength,settings.edgeBlur==='strong'?9.5:settings.edgeBlur==='soft'?5:0);   // 가장자리 흐림은 원근과 따로
+        gl.uniform1f(u.strength,settings.edgeBlur==='strong'?7:settings.edgeBlur==='soft'?4:0);   // 가장자리 흐림은 원근과 따로
         gl.uniform1f(u.light,settings.lighting?1:0);
         const phase=Math.max(0,Math.min(1,(state.minutes-345)/825));
         const elevation=renderer.iActive?0:Math.sin(Math.PI*phase);
