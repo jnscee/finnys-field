@@ -69,8 +69,8 @@
       else { ep = num(L.ep[id]) % eps.length; L.ep[id] = num(L.ep[id]) + 1; }
       list.push({ k: 'g', id, start: c.time, len, ep });
     }
-    // 일상 이벤트 3~5건
-    const want = 3 + hash(s.day, 'n') % 3, order = D.EVENTS.map(e => e[0]).sort((a, b) => hash(s.day, a) - hash(s.day, b));
+    // 일상 이벤트 5~7건(같은 날 여러 장면을 볼 수 있게)
+    const want = 5 + hash(s.day, 'n') % 3, order = D.EVENTS.map(e => e[0]).sort((a, b) => hash(s.day, a) - hash(s.day, b));
     let n = 0;
     // 1차: 쉬는 기간(cool)이 지난 것 / 2차: 3건이 안 차면 가장 오래 쉰 것부터(최소 3일은 쉰다)
     const second = order.slice().sort((a, b) => num(L.last[a]) - num(L.last[b]));

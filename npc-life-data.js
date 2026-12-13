@@ -603,7 +603,166 @@
       ['bard', '……고마워. 남자 옷은 안 한다며.'],
       ['nina', '앞치마는 옷이 아니야. 그러니까 괜찮아!']
     ]]
+,
+    // ───────── 추가 2: 사용인끼리 ─────────
+    ['bard_meyrin_bread', '빵 굽기 대작전', { at: 'kitchen', who: ['bard', 'meyrin'], act: { bard: 'cook', meyrin: 'carry' }, from: 450, to: 600, cool: 8 }, [
+      ['meyrin', '바르도 씨! 오븐에서 연기가 납니다요!'],
+      ['bard', '그건 빵이 익는 냄새야. 향긋하지?'],
+      ['meyrin', '향긋한 연기는 처음 봅니다요……. 까만색입니다요.'],
+      ['bard', '겉은 바삭, 속은 촉촉. 프로의 기술이야.'],
+      ['meyrin', '속까지 바삭합니다요……!']
+    ]],
+    ['tanaka_snake_tea', '노집사와 뱀', { at: 'tanakaRoom', who: ['tanaka', 'snake'], act: { tanaka: 'tea', snake: 'sit' }, from: 1150, to: 1230, need: 'snake', cool: 9 }, [
+      ['tanaka', '호호호. 스네이크 씨, 차 한 잔 드시겠습니까.'],
+      ['snake', '……뜨거운 건 뱀들이 싫어해, 라고 에밀리가 말했어.'],
+      ['tanaka', '호호호. 그럼 식혀서 드리지요. 기다리는 것도 차의 맛입니다.'],
+      ['snake', '……기다리는 거, 나쁘지 않아, 라고 워즈워스가 말했어.'],
+      ['tanaka', '호호호. 뱀들과는 말이 잘 통할 것 같군요.']
+    ]],
+    ['meyrin_snake_laundry', '빨랫줄의 뱀', { at: 'wash', who: ['meyrin', 'snake'], act: { meyrin: 'clean', snake: 'carry' }, from: 900, to: 1000, need: 'snake', cool: 8 }, [
+      ['meyrin', '스네이크 씨! 빨랫줄에 뱀이 걸려 있습니다요!'],
+      ['snake', '……일광욕 중이야, 라고 오스카가 말했어. 빨래랑 같이 마르는 중이래.'],
+      ['meyrin', '뱀도 빨래랑 같이 마릅니까요……?'],
+      ['snake', '셔츠보다 빨리 말라, 라고 키츠가 말했어. 자랑이래.'],
+      ['meyrin', '이상하게 지는 기분입니다요…….']
+    ]],
+    ['bard_tanaka_garden', '정원의 담배 한 대', { at: 'roseWalk', who: ['bard', 'tanaka'], act: { bard: 'window', tanaka: 'tea' }, from: 1200, to: 1260, w: 'sunny', cool: 9 }, [
+      ['bard', '할아버지, 밤바람 좋지? 이런 날은 별이 잘 보여.'],
+      ['tanaka', '호호호. 별을 보는 젊은이는 오래 삽니다.'],
+      ['bard', '진짜? 그럼 매일 볼래. 주방 불 앞보다 훨씬 낫거든.'],
+      ['tanaka', '호호호. 다만 밤이슬은 조심하시길. 감기는 별보다 가까이 있지요.'],
+      ['bard', '……그건 진짜 그래. 들어가자.']
+    ]],
+    ['sebastian_snake_shoes', '구두 닦는 법', { at: 'boot', who: ['sebastian', 'snake'], act: { sebastian: 'clean', snake: 'clean' }, from: 390, to: 470, need: 'snake', cool: 9 }, [
+      ['sebastian', '스네이크, 구두는 원을 그리듯 닦으세요. 힘은 손목에서.'],
+      ['snake', '……원. 뱀이 똬리 트는 것처럼, 이라고 와일드가 말했어.'],
+      ['sebastian', '……그 비유가 정확하군요. 그대로 하세요.'],
+      ['snake', '반짝반짝해졌어, 라고 에밀리가 말했어. 얼굴이 비친대.'],
+      ['sebastian', '합격입니다. 내일부터 도련님 구두도 맡기겠습니다.']
+    ]],
+    ['meyrin_tanaka_glasses', '안경 닦기', { at: 'gfoyer', who: ['meyrin', 'tanaka'], act: { meyrin: 'clean', tanaka: 'tea' }, from: 600, to: 700, cool: 9 }, [
+      ['tanaka', '호호호. 메이린 씨, 안경에 김이 서렸군요.'],
+      ['meyrin', '앗, 그래서 앞이 안 보였던 거였습니다요! 아까 기둥에 인사했습니다요!'],
+      ['tanaka', '호호호. 기둥도 기뻐했을 겁니다. 이 손수건으로 닦으시지요.'],
+      ['meyrin', '감사합니다요! ……이제 타나카 씨가 두 분으로 보입니다요.'],
+      ['tanaka', '호호호. 그건 안경 탓이 아닐지도 모르겠군요.']
+    ]],
+    ['bard_sebastian_knife', '부엌칼 정리', { at: 'kitchen', who: ['bard', 'sebastian'], act: { bard: 'cook', sebastian: 'clean' }, from: 1140, to: 1200, cool: 8 }, [
+      ['sebastian', '바르도, 부엌칼이 한 자루 모자랍니다.'],
+      ['bard', '아, 그거? 정원에 두고 왔어. 피니가 가지치기한다고 빌려 갔거든.'],
+      ['sebastian', '……정원사에게 칼을 빌려주면 어떻게 되는지 아십니까.'],
+      ['bard', '나무가 짧아지지. 그게 가지치기잖아.'],
+      ['sebastian', '저택이 짧아질까 걱정입니다. 지금 당장 찾아오세요.']
+    ]],
+    ['snake_bard_cook', '뱀들의 간식 요리', { at: 'kitchen', who: ['snake', 'bard'], act: { snake: 'sit', bard: 'cook' }, from: 900, to: 1000, need: 'snake', cool: 9 }, [
+      ['snake', '……바르도, 뱀들 간식 만들어 줄 수 있어? 라고 단이 물었어.'],
+      ['bard', '뱀 간식? 생쥐 구이 같은 거? 화력이면 자신 있어.'],
+      ['snake', '굽지 마, 라고 오스카가 말했어. 날 것이 좋대.'],
+      ['bard', '……요리사한테 굽지 말라니, 그건 좀 슬픈데.'],
+      ['snake', '그 대신 고맙다고 할게, 라고 에밀리가 말했어.']
+    ]],
 
+    // ───────── 추가 2: 시엘과 ─────────
+    ['ciel_bard_garden', '도련님의 산책 동행', { at: 'roseWalk', who: ['ciel', 'bard'], act: { ciel: 'window', bard: 'carry' }, from: 780, to: 840, w: 'sunny', cool: 9 }, [
+      ['bard', '도련님, 양산 들어 줄까? 볕이 세.'],
+      ['ciel', '필요 없어. 바르도가 들면 양산도 불붙을 것 같거든.'],
+      ['bard', '양산은 안 태워. ……아마.'],
+      ['ciel', '그 아마가 문제야.'],
+      ['bard', '알았어, 알았어. 그럼 그늘 쪽으로만 걸어.']
+    ]],
+    ['ciel_tanaka_memory', '선대의 이야기', { at: 'library', who: ['ciel', 'tanaka'], act: { ciel: 'read', tanaka: 'tea' }, from: 1150, to: 1250, cool: 10 }, [
+      ['tanaka', '호호호. 도련님, 그 책은 선대께서 즐겨 읽으시던 것입니다.'],
+      ['ciel', '……알아. 여백에 아버지 글씨가 있어.'],
+      ['tanaka', '호호호. 선대께서는 늘 정원 이야기를 적으셨지요.'],
+      ['ciel', '정원이 이렇게 시끄러운 줄은 모르셨겠지.'],
+      ['tanaka', '호호호. 아실 겁니다. 시끄러운 정원을 좋아하셨으니까요.']
+    ]],
+    ['ciel_meyrin_tea', '쏟아진 홍차', { at: 'lounge2', who: ['ciel', 'meyrin'], act: { ciel: 'tea', meyrin: 'carry' }, from: 930, to: 1010, cool: 9 }, [
+      ['meyrin', '도련님, 홍차를 가져왔습니다요! 이번엔 한 방울도 안 쏟았습니다요!'],
+      ['ciel', '……찻잔이 비어 있는데.'],
+      ['meyrin', '앗! 쟁반에 다 쏟았습니다요! 그래서 찻잔에는 안 쏟았습니다요!'],
+      ['ciel', '그건 쏟은 거야, 메이린.'],
+      ['meyrin', '네넷! 다시 가져오겠습니다요!']
+    ]],
+    ['ciel_snake_poem', '뱀들의 시', { at: 'library', who: ['ciel', 'snake'], act: { ciel: 'read', snake: 'sit' }, from: 1160, to: 1260, need: 'snake', cool: 10 }, [
+      ['snake', '……도련님, 시 읽어도 돼? 라고 키츠가 물었어.'],
+      ['ciel', '조용히만 읽으면.'],
+      ['snake', '조용히 읽을게, 라고 워즈워스가 말했어. ……그런데 소리 내서 읽고 싶대.'],
+      ['ciel', '……한 편만이야.'],
+      ['snake', '고마워, 라고 에밀리가 말했어. 도련님 목소리도 듣고 싶대.']
+    ]],
+
+    // ───────── 추가 2: 손님과 ─────────
+    ['soma_meyrin_kite', '연 날리기', { at: 'anchor:soma', who: ['soma', 'meyrin'], act: { soma: 'window', meyrin: 'carry' }, guests: ['soma'], cool: 8 }, [
+      ['soma', '메이린! 연 날리자! 바람이 딱 좋아!'],
+      ['meyrin', '제가 연을 들면 연보다 제가 먼저 날아갈 것 같습니다요!'],
+      ['soma', '그럼 내가 줄을 잡을게! 메이린은 달려!'],
+      ['meyrin', '달리면 넘어집니다요……! 앗, 연이 나무에 걸렸습니다요!'],
+      ['soma', '괜찮아! 피니한테 나무째 뽑아 달라고 하면 돼!']
+    ]],
+    ['agni_sebastian_cook', '두 집사의 주방', { at: 'anchor:agni', who: ['agni', 'sebastian'], act: { agni: 'cook', sebastian: 'cook' }, guests: ['agni'], cool: 9 }, [
+      ['agni', '세바스찬 님, 오늘 저녁은 제가 거들어도 되겠습니까?'],
+      ['sebastian', '손님께 일을 시킬 수는 없습니다만…… 그 향신료 배합은 궁금하군요.'],
+      ['agni', '소마 님을 위해 열일곱 가지를 섞었습니다. 비율은 비밀입니다.'],
+      ['sebastian', '열일곱이라. 저라면 열여덟 가지로 하겠습니다.'],
+      ['agni', '……역시 대단하십니다. 오늘은 열아홉 가지로 해 보겠습니다.']
+    ]],
+    ['lizzy_bard_cake', '귀여운 케이크', { at: 'anchor:lizzy', who: ['lizzy', 'bard'], act: { lizzy: 'eat', bard: 'cook' }, guests: ['lizzy'], cool: 8 }, [
+      ['lizzy', '바르도! 오늘 케이크는 리본 모양으로 해 줘!'],
+      ['bard', '리본? 케이크를? ……좋아, 해 보지 뭐.'],
+      ['lizzy', '분홍색 크림으로! 딸기도 잔뜩!'],
+      ['bard', '크림은 세바스찬이 해야 예쁘게 나와. 난 굽는 담당이야.'],
+      ['lizzy', '그럼 둘이 같이 해! 그게 제일 귀엽잖아!']
+    ]],
+    ['frances_bard_kitchen', '후작부인의 주방 검사', { at: 'anchor:frances', who: ['frances', 'bard'], act: { frances: 'sit', bard: 'cook' }, guests: ['frances'], cool: 9 }, [
+      ['frances', '요리사. 냄비가 기울어져 있다. 바로 세워라.'],
+      ['bard', '이건 일부러 기울인 거야. 불이 고르게 닿게.'],
+      ['frances', '……그런 요령이 있었나. 핑계라면 용서하지 않는다.'],
+      ['bard', '진짜야. 군대에서 배운 거거든.'],
+      ['frances', '좋다. 군대식이라면 믿겠다. 냄비는 그대로 둬라.']
+    ]],
+    ['phipps_meyrin_mend', '핍스의 바느질', { at: 'anchor:phipps', who: ['phipps', 'meyrin'], act: { phipps: 'sit', meyrin: 'sit' }, guests: ['phipps'], cool: 9 }, [
+      ['meyrin', '핍스 님, 앞치마 끈이 또 끊어졌습니다요…….'],
+      ['phipps', '이리 다오. 실은 두 겹으로, 매듭은 안쪽으로.'],
+      ['meyrin', '핍스 님은 바느질도 하십니까요?'],
+      ['phipps', '폐하의 집사는 무엇이든 한다. ……다 됐다.'],
+      ['meyrin', '와아, 끊어진 자국이 하나도 안 보입니다요!']
+    ]],
+    ['grey_snake_sword', '뱀과 검사', { at: 'anchor:grey', who: ['grey', 'snake'], act: { grey: 'sit', snake: 'sit' }, guests: ['grey'], need: 'snake', cool: 9 }, [
+      ['grey', '오~ 뱀 많네~. 이거 물어~?'],
+      ['snake', '……나쁜 사람만 물어, 라고 와일드가 말했어.'],
+      ['grey', '그럼 난 안전하네~. 착하니까~.'],
+      ['snake', '……잘 모르겠대, 라고 에밀리가 말했어. 칼이 너무 많대.'],
+      ['grey', '에이~ 칼은 하나뿐이야~. 지금은~.']
+    ]],
+    ['lau_meyrin_tea', '라우의 찻잔', { at: 'anchor:lau', who: ['lau', 'meyrin'], act: { lau: 'tea', meyrin: 'carry' }, guests: ['lau'], cool: 9 }, [
+      ['lau', '메이린, 차 한 잔만 더 부탁해~.'],
+      ['meyrin', '네넷! 이번엔 조심하겠습니다요……! 앗!'],
+      ['lau', '오, 찻잔이 공중에서 한 바퀴 돌았는데 안 깨졌네~. 재주가 좋아~.'],
+      ['meyrin', '저도 처음 봤습니다요……!'],
+      ['lau', '이거 곤륜 상회에서 공연해도 되겠어~. 진지하게~.']
+    ]],
+    ['nina_lizzy_dress', '드레스 회의', { at: 'anchor:nina', who: ['nina', 'lizzy'], act: { nina: 'carry', lizzy: 'sit' }, guests: ['nina', 'lizzy'], cool: 9 }, [
+      ['lizzy', '니나! 이번 무도회 드레스는 리본을 열두 개 달고 싶어!'],
+      ['nina', '열두 개?! 좋아, 그런데 서른 개는 어때?'],
+      ['lizzy', '서른 개! 그럼 시엘 옷에도 맞춰서 리본 달자!'],
+      ['nina', '백작님 반바지에 리본 서른 개! 영감이 폭발한다!'],
+      ['lizzy', '시엘한테는 비밀로 하자! 깜짝 선물이야!']
+    ]],
+    ['edward_bard_sword', '검과 식칼', { at: 'anchor:edward', who: ['edward', 'bard'], act: { edward: 'sit', bard: 'carry' }, guests: ['edward'], cool: 9 }, [
+      ['edward', '요리사, 그 식칼 다루는 솜씨를 보니 검도 쓸 줄 아는 것 같은데.'],
+      ['bard', '검은 별로. 난 총이 더 편해.'],
+      ['edward', '총이라니, 기사도에 어긋난다.'],
+      ['bard', '전장에선 기사도보다 살아 돌아오는 게 중요하거든.'],
+      ['edward', '……그 말은 반박하기 어렵군. 한 수 배웠다.']
+    ]],
+    ['soma_tanaka_tea', '왕자의 차 수업', { at: 'anchor:soma', who: ['soma', 'tanaka'], act: { soma: 'tea', tanaka: 'tea' }, guests: ['soma'], cool: 9 }, [
+      ['soma', '타나카! 차는 왜 이렇게 천천히 마셔? 한 번에 마시면 안 돼?'],
+      ['tanaka', '호호호. 천천히 마시면 한 잔이 두 잔만큼 즐겁습니다.'],
+      ['soma', '오! 그럼 열 번에 나눠 마시면 열 잔이야?'],
+      ['tanaka', '호호호. 왕자님은 계산이 빠르시군요.'],
+      ['soma', '좋아! 오늘은 백 번에 나눠 마실 거야!']
+    ]]
   ];
 
   // ───────── 4-3 정기 모임(연속 에피소드) ─────────
