@@ -957,12 +957,12 @@
     const base = [...d.t[tier].map((_, i) => `t.${tier}.${i}`), ...d.s[season].map((_, i) => `s.${season}.${i}`), ...(rain ? d.r.map((_, i) => `r.${i}`) : [])]
       .filter(k => fits(textOf(id, k) || '', slot) && !(rain && /볕|햇살|햇빛|맑은 날/.test(textOf(id, k) || '')));
     const recent = Array.isArray(st.recent?.[id]) ? st.recent[id] : [];
-    const fresh = keys => { const k = keys.filter(x => !recent.includes(x)); return k.length ? k : keys; };
+    const fresh = keys => { const k = keys.filter(x => !recent.includes(x)); if (k.length) return k; const older = keys.filter(x => !recent.slice(-Math.max(1, Math.floor(keys.length / 2))).includes(x)); return older.length ? older : keys; };
     // 시간대 인사 반, 나머지 반(시간대 말이 없으면 나머지만)
     const pick = timed.length && (!base.length || Math.random() < .5) ? fresh(timed) : fresh(base.length ? base : timed);
     if (!pick.length) return null;
     const key = pick[Math.floor(Math.random() * pick.length)];
-    if (!rec(st.recent)) st.recent = {}; st.recent[id] = [...recent, key].slice(-8);
+    if (!rec(st.recent)) st.recent = {}; st.recent[id] = [...recent, key].slice(-40);   // 최근 40마디는 다시 쓰지 않는다(모두 쓰면 그때 다시)
     st.slot[id] = { day: s.day, slot, rain, key };
     return textOf(id, key);
   }
@@ -971,7 +971,7 @@
   if (H?.hello) {
     const prev = H.hello;
     H.hello = (s, id) => {
-      if (!L[id] || (!F.opened(s) && id !== 'snake')) return prev(s, id);
+      if (!L[id]) return prev(s, id);   // 첫 주(튜토리얼)에도 날마다 다른 인사를 한다(예전에는 늘 같은 첫마디가 반복됐다)
       if (id === 'sebastian' && Object.keys(F.QUESTS).some(q => { const x = F.getQuestStatus(s, q); return x.ready && !x.claimed; })) return prev(s, id);
       if (G.birthdayToday?.(s, id)) return prev(s, id);
       return line(s, id) || prev(s, id);
@@ -980,7 +980,7 @@
   // 손님과 스네이크
   if (G.guest) {
     const prev = G.guest;
-    G.guest = (s, id) => { const r = prev(s, id); if (r && L[id] && (F.opened(s) || id === 'snake')) r.hello = line(s, id) || r.hello; return r; };
+    G.guest = (s, id) => { const r = prev(s, id); if (r && L[id]) r.hello = line(s, id) || r.hello; return r; };
   }
   Object.assign(G, { chatterLine: line, CHATTER: L, CHATTER_TIME: TIME, CHATTER_RAIN: RAIN_TIME, SHORT });
 })();
