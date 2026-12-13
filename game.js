@@ -625,12 +625,28 @@
     });
   }
   const smallScreen=matchMedia('(max-width:690px), (max-height:550px)');
+  const touchUI = () => !!window.GardenTutorial?.touch?.();
+  const smallUI = () => smallScreen.matches || touchUI();
   const pendingToasts=[];
+  let feedbackTimer;
+  function hideFeedback(){
+    clearTimeout(feedbackTimer);
+    $('modalFeedback').hidden=true;
+  }
   function toast(text,kind=''){
     if(!text)return;
     if(kind==='error'&&(started||audioContext||modalType))sfx('error');
+    if(modalType){
+      hideFeedback();
+      const output=$('modalFeedback');
+      output.textContent=text;
+      output.hidden=false;
+      output.className=kind;
+      feedbackTimer=setTimeout(hideFeedback,Math.min(8000,2400+text.length*40));
+      return;
+    }
     const stack=$('toastStack');
-    if(smallScreen.matches&&stack.childElementCount&&kind!=='error'){
+    if(smallUI()&&stack.childElementCount&&kind!=='error'){
       if(pendingToasts.length===3)pendingToasts.shift();
       pendingToasts.push([text,kind]);
       return;
@@ -645,7 +661,7 @@
         el.remove();
         if(!stack.childElementCount&&pendingToasts.length)toast(...pendingToasts.shift());
       },200);
-    },smallScreen.matches?2600:3400);
+    },smallUI()?3000:3400);
   }
   // 시스템 안내: 대사와 구분되는 색의 띠로, 의뢰를 받았을 때 등에 잠깐 띄운다.
   let noticeTimer=0;
@@ -731,7 +747,9 @@
       '피니안|네! 아, 그럼 저기 울타리 안을 전부 갈아엎으면 될까요?',
       '……우선 세 칸만, 부탁합니다. 순무를 심고 매일 물을 주면 이틀 뒤에는 수확할 수 있을 겁니다.',
       '밭일을 마치면 숲을 둘러봐도 좋습니다. 담장 근처에 수상한 자들이 보이더군요. 무리하지 말고, 돌아와서 보고하세요.'
-    ],()=>{toast('1 괭이 → 3 씨앗 → 2 물뿌리개 · 발밑을 포함한 피니 주변 9칸 중 원하는 밭을 클릭하세요');toast('우클릭 / X로 대화·수확·출입 · E 가방 · 3층 사용인실 침대에서 수면');},[],{tutorialMusic:true});};
+    ],()=>{
+      toast(touchUI()?'괭이를 고른 뒤 피니 바로 아래의 밭 세 칸을 손끝으로 쓸어 주세요.':'괭이로 가까운 밭 세 칸을 클릭하거나 드래그하세요.');
+    },[],{tutorialMusic:true});};
     if(!S.flags.introSeen){if(S.mapId==='garden'&&S.day===1)playOpening(startTutorial);else startTutorial();}
     else saved(true);
   }
@@ -877,13 +895,13 @@
   }
   async function switchMap(id,spawn){
     if(transition || (id==='greenhouse' && !S.flags.greenhouseRestored))return;
-    {const pre=window.GardenContent?.beforeMap?.(S,id,spawn);if(pre?.spawn)spawn=pre.spawn;}/* 검은 숲 미궁: 층을 만들고 들어갈 자리 */sfx('door');const session=gameSession;transition=true;clearInput();$('fade').classList.add('show');await new Promise(r=>setTimeout(r,380));if(session!==gameSession)return;
+    {const pre=window.GardenContent?.beforeMap?.(S,id,spawn);if(pre?.spawn)spawn=pre.spawn;}/* 검은 숲 미궁: 층을 만들고 들어갈 자리 */sfx('door');const session=gameSession;transition=true;clearInput();$('fade').classList.add('show');await Promise.all([new Promise(r=>setTimeout(r,380)),prepareMap(id)]);if(session!==gameSession)return;
     const firstVisit=!S.visited?.[id];
     S.mapId=id;syncMusic();S.player.x=spawn.x;S.player.y=spawn.y;S.player.face=spawn.face||(map().interior?'up':'right');S.visited=S.visited||{};S.visited[id]=true;resetRuntime();saved();$('fade').classList.remove('show');transition=false;showArea();
     if(firstVisit&&id==='greenhouse'){
       toast('온실에서는 사계절 내내 재배할 수 있어요. 비가 와도 물을 주세요.','good');
     }
-    if(id==='woods'&&!S.flags.firstForestSeen){S.flags.firstForestSeen=true;toast('순찰 · 4 맨손 선택 후 좌클릭 / C 공격 · K 괴력 충격 · Space 회피','good');toast('E로 가방을 열어 음식을 사용할 수 있습니다.');}
+    if(id==='woods'&&!S.flags.firstForestSeen){S.flags.firstForestSeen=true;toast(touchUI()?'‘공격’과 ‘괴력’으로 싸우고, 바닥에 표시가 뜨면 ‘회피’를 누르세요.':'순찰 · 4 맨손 선택 후 좌클릭 / C 공격 · K 괴력 충격 · Space 회피','good');toast(touchUI()?'수첩에서 가방을 열어 음식을 드세요.':'E로 가방을 열어 음식을 사용할 수 있습니다.');}
     if(id==='camp'&&!S.flags.firstCampSeen){S.flags.firstCampSeen=true;showDialogue('finnian',['이 안쪽에 숨어 있었구나. 저택 쪽으로는 못 가게 해야겠어.']);}
   }
   function showDialogue(npc,lines,done,choices=[],extra={}){
@@ -938,7 +956,7 @@
       if(visibleRange){
         visibleRange.selectNodeContents(shown);
         const overflow=visibleRange.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom;
-        if(overflow>0)box.scrollTop+=Math.ceil(overflow/(renderer.displayScale||1))+3;
+        if(overflow>0)box.scrollTop+=Math.ceil(overflow/(renderer?.displayScale||1))+3;
       }
       const delay=/[.!?…。！？\n]/.test(letter)?180:/[,，]/.test(letter)?100:/\s/.test(letter)?16:36;
       typing.timer=setTimeout(reveal,delay);
@@ -955,7 +973,8 @@
     $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
     $('dialogue').dataset.beat=$('dialogue').dataset.beat==='a'?'b':'a'; // 대사가 바뀔 때마다 말하는 사람이 한 번 폴짝
     $('dialogueName').textContent=voice;
-    $('dialogueMeta').textContent=dialogue.npc in (S.relationships||{})?`♥ ${Math.floor(+S.relationships[dialogue.npc]||0)} / 100`:'';
+    const score=S.relationships?.[dialogue.npc]??S.content?.guests?.[dialogue.npc]?.rel;
+    $('dialogueMeta').textContent=score==null?'':`♥ ${Math.round(+score*100)/100} / 100`;
     $('dialogueChoices').innerHTML='';
     $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'계속':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
     const emote=window.GardenEmote?.pick(speaker,text.replace(/^피니안\|/,''),typeof raw==='object'?raw.emo:undefined)||{emo:'',text:text.replace(/^피니안\|/,'')};
@@ -1090,7 +1109,7 @@
         if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
         updateHUD(true);showDialogue(npc,row[2],()=>openNPC(npc),[],{sceneTitle:'흰 열매의 쓰임새'});
       }});
-    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,social:!!ev.social,event:!ev.social&&!REPEAT.test(ev.title),ready:!ev.social&&!REPEAT.test(ev.title),run:()=>{
+    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,social:!!ev.social,event:!ev.social&&!REPEAT.test(ev.title),ready:ev.ready??(!ev.social&&!REPEAT.test(ev.title)),run:()=>{
       const r=ev.start();
       if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
       updateHUD(true);miniDirty=true;sfx('quest');playScene(npc,r);
@@ -1128,11 +1147,19 @@
   }
   function openNPC(npc){if(modalType)closeModal();npcConversation(npc,true);
   }
-  function closeModal(){const quitting=modalType==='quit'||modalType==='quitHelp',wasCooking=modalType==='cook';if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;rackSwap=false;rackFrom=-1;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $(quitting?'quitGameBtn':'continueBtn').focus();if(wasCooking)syncMusic();
+  function closeModal(){hideFeedback();delete $('modal').dataset.panel;const quitting=modalType==='quit'||modalType==='quitHelp',wasCooking=modalType==='cook';if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;rackSwap=false;rackFrom=-1;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $(quitting?'quitGameBtn':'continueBtn').focus();if(wasCooking)syncMusic();
     // A panel may hand off to another NPC screen in the same action.
     if(conversationMusic)queueMicrotask(syncMusic);
   }
-  function openModal(type,title,content,tabs=[]){const cookingChanged=type!==modalType&&(type==='cook'||modalType==='cook');if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('modalContent').scrollTop=0;$('closeModal').focus();if(cookingChanged)syncMusic();}   // 숨긴 채로는 스크롤을 못 돌려서, 보인 뒤 한 번 더
+  function openModal(type,title,content,tabs=[]){
+    if(type!=='panel')delete $('modal').dataset.panel;
+    if(modalType!==type)hideFeedback();
+    if(smallUI()){
+      pendingToasts.length=0;
+      $('toastStack').replaceChildren();
+      $('areaBanner').classList.add('hidden');
+    }
+    const cookingChanged=type!==modalType&&(type==='cook'||modalType==='cook');if(type!==modalType)sfx(modalType?'tab':'open');modalType=type;clearInput();$('modal').dataset.view=type;$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modalContent').scrollTop=0;$('modalTabs').innerHTML=tabs.map(t=>`<button data-tab="${esc(t.id)}" class="${modalTab===t.id?'active':''}">${esc(t.name)}</button>`).join('');$('modal').classList.remove('hidden');$('modalContent').scrollTop=0;$('closeModal').focus();if(cookingChanged)syncMusic();}   // 숨긴 채로는 스크롤을 못 돌려서, 보인 뒤 한 번 더
   function contributionCard(place){
     const credit=F.estateCredit(S), flags=S.flags;
     let note='세바스찬에게 업무 두 건을 보고하면 주방에서 순찰 식량을 받을 수 있습니다.';
@@ -1203,7 +1230,7 @@
     }else if(it.field){
       facts=`<li>구입가 <b>${coin(it.price)}</b></li>`;actions=`<button class="primary" data-seed="${id}">${keyOf(2)}번에 들기</button>`;
     }else if(it.type==='sapling'){
-      facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note='남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
+      facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note=touchUI()?'남쪽 과수원의 빈 자리에 다가가 ‘사용’을 누르세요.':'남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
     }else{
       facts=`<li>개당 <b>${coin(F.shippingPrice(S,id))}</b></li><li>출하 가능액 <b>${coin((availableToShip(id)*F.shippingPrice(S,id)))}</b></li>`;
       if(it.type==='food'){
@@ -1448,9 +1475,10 @@
   }
   // 출하 상자: 스타듀밸리처럼 위에는 상자와 오늘 넣은 물건, 아래에는 가방 칸.
   // 좌클릭 = 그 칸을 통째로 넣기, 우클릭 = 1개만 넣기.
-  let lastShipped=null;
+  let lastShipped=null, shipSingle=false;
   function openShipping(){
     if(teach('shipping',openShipping))return;
+    if(modalType!=='shipping')shipSingle=touchUI();
     modalTab='';
     const income=Object.entries(S.shipping).reduce((n,[k,v])=>n+v*F.shippingPrice(S,k),0);
     const stacks=F.bagStacks(S),cap=F.bagCapacity(S),shipped=Object.entries(S.shipping).filter(([,v])=>v>0);
@@ -1459,7 +1487,7 @@
       const st=stacks[i];
       if(!st){cells.push('<div class="sb-cell empty"></div>');continue;}
       const it=F.ITEMS[st.id],ok=it?.sell&&it.type!=='seed',n=ok?Math.min(st.qty,availableToShip(st.id)):0,price=ok?F.shippingPrice(S,st.id):0;
-      cells.push(`<button class="sb-cell ${n?'':'locked'}" ${n?`data-ship="${st.id}:${n}" data-ship-one="${st.id}"`:'disabled'} title="${esc(it?.name||st.id)}${ok?` · 1개 ${price}£`:''}${ok&&!n?' · 납품용 보류':!ok?' · 출하할 수 없음':''}">${itemIcon(st.id)}<em>${st.qty}</em>${ok?`<small>£${price}</small>`:''}</button>`);
+      cells.push(`<button class="sb-cell ${n?'':'locked'}" ${n?`data-ship="${st.id}:${shipSingle?1:n}" data-ship-one="${st.id}"`:'disabled'} title="${esc(it?.name||st.id)}${ok?` · 1개 ${price}£`:''}${ok&&!n?' · 납품용 보류':!ok?' · 출하할 수 없음':''}">${itemIcon(st.id)}<em>${st.qty}</em>${ok?`<small>£${price}</small>`:''}</button>`);
     }
     const last=lastShipped&&S.shipping[lastShipped]?lastShipped:shipped.at(-1)?.[0];
     openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}
@@ -1468,10 +1496,10 @@
         <div class="sb-info"><small>내일 아침 받을 대금</small><b class="balance">${coin(income)}</b>
           <div class="sb-today">${shipped.length?shipped.map(([k,v])=>`<span>${itemIcon(k)}<em>${v}</em></span>`).join(''):'<i>아직 넣은 물건이 없습니다</i>'}</div></div>
       </div>
-      <div class="sb-help"><span><kbd>좌클릭</kbd> 한 칸 통째로</span><span><kbd>우클릭</kbd> 1개만</span><span class="sb-warn">넣은 물건은 되돌릴 수 없습니다${S.quests.firstHarvest?'':' · 납품할 순무 3개는 남겨 둡니다'}</span></div>
+      <div class="sb-help">${touchUI()?`<div class="sb-mode" aria-label="출하 수량"><button data-ship-mode="one" aria-pressed="${shipSingle}">한 개씩</button><button data-ship-mode="stack" aria-pressed="${!shipSingle}">한 칸 전부</button></div>`:'<span><kbd>좌클릭</kbd> 한 칸 통째로</span><span><kbd>우클릭</kbd> 1개만</span>'}<span class="sb-warn">넣은 물건은 되돌릴 수 없습니다${S.quests.firstHarvest?'':' · 납품할 순무 3개는 남겨 둡니다'}</span></div>
       <div class="sb-grid">${cells.join('')}</div>`);
     const grid=document.querySelector('#modal .sb-grid');
-    grid?.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-ship-one]');e.preventDefault();if(!b)return;const id=b.dataset.shipOne;if(availableToShip(id)<1)return;lastShipped=id;applyResult(F.ship(S,id,1),{sound:'coin'});openShipping();});
+    grid?.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-ship-one]');e.preventDefault();if(touchUI())return;if(!b)return;const id=b.dataset.shipOne;if(availableToShip(id)<1)return;lastShipped=id;applyResult(F.ship(S,id,1),{sound:'coin'});openShipping();});
   }
   function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
   // 요리: 제작창처럼 왼쪽 분류 · 가운데 그림 칸 · 오른쪽 자세히 보기.
@@ -1512,11 +1540,14 @@
       const it=F.ITEMS[r.id]||{},mins=cookMinutes(r),late=lateFor(r);
       const rows=Object.entries(r.ingredients).map(([k,n])=>{const have=owned(k),ok=have>=n;return `<li class="${ok?'ok':'no'}">${itemIcon(k)}<span>${esc(F.ITEMS[k]?.name||k)}</span><b>${Math.min(have,99)} / ${n}</b><i>${px(ok?'ui_check':'ui_cross')}</i></li>`;}).join('');
       const why=!has(r)?'재료가 모자랍니다':S.player.rp<r.rp?'기력이 모자랍니다':late?'오늘은 너무 늦었습니다':'';
+      const count=Math.min(5, Math.floor((1439-S.minutes)/mins), r.rp?Math.floor(S.player.rp/r.rp):5,
+        ...Object.entries(r.ingredients).map(([k,n])=>Math.floor((S.inventory[k]||0)/n)));
+      const batch=count>=2?`<button class="small-btn cw-batch" data-craft="${r.id}" data-servings="${count}">${count}회 연속 · ${mins*count}분 · 기력 ${r.rp*count}</button>`:'';
       detail=`<div class="cw-hero">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><p>${esc((it.description||'').replace(/^체력 \d+ · 기력 \d+ 회복\.\s*/,''))}</p></div></div>
         <div class="cw-stats">${it.hp?`<span class="hp">${px('ui_heart')}체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">${px('ui_energy')}기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">${px('ui_energy')}기력 −${r.rp}</span><span class="time">${px('ui_clock')}${mins}분</span></div>
         <h4>재료</h4><ul class="cw-ings">${rows}</ul>
         <p class="cw-clock">지금 ${clockText(S.minutes)} → 다 되면 ${clockText(S.minutes+mins)}</p>
-        <button class="primary cw-go" data-craft="${r.id}" ${why?'disabled':''}>${why||`요리하기 · ${mins}분`}</button>`;
+        <button class="primary cw-go" data-craft="${r.id}" ${why?'disabled':''}>${why||`요리하기 · ${mins}분`}</button>${batch}`;
     }else if(r){
       const who=TEACH[r.learn?.teacher]||'누군가';
       const rest=(r.learn?.hint||'').split(' · ').filter(x=>!/친밀도/.test(x)).join(' · ');
@@ -1531,18 +1562,20 @@
   }
   // 요리 연출: "요리 중…" 창과 지글지글 소리 → 완성 그림과 함께 결과를 보여 준다.
   let cooking=false;
-  function cookingFx(id){
+  function cookingFx(id,count=1){
     const r=F.RECIPES[id];if(cooking||!r)return;
     const can=Object.entries(r.ingredients).every(([k,n])=>owned(k)>=n)&&S.player.rp>=r.rp;
     if(S.minutes+cookMinutes(r)>=1440){toast('오늘은 너무 늦었습니다. 내일 요리하세요.','error');return;}
     if(!can){applyResult(F.craft(S,id),{sound:'cook'});openCook();return;}
+    const session=gameSession,minutes=cookMinutes(r);
     cooking=true;const box=document.querySelector('#modal .modal-card')||$('modal');
     const el=document.createElement('div');el.className='cooking-fx';
-    el.innerHTML=`<div class="cf-card"><div class="cf-pot"><i></i><i></i><i></i><span class="cf-pan"></span></div><b class="cf-say">요리 중<em>.</em><em>.</em><em>.</em></b><small>${esc(r.name)} · ${cookMinutes(r)}분</small><div class="cf-bar"><i></i></div></div>`;
+    el.innerHTML=`<div class="cf-card"><div class="cf-pot"><i></i><i></i><i></i><span class="cf-pan"></span></div><b class="cf-say">요리 중<em>.</em><em>.</em><em>.</em></b><small>${esc(r.name)} · ${count}회 · ${minutes*count}분</small><div class="cf-bar"><i></i></div></div>`;
     box.append(el);sfx('sizzle');
     setTimeout(()=>{
-      const res=F.craft(S,id);
-      if(res?.ok){F.advanceMinutes(S,cookMinutes(r));updateHUD(true);}   // 요리한 만큼 시간이 흐른다
+      if(session!==gameSession || modalType!=='cook' || !el.isConnected){el.remove();cooking=false;return;}
+      const res=F.cookBatch(S,id,count,minutes);
+      if(res?.ok)updateHUD(true);
       if(res?.ok){const out=Object.keys(r.output||{})[0]||id;el.classList.add('done');el.querySelector('.cf-pot').innerHTML=`<span class="cf-dish">${itemIcon(out)}</span>`;el.querySelector('.cf-say').textContent='완성!';}
       applyResult(res,{sound:'cook',silent:!!res?.ok});if(res?.ok&&res.text)toast(res.text,'good');
       setTimeout(()=>{el.remove();cooking=false;if(modalType==='cook')openCook();},res?.ok?900:0);
@@ -1580,12 +1613,14 @@
       return progress===1?1:Math.min(.99,progress);
     }default:{const costs=F.QUESTS[id]?.costs||{};return Object.entries(costs).reduce((sum,[k,n])=>sum+Math.min(n,S.inventory[k]||0),0)/(Object.values(costs).reduce((a,b)=>a+b,0)||1);}}}
   function journalHint(){
-    if(!S.quests.prepare)return F.getQuestStatus(S,'prepare').ready?'밭 오른쪽에 있는 세바스찬에게 보고하세요.':'괭이(1)로 세 칸을 갈고 순무 씨앗(3)과 물뿌리개(2)로 같은 칸을 드래그하세요.';
+    const step=window.GardenTutorial?.firstWeek(S);
+    if(step)return step.detail;
+    if(!S.quests.prepare)return F.getQuestStatus(S,'prepare').ready?'밭 오른쪽에 있는 세바스찬에게 보고하세요.':'괭이로 세 칸을 갈고 순무 씨앗과 물뿌리개로 같은 칸을 쓸어 주세요.';
     if(!S.quests.firstHarvest){
       if((S.inventory.turnip||0)>=3)return '세바스찬에게 순무 3개를 건네세요.';
       const field=S.plots.filter(p=>p.crop==='turnip');
-      if(field.some(p=>p.growth>=F.CROPS.turnip.days))return '익은 순무를 우클릭해서 수확하세요.';
-      if(field.some(p=>!p.watered)&&S.weather!=='rain')return '오늘 물을 주지 않은 순무가 있습니다. 2번을 들고 밭을 드래그하세요.';
+      if(field.some(p=>p.growth>=F.CROPS.turnip.days))return touchUI()?'익은 순무를 향해 ‘사용’을 누르세요.':'익은 순무를 우클릭해서 수확하세요.';
+      if(field.some(p=>!F.plotWet(S,p)))return touchUI()?'물뿌리개를 고르고 마른 순무밭을 손끝으로 쓸어 주세요.':'오늘 물을 주지 않은 순무가 있습니다. 2번을 들고 밭을 드래그하세요.';
       if(field.length+(S.inventory.turnip||0)<3)return '납품할 순무를 조금 더 심어 주세요. 씨앗은 밭 남쪽, 작업대 옆 물품 창고에 있습니다.';
       return S.estate?.cart?'순무가 자라는 동안 저택 1층에서 사용인들의 부탁을 들어 보세요.':'뒤뜰 남서쪽에서 목재를, 연못 아래 풀밭에서 식물 섬유를 주워 수레를 만드세요. 잠은 저택 3층에서 잡니다.';
     }
@@ -1629,7 +1664,12 @@
   function openMap(){modalTab='';const desc={greenhouse:'뒤뜰 서쪽의 온실입니다. 양쪽 밭에서 사계절 내내 작물을 기를 수 있습니다. 비가 와도 물을 주세요. 남쪽 문으로 나갑니다.',deepwoods:'뒷숲 북동쪽 오솔길 너머입니다. 길가에서 목재, 철광석과 제철 채집물을 구할 수 있습니다.',ruins:'깊은 숲 동쪽 끝의 폐허. 밀렵단 두목이 숨어 있습니다.',garden:'작물을 기르고, 물품을 구입하고, 도구를 손보는 곳. 동쪽 길은 뒷숲으로 이어집니다.',upperGallery:'본관 북쪽 문에서 지도실로 들어갑니다. 객실 회랑 양쪽에 손님들의 객실이 있습니다.',staffGallery:'가운데는 사용인 휴게 홀입니다. 서쪽에는 세면실과 목욕실, 동쪽에는 재봉실과 다림질실이 있습니다.',forecourt:'북쪽 승하차장에서 남쪽 돌길을 따라 정문으로 들어갑니다. 손님들은 귀가할 때도 이곳에서 마차를 탑니다.',grandHall:'정문에서 들어오면 왼쪽은 대응접실, 오른쪽은 연주실입니다. 안쪽은 왼편이 연회 식당, 오른편이 겨울 살롱입니다. 남쪽 문은 본관으로 이어집니다.',hall:'북서쪽은 주방과 세탁실, 북동쪽은 은식기실입니다. 뒤뜰 후문 양쪽에 식료품 포장실과 정원 관리실이 있습니다. 중앙 복도 북쪽에서 왼쪽 계단은 2층, 정면 문은 북관으로 이어집니다.',hall2:'계단 홀 왼쪽은 1층, 오른쪽은 3층으로 이어집니다. 업무 장부는 서재, 농사 참고서는 서고에서 확인합니다.',hall3:'사용인들의 방과 린넨실이 있는 3층입니다. 피니안의 방에서 작업복을 확인하고 잠을 잡니다.',woods:'침입자들의 흔적과 다양한 재료가 있는 숲. 동쪽 끝에 숨겨진 길이 있습니다.',camp:'정찰꾼들이 이용하는 거점. 충분히 준비하고 침입조 대장을 찾아보세요.'};openModal('map','저택과 주변의 지도',`<div class="notice">현재 위치 · ${map().name}<br>저택 문·계단·지역 출입구 앞에서 우클릭 또는 X로 이동합니다.</div><div class="map-layout">${Object.keys(F.MAPS).map(id=>`<div class="map-card ${S.mapId===id?'current':''}"><h3>${F.MAPS[id].shortName}</h3><p>${desc[id]||''}</p><small>${S.mapId===id?'지금 있는 곳':id==='camp'&&!S.flags.campUnlocked?'순찰 보고 후 개방':id==='forecourt'?'저택 북쪽 · 마차 승하차장':id==='garden'?'저택 남쪽 · 밭과 온실':id==='hall'?'뒤뜰 북쪽의 저택 문':id==='greenhouse'?'뒤뜰 서쪽':F.MAPS[id].interior?`저택 중앙 계단 · ${F.MAPS[id].floor}층`:id==='woods'?'뒤뜰 동쪽 오솔길':'뒷숲 동쪽 오솔길'}</small></div>`).join('')}</div>`);window.EstateMap?.mount($('modalContent'),F,S,npcs,desc,sfx);}
   function openHelp(){
     modalTab='';
-    const groups=[
+    const groups=touchUI()?[
+      ['이동과 대화','#34694f',[['왼쪽 원','끌어서 이동'],['사용','가까운 사람과 대화 · 수확 · 출입']]],
+      ['밭일','#628346',[['아래 도구칸','괭이 · 씨앗 · 물뿌리개 선택'],['밭 쓸기','발밑과 주변 여덟 칸에 도구 사용']]],
+      ['수첩','#826043',[['할 일','의뢰 진행과 첫 주 안내'],['정원 편집','뒤뜰·개간지에서 시설을 옮기고 실행 취소']]],
+      ['순찰','#96614b',[['공격','길게 눌러 연속 공격'],['괴력','기력을 써서 주변 공격'],['돌','전투 숙련 3부터 사용'],['회피','위험 표시에서 벗어나기']]]
+    ]:[
       ['기본 조작','#34694f',[
         ['WASD / 방향키','이동'],['Shift / R','누르는 동안 걷기'],
         ['좌클릭 / C','도구 사용'],['우클릭 / X','대화 · 수확 · 출입']
@@ -1724,6 +1764,7 @@
   function openSaveMenu(mode=started?'save':'load'){
     if(transition){toast('지역 이동이 끝난 뒤 저장 메뉴를 열어 주세요.');return;}
     if(mode==='save'&&!started)mode='load';if(mode==='import'&&!pendingImport)mode='load';
+    if(!started && (mode==='new' || mode==='load')) prepareWorld();
     saveMenuMode=mode;pendingSaveAction=null;modalTab='';
     if(mode!=='import')pendingImport=null;
     const records=F.getSaveSlots(),manual=records.filter(r=>r.type==='manual'),auto=records.find(r=>r.id==='auto');
@@ -1751,8 +1792,40 @@
     const loading=action.kind==='load';
     openModal('saveconfirm',loading?'이 저장을 불러올까요?':`저장 슬롯 ${action.id}에 덮어쓸까요?`,`<div class="save-confirm"><p class="notice">${loading?'현재 플레이를 아래 저장 시점으로 바꿉니다. 보관할 진행이 있다면 먼저 수동 슬롯에 저장하세요.':action.kind==='new'?'이 슬롯의 기존 내용을 새 게임으로 교체합니다.':action.kind==='import'?'이 슬롯의 기존 내용을 가져온 파일로 교체합니다.':'이 슬롯의 기존 내용을 현재 진행으로 교체합니다.'}</p>${slotCard(action.record,'load',true)}<div class="big-actions"><button class="primary" data-command="confirm-slot">${loading?'불러오기':'덮어쓰기'}</button><button data-command="cancel-slot">취소</button></div></div>`);
   }
-  function commitSlotAction(action){
+  // Start fetching the common garden sheets while the player chooses a slot.
+  // Indoor and forest art wait for the first visit, including direct save loads.
+  function prepareWorld(){
+    if(!renderer){
+      renderer=new window.WorldRenderer($('world'),F,{deferMaps:true});
+      renderer.measurePerformance=true;
+      applyPresentation();
+    }
+    return renderer.ready;
+  }
+  function prepareMap(id){
+    const m=F.MAPS[id];
+    return Promise.all([prepareWorld(),m?.interior && renderer.prepareInterior(),
+      (m?.wild || m?.spawns?.length) && renderer.prepareCombat()]);
+  }
+  async function commitSlotAction(action){
     if(transition)return;
+    if(action.kind!=='save'){
+      transition=true;
+      const loading=$('loading');
+      loading.textContent='지도와 인물을 준비하고 있습니다…';
+      loading.classList.remove('hidden');
+      try {
+        await prepareMap(action.snapshot?.mapId || action.imported?.mapId || 'garden');
+      } catch(error) {
+        console.error(error);
+        renderer=null;
+        toast('지도를 불러오지 못했습니다. 다시 시도해 주세요.','error');
+        return;
+      } finally {
+        loading.classList.add('hidden');
+        transition=false;
+      }
+    }
     if(action.kind==='load'){beginGame(action.snapshot);toast(action.record.recovered?'이전 자동 저장에서 복구했습니다.':action.id==='auto'?'자동 저장을 불러왔습니다.':`슬롯 ${action.id}에서 불러왔습니다.`,'good');return;}
     const latest=F.getSaveSlots().find(r=>r.id===action.id);
     if(!latest||latest.status==='unavailable'){toast('저장 공간에 접근할 수 없습니다.','error');return;}
@@ -1769,7 +1842,7 @@
     if(!result.ok){toast(result.text,'error');return;}
     if(action.kind==='save'){
       sfx('confirm');pendingSaveAction=null;saved();updateHUD(true);showSavedStatus(`슬롯 ${action.id} 저장 완료`);openSaveMenu('save');toast(`슬롯 ${action.id}에 저장했습니다.`,'good');
-    }else{if(action.kind==='new')startSpringAppearance();beginGame(next);showSavedStatus(`슬롯 ${action.id} 저장 완료`);toast(action.kind==='new'?`슬롯 ${action.id}에서 새 게임을 시작했습니다.`:`슬롯 ${action.id}에 가져왔습니다.`,'good');}
+    }else{if(action.kind==='new')startSpringAppearance();beginGame(next);showSavedStatus(`슬롯 ${action.id} 저장 완료`);if(action.kind!=='new')toast(`슬롯 ${action.id}에 가져왔습니다.`,'good');}
   }
   function refreshStartScreen(){
     const hasSave=F.getSaveSlots().some(r=>r.status==='ready');
@@ -1841,7 +1914,7 @@
     closeModal();dialogue=null;$('dialogue').classList.add('hidden');transition=true;syncMusic();
     sfx('sleep');$('fade').classList.add('show');
     await new Promise(r=>setTimeout(r,850));if(session!==gameSession)return;
-    const r=F.sleep(S);syncMusic();resetRuntime();
+    const r=F.sleep(S);await prepareMap(S.mapId);if(session!==gameSession)return;syncMusic();resetRuntime();
     const date=F.getSeason(S);
     $('dawnHeading').textContent=S.weather==='rain'?'비 오는 아침':'아침';
     $('dawnDate').textContent=`${date.name} ${date.day}일`;
@@ -2174,7 +2247,7 @@
   function updateEnemies(dt){
     for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const aim=enemyTarget(e),dx=aim.x-e.x,dy=aim.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
       if(e.phase===1){if(e.attackT<=0){if(Math.hypot(S.player.x-e.x,S.player.y-e.y)<(e.boss?110:70))damagePlayer(e.attack,e);for(const m of [...buddies])if(Math.hypot(m.x-e.x,m.y-e.y)<(e.boss?110:70))hurtBuddy(m,e.attack);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
-      if(e.hitT>0)continue;
+      if(e.hitT>0 && e.wind?.kind!=='zone')continue;
       if(e.pattern&&window.GardenContent?.bossAI?.(e,{S,dt,damagePlayer,addEffect,moveEntity,foeSay,spawn:x=>enemies.push({...x,kind:x.type,homeX:x.x,homeY:x.y,maxHp:x.hp,hitT:0,attackT:0,attackCooldown:1,phase:0,face:'down',dead:false})}))continue;/* 보스 패턴(combat.js) */
       if(dist<(e.boss?330:265)){
         if(!e.spotted){e.spotted=true;foeSay(e,'spot');if(e.bossFlag){const L=window.GardenContent?.bossIntro?.(S,e);if(L)L.forEach((l,i)=>setTimeout(()=>{const me=l.who==='finnian',who=me?S.player:e;addEffect('say',who.x,who.y-(me?128:150),{text:l.text,maxAge:2.6,follow:who,lift:me?128:150});},i*2300));}}
@@ -2484,7 +2557,7 @@
     const input=movementInput();let dx=input.x,dy=input.y;if(dodgeTime<=0)faceMovement(input);
     if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:((keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?148:235)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
     S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*Math.sqrt(speed/148);else walkTime=0;   // 달려도 걸음 템포는 조금만 빨라진다
-    autoPortal(input,dt,oldX,oldY);
+    if(!window.FarmEdit?.on)autoPortal(input,dt,oldX,oldY);
     // 앞마당 바깥길: 저택 밖으로는 나가지 않는다.
     if(S.mapId==='forecourt'&&(dx||dy)&&time-(leaveSaid||-1e9)>5000){
       const m=map(),px=S.player.x/T,py=S.player.y/T,road=(m.coachStop?.roadY??2.15)+1.6;
@@ -2500,9 +2573,11 @@
     if(paused())return;
     updateEnemies(dt);updateNPCs(dt,time);buddyStep(dt);
     if(!window.FarmEdit?.on){tick+=dt;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}}/* 편집 모드 중에는 시간이 멈춘다 *//* 실제 1초에 게임 속 1분 */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
-    tutorialStep(dt);
-    storyStep(dt);
-    autoEventStep(dt,time);
+    if(!window.FarmEdit?.on){
+      tutorialStep(dt);
+      storyStep(dt);
+      autoEventStep(dt,time);
+    }
     // Autosave during a pause in movement. Long continuous walks are still
     // checkpointed at most 60 seconds apart, and blur/exit save immediately.
     saveTick+=dt;if(saveTick>=22&&((!S.player.moving&&!field?.dragging)||saveTick>=60)){saved(true);saveTick=0;}
@@ -2520,14 +2595,23 @@
     hudText('gold',coin(S.gold));hudText('placeName',F.getRoom(S)?.name||map().shortName);hudText('placeSub',map().floor?`${map().floor}층`:'');hudText('slotBadge',S.saveSlotId?`저장 슬롯 ${S.saveSlotId}`:'자동 저장에서 플레이');
     const activeQuests=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).active&&!S.quests[q]);
     const qid=activeQuests.includes(S.trackedQuest)?S.trackedQuest:activeQuests.find(q=>F.getQuestStatus(S,q).ready)||activeQuests[0];
-    if(qid){const st=F.getQuestStatus(S,qid);hudText('questTitle',st.title);hudText('questDesc',st.ready?`${st.giver}에게 완료 보고`:st.description);hudText('questCount',st.progress);hudWidth('questFill',`${questRatio(qid)*100}%`);}
+    const guide=window.GardenTutorial?.firstWeek(S);
+    const guided=guide && ['prepare','firstHarvest'].includes(qid) && !S.trackedQuest;
+    const toolHint=guide?.tool||'';
+    if($('toolbar').dataset.suggest!==toolHint)$('toolbar').dataset.suggest=toolHint;
+    if(qid){const st=F.getQuestStatus(S,qid);hudText('questTitle',guided?guide.title:st.title);hudText('questDesc',guided?guide.detail:st.ready?`${st.giver}에게 완료 보고`:st.description);hudText('questCount',st.progress);hudWidth('questFill',`${questRatio(qid)*100}%`);}
     else{hudText('questTitle','의뢰 완료');hudText('questDesc','농사·제작·순찰을 계속 진행할 수 있습니다.');hudText('questCount','모든 의뢰 완료');hudWidth('questFill','100%');}
     hudHTML('questExtra',questExtra(qid));
     const tl=slotInfo(selectedSlot),aim=field?.aim(),plot=field?.pointing?aim:activePlot(),obj=aim?null:interactionHintTarget();
     let hint=frontHint(obj,plot).replace('C / 좌클릭',aim?'좌클릭':'C').replace('X / 우클릭',aim?'우클릭':obj?.kind==='plot'?'X':'X / 우클릭');
     const soilHint=hint&&plot&&(!obj||obj.kind==='plot')?window.GardenSoil?.hint?.(S,plot.plot):'';if(soilHint)hint+=`<small class="soil-hint">${esc(soilHint)}</small>`;   // 2-4 땅심·비료·품종
     const hideHint=!hint||!!dialogue;
+    if(touchUI())hint=hint.replace(/X \/ 우클릭|우클릭|\bX\b/g,'사용').replace(/좌클릭|\bC\b/g,'터치');
     hudHTML('contextHint',hint);
+    const fighting=!!(map().wild||enemies.some(e=>!e.dead));
+    $('mobileHeavy').classList.toggle('hidden', !fighting);
+    $('mobileStone').classList.toggle('hidden', !fighting || (window.GardenContent?.growth?.lv?.(S,'combat')||1)<3);
+    if($('mobileHeavy').disabled!==(heavyCooldown>0))$('mobileHeavy').disabled=heavyCooldown>0;
     if(hudCache.hintHidden!==hideHint){
       $('contextHint').classList.toggle('hidden',hideHint);$('toolLabel').classList.toggle('hidden',!hideHint);
       hudCache.hintHidden=hideHint;
@@ -2816,6 +2900,7 @@
     if(d.slotNew)return requestSlotAction('new',d.slotNew);
     if(d.slotImport)return requestSlotAction('import',d.slotImport);
     if(d.slotExport)return exportSave(d.slotExport);
+    if(d.editGarden){closeModal();window.FarmEdit?.toggle(true);return;}
     if(d.open)return routeOpen(d.open);
     if(d.seed){S.selectedSeed=d.seed;selectTool('seed');closeModal();saved();toast(`${F.ITEMS[seed].name} 선택`);return;}
     if(d.foodSelect){S.selectedFood=d.foodSelect;selectTool('food');closeModal();saved();return;}
@@ -2826,10 +2911,11 @@
     if(d.eat){applyResult(F.consume(S,d.eat),{sound:'food'});openBag(modalTab);return;}
     if(d.shoptab&&modalType==='shop'){sfx('tab');openShop(d.shoptab);return;}
     if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}
+    if(d.shipMode&&modalType==='shipping'){shipSingle=d.shipMode==='one';openShipping();return;}
     if(d.ship){const[id,n]=d.ship.split(':');if(+n<=0||+n>availableToShip(id))return;lastShipped=id;applyResult(F.ship(S,id,+n),{sound:'coin'});openShipping();return;}
     if(d.cooktab){modalTab=d.cooktab;sfx('tab');openCook();return;}
     if(d.cooksel){cookSel=d.cooksel;sfx('tab');openCook();return;}
-    if(d.craft){cookingFx(d.craft);return;}
+    if(d.craft){cookingFx(d.craft,Number(d.servings||1));return;}
     if(d.upgrade){
       if(d.upgrade==='satchel'){
         if(modalType!=='npc'||modalTab!=='meyrin')return;
@@ -2889,6 +2975,7 @@
     const o=hotOrder(),pos=(o.indexOf(selectedSlot)+steps+o.length)%o.length;selectTool(tools[o[pos]].id,false);
   },{passive:false});
   document.addEventListener('keydown',e=>{
+    if(!$('loading').classList.contains('hidden'))return;
     if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable)return;
     if(e.code==='F8'){e.preventDefault();if(!e.repeat&&!transition)setPresentationOption('perspective');return;}
     if(['Minus','NumpadSubtract','Equal','NumpadAdd'].includes(e.code)&&!modalType&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setZoom(presentation.zoom+(['Minus','NumpadSubtract'].includes(e.code)?-.1:.1));return;}
@@ -2949,6 +3036,8 @@
   const joystickEl=$('joystick');let joyId=null;
   function updateJoy(e){const r=joystickEl.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy),max=31;if(d>max){dx=dx/d*max;dy=dy/d*max;}joystick={x:dx/max,y:dy/max};$('joystickKnob').style.transform=`translate(${dx}px,${dy}px)`;}
   joystickEl.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joystickEl.setPointerCapture(e.pointerId);updateJoy(e);});joystickEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)updateJoy(e);});function endJoy(){joyId=null;joystick={x:0,y:0};$('joystickKnob').style.transform='';}joystickEl.addEventListener('pointerup',endJoy);joystickEl.addEventListener('pointercancel',endJoy);
+  $('mobileHeavy').onclick=()=>attack(true);
+  $('mobileStone').onclick=throwStone;
   $('mobileAction').onclick=mobileUse;$('mobileAttack').addEventListener('pointerdown',e=>{e.preventDefault();keys.KeyJ=true;attack();});['pointerup','pointerleave','pointercancel'].forEach(ev=>$('mobileAttack').addEventListener(ev,()=>{keys.KeyJ=false;}));$('mobileDodge').onclick=dodge;
   function fitHud(){
     const hud=$('hud'), w=hud.clientWidth;
@@ -3003,7 +3092,7 @@
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},renderer,state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};renderer.measurePerformance=true;watchDisplay();applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
+    window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},get renderer(){return renderer;},state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};watchDisplay();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');
   }

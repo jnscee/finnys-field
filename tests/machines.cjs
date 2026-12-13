@@ -101,3 +101,18 @@ assert.equal(raw.content.machines.list.find(x => x.id === 'm91').job, null);
 assert(!raw.content.machines.list.some(x => x.id === 'zz'));
 assert.equal(raw.content.machines.pending.cheese, pc + 2);
 console.log('machines: ok');
+
+S=F.newGame();F.normalize(S);G.ensure(S);S.mapId='garden';S.player.x=15*T;S.player.y=15*T;
+const unit=(id,x,map='garden',end=1)=>({id,kind:'jam',map,x,y:15,job:{p:'jam',q:0,end}});
+const group=[unit('near1',16),unit('near2',20),unit('far',24),unit('other',15,'farmland'),unit('busy',17,'garden',M.now(S)+60)];
+M.st(S).list=group;
+assert.match(G.panel(S,'machine-near1',()=> '').html,/machine:collectNear:near1/);
+assert(!act('collectNear','far').ok);
+S.inventory={jam:F.STACK_SIZE*F.bagCapacity(S)-2};
+let batch=act('collectNear','near1');
+assert.match(batch.text,/가방이 부족/);assert.equal(F.roomFor(S,'jam'),0);
+assert.deepEqual(group.map(x=>!!x.job),[false,true,true,true,true]);
+assert(!act('collectNear','near1').ok);
+S.inventory={};assert(act('collectNear','near1').ok);assert.equal(S.inventory.jam,2);
+assert(!act('collectNear','near1').ok);
+assert.deepEqual(group.map(x=>!!x.job),[false,false,true,true,true]);

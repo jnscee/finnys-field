@@ -805,3 +805,101 @@ body.ui-simple #modal[data-view=shop] .sh-tile .sh-when{opacity:.85}
 /* 겨울 바깥 풍경: 색을 빼고 밝게 + 가장자리에 서리. 눈·폭풍 효과가 있으면 그 효과를 그대로 둔다. */
 body.winter-out #world{filter:saturate(.58) brightness(1.07) contrast(.96)}
 body.winter-out #skyfx:not(.snow):not(.storm):not(.fog){display:block;background:radial-gradient(ellipse at center,transparent 52%,rgba(236,244,255,.42) 100%),linear-gradient(rgba(222,234,248,.14),rgba(222,234,248,.14))}
+/* The notebook keeps its current task visible without a floating overlay. */
+#modal .acp .week-note{display:flex;align-items:center;gap:10px;text-align:left;justify-content:flex-start;
+  min-height:44px;border-radius:15px;background:#f6edcf;box-shadow:none;padding:9px 13px;white-space:normal;
+  color:#604329;font-size:14px;line-height:1.42;word-break:keep-all;overflow-wrap:anywhere}
+#modal .week-note b{color:#35654b;flex:none}
+#modal .week-note span{font-weight:500}
+#modal .acp .week-note:hover,#modal .acp .week-note:focus-visible{background:#ece5b6}
+#toolbar[data-suggest="hoe"] [data-tool="hoe"]:not(.active),
+#toolbar[data-suggest="seed"] [data-tool="seed"]:not(.active),
+#toolbar[data-suggest="water"] [data-tool="water"]:not(.active){box-shadow:inset 0 0 0 3px #438464;background:#dff0c7}
+#modal .modal-card>header:has(#modalFeedback:not([hidden])){flex-wrap:wrap;row-gap:5px}
+#modalFeedback{flex:1 1 100%;max-height:4.2em;overflow:auto;background:#fffbed;color:#26553f;padding:5px 10px;
+  border-radius:12px;font-size:14px;line-height:1.38;overflow-wrap:anywhere}
+#modalFeedback.error{color:#943724;background:#ffefe1}
+#game:has(#modal:not(.hidden)) :is(#toastStack,#areaBanner,#musicNotice),
+body:has(#modal:not(.hidden)) #systemNotice,
+body:has(#dialogue:not(.hidden)) :is(#systemNotice,#musicNotice){visibility:hidden}
+.mobile-actions :is(#mobileHeavy,#mobileStone){width:45px;height:45px;left:0;bottom:76px;background:#fae2a1}
+.mobile-actions #mobileStone{left:58px;bottom:116px;background:#c8e1eb}
+#mobileHeavy:disabled{opacity:.55}
+@media (pointer:coarse),(max-width:690px),(max-height:550px){
+  #modal .acp{gap:9px}
+  #modal .acp-grid{gap:8px}
+  #modal .acp-app i{width:46px;height:46px;line-height:1;font-size:23px;border-radius:15px}
+  #modal .acp-app{gap:5px;padding:4px 0}
+  #modal .acp-foot button,#modal .modal-tabs button,#dialogue .dialogue-choices button{min-height:42px}
+  #modal .acp-foot{gap:5px}
+  #game:has(#modal.hidden) #toastStack{max-width:min(40%,290px);pointer-events:none}
+  #game:has(#hud:not(.hidden)) #musicNotice{left:var(--edge,14px);top:12px;transform:none;max-width:41%;font-size:12px;line-height:1.4}
+  #game:has(#toastStack:not(:empty)) #areaBanner,
+  #game:has(.ac-stats) #musicNotice,#game:has(#hud:not(.ac)) #musicNotice,
+  #game:has(#toastStack:not(:empty)) #musicNotice,
+  body:has(#systemNotice.show) :is(#areaBanner,#toastStack,#musicNotice){visibility:hidden}
+  #game:has(#hud.ac:not(.ac-stats)) #toastStack{top:var(--top,18px);translate:none!important}
+  .farm-edit kbd,#dialogueNext kbd,#acPhone kbd{display:none!important}
+  #dialogueNext{min-height:44px}
+}
+@media(max-width:480px){
+  #modal .acp .week-note{display:grid;gap:2px}
+  #modal .acp-foot span{display:none}
+  #modal .acp .acp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:550px){
+  #modal .acp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #modal .acp-app i{width:34px;height:34px;border-radius:12px;font-size:18px}
+  #modal .acp-top{padding-block:4px}
+  #modal .acp-top b{font-size:18px}
+  #modal .acp-app{display:flex;gap:5px;align-items:center}
+  #modal .acp-app span{font-size:12px}
+}
+.cw-detail .cw-batch{flex:none;min-height:44px;white-space:normal;background:#e1f1db;color:#365a40}
+@media(max-width:820px),(max-height:550px){
+  .cw{gap:8px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;height:auto}
+  .cw-top{gap:8px;padding:6px 9px;flex-wrap:wrap}
+  .cw-top .ck-rp{flex:1 1 113px;min-width:105px}
+  .cw-top small,.cw-now{white-space:nowrap;font-size:13px}
+  .cw-now{padding:4px 7px}
+  .cw-cats{flex-direction:row;overflow-x:auto}
+  #modal .cw .cw-cats button{flex:none;min-height:44px;padding:5px 8px}
+  .cw-grid{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));grid-auto-rows:82px;max-height:clamp(96px,21dvh,184px);gap:6px;padding:5px}
+  #modal .cw .cw-tile .item-art,#modal .cw .cw-q,#modal .cw .cw-hero .item-art{width:44px!important;height:44px!important}
+  .cw-detail{padding:10px;gap:7px;overflow:visible;min-width:0}
+  .cw-detail h4{margin:0}
+  .cw-ings li{padding:2px 6px}
+  .cw-stats{gap:4px}
+  .cw-stats span{padding:3px 6px}
+  .cw-detail button{min-height:44px}
+}
+@media(min-width:660px) and (max-height:550px){
+  .cw{grid-template-columns:minmax(0,1fr) minmax(300px,1.1fr);grid-template-rows:auto auto auto}
+  .cw-grid{max-height:54dvh}
+  .cw-detail{grid-area:2/2/4/3}
+  .cw-cats{align-self:start}
+}
+.sb-mode{display:flex;gap:5px}
+#modal .sb-mode button{min-height:44px;min-width:92px;padding:7px 12px;font-size:14px}
+#modal .sb-mode [aria-pressed=true]{background:#39745a;color:#fff}
+@media(max-width:600px){
+  .sb-grid{grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:5px;padding:7px}
+  .sb-top{gap:14px;padding:9px 12px}
+  .sb-help .sb-warn{margin:4px 0;line-height:1.4;word-break:keep-all}
+}
+body.farm-editing :is(.mobile-actions,#acPhone,#contextHint,#toolbar){visibility:hidden}
+@media(max-width:480px) and (max-height:700px){
+  #modal .acp{gap:6px}
+  #modal .acp-top{padding:5px 13px}
+  #modal .acp-top b{font-size:19px}
+  #modal .acp-grid{row-gap:5px}
+  #modal .acp-app i{width:40px;height:40px;font-size:20px}
+}
+@media(pointer:coarse){
+  .farm-edit{width:min(94vw,720px);max-height:44dvh;overflow:auto;overscroll-behavior:contain}
+  .farm-edit .fe-type,.farm-edit .fe-tool{min-height:42px}
+  .farm-edit .fe-tools{gap:4px}
+  .farm-edit .fe-head small{display:none}
+  .farm-edit .fe-types{flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+  .farm-edit .fe-type{flex:none}
+}

@@ -363,10 +363,15 @@
   }
 
   class ManorRenderer extends Base {
-    constructor(target, model) {
-      super(target, model);
+    constructor(target, model, options = {}) {
+      super(target, model, options);
       this.iGroundCache = new Map(); this.iSceneCache = new Map(); this.iFrames = new Map(); this.iTextureCache = new Map();
       this.iArt = null; this.iActive = false;
+      // The editor still waits for every interior sheet before exporting a map.
+      if (!options.deferMaps) this.ready = this.prepareInterior();
+    }
+    prepareInterior() {
+      if (this.interiorReady) return this.interiorReady;
       const ready = this.ready;
       const artReady = new Promise(resolve => {
         const image = new Image(); image.onload = () => { this.iArt = image; resolve(true); }; image.onerror = () => resolve(false);
@@ -397,7 +402,7 @@
         image.onload=()=>resolve(image); image.onerror=()=>resolve(null);
         image.src='assets/'+name+'.webp?v=14';
       }));
-      this.ready = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections]).then(results=>{
+      return this.interiorReady = Promise.all([ready,artReady,extraArt,kitchenArt,nobleArt,guestArt,...collections]).then(results=>{
         this.interiorSheets = [
           [0,4,this.iArt],[16,2,this.iExtraArt],[20,2,this.iKitchenArt],[24,4,this.iNobleArt],
           [40,2,this.iGuestArt],[44,4,results[6]],[60,4,results[7]],[76,4,results[8]],[92,4,results[9]],

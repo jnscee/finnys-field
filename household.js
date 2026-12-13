@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const F=window.FarmModel;
+  const F=window.FarmModel, affinity=F.AFFINITY;
   const profile={
     sebastian:{
       role:'집사',place:'뒤뜰 정원',map:'garden',likes:['herb','tea'],color:'#e9dad2',
@@ -175,7 +175,7 @@
   const num=v=>Number.isFinite(+v)?Math.max(0,Math.floor(+v)):0;
   const record=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
   const get=(s,id)=>record(s.household?.[id]);
-  const rel=(s,id)=>num(s.relationships[id]);
+  const rel=(s,id)=>Math.max(0,+s.relationships[id]||0);
   function commissions(s,id){
     return Object.keys(F.QUESTS).filter(key=>{
       const giver=F.QUESTS[key].giver;
@@ -325,9 +325,10 @@
     }
     if(action==='reply1'||action==='reply2'){
       if(d.spoke===s.day)return fail('오늘은 이미 답했습니다.');
-      const choice=+action.slice(-1),[,response,gain]=topic(s,id)[choice];
-      d.spoke=s.day;d.choice=choice;s.relationships[id]=score+gain;
-      return finish(`친밀도 +${gain}`,[`피니안|${topic(s,id)[choice][0]}`,response]);
+      const choice=+action.slice(-1),[,response]=topic(s,id)[choice];
+      d.spoke=s.day;d.choice=choice;
+      const gain=affinity.greet(s,id);
+      return finish(gain?affinity.text(gain):'', [`피니안|${topic(s,id)[choice][0]}`,response]);
     }
     if(action==='accept'){
       if(!q||q.done||q.active)return fail('부탁을 다시 확인하세요.');
@@ -340,9 +341,11 @@
       if(q.active&&!q.ready&&!q.done)return finish(`${q.label} ${q.qty}/${q.n}`,window.GardenContent?.SHORT?.[id]||'이걸로는 부족한데요?');
       if(!q.ready||q.done)return fail('부탁을 먼저 마쳐 주세요.');
       if(q.it&&!F.removeItem(s,q.key,q.n))return fail('건넬 물건이 부족합니다.');
-      s.gold+=q.reward;s.relationships[id]=score+3;
+      const gain=affinity.award(s,id,affinity.favor);
+      s.gold+=q.reward;
+      d.lastFavorGain=gain;
       d.last=q.index;d.index=null;d.paid=s.day;d.count=num(d.count)+1;if(q.tutorial)d.tutDone=s.day;else d.paidSlot=favorTurn(id,s.day,a.favors.length)?.slot;
-      return finish(`부탁 완료 · ${coin(q.reward)} · 친밀도 +4`,q.direct?[q.desc,'피니안|마침 딱 가지고 있어요!',q.end]:q.end,'quest');
+      return finish(`부탁 완료 · ${coin(q.reward)} · ${affinity.text(gain)}`,q.direct?[q.desc,'피니안|마침 딱 가지고 있어요!',q.end]:q.end,'quest');
     }
     if(action==='help'){
       if(score<10||d.help===s.day)return fail('친밀도 10부터 하루에 한 번 부탁할 수 있습니다.');
@@ -381,6 +384,10 @@
       <div class="hh-meter"><span>♥ ${Math.floor(r)}</span><div class="relationship-bar"><i style="width:${Math.min(100,r)}%"></i></div><small>${next?'다음 '+next:d.scene?'도움 강화':'일화 열림'}</small></div>
       <small>선물 취향 · ${window.GardenContent?.tasteLine?.(s,id)||''}</small></div></div>`;
   }
+  function favorReward(s,id,q){
+    if(q.done)return get(s,id).lastFavorGain==null?'완료':affinity.text(get(s,id).lastFavorGain);
+    return affinity.text(affinity.gain(rel(s,id),affinity.favor));
+  }
   function favorCard(s,id,full){
     const q=favor(s,id);
     if(!q)return full?'':'<div class="hh-line"><span class="tag">부탁 없음</span></div>';
@@ -391,7 +398,7 @@
     return `<article><div class="hh-line"><h3>${q.title}</h3>${pill(state,q.done||q.ready)}</div>
       <p>${q.done?q.end:q.desc}</p><strong>${label}</strong>
       <div class="journal-meter"><i style="width:${100*q.qty/q.n}%"></i></div>
-      <small>${coin(q.reward)} · 친밀도 +4${!q.done&&!q.it&&!q.active?' · 수락 후 집계':''}</small>
+      <small>${coin(q.reward)} · ${favorReward(s,id,q)}${!q.done&&!q.it&&!q.active?' · 수락 후 집계':''}</small>
       <div class="hh-actions">${cmd}</div></article>`;
   }
   // 인물 정보: 맨 위에 사람, 그 아래 "지금 할 수 있는 일"을 한 줄씩. 버튼의 data 속성은 대화 메뉴가 그대로 쓴다.
@@ -405,7 +412,7 @@
     if(q){
       const state=q.done?'완료':q.ready?'보고 가능':q.active?'진행 중':'새 부탁';
       let cmd=q.done?'':q.active?button('finish',q.it?'전달하기':'보고하기'):q.direct?button('finish','바로 전달하기'):button('accept','맡기');
-        rows.push(row(`${q.title} ${pill(state,q.done||q.ready)}`,`${q.done?q.end:q.desc}`,cmd,q.ready?'hh-ready':'',`<small class="hh-count">${q.label} ${q.qty}/${q.n} · ${coin(q.reward)} · 친밀도 +4</small>${meter(100*q.qty/q.n)}`));
+        rows.push(row(`${q.title} ${pill(state,q.done||q.ready)}`,`${q.done?q.end:q.desc}`,cmd,q.ready?'hh-ready':'',`<small class="hh-count">${q.label} ${q.qty}/${q.n} · ${coin(q.reward)} · ${favorReward(s,id,q)}</small>${meter(100*q.qty/q.n)}`));
     }
     rows.push(row(a.help,r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||help.label,button('help',today?'오늘 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)));
     if(!d.scene&&r>=25)rows.push(row(`새 일화 ${pill('열림',true)}`,a.boost,button('scene',a.story)));

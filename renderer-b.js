@@ -100,8 +100,8 @@
     court: [[0,0,656,580], [666,0,588,580], [0,593,620,661], [650,582,604,672]]
   };
   class GardenRendererB extends Base {
-    constructor(target, model) {
-      super(target, model);
+    constructor(target, model, options) {
+      super(target, model, options);
       this.presentation = { edgeBlur:'off', perspective: false, lighting: true, quality: 'standard', atmosphere: 'garden' };
       this.bPonds = new WeakMap(); this.bLamps = [];
       this.bGroundCache = new Map(); this.bSceneCache = new Map(); this.bShadowCache=new Map(); this.bCropCache=new Map(); this.bFrames = new Map();
@@ -1767,6 +1767,7 @@
       draw(); this.bBillboard = previous; c.restore();
     }
     label(c, x, y, text, color) {
+      if (text?.startsWith('X · ') && window.GardenTutorial?.touch?.()) text='사용 · '+text.slice(4);
       if (!this.bOutdoor || !this.bBillboard) return super.label(c, x, y, text, color);
       const a = this.bBillboard;
       this.bLabels.push({ x: a.p.x + (x - a.x) * a.p.scale, y: a.p.y + (y - a.y) * a.p.scale, text, color });

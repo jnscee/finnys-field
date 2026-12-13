@@ -27,7 +27,7 @@
   function roundRect(c, x, y, w, h, r, fill, stroke) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } }
 
   class WorldRenderer {
-    constructor(canvas, model) {
+    constructor(canvas, model, options = {}) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d', { alpha: false });
       this.model = model || window.FarmModel;
@@ -55,14 +55,20 @@
         const sheet=window.GardenContent?.ART?.[id];
         files['crop_'+id]=(sheet?.sheet&&sheet.file)||(id==='white_strawberry'?'white-strawberry.webp':'crop-'+id+'.webp');
       }
-      for(const [key,file] of Object.entries(files)) {
-        this.artLoads[key] = new Promise(resolve => {
+      const loadSheet = ([key,file]) => {
+        return this.artLoads[key] ??= new Promise(resolve => {
           const img = new Image();
           img.onload = () => { this.art[key]=img; this.cache.delete(key); resolve(true); };
           img.onerror = () => resolve(false);
           img.src = 'assets/'+file+'?v=8';
         });
+      };
+      const combat = [];
+      for (const entry of Object.entries(files)) {
+        if (options.deferMaps && /^(intruders|poachers|attack_|effect_)/.test(entry[0])) combat.push(entry);
+        else loadSheet(entry);
       }
+      this.prepareCombat = () => this.combatReady ??= Promise.all(combat.map(loadSheet));
       this.ready = Promise.all(Object.values(this.artLoads)).then(() => {
         // Crop and rasterize once at startup, not when a direction is first used.
         for(const key of Object.keys(this.art))if(key.startsWith('crop_'))for(let i=2;i<4;i++)this.atlasFrame(key,2,2,i);
@@ -1014,6 +1020,7 @@
       if(e.alert && !e.attackT)this.label(c,x,y-79,'!','#edbd84');
     }
     label(c,x,y,text,color) {
+      if (text?.startsWith('X · ') && window.GardenTutorial?.touch?.()) text='사용 · '+text.slice(4);
       if(!text)return;const k=1/this.scale,key=text+':'+color;let img=this.labelCache.get(key);
       if(!img){const tc=document.createElement('canvas'),t=tc.getContext('2d');t.font='14px "Garden Round",sans-serif';tc.width=Math.ceil(t.measureText(text).width)+18;tc.height=25;t.font='14px "Garden Round",sans-serif';roundRect(t,0,0,tc.width,25,4,'#233d35','#8d9a68');t.fillStyle=color;t.textAlign='center';t.textBaseline='middle';t.fillText(text,tc.width/2,13);this.cacheCanvas(this.labelCache,key,tc,192,4);img=tc;}
       const player=this.lastState?.player,halfWidth=img.width*k/2;
@@ -1025,6 +1032,11 @@
     effect(c,e,time) {
       const age=e.age||0,max=e.maxAge||e.life||.6,t=clamp(age/max,0,1);const x=e.x||0,y=e.y||0;
       c.save();c.globalAlpha=1-t;
+      if(e.inner && (e.kind==='warning'||e.kind==='shockwave')){
+        const r=e.radius+12;
+        c.beginPath();c.rect(x-r,y-r,2*r,2*r);c.moveTo(x+e.inner,y);c.arc(x,y,e.inner,0,Math.PI*2);c.clip('evenodd');
+        c.beginPath();c.arc(x,y,e.inner+1,0,Math.PI*2);c.lineWidth=2;c.strokeStyle='#fff2cb';c.stroke();
+      }
       if(e.kind==='warning'){
         const r=e.radius||65,color=e.color||'#f1a16e';
         c.globalAlpha=.12+.14*t;ellipse(c,x,y,r,r,color);

@@ -9,6 +9,30 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
   const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개(잡초·섬유·돌 등 모두)
+  // 저택 식구와 방문객이 같은 척도를 쓴다. 개인 부탁 한 건은 이틀치 대화.
+  const AFFINITY = Object.freeze({
+    talk: .5, favor: 1,
+    gain(value, amount) {
+      return Math.max(0, Math.min(Math.round(amount * 100), 10000 - Math.round((+value || 0) * 100))) / 100;
+    },
+    greet(s, id) {
+      if (window.GardenContent?.talkGain) return window.GardenContent.talkGain(s, id);
+      if (s.talkedToday[id]) return 0;
+      s.talkedToday[id] = true;
+      const before = +s.relationships[id] || 0;
+      const gain = this.gain(before, this.talk);
+      s.relationships[id] = Math.round((before + gain) * 100) / 100;
+      return gain;
+    },
+    award(s, id, amount) {
+      const before = +s.relationships[id] || 0;
+      const delta = this.gain(before, amount);
+      if (delta) window.GardenContent?.relBonus?.(s, id, delta);
+      s.relationships[id] = Math.round((before + delta) * 100) / 100;
+      return delta;
+    },
+    text(delta) { return delta ? '친밀도 +' + delta : '친밀도 최대'; }
+  });
   // The rebuilt garden starts a new set of save slots. Earlier keys remain available to earlier builds.
   const SAVE_VERSION = 2;
   const SAVE_KEY = 'phantomhive-garden-v2';
@@ -1485,9 +1509,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const st=tastingStatus(s);
     if(!st.ready)return '시식상에 맡긴 재료는 다음 주까지 주방에 보관합니다.';
     s.tasting={served:st.served+1,paid:{}};
-    s.relationships.bard=Math.min(100,num(s.relationships.bard)+5);
+    const gain=AFFINITY.award(s,'bard',5);
     const reward=receiveItems(s,{lunch:1});
-    const text=st.menu.name+' 시식을 마쳤습니다. 바르도 친밀도 +5 · 순찰용 도시락 1개.'+
+    const text=st.menu.name+' 시식을 마쳤습니다. 바르도 '+AFFINITY.text(gain)+' · 순찰용 도시락 1개.'+
       (st.served===0?' 주방에서 감자와 허브로 도시락을 만드는 조리법을 배웠습니다.':'')+
       (reward.text?' '+reward.text:'');
     s.journal.unshift({day:s.day,title:st.menu.name,text});
@@ -1658,6 +1682,24 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     save(s);
     return result(true, `${josa(r.name, '을', '를')} 만들었습니다!`, { item: id });
   }
+  // Each serving goes through the usual inventory, skill, variety and perk hooks.
+  function cookBatch(s, id, count, minutes) {
+    const api = window.FarmModel, recipe = RECIPES[id];
+    if (!recipe || !Number.isInteger(count) || count < 1 || count > 5 ||
+        !Number.isInteger(minutes) || minutes < 1) return result(false, '조리법을 다시 확인해 주세요.');
+    let done = 0, last;
+    while (done < count) {
+      if (s.minutes + minutes >= 1440) { last = result(false, '오늘은 너무 늦었습니다.'); break; }
+      last = api.craft(s, id);
+      if (!last.ok) break;
+      api.advanceMinutes(s, minutes);
+      done++;
+    }
+    if (!done) return last;
+    api.save(s);
+    return count === 1 ? last : result(true,
+      `${recipe.name} · ${done}회 완성 (${done * minutes}분)${done < count ? ' · ' + last.text : ''}`, { item: id, done });
+  }
   function upgrade(s, id) {
     const u = UPGRADES[id];
     if (!u || !u.maxLevel) return result(false, '이 도구는 개량할 수 없습니다.');
@@ -1698,7 +1740,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (id === 'gardenExtension' || id === 'greenhouse') syncGardenPlots(s);
     const delivery = receiveItems(s, q.rewards.items);
     const recipient = id === 'greenhouse' ? 'tanaka' : 'sebastian';
-    s.relationships[recipient] = Math.min(100, Math.round(((+s.relationships[recipient] || 0) + 2) * 100) / 100);
+    AFFINITY.award(s, recipient, 2);
     const events = {
       prepare: ['세바스찬', '피니, 수고했습니다. 순무가 세 개 자라면 가져와 주세요.', '장미 씨앗도 챙겨 두었습니다. 장미는 하던 대로 저택 오른쪽 화단에 심으시면 됩니다.'],
       firstHarvest: ['세바스찬', '피니, 모양도 단단함도 나쁘지 않군요. 오늘 저녁에 쓰겠습니다.', '앞으로 주방 납품과 남쪽 채소밭 정비도 차례로 부탁드리겠습니다. 의뢰가 들어오면 목록을 확인해 주세요.'],
@@ -1717,8 +1759,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       { quest: id, event: events[id], dialogue: events[id].slice(1), speaker: events[id][0], stored: delivery.stored });
   }
   function interactNPC(s, id) {
-    if (!DIALOGUE[id]) { if (NPC_NAMES[id] && !s.talkedToday[id]) { s.relationships[id] = Math.round(((+s.relationships[id] || 0) + .5) * 100) / 100; s.talkedToday[id] = true; save(s); } return result(false, '지금은 대화할 수 없습니다.'); }
-    if (!s.talkedToday[id]) { s.relationships[id] = Math.round(((+s.relationships[id] || 0) + .5) * 100) / 100; s.talkedToday[id] = true; }   // 하루 첫 대화 +20점
+    if (NPC_NAMES[id] && !s.talkedToday[id]) {
+      AFFINITY.greet(s, id);
+      if (!DIALOGUE[id]) save(s);
+    }
+    if (!DIALOGUE[id]) return result(false, '지금은 대화할 수 없습니다.');
     let index = (s.day - 1) % DIALOGUE[id].length;
     const gardenDuties = ['gardenExtension', 'receptionFlowers', 'pantryDelivery', 'rareTrial', 'orchardStart'];
     if (id === 'sebastian') index = !s.quests.prepare ? 0 : !s.quests.firstHarvest ? 1 : gardenDuties.some(q => !s.quests[q]) ? 2 : 3;
@@ -1826,8 +1871,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   }
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
-    opened, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
+  window.FarmModel = { AFFINITY, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+    opened, cookBatch, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
     syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

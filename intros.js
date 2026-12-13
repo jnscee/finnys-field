@@ -83,8 +83,17 @@
   function play(s, id) {
     const x = BY[id]; if (!x || st(s)[id]) return { ok: false, text: '' };
     st(s)[id] = s.day; F.save(s);
-    // 장면이 끝나면 수첩 쪽지(game.js showTip)로 요약을 보여 준다. tips가 없으면 예전처럼 한 줄 안내.
-    return ok(x.tips ? '' : `새 기능 · ${x.title} — ${x.hint}`, { lines: x.lines, sceneTitle: '안내 · ' + x.title, tip: x.tips ? { title: x.title, rows: x.tips } : null });
+    const touch=window.GardenTutorial?.touch?.();
+    const hint=touch ? x.hint.replace(/B 키 · 편집 모드.*$/, '수첩 → 정원 편집 → 설치 · 이동 · 철거')
+      .replace(/편집 모드\(B\)/g,'수첩의 정원 편집').replace(/X로/g,'‘사용’으로').replace(/ X →/g,' 사용 →') : x.hint;
+    const lines=touch ? x.lines.map(l=>({...l,text:l.text.includes('Ctrl+Z')
+      ? '수첩에서 정원 편집을 고르세요. 설치, 이동, 철거 중 하나를 고른 뒤 자리를 누르면 됩니다. 실수했을 땐 실행 취소를 누르세요.'
+      : l.text.replace('B 눌러서 정원에 놓고','수첩에서 정원 편집을 골라 놓고')})) : x.lines;
+    // 장면이 끝나면 수첩 쪽지(game.js showTip)로 요약을 보여 준다. 터치 화면에서는 키 대신 버튼 이름으로.
+    let rows=x.tips;
+    if(rows && touch) rows = x.id==='edit' ? [['수첩','정원 편집 고르기'],['설치','놓기'],['이동','옮기기'],['철거','거두기'],['취소','실행 취소'],['멈춤','켜 있는 동안 시간이 멈춥니다']]
+      : rows.map(([k,v])=>[k==='B'?'수첩':k==='X'?'사용':k, v.replace(/편집 모드(로)?/g,'정원 편집$1')]);
+    return ok(rows ? '' : `새 기능 · ${x.title} — ${hint}`, { lines, sceneTitle: '안내 · ' + x.title, tip: rows ? { title: x.title, rows } : null });
   }
   G.extend({
     ensure(c) { if (!rec(c.intros)) c.intros = {}; },

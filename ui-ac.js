@@ -21,14 +21,27 @@
     ['map', '지도', '저택과 정원', () => true],
     ['cook', '요리책', '아는 조리법', () => true],
     ['journal:estate', '저택 정비', '고칠 곳 · 늘릴 곳', () => true],
+    ['panel:ranch', '목장 관리', '동물 · 축사', s => !!(s.tutorial?.seen?.ranch || s.content?.ranch?.coop || s.content?.ranch?.barn)],
     ['panel:seedbook', '종자 도감', '품종과 씨앗', s => !!s.quests?.pantryDelivery],
     ['panel:biz', '팬텀 사 장부', '상품 · 거래처', s => !!s.quests?.rareTrial],
     ['panel:missions', '번견 의뢰', '토벌 · 미궁', s => (+s.stats?.enemiesDefeated || 0) >= 3]
   ];
   function phone(s) {
     const rows = INDEX.filter(a => { try { return a[3](s); } catch (_) { return false; } });
-    return `<div class="nb-index"><h3 class="nb-h">차례</h3><ol>${rows.map(([k, n, d], i) => `<li><button data-open="${k}"><b>${n}</b><i></i><small>${d}</small></button></li>`).join('')}</ol>
-      <div class="nb-foot"><button data-open="saves">저장</button><button data-open="settings">설정</button></div></div>`;
+    // 첫 주에는 오늘 할 일, 그 뒤엔 밭 상태를 포스트잇으로(BlBl의 week-note를 수첩 모양으로).
+    const guide=window.GardenTutorial?.firstWeek?.(s);
+    let dry=0, ripe=0;
+    if(!guide) for(const p of F.allPlots(s)){
+      if(!F.CROPS[p.crop])continue;
+      if(p.growth>=F.CROPS[p.crop].days)ripe++;
+      else if(!F.plotWet(s,p))dry++;
+    }
+    const canEdit=['garden','farmland'].includes(s.mapId) && (s.quests?.prepare || !s.tutorial?.enabled);
+    const note=guide
+      ? `<button class="week-note" data-open="journal:quests"><b>${s.day}일째 · ${guide.title}</b><span>${guide.detail}</span></button>`
+      : `<button class="week-note" data-open="journal:field"><b>밭 살피기</b><span>수확 ${ripe}칸 · 물 주기 ${dry}칸</span></button>`;
+    return `${note}<div class="nb-index"><h3 class="nb-h">차례</h3><ol>${rows.map(([k, n, d], i) => `<li><button data-open="${k}"><b>${n}</b><i></i><small>${d}</small></button></li>`).join('')}</ol>
+      <div class="nb-foot">${canEdit?'<button data-edit-garden="1">정원 편집</button>':''}<button data-open="saves">저장</button><button data-open="settings">설정</button></div></div>`;
   }
   const basePanel = G.panel;
   G.panel = (s, id, icon) => id === 'phone' ? { title: '피니의 수첩', html: phone(s) } : basePanel?.(s, id, icon);
@@ -46,6 +59,7 @@
     hud.classList.toggle('ac-stats', show);
   }
   function open() {
+    if(window.FarmEdit?.on)return;
     const modal = document.getElementById('modal');
     if (modal && !modal.classList.contains('hidden')) return;
     if (!document.getElementById('dialogue')?.classList.contains('hidden')) return;
@@ -70,7 +84,7 @@
       const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       const modal = document.getElementById('modal');
       if (modal && !modal.classList.contains('hidden') && modal.dataset.panel === 'phone') { document.getElementById('closeModal')?.click(); e.preventDefault(); return; }
-      if (window.GardenScene?.state?.()) { e.preventDefault(); open(); }
+      if (window.GardenScene?.state?.() && document.getElementById('startScreen')?.classList.contains('hidden') && !window.GardenScene.busy()) { e.preventDefault(); open(); }
     });
   }
   window.GardenAC = { INDEX, APPS: INDEX, phone, apply, mode };

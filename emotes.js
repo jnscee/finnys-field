@@ -56,8 +56,8 @@
       prev.img.removeEventListener('load', prev.show);
       pending.delete(el);
     }
-    const id = EXTRA.find(k => el.classList.contains(k));
-    const img = id && load(id);
+    const id = CAST.find(k => el.classList.contains(k));
+    const img = id && emo && typeof Image !== 'undefined' && load(id);
     const ready = !img || img.naturalWidth > 0;
     for (const k of KINDS) el.classList.toggle('emo-' + k, ready && k === emo);
     if (!ready && emo && !img.complete) {
@@ -70,7 +70,6 @@
     }
   }
   if (typeof window !== 'undefined') {
-    if (typeof setTimeout === 'function') setTimeout(preload, 4000);
     window.GardenEmote = { CAST, KINDS, pick, guess, apply, preload };
   }
   if (typeof module !== 'undefined') module.exports = { CAST, KINDS, pick, guess };

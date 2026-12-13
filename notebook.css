@@ -209,3 +209,10 @@
 #tipCard kbd{justify-self:start;min-width:26px;text-align:center;padding:2px 8px;border-radius:7px;background:#f3e6c4;box-shadow:0 2px 0 #dcc896;color:#6a4f2c;font:13px var(--round,sans-serif)}
 #tipCard small{display:block;text-align:right;color:#a8946f;font-size:11px}
 @media (prefers-reduced-motion:reduce){#tipCard{transition:none}}
+
+/* 차례 위 포스트잇: 첫 주의 오늘 할 일 / 밭 상태 (BlBl week-note) */
+#modal .week-note{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;width:min(440px,100%);margin:0 0 12px auto;
+  padding:10px 14px 11px;border-radius:2px;background:#fff3a6;box-shadow:2px 4px 8px rgb(60 45 10 / .18);transform:rotate(.8deg);
+  color:#5a4426;text-align:left;font-size:14px;line-height:1.4;white-space:normal;word-break:keep-all;--button:#fff3a6;--under:transparent}
+#modal .week-note b{color:#b8465a;font-weight:400}
+#modal .week-note:hover,#modal .week-note:focus-visible{background:#ffec85}
