@@ -1985,7 +1985,7 @@
     if(!cat&&!animal)return;
     const voice=cat?'cat':animal.kind;
     sfx(voice);
-    if(animal?.pettedDay===S.day)return;
+    if(animal?.pettedDay===S.day){if(window.GardenRanch&&animal.id)openPanel('animal-'+animal.id);return;}   // 3단계: 오늘 쓰다듬었으면 돌보기 창
     const r=cat?window.GardenContent.action(S,...obj.act):window.GardenContent.ranchAct(S,'pet',String(obj.animal));
     if(r.text)toast(r.text,r.ok?'good':'');
     updateHUD(true);
@@ -2032,7 +2032,7 @@
       if(obj.kind==='shop')return openShop();if(obj.kind==='ship')return openShipping();if(obj.kind==='workbench')return openWorkbench();if(obj.kind==='stove')return openCook();if(obj.kind==='bed')return openBed();
       if(obj.kind==='orchard'){const st=F.treeStatus(S,obj.id);if(st.ready){const r=F.harvestTree(S,obj.id);applyResult(r,{sound:'harvest'});if(r.ok){startWork('harvest');miniDirty=true;addEffect('sparkle',obj.x,obj.y-35);}return;}return openOrchard(obj.id);}
       if(obj.fishing)return openFishing(obj);
-      if(obj.ranchHouse)return openRanch();
+      if(obj.ranchHouse)return window.GardenRanch?openPanel('ranch-'+obj.ranchHouse):openRanch();
       if(obj.panel)return openPanel(obj.panel);
       if(obj.id==='gardenCat'){touchAnimal(obj);return;}
       if(obj.act){const r=window.GardenContent.action(S,...obj.act);if(r.text)applyResult(r,{sound:obj.act[1]==='piano'?'piano':'gift'});updateHUD(true);nearbyMap='';if(r.panel)openPanel(r.panel);else if(r.lines)showDialogue(r.speaker||'finnian',r.lines,null,[],{sceneTitle:r.sceneTitle});return;}

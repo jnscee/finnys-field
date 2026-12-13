@@ -713,3 +713,19 @@ body.farm-editing .quickbar,body.farm-editing .menu-rail{opacity:.35;pointer-eve
 .mc-seedinfo{font-size:12px;color:#5b3f24;line-height:1.4}.mc-seedinfo small{color:#8a6c48}
 /* 토양 (2-4) */
 .soil-hint{display:block;margin-top:2px;font-size:11px;font-weight:600;opacity:.85}
+/* 목장 관리 (3단계) */
+.rk-wrap{max-width:900px;margin:0 auto;display:grid;gap:10px}.rk-note{margin:0;color:#8a6c48;font-size:13px}
+.rk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+.rk-card{display:grid;gap:6px;padding:10px 12px;border-radius:14px;background:#fff9e8;border:2px solid #ead8b0}.rk-card>.small-btn{justify-self:end}
+.rk-top{display:flex;gap:10px;align-items:center}.rk-top>div{display:grid;gap:2px;flex:1}.rk-top b{color:#5b3f24}.rk-top small{color:#8a6c48;font-size:12px}
+.rk-top .rk-ico .item-art,.rk-top .rk-ico{width:36px;height:36px}.rk-top.big{padding:10px;border-radius:14px;background:#f6ead0}
+.rk-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.rk-bar{position:relative;display:flex;align-items:center;height:18px;border-radius:9px;background:#ead8b0;overflow:hidden}.rk-bar i{position:absolute;inset:0 auto 0 0;border-radius:9px}.rk-bar em{position:relative;z-index:1;font-style:normal;font-size:11px;font-weight:700;color:#3b2a1c;padding-left:8px;line-height:1;text-shadow:0 1px 0 #fff9e8aa}
+.rk-chips,.rk-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rk-chip{font-size:11px;padding:2px 8px;border-radius:9px;background:#f1e2c6;color:#6d5430;font-weight:600}
+.rk-chip.ok{background:#e1edcb;color:#3f6a24}.rk-chip.bad{background:#f4d4d0;color:#a33a32}.rk-chip.warn{background:#f6e2a6;color:#7a5a14}.rk-chip.gold{background:#f6e2a6;color:#7a5a14}
+.rk-house{display:grid;gap:8px;padding:12px;border-radius:14px;background:#fff9e8;border:2px solid #ead8b0}.rk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rk-row>div{display:grid;flex:1}.rk-row small{color:#8a6c48}
+.rk-buy{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rk-buy small{color:#8a6c48;font-weight:700}
+.rk-name{display:flex;gap:6px}.rk-name input{flex:1;font:inherit;padding:6px 10px;border-radius:10px;border:2px solid #d9bf8f;background:#fff9e8}
+.rk-log{margin:0;padding-left:18px;color:#6d5430;font-size:13px;display:grid;gap:2px}
+.rk-tree{display:grid;gap:4px}.rk-node{margin-left:calc(var(--d) * 18px)}.rk-node>span{display:inline-flex;gap:6px;align-items:baseline;padding:3px 10px;border-radius:9px;background:#f6ead0;color:#5b3f24;font-weight:700;font-size:13px}.rk-node>span small{color:#8a6c48;font-weight:400}
+.rk-kids{display:grid;gap:4px;margin-top:4px;border-left:2px dashed #d9bf8f}

@@ -160,7 +160,8 @@
   // 요리·제작: 재료 레벨의 평균을 완성품이 이어받는다.
   const baseCraft = F.craft;
   F.craft = (s, id) => {
-    const { r } = use(s, () => baseCraft(s, id), { ...mode(s), level: (gid, taken) => avg(taken) });
+    // 3-8: 특상·최상 재료(작물·축산물)를 쓰면 요리 레벨이 +1·+2 더 붙어 회복이 오른다
+    const { r } = use(s, () => baseCraft(s, id), { ...mode(s), level: (gid, taken) => avg(taken) + Math.max(0, ...Object.keys(taken).map(qOf)) });
     return r;
   };
   // 먹기: 높은 레벨 요리일수록 더 회복
