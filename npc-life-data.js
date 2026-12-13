@@ -58,7 +58,7 @@
       ['bard', '수프도 화염방사기로 끓이면……'],
       ['sebastian', '냄비째 증발합니다.'],
       ['bard', '증발하면 설거지가 없잖아. 이득이야.'],
-      ['sebastian', '……내일 바르도의 주방 출입은 제 허락제로 하겠습니다.']
+      ['sebastian', '……바르도의 주방 출입을 허락제로 바꾸는 게 나을까요.']
     ]],
     ['late_snack', '야식 원정대', { at: 'kitchen', who: ['bard', 'meyrin', 'tanaka'], act: { bard: 'cook', meyrin: 'eat', tanaka: 'tea' }, from: 1230, to: 1290, cool: 8 }, [
       ['bard', '쉿. 이 시간 주방은 우리 거야. 빵 한 덩이만 굽자.'],
@@ -142,18 +142,6 @@
       ['bard', '신문에 나면 유명해지는 거잖아. 좋은 거야.'],
       ['tanaka', '호호호. 수배 전단도 유명하긴 하지요.']
     ]],
-    ['chess_evening', '저녁의 체스 한 판', { at: 'staffHall', who: ['bard', 'tanaka'], act: { bard: 'sit', tanaka: 'sit' }, from: 1140, to: 1260 }, [
-      ['bard', '타나카 씨, 오늘은 이길 거야.'],
-      ['tanaka', '호호호. 그럼 말부터 놓아 보시지요.'],
-      ['bard', '말이 왜 이렇게 작아. 이 머리 큰 걸로 한 번에 다 쓸어 버리면 되지?'],
-      ['tanaka', '그건 체스가 아니라 볼링입니다.'],
-      ['bard', '(와르르) 봐, 타나카 씨 왕 쓰러졌어. 내가 이겼어!'],
-      ['tanaka', '호호호. 제 왕은 바르도 찻잔 안에 들어가 있습니다.'],
-      ['bard', '……어쩐지 아까부터 차가 씹히더라.']
-    ], { lines: [['bard', '피니, 내 편 해 줘. 뭘 움직이면 돼?']], choices: [
-      ['제일 큰 말을 움직이라고 한다', { bard: 1 }, [['tanaka', '호호호. 그건 체스판 옆에 놓인 촛대입니다.'], ['bard', '촛대도 크니까 세잖아!']]],
-      ['타나카 씨 편을 든다', { tanaka: 2 }, [['bard', '배신자! ……그럼 나도 타나카 씨 편 할래.'], ['tanaka', '호호호. 그럼 상대가 없군요.']]]
-    ] }],
     ['wine_cellar', '포도주 저장고 점검', { at: 'silver', who: ['tanaka', 'sebastian'], act: { tanaka: 'read', sebastian: 'carry' }, from: 1080, to: 1230, cool: 8 }, [
       ['sebastian', '타나카 씨, 지난 겨울에 들인 보르도가 두 병 모자랍니다.'],
       ['tanaka', '호호호. 한 병은 바르도가 요리에 썼다더군요.'],
@@ -161,16 +149,16 @@
       ['tanaka', '그 요리에 불이 붙어서 끄는 데 썼답니다.'],
       ['sebastian', '포도주로 불을 끄면 불이 커집니다.'],
       ['tanaka', '호호호. 그래서 주방 커튼이 새것이지요.'],
-      ['sebastian', '……장부에는 "소화 실패"라고 적겠습니다.']
+      ['sebastian', '……재고표에는 "소화 실패"라고 적겠습니다.']
     ]],
-    ['steward_ledger', '서재의 장부', { at: 'study', who: ['ciel', 'tanaka'], act: { ciel: 'read', tanaka: 'tea' }, from: 540, to: 720 }, [
+    ['steward_ledger', '서재의 낮잠', { at: 'study', who: ['ciel', 'tanaka'], act: { ciel: 'read', tanaka: 'tea' }, from: 540, to: 720 }, [
       ['ciel', '타나카, 지난달 사탕 공장 원료비가 왜 이렇게 올랐지?'],
       ['tanaka', '사탕무 작황이 나빴다고 들었습니다. 날씨 탓이지요.'],
       ['ciel', '그럼 공급처를 하나 더 알아봐.'],
       ['tanaka', '호호호…….'],
       ['ciel', '……타나카? 자는 거야?'],
       ['tanaka', '호…… 호호…… (쿨쿨)'],
-      ['ciel', '찻잔 든 채로 자지 마. 장부에 다 쏟잖아. ……세바스찬! 새 장부!']
+      ['ciel', '찻잔 든 채로 자지 마. 종이에 다 쏟잖……세바스찬! 좀 어떻게 해 봐!']
     ]],
 
     // ───────── 스네이크 ─────────
@@ -198,12 +186,12 @@
 
     // ───────── 시엘과 세바스찬 ─────────
     ['morning_brief', '오늘의 일정', { at: 'cielRoom', who: ['ciel', 'sebastian'], act: { ciel: 'sit', sebastian: 'read' }, from: 390, to: 450 }, [
-      ['sebastian', '오늘은 오전에 팬텀 사 장부, 오후에 바이올린 수업, 그 사이에 사용인들의 사고가 세 건 있겠습니다.'],
+      ['sebastian', '오늘은 오전에 팬텀 사 서류 결재, 오후에 바이올린 수업, 그 사이에 사용인들의 사고가 세 건 있겠습니다.'],
       ['ciel', '사고가 일정에 들어가 있어?'],
       ['sebastian', '빠진 날이 없어서 넣어 두었습니다.'],
       ['ciel', '바이올린은 다음 주로 미뤄.'],
       ['sebastian', '네. ……(쾅) 방금 첫 번째 사고가 일정보다 일찍 왔군요.'],
-      ['ciel', '……장부는 사고 사이사이에 가져와.']
+      ['ciel', '……서류는 사고 사이사이에 가져와.']
     ]],
     ['window_garden', '창밖의 정원', { at: 'study', who: ['ciel', 'sebastian'], act: { ciel: 'window', sebastian: 'tea' }, from: 840, to: 930, w: 'sunny', need: 'opened', cool: 8 }, [
       ['ciel', '세바스찬, 저기서 땅을 파는 건 피니야, 두더지야?'],
@@ -239,12 +227,12 @@
       ['soma', '치사해!!']
     ]],
     ['edward_fencing', '결투 신청', { at: 'anchor:edward', who: ['edward', 'ciel'], act: { edward: 'sit', ciel: 'read' }, guests: ['edward'], cool: 12 }, [
-      ['edward', '시엘 팬텀하이브! 리지 약혼자 자격을 걸고 결투를 신청한다!'],
+      ['edward', '시엘 팬텀하이브! 매제 자격을 걸고 결투를 신청한다!'],
       ['ciel', '또야? 이번 달만 세 번째야.'],
       ['edward', '이번엔 진검이다. 칼 한 번 제대로 못 쥐는 놈한테 리지를 맡길 수 없어.'],
       ['ciel', '세바스찬이 대신 받을 거야.'],
       ['edward', '대리인은 반칙이야!'],
-      ['ciel', '그럼 리지한테 대신 받으라고 하지. 리지가 너보다 잘하잖아.'],
+      ['ciel', '그럼 리지한테 대신 받으라고 하지 뭐. 리지가 너보다 잘하잖아.'],
       ['edward', '……그건 반칙 이상이야.']
     ]],
 
@@ -267,16 +255,16 @@
       ['sebastian', '아침에 오븐이 폭발했습니다.'],
       ['frances', '오븐이 폭발하는 집안이 어디 있나!'],
       ['sebastian', '이 집입니다.'],
-      ['frances', '……다음 주까지 전부 바로잡도록. 머리까지.']
+      ['frances', '……다음 주까지 전부 바로잡도록. 그 밉살맞은 얼굴에 지저분한 머리까지.']
     ]],
     ['queens_butlers', '식당의 두 집사', { at: 'anchor:grey', who: ['grey', 'phipps'], act: { grey: 'eat', phipps: 'sit' }, guests: ['grey', 'phipps'], cool: 9 }, [
-      ['grey', '핍스, 이 저택 의자 딱딱해. 폐하 궁보다 더.'],
+      ['grey', '핍스, 이 저택 의자 딱딱해. 승차감 최악이야.'],
       ['phipps', '앉으러 온 게 아니다.'],
-      ['grey', '그럼 뭐 하러 왔는데? 간식?'],
-      ['phipps', '서류.'],
+      ['grey', '그럼 뭐 하러 왔는데? 간식 받으러?'],
+      ['phipps', '당연히, 여왕 폐하의 친서를 전하기 위해서지.'],
       ['grey', '재미없어. 나는 주방 가서 간식이나 찾아올게.'],
       ['phipps', '그 주방은 오늘 아침에 폭발했다고 들었다.'],
-      ['grey', '……서류나 전하자.']
+      ['grey', '……그 셰프는 왜 안 잘리는 거지?']
     ]],
     ['soma_garden', '왕자의 정원 산책', { at: 'anchor:soma', who: ['soma', 'meyrin'], act: { soma: 'window', meyrin: 'carry' }, guests: ['soma'], w: 'sunny', cool: 9 }, [
       ['soma', '메이린! 피니는 어디 있어? 정원 구경시켜 달라고 할 거야.'],
@@ -346,7 +334,7 @@
       ['bard', '불이 빨리 붙잖아.'],
       ['sebastian', '고기는 어떻게 됩니까.'],
       ['bard', '같이 날아가.'],
-      ['sebastian', '……연못 옆에서 하세요. 고기는 제가 굽고, 바르도는 연못에 들어가 계시고요.']
+      ['sebastian', '……연못 옆에서 하세요. 고기는 제가 굽고, 당신은 연못에 들어가 계세요.']
     ]],
     ['ranch_visit', '목장 구경', { at: 'ranch', who: ['snake', 'meyrin'], act: { snake: 'pet', meyrin: 'pet' }, from: 780, to: 1020, w: 'sunny', need: 'ranch', cool: 8 }, [
       ['meyrin', '닭들이 저를 쫓아옵니다요! 살려 주십시오요!'],
@@ -533,7 +521,7 @@
         ['ciel', '……방금 그건.'],
         ['sebastian', '주방입니다. 바르도가 스콘을 데우려던 것 같군요. 잠시 실례하겠습니다.'],
         ['ciel', '스콘 하나 데우는 데 왜 폭발이 필요해.'],
-        ['sebastian', '그 질문은 제가 이 저택에 온 첫날부터 하고 있습니다.']] }
+        ['sebastian', '그 질문은 바르도에게 불을 쥐여 준 첫날부터 하고 있습니다.']] }
     ]],
     ['tasting', '주방 시식회', { at: 'kitchen', who: ['bard', 'meyrin', 'tanaka', 'sebastian'], act: { bard: 'cook', meyrin: 'eat', tanaka: 'eat', sebastian: 'read' }, time: 840, dow: [5], need: 'opened' }, [
       { title: '시식회 · 감자 세 가지', lines: [
@@ -549,14 +537,14 @@
         ['meyrin', '숟가락이 수프에 서 있습니다요. 넘어지지 않습니다요.'],
         ['sebastian', '바르도, 이 수프는 왜 씹힙니까.'],
         ['bard', '당근을 통째로 넣었어. 정원 거라 단단해.'],
-        ['sebastian', '당근이 아니라 냄비 바닥입니다.']] },
+        ['sebastian', '당근이 아니라 냄비 바닥인 것 같은데요?']] },
       { title: '시식회 · 손님용 디저트', lines: [
         ['sebastian', '다음 주 손님 디저트를 정합니다. 바르도는 손대지 마시고, 의견만 주세요.'],
         ['bard', '의견: 불을 붙여서 내면 멋있어.'],
         ['tanaka', '호호호. 크레프 쉬제트 말이군요. 그건 정말 불을 붙이지요.'],
         ['bard', '거봐! 내가 옳았어! (화르륵)'],
         ['meyrin', '바르도 씨 눈썹이 없어졌습니다요!'],
-        ['sebastian', '……불은 앞으로도 제가 붙입니다.']] }
+        ['sebastian', '……불은 앞으로도 제가 붙이겠습니다.']] }
     ]],
     ['garden_meeting', '정원 관리 회의', { at: 'office', who: ['sebastian', 'tanaka'], act: { sebastian: 'read', tanaka: 'tea' }, time: 510, dow: [1], need: 'opened' }, [
       { title: '정원 회의 · 물 주기 순서', lines: [
@@ -649,19 +637,19 @@
     ]],
     ['seasonal', '계절별 특별 모임', { at: 'dining', who: ['sebastian', 'ciel', 'bard', 'meyrin', 'tanaka'], act: { sebastian: 'carry', ciel: 'eat', bard: 'eat', meyrin: 'eat', tanaka: 'eat' }, time: 1110, seasonDay: 27, need: 'opened' }, [
       { title: '봄의 끝 · 첫 수확 만찬', season: 0, lines: [
-        ['sebastian', '봄을 보내는 저녁입니다. 오늘은 사용인도 같은 식탁에 앉습니다. 도련님의 허락입니다.'],
+        ['sebastian', '봄을 보내는 저녁입니다. 오늘은 사용인도 같은 식탁에 앉죠. 도련님이 허락해 주셨습니다.'],
         ['ciel', '한 번뿐이야. 다음 계절까지.'],
         ['bard', '이 순무, 우리 정원 거지? 크기가 주먹만 해.'],
         ['meyrin', '피니 씨 주먹만 합니다요. 그러니까 아주 큽니다요. ……앗, 소스 그릇이.'],
         ['sebastian', '도련님 바지는 제가 갈아입혀 드리겠습니다. 바르도, 그 순무에 불은 붙이지 마세요.'],
-        ['ciel', '……다음 계절엔 따로 먹어.']] },
+        ['ciel', '……이제 이거 하지 말자.']] },
       { title: '여름의 끝 · 정원 등불 저녁', season: 1, lines: [
         ['ciel', '정원에 등을 단 건 누구 생각이지?'],
         ['meyrin', '피니 씨입니다요! 벌레가 등불로 가니까 사람은 안 물린답니다요.'],
         ['bard', '대신 등불이 벌레 범벅이야.'],
         ['meyrin', '등불 하나가 기울었습니다요! 제가 바로 세우겠습니다요!'],
         ['sebastian', '메이린, 손대지 마세요. ……늦었군요. 바르도, 물통.'],
-        ['ciel', '정원에서 밥 먹자고 한 사람, 다음부턴 말 안 들어.']] },
+        ['ciel', '정원에서 밥 먹자고 한 사람이 대체 누구야?']] },
       { title: '가을의 끝 · 수확 감사 저녁', season: 2, lines: [
         ['sebastian', '올가을 정원 수확량이 지난해의 세 배입니다.'],
         ['ciel', '지난해엔 정원사가 없었으니까. 비교가 안 되지.'],
