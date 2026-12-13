@@ -127,3 +127,6 @@
   #modal .modal-card::before {left:7px}
 }
 @media (prefers-reduced-motion:reduce){#modal .modal-card{animation:none}}
+/* '지금 할 일'은 초록 띠 대신 수첩에 붙인 노란 쪽지 */
+#modal .q-next {background:#fff1a8!important;color:#4f4020!important;border-radius:3px!important;transform:rotate(-.6deg);box-shadow:0 2px 0 #e6d47f,3px 6px 10px rgb(90 70 20 / .12)!important}
+#modal .q-next :is(span,p,small) {color:#4f4020!important}
