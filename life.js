@@ -500,7 +500,7 @@
   const lootText = loot => Object.keys(loot).length ? F.inventoryText(loot) : '없음';
   function deepPanel(s, icon) {
     const c = ensure(s).deep, run = c.run;
-    if (num(s.stats.enemiesDefeated) < 3) return `<div class="notice">덤불 너머로 좁은 길이 이어집니다. 숲의 침입자를 3명 제압하면 더 깊이 들어갈 수 있습니다. (${num(s.stats.enemiesDefeated)}/3)</div>`;
+    if (num(s.stats.enemiesDefeated) < 3) return `<div class="notice">덤불 너머로 좁은 길이 이어집니다. 아직은 들어갈 수 없습니다.</div>`;
     if (!run) return `<div class="notice">뒷숲보다 깊은 곳을 한 층씩 탐사합니다. 깊이 들어갈수록 귀한 것이 나오지만 침입자 잔당과 마주칠 수 있습니다.<br>가장 깊이 간 기록 · ${c.best}층 / ${DEEP_MAX}층</div>
       <div class="list-card"><h3>탐사 준비</h3><p>한 층을 들어갈 때마다 20분이 지나고, 채집에는 기력 6이 듭니다. 체력이 바닥나면 쓰러져서 모은 것의 절반을 잃습니다. 음식을 챙겨 가세요.</p>
       <p class="progress-copy">체력 ${s.player.hp}/${s.player.maxHp} · 기력 ${s.player.rp}/${s.player.maxRp}</p><button class="primary" data-content="deep:start" ${s.player.hp > 20 && s.minutes < 1200 ? '' : 'disabled'}>탐사 시작</button>

@@ -1948,8 +1948,7 @@
   function finnySay(text,ms=2600){finnyLine={text,until:performance.now()+ms};}
   window.finnySay=finnySay;
   function lockedPath(p){
-    finnySay('너무 멀리 가지 말자!');sfx('error');
-    if(p.lockedText)toast(p.lockedText);
+    finnySay('너무 멀리 가지 말자!');sfx('error');   // 언제·어떻게 열리는지는 미리 알려 주지 않는다
   }
   window.GardenContent?.extend?.({layers(s){
     if(!finnyLine||!S||s!==S)return [];
@@ -2663,9 +2662,12 @@
         const tr=n.travel,goal=tr.path[tr.i],dx=goal.x-n.x,dy=goal.y-n.y,d=Math.hypot(dx,dy),ox=n.x,oy=n.y;
         if(d<=(tr.outdoors ? .05 : 4)){tr.i++;tr.stuck=0;if(tr.i>=tr.path.length){n.x=goal.x;n.y=goal.y;n.travel=null;n.destination=null;n.restTime=2;if(n.faceTo)n.face=n.faceTo;if(n.leaving)n.gone=true;}}
         else{
-          const st=Math.min(d,(PACE[n.id]||72)*dt);moveEntity(n,dx/d*st,dy/d*st);
-          if(Math.hypot(n.x-ox,n.y-oy)<st*.2){if(Math.abs(dx)>4)moveEntity(n,Math.sign(dx)*st,0);if(n.x===ox&&Math.abs(dy)>4)moveEntity(n,0,Math.sign(dy)*st);}
-          if(Math.hypot(n.x-ox,n.y-oy)<st*.2){
+          const st=Math.min(d,(PACE[n.id]||72)*dt);
+          // 실내: 찾아 둔 길을 그대로 따라 걷는다. (예전에는 벽 판정에 걸리면 다음 꺾이는 곳으로 순간이동했다.)
+          if(!tr.outdoors){n.x+=dx/d*st;n.y+=dy/d*st;tr.stuck=0;}
+          else moveEntity(n,dx/d*st,dy/d*st);
+          if(tr.outdoors&&Math.hypot(n.x-ox,n.y-oy)<st*.2){if(Math.abs(dx)>4)moveEntity(n,Math.sign(dx)*st,0);if(n.x===ox&&Math.abs(dy)>4)moveEntity(n,0,Math.sign(dy)*st);}
+          if(tr.outdoors&&Math.hypot(n.x-ox,n.y-oy)<st*.2){
             tr.stuck+=dt;
             if(tr.stuck>.8){
               if(tr.outdoors)n.travel=npcTravel(n,tr.end);

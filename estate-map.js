@@ -451,7 +451,7 @@
       </div>
       <div class="em-notes">
         <div class="em-heading" aria-live="polite">${here&&!target?'지금 있는 곳':'목적지'}<strong>${target?.label||(here?currentName:names[dest])}</strong></div>
-        ${!here?`<div class="em-route"><strong>${blocked?'잠긴 구간이 있습니다':'첫 이동 · '+action}</strong>${blocked?`<small>${blocked.lockedText||'개방 조건을 확인해 주세요.'}</small>`:''}${routeRow}</div>`:target?'<div class="em-route">초록 점선을 따라가세요.</div>':''}
+        ${!here?`<div class="em-route"><strong>${blocked?'아직 갈 수 없습니다':'첫 이동 · '+action}</strong>${blocked?'<small>아직은 갈 수 없는 곳입니다.</small>':''}${routeRow}</div>`:target?'<div class="em-route">초록 점선을 따라가세요.</div>':''}
         ${target?buttonTo(id,'경로 지우기','em-clear'):''}
         ${rooms.length?`<div class="em-index"><b>방 찾기</b><div>${rooms.map(r=>`<button type="button" data-room="${r.id}" data-zone="${id}" class="${target?.id===r.id?'em-on':''}">${roomName(r)}</button>`).join('')}</div></div>`:`<div class="em-info">${detail}</div>`}
         ${quest?.ready&&home?buttonTo(home,'보고 · '+quest.giver+'  ›','em-quest'):''}
