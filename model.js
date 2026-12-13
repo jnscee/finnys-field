@@ -1339,9 +1339,21 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   // Korean object/subject particles chosen by the final syllable (받침).
   function josa(word, consonant, vowel) { const t = String(word || ''), c = t.charCodeAt(t.length - 1) - 0xac00; return t + (c >= 0 && c <= 11171 && c % 28 ? consonant : vowel); }
   function obtained(s, id) { try { hooks.obtain?.(s, id); } catch (e) { /* never block an item grant */ } }
+  // 가방에 처음 들어온 물건은 단축칸의 빈자리에 순서대로 자동 등록한다(씨앗·먹을거리 칸이 비었으면 그 칸부터).
+  function autoQuick(s, id) {
+    const type = ITEMS[id]?.type; if (!type || !['seed', ...GIFT_TYPES].includes(type)) return;
+    if (!Array.isArray(s.quickSlots)) return;
+    if (s.selectedSeed === id || s.selectedFood === id || s.quickSlots.includes(id)) return;
+    if (type === 'seed' && s.selectedSeed == null) { s.selectedSeed = id; return; }
+    if (type === 'food' && s.selectedFood == null) { s.selectedFood = id; return; }
+    const order = Array.isArray(s.hotbarOrder) ? s.hotbarOrder : Array.from({ length: 5 + QUICK_COUNT }, (_, i) => i);
+    for (const slot of order) if (slot >= 5 && s.quickSlots[slot - 5] == null) { s.quickSlots[slot - 5] = id; return; }
+  }
   function addItem(s, id, n = 1) {
     if (!Number.isSafeInteger(n) || n <= 0 || n > roomFor(s, id)) return false;
+    const fresh = !num(s.inventory[id]);
     s.inventory[id] = num(s.inventory[id]) + n;
+    if (fresh) autoQuick(s, id);
     obtained(s, id);
     return true;
   }
@@ -1360,7 +1372,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       const take = Math.min(n, roomFor(s, id));
       if (take) {
         packed[id] = take;
+        const fresh = !num(s.inventory[id]);
         s.inventory[id] = num(s.inventory[id]) + take;
+        if (fresh) autoQuick(s, id);
       }
       if (take < n) {
         stored[id] = n - take;
@@ -1881,5 +1895,5 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   window.FarmModel = { AFFINITY, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
-    syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
+    autoQuick, syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

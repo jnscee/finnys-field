@@ -760,7 +760,7 @@
     nearbyMap='';lastPaintKey='';movementTiming.last=0;
     portalArmed=false;portalPush=0;effects=[];projectiles=[];clearInput();miniDirty=true;cooldown=0;dodgeTime=0;invincible=.8;S.player.moving=false;S.player.attackT=0;
     selectedSlot=Math.max(0,Math.min(tools.length-1,S.activeSlot||0));syncSelectedTool();
-    window.GardenContent?.schedule?.(S);schedulePhase=Math.floor(S.minutes/30);
+    window.GardenContent?.schedule?.(S);schedulePhase=Math.floor(S.minutes/10);
     const m=map();
     npcs=m.objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)).map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
     enemies=[...(m.spawns||[]),...(window.GardenContent?.extraSpawns?.(S,S.mapId)||[])].filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&(e.bossFlag?S.flags[e.bossFlag]:S.flags.campCleared))).map((e,i)=>({...e,poacher:['deepwoods','ruins'].includes(S.mapId),kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
@@ -1606,8 +1606,8 @@
       detail=`<div class="cw-hero">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><p>${esc((it.description||'').replace(/^체력 \d+ · 기력 \d+ 회복\.\s*/,''))}</p></div></div>
         <div class="cw-stats">${it.hp?`<span class="hp">${px('ui_heart')}체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">${px('ui_energy')}기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">${px('ui_energy')}기력 −${r.rp}</span><span class="time">${px('ui_clock')}${mins}분</span></div>
         <h4>재료</h4><ul class="cw-ings">${rows}</ul>
-        <p class="cw-clock">지금 ${clockText(S.minutes)} → 다 되면 ${clockText(S.minutes+mins)}</p>
-        <button class="primary cw-go" data-craft="${r.id}" ${why?'disabled':''}>${why||`요리하기 · ${mins}분`}</button>${batch}`;
+        <div class="cw-act"><button class="primary cw-go" data-craft="${r.id}" ${why?'disabled':''}>${why||`요리하기 · ${mins}분`}</button>${batch}
+        <p class="cw-clock">지금 ${clockText(S.minutes)} → 다 되면 ${clockText(S.minutes+mins)}</p></div>`;
     }else if(r){
       const who=TEACH[r.learn?.teacher]||'누군가';
       const rest=(r.learn?.hint||'').split(' · ').filter(x=>!/친밀도/.test(x)).join(' · ');
@@ -2663,8 +2663,8 @@
   function updateNPCs(dt,time){
     updateMarks(time||performance.now());
     for(const n of [...npcs,...buddies])if(n.flinch>0)n.flinch=Math.max(0,n.flinch-dt);
-    const reschedule = schedulePhase !== Math.floor(S.minutes/30);
-    schedulePhase = Math.floor(S.minutes/30);
+    const reschedule = schedulePhase !== Math.floor(S.minutes/10);   // 10분마다 일과표를 본다(바뀐 사람만 움직인다)
+    schedulePhase = Math.floor(S.minutes/10);
     const changed = reschedule && window.GardenContent?.schedule?.(S);
     const crossed = window.GardenContent?.advanceArrivals?.(S,tick);
     if (changed || crossed) {

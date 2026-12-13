@@ -225,7 +225,7 @@
   /* ================= 4. 여왕의 번견 의뢰 ================= */
   const week = s => Math.floor((s.day - 1) / 7);
   const MISSION_TEXT = {
-    hunt: (m) => `${{ woods: '뒷숲(야영지 포함)', deepwoods: '깊은 숲(폐허 포함)', maze: '검은 숲 미궁' }[m.map]}의 침입자 ${m.n}명 제압`,
+    hunt: (m) => `숲속 침입자 ${m.n}명 제압 (뒷숲·깊은 숲·미궁 어디서든)`,
     depth: m => `검은 숲 미궁 ${m.n}층까지 내려가기`,
     boss: m => `${BOSSES[m.n].name} 쓰러뜨리기 (미궁 ${m.n}층)`,
     defend: m => `${m.dayName} 밤 8시 이후 뒤뜰에 숨어드는 침입자 ${m.n}명 막기`
@@ -233,7 +233,7 @@
   function makeMissions(s) {
     const b = st(s), w = week(s), r = k => R(w * 13 + 7, k), best = b.maze.best, list = [];
     const huntMap = s.flags?.mazeOpen && r(1) < .5 ? 'maze' : s.flags?.deepOpen && r(1) < .8 ? 'deepwoods' : 'woods';
-    list.push({ kind: 'hunt', map: huntMap, n: huntMap === 'maze' ? 8 : 6, got: 0 });
+    list.push({ kind: 'hunt', map: huntMap, n: 6, got: 0 });
     if (s.flags?.mazeOpen) {
       const nextBoss = [5, 10, 15, 20].find(f => !s.flags['mazeBoss' + f]);
       if (nextBoss && best >= nextBoss - 2) list.push({ kind: 'boss', n: nextBoss, got: 0 });
@@ -246,11 +246,12 @@
   }
   const missionsOpen = s => num(s.stats?.enemiesDefeated) >= 3;
   function missions(s) { const b = st(s); if (missionsOpen(s) && b.missions.week !== week(s)) makeMissions(s); return b.missions.list; }
-  const HUNT_AREA = { woods: ['woods', 'camp'], deepwoods: ['deepwoods', 'ruins'], maze: ['maze'] };
+  // 숲(뒷숲·야영지·깊은 숲·폐허·미궁)에서 잡은 침입자는 맵 구분 없이 모두 센다
+  const FOREST = ['woods', 'camp', 'deepwoods', 'ruins', 'maze'], inForest = id => FOREST.includes(id) || !!F.MAPS[id]?.wild;
   function progress(s, e) {
     for (const m of missions(s)) {
       if (m.done) continue;
-      if (m.kind === 'hunt' && (HUNT_AREA[m.map] || [m.map]).includes(s.mapId)) m.got++;   // 같은 지역 안쪽 맵(야영지·폐허)에서 잡은 것도 센다
+      if (m.kind === 'hunt' && inForest(s.mapId)) m.got++;
       if (m.kind === 'defend' && s.mapId === 'garden' && s.day === m.day && e.defender) m.got++;
       if (m.kind === 'boss' && e.bossFlag === 'mazeBoss' + m.n) m.got = 1;
       if (m.kind === 'depth') m.got = st(s).maze.best;

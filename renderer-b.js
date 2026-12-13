@@ -827,7 +827,8 @@
         fill(d,0,0,480,256,frost?'#d7eee878':'#102f3447');
         this.bHorizon={frost,tree:views[0],pattern:c.createPattern(woods,'repeat')};
       }
-      const p=project(v,0,0),z=2*v.zoom;
+      // 3D(원근) 화면에서는 바깥 숲 배경을 화면에 고정한다: 땅과 다른 속도로 미끄러지면 멀미가 난다.
+      const z=2*(this.presentation.perspective?(this.width<600?.86:1.04):v.zoom),p=this.presentation.perspective?{x:0,y:0}:project(v,0,0);
       const x=Math.round(p.x)%(480*z),y=Math.round(p.y)%(256*z);
       c.save();c.translate(x,y);c.scale(z,z);
       c.fillStyle=this.bHorizon.pattern||'#2b5442';

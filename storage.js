@@ -66,7 +66,7 @@
     const k = Math.min(n, F.roomFor(s, id)); if (k <= 0) return 0;
     if (b.id === 'c0') return F.withdraw(s, id, k).ok ? k : 0;
     if (num(b.items[id]) < k) return 0;
-    const go = () => { b.items[id] -= k; if (!b.items[id]) delete b.items[id]; s.inventory[id] = num(s.inventory[id]) + k; return k; };
+    const go = () => { b.items[id] -= k; if (!b.items[id]) delete b.items[id]; const fresh = !num(s.inventory[id]); s.inventory[id] = num(s.inventory[id]) + k; if (fresh) F.autoQuick?.(s, id); return k; };
     return window.GardenVariety ? window.GardenVariety.transfer(s, b.id, 'bag', id, go) : go();
   }
   function sortItems(items) {

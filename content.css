@@ -903,3 +903,9 @@ body.farm-editing :is(.mobile-actions,#acPhone,#contextHint,#toolbar){visibility
   .farm-edit .fe-types{flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
   .farm-edit .fe-type{flex:none}
 }
+/* 요리 버튼은 재료 바로 아래에, 패널이 넘쳐도 아래에 붙어 보이게 */
+.cw-detail .cw-act{position:sticky;bottom:-14px;display:grid;gap:6px;margin:2px -14px -14px;padding:10px 14px 12px;background:linear-gradient(rgb(255 250 240 / 0),#fffaf0 14px)}
+.cw-detail .cw-act .cw-go{margin-top:0;min-height:52px;font-size:17px}
+.cw-detail .cw-act .cw-clock{text-align:center}
+@media (max-width:900px),(max-height:520px){.cw-detail .cw-act{position:static;margin:0;padding:2px 0 0;background:none}.cw-detail .cw-act .cw-go{min-height:46px}}
+.cw-detail .cw-act .cw-go:disabled{background:#e8e1d0;color:#9a8f76;box-shadow:none}
