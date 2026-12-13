@@ -14,21 +14,7 @@
   // cultivar, dialogue and events are not quotations or claims about canon.
   // Scenes acknowledge model milestones; they grant no rewards or quest flags.
   const chapters = [
-    {
-      id: 'three_rows', title: '세 칸의 기준', mapId: 'garden', location: '뒤뜰 정원', npc: 'sebastian',
-      requires: ['prepare'], related: ['prepare'], alternateDay: 2,
-      hint: '밭 준비를 보고하거나 둘째 날을 맞이하세요.',
-      summary: '첫 세 칸을 시험 재배의 기준으로 삼고, 주방에 보낼 수확량부터 확인하기로 했다.',
-      lines: facts => [
-        said('sebastian', q(facts, 'prepare') ? '피니, 처음 심은 세 칸은 그대로 살펴 두세요. 팬텀사에 보낼 재배 기록의 기준으로 쓰겠습니다.' : '피니, 우선 밭 세 칸부터 준비해 주세요. 팬텀사에 보낼 재배 기록의 기준으로 쓸 생각입니다.'),
-        said('finnian', '[기쁨] 기록이요? 그럼 제일 큰 순무부터 뽑아 오면 되죠?'),
-        said('sebastian', '[당황] 다 자라기 전에 뽑으면 기록할 것이 없습니다.'),
-        said('finnian', '[놀람] 아, 그럼 다 자랄 때까지 옆에서 지켜볼게요! 밤새요!'),
-        said('sebastian', '주무세요. 순무는 피니가 자는 동안에도 자랍니다.'),
-        said('finnian', '정말요? 순무는 성실하네요!'),
-        said('sebastian', '[기쁨] 피니보다는요. 첫 순무 세 개는 주방에 보내겠습니다. 그걸 보고 다음 일을 정하지요.')
-      ]
-    },
+    // 'three_rows'(세 칸의 기준)는 세바스찬 튜토리얼과 같은 내용을 되풀이해서 뺐다.
     {
       id: 'kitchen_spec', title: '주방에서 필요한 것', mapId: 'hall', location: '저택 1층 주방', npc: 'bard',
       requires: ['firstHarvest'], related: ['firstHarvest', 'pantryDelivery'],
