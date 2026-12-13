@@ -51,11 +51,11 @@ for (let d = 10; d < 70; d++) {
   }
 }
 assert(seen.size >= 30, '여러 날 동안 다양한 이벤트 ' + seen.size);
-// 반복 방지: 같은 일상 이벤트는 쉬는 날(cool) 안에 다시 나오지 않는다
+// 반복 방지: 같은 일상 이벤트는 최소 3일(대부분 cool 일수) 안에 다시 나오지 않는다
 {
   const last = {};
   S.content.npcLife = {};
-  for (let d = 100; d < 160; d++) { S.day = d; for (const e of N.plan(S)) if (e.k === 'e') { const cool = N.EV[e.id][2].cool || 7; if (last[e.id]) assert(d - last[e.id] >= cool, e.id + ' 반복'); last[e.id] = d; } }
+  for (let d = 100; d < 160; d++) { S.day = d; for (const e of N.plan(S)) if (e.k === 'e') { if (last[e.id]) assert(d - last[e.id] >= 3, e.id + ' 반복'); last[e.id] = d; } }
 }
 // 정기 모임 연속 에피소드: 열릴 때마다 다음 화
 {
@@ -92,7 +92,7 @@ assert.equal(N.lineIndex(ev, 601), -1); assert.equal(N.lineIndex(ev, 603), 0); a
   S.day = d; S.weather = 'sunny';
   const base = G.guestBasePose(S, 'lizzy', 661);
   if (base) {
-    const e2 = { k: 'e', id: 'lizzy_ribbons', start: 660, len: 30 };
+    const e2 = { k: 'e', id: 'lizzy_tea', start: 660, len: 30 };
     S.content.npcLife.plan = { day: S.day, list: [e2] };
     const p = N.place(S, e2), slot = p.who.lizzy;
     const at = m => N.guestPose(S, 'lizzy', m, G.guestBasePose(S, 'lizzy', m), x => G.guestBasePose(S, 'lizzy', x));

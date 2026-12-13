@@ -72,9 +72,12 @@
     // 일상 이벤트 3~5건
     const want = 3 + hash(s.day, 'n') % 3, order = D.EVENTS.map(e => e[0]).sort((a, b) => hash(s.day, a) - hash(s.day, b));
     let n = 0;
-    for (const id of order) {
-      if (n >= want) break;
-      const c = EV[id][2], len = c.len || 30, cool = c.cool || 7;
+    // 1차: 쉬는 기간(cool)이 지난 것 / 2차: 3건이 안 차면 가장 오래 쉰 것부터(최소 3일은 쉰다)
+    const second = order.slice().sort((a, b) => num(L.last[a]) - num(L.last[b]));
+    for (const [id, pass] of [...order.map(id => [id, 1]), ...second.map(id => [id, 2])]) {
+      if (n >= (pass === 1 ? want : 3)) { if (pass === 1) continue; break; }
+      if (list.some(e => e.k === 'e' && e.id === id)) continue;
+      const c = EV[id][2], len = c.len || 30, cool = pass === 1 ? (c.cool || 7) : 3;
       if (L.last[id] && s.day - L.last[id] < cool) continue;
       const times = TIMES.filter(t => c.from === undefined || (t >= c.from && t <= c.to)).sort((a, b) => hash(s.day, id, a) - hash(s.day, id, b));
       const t = times.find(t => list.filter(e => e.start < t + len && t < e.start + e.len).length < 2 && !busy(c.who, t, t + len) && okAt(s, c, t, len));
