@@ -1572,9 +1572,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       if (p.growth < c.days) return result(false, `${c.name} · 수확까지 ${c.days - p.growth}일${p.watered ? ' · 오늘 물 주기 완료' : ' · 물이 필요해요'}`);
       const sample=p.boxTrial && s.flags.boxStage===1;
       const item = sample?'box_sample':p.crop;
-      if (!addItem(s, item)) return bagFull();
+      const more = sample ? 0 : Math.max(0, (c.yield || 1) - 1);
+      // 수확량이 여럿이면 모두 들어갈 자리가 있을 때만 거둔다(첫 개만 들어가고 나머지가 사라지던 문제).
+      if (roomFor(s, item) < 1 + more || !addItem(s, item)) return bagFull();
       if(sample){s.flags.boxStage=2;p.boxTrial=false;}
-      const more = sample ? 0 : Math.max(0, (c.yield || 1) - 1); for (let k = 0; k < more; k++) addItem(s, item);
+      if (more) addItem(s, item, more);
       s.stats.harvested++; gainSkill(s, 'farming', 8);
       if (c.regrow) p.growth = c.days - c.regrow;
       else { p.crop = null; p.growth = 0; }
