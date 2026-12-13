@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2315382c'/%3E%3Cpath d='M17 42C12 13 45 13 50 13c0 27-16 35-33 29Z' fill='%23b3cd74'/%3E%3Cpath d='M15 51 39 27' stroke='%23f9e8ad' stroke-width='4'/%3E%3C/svg%3E">
   <link rel="preload" href="assets/jua-korean-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/title-estate-cast.webp?v=4" as="image">
+  <link rel="preload" href="assets/title-estate-cast.webp" as="image">
   <link rel="stylesheet" href="style.css?v=22">
   <link rel="stylesheet" href="garden.css?v=38">
   <link rel="stylesheet" href="menus.css?v=16">
@@ -48,7 +48,7 @@
       </aside>
       <button class="minimap-frame glass" id="miniMapBtn" aria-label="지역 지도 열기" title="지도 (M)"><canvas id="minimap" width="180" height="126" aria-label="현재 지역 미니맵"></canvas><span>M</span></button>
       <div class="bottom-hud"><div class="toolbar-caption"><div id="contextHint" class="context-hint hidden"></div><div class="tool-label" id="toolLabel">괭이 <span>좌클릭 / C · 빈 밭 경작</span></div><button id="seedPicker" class="seed-picker glass" title="심을 씨앗 고르기">순무 씨앗 <b>12</b></button></div><div id="toolbar" class="toolbar glass" aria-label="농기구 선택"></div></div>
-      <div id="mobileControls"><div id="joystick" aria-label="이동 조이스틱"><i id="joystickKnob"></i></div><div class="mobile-actions"><button id="mobileDodge" aria-label="회피">회피</button><button id="mobileAttack" aria-label="공격">공격</button><button id="mobileAction" aria-label="도구 사용 또는 대화">사용</button></div></div>
+      <div id="mobileControls"><div id="joystick" aria-label="이동 조이스틱"><i id="joystickKnob"></i></div><div class="mobile-actions"><button id="mobileHeavy" class="hidden" aria-label="괴력 충격">괴력</button><button id="mobileStone" class="hidden" aria-label="돌 던지기">돌</button><button id="mobileDodge" aria-label="회피">회피</button><button id="mobileAttack" aria-label="공격">공격</button><button id="mobileAction" aria-label="도구 사용 또는 대화">사용</button></div></div>
       <div id="saveStatus" class="save-status">저장되었습니다</div>
     </div>
     <output id="musicNotice" aria-live="polite" hidden></output>
@@ -138,7 +138,7 @@
       <nav class="past-game" aria-label="게임 버전"><a id="pcPreview" href="?preview=windows">Windows판 미리보기</a> · <a href="https://phantomhive-garden-finnian.aptlamb33.chatgpt.site/" target="_blank" rel="noopener">이전 버전</a></nav>
     </section>
     <section id="dialogue" class="dialogue hidden" role="dialog" aria-label="인물 대화"><div class="stage-cast" aria-hidden="true"><div id="stageFinnian" class="stage-left portrait finnian"></div><div id="dialoguePortrait" class="stage-right portrait sebastian"></div></div><div class="dialogue-box"><div id="dialogueName" class="dialogue-name"></div><p id="dialogueText" aria-live="polite"></p><div class="dialogue-footer"><span id="dialogueMeta"></span><button id="dialogueNext">계속 <kbd>X</kbd></button></div></div><div id="dialogueChoices" role="group" aria-label="대화 선택지"></div></section>
-    <section id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-shade"></div><div class="modal-card"><header><div><span id="modalEyebrow">FINNY’S GARDEN</span><h2 id="modalTitle">가방</h2></div><button id="closeModal" aria-label="창 닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6 18 18 M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></header><div id="modalTabs" class="modal-tabs"></div><div id="modalContent" class="modal-content"></div></div></section>
+    <section id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-shade"></div><div class="modal-card"><header><div><span id="modalEyebrow">FINNY’S GARDEN</span><h2 id="modalTitle">가방</h2></div><button id="closeModal" aria-label="창 닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6 18 18 M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3"/></svg></button><output id="modalFeedback" aria-live="polite" hidden></output></header><div id="modalTabs" class="modal-tabs"></div><div id="modalContent" class="modal-content"></div></div></section>
     <div id="dayTransition" aria-hidden="true"><span id="dawnHeading">아침</span><strong id="dawnDate"></strong></div><div id="fade" class="fade"></div>
     <div id="loading" class="loading">게임 로딩 중…</div>
   </main>
