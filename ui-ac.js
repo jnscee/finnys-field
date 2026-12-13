@@ -19,6 +19,7 @@
     ['journal:people', '사람들', '저택 사람들과 손님', () => true],
     ['journal:book', '기록', '도감 · 숙련 · 편지', () => true],
     ['map', '지도', '저택과 정원', () => true],
+    ['journal:feats', '업적', '이룬 일과 보상', () => true],
     ['cook', '요리책', '아는 조리법', () => true],
     ['journal:estate', '저택 정비', '고칠 곳 · 늘릴 곳', () => true],
     ['panel:ranch', '목장 관리', '동물 · 축사', s => !!(s.tutorial?.seen?.ranch || s.content?.ranch?.coop || s.content?.ranch?.barn)],
@@ -27,6 +28,7 @@
     ['panel:missions', '번견 의뢰', '토벌 · 미궁', s => (+s.stats?.enemiesDefeated || 0) >= 3]
   ];
   function phone(s) {
+    let ready = 0; try { ready = G.featsReady?.(s) || 0; } catch (_) {}
     const rows = INDEX.filter(a => { try { return a[3](s); } catch (_) { return false; } });
     // 첫 주에는 오늘 할 일, 그 뒤엔 밭 상태를 포스트잇으로(BlBl의 week-note를 수첩 모양으로).
     const guide=window.GardenTutorial?.firstWeek?.(s);
@@ -40,7 +42,7 @@
     const note=guide
       ? `<button class="week-note" data-open="journal:quests"><b>${s.day}일째 · ${guide.title}</b><span>${guide.detail}</span></button>`
       : `<button class="week-note" data-open="journal:field"><b>밭 살피기</b><span>수확 ${ripe}칸 · 물 주기 ${dry}칸</span></button>`;
-    return `${note}<div class="nb-index"><h3 class="nb-h">차례</h3><ol>${rows.map(([k, n, d], i) => `<li><button data-open="${k}"><b>${n}</b><i></i><small>${d}</small></button></li>`).join('')}</ol>
+    return `${note}<div class="nb-index"><h3 class="nb-h">차례</h3><ol>${rows.map(([k, n, d], i) => `<li><button data-open="${k}"><b>${n}${k === 'journal:feats' && ready ? `<em class="nb-badge">${ready}</em>` : ''}</b><i></i><small>${d}</small></button></li>`).join('')}</ol>
       <div class="nb-foot">${canEdit?'<button data-edit-garden="1">정원 편집</button>':''}<button data-open="saves">저장</button><button data-open="settings">설정</button><button data-command="title">시작 화면으로</button></div></div>`;
   }
   const basePanel = G.panel;

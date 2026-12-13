@@ -399,6 +399,10 @@
       ART[id] = { file, size: n * 100 + '% ' + n * 100 + '%', pos: (index % n * step) + '% ' + (Math.floor(index / n) * step) + '%' };
     });
   }
+  // 가로 한 줄에 128px 아이콘 3개(낚싯대·마요네즈·옷감)
+  ['fishing_rod', 'mayonnaise', 'cloth'].forEach((id, i) => {
+    ART[id] = { file: 'extra-items.webp', size: '300% 100%', pos: (50 * i) + '% 0%' };
+  });
   registerSheet('garden-goods.webp', 6, 'acorn aged_cheese amber apple_cordial blackberry bracken butter chai char crayfish curry_bun curry dried_mushroom fertilizer forest_lord funtom_rabbit goldfish honey iron_pan lace_curtain large_wool mistletoe old_coin pond_lord prime_star salmon shrimp silver_shears smelt smoked_fish sprinkler sweetfish tea_set truffle wool yarn');
   registerSheet('kitchen-goods.webp', 5, 'wheat_bread garlic_bread fried_chips pepper_stew beet_soup cauliflower_gratin rhubarb_pie grape_tart cranberry_scone melon_sorbet flour pepper_sauce sunflower_oil beet_pickle cranberry_jam rhubarb_jam melon_preserve ale wine guard_vest fine_gloves box_seed box_sample');
   // 1.8 그림(작물 10장·요리 35개·과일과 묘목 10개)

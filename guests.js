@@ -318,7 +318,24 @@
   }
   const visits = Object.fromEntries(Object.entries(ROUTES).map(([id,routes])=>
     [id,routes.map(route=>itinerary(id,route))]));
-  function sample(steps,elapsed,departing=false) {
+  // 축제 날에는 방문 손님이 전부 놀러 온다(평소 방문일이 아니어도). 여왕의 집사 둘은 이야기에서 만난 뒤부터.
+  const festDay = day => { const d = F.getSeason({ day }); return (G.FESTIVALS || []).some(f => f.season === d.index && f.day === d.day); };
+  const visitDay = (g, day) => g.when.includes(day % 14) || festDay(day);
+  G.guestVisitDay = (id, day) => !!GUESTS[id] && !GUESTS[id].resident && visitDay(GUESTS[id], day);
+  // 축제 날 같은 방에 여럿이 모여도 겹쳐 서지 않게, 머무는 자리만 손님마다 조금씩 벌린다(걸어가는 동안 서서히).
+  const SPREAD = Object.fromEntries(Object.keys(ROUTES).map((id, i) => [id, [((i % 3) - 1) * .8, (Math.floor(i / 3) - 1) * .5]]));
+  function sample(steps,elapsed,departing=false,spread=null) {
+    if (spread) for (let i = 0, e = elapsed; i < steps.length; i++) {
+      const st = steps[i];
+      if (e < st.duration) {
+        const stop = q => !!q && q.a === q.b && q.duration > 5;   // 머무는 자리(방·손님방)
+        const k = stop(st) ? 1 : stop(steps[i + 1]) ? e / st.duration : stop(steps[i - 1]) ? 1 - e / st.duration : 0;
+        const w = sample(steps, elapsed, departing);
+        if (w && k) { const x = w[1] + spread[0] * k, y = w[2] + spread[1] * k; if (F.canStand(w[0], x * T, y * T, 10)) { w[1] = x; w[2] = y; } }
+        return w;
+      }
+      e -= st.duration;
+    }
     for (const {a,b,duration,face,lane=0,doing} of steps) {
       if (elapsed<duration) {
         const t=elapsed/duration;
@@ -375,13 +392,13 @@
     const g=GUESTS[id];
     if (!g || (!g.resident && !F.opened(s))) return null;
     if (g.resident) { const e = snakeSlot(s); return e[2].slice(); }
-    if (id==='lizzy' && g.when.includes((s.day-1)%14)) {
+    if (id==='lizzy' && visitDay(g,s.day-1)) {
       if (minute<540) return overnightPose;
       return includeExit && minute<pickup ? sample(homeward,minute-540,true) : null;
     }
-    if (!g.when.includes(s.day%14) || minute<g.hours[0] || (g.gate && !g.gate(s))) return null;
+    if (!visitDay(g,s.day) || minute<g.hours[0] || (g.gate && !g.gate(s))) return null;
     if (minute>=g.hours[1]) return id==='lizzy'?overnightPose:null;
-    return sample(visits[id][s.weather==='rain'?1:0],minute-g.hours[0]);
+    return sample(visits[id][s.weather==='rain'?1:0],minute-g.hours[0],false,festDay(s.day)?SPREAD[id]:null);
   }
   // The carriage is shared by guests travelling together. It approaches
   // from the west, stops at the kerb, then continues east on the drive.
@@ -393,12 +410,12 @@
       const t=Math.max(0,approach,exit), distance=t*t*(2-t);
       return {x:stop.x+(approach>0?-1:1)*(stop.x+5)*distance, y:stop.roadY, open:t===0};
     };
-    if (GUESTS.lizzy.when.includes((s.day-1)%14)) {
+    if (visitDay(GUESTS.lizzy,s.day-1)) {
       const pickupCoach=run(pickup-6,pickup+1);
       if (pickupCoach) return pickupCoach;
     }
     for (const g of Object.values(GUESTS)) {
-      if (g.resident || !g.when.includes(s.day%14) || (g.gate && !g.gate(s))) continue;
+      if (g.resident || !visitDay(g,s.day) || (g.gate && !g.gate(s))) continue;
       const [start,end]=g.hours;
       const coach=run(start,start+5) || (g!==GUESTS.lizzy && run(end-6,end+1));
       if (coach) return coach;
@@ -670,11 +687,11 @@
     actions: { saga: (s, a) => { if (a === 'ending' && saga(s).ended) { playEnding(s); return ok('', { close: true }); } return fail('아직 볼 수 없습니다.'); } },
     dayMarks(s, day) {
       if (!F.opened(s)) return '';
-      const names = Object.entries(GUESTS).filter(([, g]) => !g.resident && g.when.includes(day % 14) && (!g.gate || g.gate(s))).map(([id, g]) => id==='edward'?'에드워드':g.name.split(' ').pop());
+      const names = Object.entries(GUESTS).filter(([, g]) => !g.resident && visitDay(g, day) && (!g.gate || g.gate(s))).map(([id, g]) => id==='edward'?'에드워드':g.name.split(' ').pop());
       return names.length ? `<i class="cal-guest">${names.join('·')}</i>` : '';
     },
     sleep(s, notes) {
-      const today = Object.entries(GUESTS).filter(([id, g]) => !g.resident && g.when.includes(s.day % 14) && F.opened(s) && (!g.gate || g.gate(s))).map(([, g]) => g.name);
+      const today = Object.entries(GUESTS).filter(([id, g]) => !g.resident && visitDay(g, s.day) && F.opened(s) && (!g.gate || g.gate(s))).map(([, g]) => g.name);
       if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.`);
     }
   });

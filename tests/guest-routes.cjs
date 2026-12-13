@@ -102,9 +102,11 @@ for (const [id,[days,start,end,...stops]] of Object.entries(visitors)) {
   }
   s.content.saga.stage=3;
   for (s.day=1;s.day<=28;s.day++) {
-    s.minutes=start;assert.equal(!!G.guestPresent(s,id),days.includes(s.day%14),id);
+    s.minutes=start;assert.equal(!!G.guestPresent(s,id),days.includes(s.day%14)||G.guestVisitDay(id,s.day),id);   // 축제 날(봄 9일)에는 모두 온다
   }
-  s.day=days[0];
+  // 축제 날(모든 손님이 모이는 날)은 따로 본다. 평소 동선은 축제가 아닌 방문일로 확인한다.
+  const visit=G.guestVisitDay(id,days[0])&&[9].includes(days[0])?days[0]+14:days[0];
+  days[0]=visit;s.day=visit;
   for(const weather of ['clear','rain']) {
     s.weather=weather;s.minutes=start-1;G.schedule(s);assert(!actor(id));assert(G.coachAt(s).x<14);
     s.minutes=start;assert(G.coachAt(s).open);G.schedule(s);
@@ -141,3 +143,18 @@ G.advanceArrivals(loaded,.375);
 assert.equal(actor('lizzy').map,pose[0]);
 assert.notDeepEqual([actor('lizzy').x,actor('lizzy').y],pose.slice(1,3));
 console.log('OK · 9 visitors × 2 weather routes · '+checks+' positions · '+crossings+' crossings · eligibility, overnight, reload');
+
+// 축제 날(봄 9일): 방문 손님이 모두 오고, 머무는 동안 서로 겹쳐 서지 않는다.
+{
+  s.day=9;s.weather='clear';s.quests.firstHarvest=true;s.content.saga.stage=3;
+  const ids=Object.keys(G.GUESTS).filter(id=>!G.GUESTS[id].resident);
+  const seen=new Set();
+  for(let m=600;m<1080;m+=1){
+    s.minutes=m;G.schedule(s);
+    const here=ids.map(actor).filter(Boolean);here.forEach(a=>seen.add(a.id));
+    for(const a of here)assert(F.canStand(a.map,a.x*T,a.y*T,10),a.id+' blocked on festival at '+m);
+    for(const a of here)for(const b of here)if(a.id<b.id&&a.map===b.map&&a.arrival?.doing&&b.arrival?.doing)
+      assert(Math.hypot(a.x-b.x,a.y-b.y)>.3,a.id+' stands on '+b.id+' at '+m);
+  }
+  assert.equal(seen.size,ids.length,'festival guests '+[...seen]);
+}

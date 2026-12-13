@@ -2343,6 +2343,8 @@
     if(!repeat){sfx('error');toast('상호작용할 인물·시설·수확물이 가까이에 없습니다.');}
   }
   function mobileUse(){if(dialogue){nextDialogue();return;}const target=interactionTarget();if(target&&target.action!=='inspectCrop')interact();else useTool();}
+  function featCheck(){if(!started||!S?.quests?.prepare||dialogue||modalType||cutscene)return;const ft=window.GardenContent?.featNotice?.(S);if(ft)systemNotice('업적 달성!',ft.name,`${ft.goal} · 수첩 → 업적에서 보상 받기`);}
+  setInterval(()=>{try{featCheck();}catch(e){}},4000);
   function checkQuestNotice(){{const seen=S.flags.questSeen||(S.flags.questSeen={}),first=!S.flags.questSeenInit;for(const q of Object.keys(F.QUESTS)){const st=F.getQuestStatus(S,q);if(st.active&&!S.quests[q]&&!seen[q]){seen[q]=S.day;if(!first&&S.quests.prepare)systemNotice('새 의뢰가 들어왔습니다',`${st.giver} · ${st.title}`,st.progress||st.description);}}S.flags.questSeenInit=true;}const ready=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).ready).join(',');if(ready&&ready!==lastQuestReady){toast('의뢰 조건 달성. 해당 인물에게 보고하세요.','good');sfx('quest');}lastQuestReady=ready;}
   function moveEntity(e,dx,dy){if(!dx&&!dy)return;const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/8)),sx=dx/steps,sy=dy/steps;for(let i=0;i<steps;i++){if(sx&&F.canStand(S.mapId,e.x+sx,e.y,10))e.x+=sx;if(sy&&F.canStand(S.mapId,e.x,e.y+sy,10))e.y+=sy;}}
   function attack(heavy=false){

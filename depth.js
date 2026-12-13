@@ -140,7 +140,34 @@
     ['friends', '저택의 식구', '저택 다섯 사람 모두 친밀도 30', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'].map(id => rel(s, id))), 30, 480],
     ['rooms20', '저택을 누비는 발', '방에서 하는 일 20번', s => num(ensure(s).roomCount), 20, 192],
     ['perks4', '다재다능', '숙련 특기 4개 익히기', s => Object.keys(ensure(s).perks).length, 4, 384],
+    // ── 추가 업적 ──
+    ['till100', '흙투성이 장화', '밭 갈기 100번', s => num(s.stats.tilled), 100, 144],
+    ['plant100', '씨앗 주머니가 가벼워', '씨앗 100번 심기', s => num(s.stats.planted), 100, 144], ['plant500', '온 정원이 밭', '씨앗 500번 심기', s => num(s.stats.planted), 500, 576],
+    ['water1000', '비구름 피니안', '물 주기 1,000번', s => num(s.stats.watered), 1000, 576],
+    ['harvest1000', '수레가 모자라', '작물 1,000개 수확', s => num(s.stats.harvested), 1000, 960],
+    ['cook100', '바르도보다 잘해요', '요리 100번', s => num(s.stats.cooked), 100, 576],
+    ['gather300', '숲의 단골', '채집 300번', s => num(s.stats.gathered), 300, 576],
+    ['clean100', '맨손 청소부', '잡초·돌·통나무 100개 치우기', s => num(ensure(s).debris?.cleared), 100, 288],
+    ['fish5kinds', '낚시꾼의 수첩', '물고기 5종류 낚기', s => Object.values(ensure(s).fishLog || {}).filter(n => num(n) > 0).length, 5, 288], ['fish100', '연못의 주인', '물고기 100마리', fishTotal, 100, 576],
+    ['guard100', '여왕의 번견의 번견', '침입자 100명 제압', s => num(s.stats.enemiesDefeated), 100, 960],
+    ['maze5', '미궁 첫걸음', '검은 숲 미궁 5층 도달', s => num(ensure(s).combat?.maze?.best), 5, 384], ['maze20', '미궁의 끝', '검은 숲 미궁 20층 도달', s => num(ensure(s).combat?.maze?.best), 20, 1920],
+    ['days28', '한 계절', '저택에서 28일 보내기', s => num(s.stats.daysPlayed), 28, 192], ['days112', '사계절', '저택에서 112일 보내기', s => num(s.stats.daysPlayed), 112, 960],
+    ['book80', '걸어 다니는 도감', '도감 80종 기록', s => count(s), 80, 768],
+    ['fest4', '축제의 단골', '축제 4번 참가', s => Object.keys(ensure(s).festivals || {}).length, 4, 480],
+    ['trees6', '과수원지기', '과일나무 6그루 심기', s => (s.orchard || []).filter(t => t.tree).length, 6, 384],
+    ['animals5', '목장의 친구', '동물 5마리 기르기', s => (ensure(s).ranch?.animals || []).length, 5, 384],
+    ['bestfriend', '둘도 없는 사이', '누구든 한 사람과 친밀도 80', s => Math.max(0, ...Object.values(s.relationships || {}).map(v => num(v))), 80, 576],
+    ['everyone60', '팬텀하이브의 가족', '저택 여섯 사람 모두 친밀도 60', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel', 'snake'].map(id => rel(s, id))), 60, 1440],
+    ['guests5', '손님맞이 정원사', '방문 손님 다섯 명과 친밀도 20', s => Object.values(ensure(s).guests || {}).filter(g => num(g?.rel) >= 20).length, 5, 576],
+    ['rich', '부자 정원사', '예산 £10,000 모으기', s => num(s.gold), 10000, 480],
+    ['weapons3', '연장도 무기', '무기 3개 만들기', s => Object.keys(ensure(s).weapons || {}).length, 3, 384],
   ];
+  // 새로 이룬 업적 하나를 알려 준다(한 번만). game.js가 상태가 바뀔 때마다 묻는다.
+  function featNotice(s) {
+    const c = ensure(s); if (!rec(c.featSeen)) c.featSeen = {};
+    for (const f of FEATS) { if (c.feats[f[0]] || c.featSeen[f[0]]) continue; let v = 0; try { v = f[3](s); } catch (_) {} if (v >= f[4]) { c.featSeen[f[0]] = s.day; return { id: f[0], name: f[1], goal: f[2], gold: f[5] }; } }
+    return null;
+  }
   function featAct(s, id) {
     const c = ensure(s), f = FEATS.find(x => x[0] === id); if (!f) return fail('없는 업적입니다.');
     if (c.feats[id]) return fail('이미 받았습니다.'); if (f[3](s) < f[4]) return fail('아직 이루지 못했습니다.');
@@ -150,8 +177,8 @@
   function featsTab(s) {
     const c = ensure(s), done = FEATS.filter(f => c.feats[f[0]]).length;
     return `<div class="j-stats"><span><b>${done}</b>달성</span><span><b>${FEATS.length - done}</b>남음</span><span><b>${FEATS.filter(f => !c.feats[f[0]] && f[3](s) >= f[4]).length}</b>받을 수 있음</span></div>
-      <div class="feat-list">${FEATS.map(f => { const now = Math.min(f[4], Math.max(0, f[3](s))), got = !!c.feats[f[0]], ready = !got && now >= f[4];
-        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3>${f[1]}</h3><em>${got ? '달성' : `${now.toLocaleString()} / ${f[4].toLocaleString()}`}</em></header><small>${f[2]} · 보상 ${coin(f[5])}</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">보상 받기</button>` : ''}</article>`; }).join('')}</div>`;
+      <div class="feat-list feat-grid">${[...FEATS].sort((a, b) => { const r = f => { let v = 0; try { v = f[3](s); } catch (_) {} return c.feats[f[0]] ? 2 : v >= f[4] ? 0 : 1; }; return r(a) - r(b); }).map(f => { const now = Math.min(f[4], Math.max(0, f[3](s))), got = !!c.feats[f[0]], ready = !got && now >= f[4];
+        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3><i class="feat-medal">${got ? '🏅' : ready ? '🎁' : '🔒'}</i>${f[1]}</h3><em>${got ? '달성' : `${now.toLocaleString()} / ${f[4].toLocaleString()}`}</em></header><small>${f[2]} · 보상 ${coin(f[5])}</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">보상 받기</button>` : ''}</article>`; }).join('')}</div>`;
   }
 
   /* ================= 연결: 기존 동작에 특기·효과를 얹는다 ================= */
@@ -227,5 +254,5 @@
   const action = G.action;
   G.action = (s, key, a, b, d) => { const r = action(s, key, a, b, d); if (key === 'room' && r?.ok) { ensure(s).roomCount++; F.save(s); } return r; };
 
-  Object.assign(G, { sendLetter, perkPanel, statusChips, buffValue, luckToday, deliverMail: deliver, PERKS, BUFFS, LETTERS, FEATS });
+  Object.assign(G, { featNotice, featsReady: s => FEATS.filter(f => { try { return !ensure(s).feats[f[0]] && f[3](s) >= f[4]; } catch (_) { return false; } }).length, sendLetter, perkPanel, statusChips, buffValue, luckToday, deliverMail: deliver, PERKS, BUFFS, LETTERS, FEATS });
 })();
