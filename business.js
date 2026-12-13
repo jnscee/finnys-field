@@ -33,12 +33,12 @@
   // ---------- 사업 단계(5-6) ----------
   // [이름, 필요(출시 수, 누적 순이익, 평판 거래처, 평판), 투자금, 여는 거래처, 해금 설명]
   const STAGES = [
-    { name: '소규모 시험 판매', mult: 1.35, cap: 1, chans: ['manor', 'shop'] },
-    { name: '런던 진출', mult: 1.4, cap: 2, chans: ['grocer'], need: { launched: 2, profit: 1500 }, cost: 2000, unlock: '고급 식료품점 거래 · 하루 생산 2묶음 · 홍차 찻잎 수입 · 새 상품 5종' },
-    { name: '정식 식품 브랜드', mult: 1.45, cap: 2, chans: ['hotel'], need: { launched: 5, profit: 8000, rep: ['grocer', 40] }, cost: 6000, unlock: '호텔·레스토랑 거래 · 한 묶음 +1개 · 특별 종자(Lv.3) · 잼 제조기·건조기 지원 · 새 상품 6종' },
-    { name: '귀족 사회 유통', mult: 1.5, cap: 3, chans: ['noble'], need: { launched: 8, profit: 25000, rep: ['hotel', 50] }, cost: 15000, unlock: '귀족 고객 거래 · 하루 생산 3묶음 · 카카오 콩 수입 · 새 상품 3종' },
-    { name: '왕실 납품', mult: 1.55, cap: 3, chans: ['royal'], need: { launched: 12, profit: 60000, rep: ['noble', 60], ended: true }, cost: 30000, unlock: '왕실 납품 거래 · 왕실 납품용 초콜릿 · 한 묶음 +1개' },
-    { name: '해외 시장 진출', mult: 1.6, cap: 4, chans: ['abroad'], need: { launched: 16, profit: 120000, rep: ['royal', 50] }, cost: 50000, unlock: '곤륜 상회 해외 거래 · 하루 생산 4묶음 · 팬텀 커리 파우더' }
+    { name: '소규모 시험 판매', mult: 1.4, cap: 1, chans: ['manor', 'shop'] },
+    { name: '런던 진출', mult: 1.45, cap: 2, chans: ['grocer'], need: { launched: 2, profit: 1500 }, cost: 2000, unlock: '고급 식료품점 거래 · 하루 생산 2묶음 · 홍차 찻잎 수입 · 새 상품 5종' },
+    { name: '정식 식품 브랜드', mult: 1.5, cap: 3, chans: ['hotel'], need: { launched: 5, profit: 8000, rep: ['grocer', 30] }, cost: 6000, unlock: '호텔·레스토랑 거래 · 하루 생산 3묶음 · 한 묶음 +1개 · 특별 종자(Lv.3) · 잼 제조기·건조기 지원 · 새 상품 6종' },
+    { name: '귀족 사회 유통', mult: 1.6, cap: 3, chans: ['noble'], need: { launched: 8, profit: 20000, rep: ['hotel', 35] }, cost: 15000, unlock: '귀족 고객 거래 · 카카오 콩 수입 · 새 상품 3종' },
+    { name: '왕실 납품', mult: 1.65, cap: 4, chans: ['royal'], need: { launched: 12, profit: 50000, rep: ['noble', 40], ended: true }, cost: 30000, unlock: '왕실 납품 거래 · 하루 생산 4묶음 · 왕실 납품용 초콜릿 · 한 묶음 +1개' },
+    { name: '해외 시장 진출', mult: 1.7, cap: 4, chans: ['abroad'], need: { launched: 16, profit: 160000, rep: ['royal', 30] }, cost: 50000, unlock: '곤륜 상회 해외 거래 · 팬텀 커리 파우더' }
   ];
   const STAGE_TALK = [
     null,
@@ -424,8 +424,8 @@
     for (const k of [...b.contracts]) {
       if ((s.day - num(k.from)) % 7 !== 0 || s.day === num(k.from)) continue;
       const pr = b.prod[k.pid];
-      if (pr.stock >= k.qty) { sell(k.pid, k.chan, k.qty, k.price); b.rep[k.chan] = Math.min(100, b.rep[k.chan] + 4 * (b.inv.carriage ? 1.5 : 1)); }
-      else { b.rep[k.chan] = Math.max(0, b.rep[k.chan] - 8); fail2.push(`${CHANNELS[k.chan].name}·${PR[k.pid].name}`); }
+      if (pr.stock >= k.qty) { sell(k.pid, k.chan, k.qty, k.price); b.rep[k.chan] = Math.min(100, b.rep[k.chan] + 3 * (b.inv.carriage ? 1.5 : 1)); }
+      else { b.rep[k.chan] = Math.max(0, b.rep[k.chan] - 4); fail2.push(`${CHANNELS[k.chan].name}·${PR[k.pid].name}`); }
       k.left--; if (k.left <= 0) b.contracts.splice(b.contracts.indexOf(k), 1);
     }
     // 3. 거래처 판매(하루 = 주간 수요의 1/7, 남는 몫은 다음 날로)
