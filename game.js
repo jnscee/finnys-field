@@ -1471,7 +1471,7 @@
     const used=F.bagUsed(S),cap=F.bagCapacity(S),total=Object.values(S.storage||{}).reduce((a,b)=>a+b,0);
     const pockets=stacks.map(({id,qty},i)=>{
       const it=F.ITEMS[id],slot=stored?null:assigned(id)[0];
-      return `<button class="pocket" draggable="${!stored&&holdable(id)}" data-index="${i}" data-pocket="${id}" aria-pressed="${bagPos===i}" aria-label="${it.name} ${qty}개${slot!=null?' · '+slot+'번':''}" title="${it.name} ×${qty}"><span class="pocket-piece">${itemIcon(id)}${slot!=null?`<i>${slot}</i>`:''}<b>${qty}</b></span><span>${it.name.replace(' 씨앗','').replace('정원사의 ','')}</span></button>`;
+      return `<button class="pocket" draggable="${!stored&&holdable(id)}" data-index="${i}" data-pocket="${id}" aria-pressed="${bagPos===i}" aria-label="${it.name} ${qty}개${slot!=null?' · '+slot+'번':''}" title="${it.name} ×${qty}"><span class="pocket-piece">${itemIcon(id)}${slot!=null?`<i>${slot}</i>`:''}${it.type==='tool'?'':`<b>${qty}</b>`}</span><span>${it.name.replace(' 씨앗','').replace('정원사의 ','')}</span></button>`;
     }).join('');
     // 8칸 × 5줄(최대 40칸). 아직 안 늘린 칸은 잠긴 칸으로 보여 준다.
     const extras=tab==='all'?'<span class="free-pocket" aria-hidden="true"></span>'.repeat(Math.max(0,cap-used))+'<span class="locked-pocket" aria-hidden="true" title="메이린에게 가방 확장을 부탁하면 열립니다"></span>'.repeat(Math.max(0,40-Math.max(cap,used))):'';
@@ -2204,7 +2204,7 @@
   }
   function slotInfo(index){
     const base=tools[index],id=index>=5?S.quickSlots[index-5]:index===4?S.selectedFood:null;
-    if(index>=5||index===2||index===4){const item=index===2?S.selectedSeed:id,it=(S.inventory[item]||0)>0?F.ITEMS[item]:null;return {...base,item:it?item:null,name:it?it.name:'빈 칸',iconHTML:it?itemIcon(item):'',count:it?S.inventory[item]:null,empty:!it,desc:it?(item==='fishing_rod'?'낚시터 앞에서 좌클릭 / C · 낚시':it.type==='seed'?'좌클릭 / C · 씨앗 심기':it.type==='food'?'C · 먹기 · 인물 앞에서 X · 선물':'인물 앞에서 X · 선물'):'가방에서 씨앗, 음식, 선물할 물건을 등록하세요.'};}
+    if(index>=5||index===2||index===4){const item=index===2?S.selectedSeed:id,it=(S.inventory[item]||0)>0?F.ITEMS[item]:null;return {...base,item:it?item:null,name:it?it.name:'빈 칸',iconHTML:it?itemIcon(item):'',count:it&&it.type!=='tool'?S.inventory[item]:null,empty:!it,desc:it?(item==='fishing_rod'?'낚시터 앞에서 좌클릭 / C · 낚시':it.type==='seed'?'좌클릭 / C · 씨앗 심기':it.type==='food'?'C · 먹기 · 인물 앞에서 X · 선물':'인물 앞에서 X · 선물'):'가방에서 씨앗, 음식, 선물할 물건을 등록하세요.'};}
     if(base.id==='hand'){const G=window.GardenContent,wid=G?.weaponId?.(S);if(wid)return {...base,item:null,name:G.weaponName(S),iconHTML:artIcon(wid),count:null,empty:false,desc:`좌클릭 / C · ${G.weaponName(S)}로 공격 (공격력 +${G.weaponPower(S)}) | 우클릭 / X · 수확`};}
     return {...base,item:null,iconHTML:artIcon(base.id),count:base.id==='water'?(S.can??0):null,empty:false};
   }
@@ -3273,7 +3273,7 @@
     }
     if(d.reorder){bagOrder=(bagOrder+1)%sortNames.length;storeSetting('garden-bag-sort',sortNames[bagOrder]);sfx('tab');openBag(modalTab);$('modalContent').querySelector('[data-reorder]')?.focus();return;}
     if(d.house&&modalType==='npc'){
-      const id=modalTab,r=window.Household.act(S,id,d.house),took=r.ok&&(d.house==='accept'||d.house==='change');
+      const id=modalTab,r=window.Household.act(S,id,d.house,true),took=r.ok&&(d.house==='accept'||d.house==='change');
       applyResult(r,{sound:took?'talk':r.sound||'talk',silent:took});
       const after=()=>{if(took)focusWorld();else openNPC(id);if(took){const f=window.Household.favor(S,id);systemNotice('의뢰를 받았습니다',`${F.NPC_NAMES[id]} · ${f.title}`,`${f.label} 0/${f.n} · 오른쪽 패널에서 진행을 볼 수 있습니다`);}};
       if(r.ok){miniDirty=true;if(r.dialogue){closeModal();showDialogue(id,r.dialogue,after);}else after();}
