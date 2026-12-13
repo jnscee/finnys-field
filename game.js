@@ -104,7 +104,7 @@
     if(performanceStage>=2)active.quality='low';
     if(performanceStage===3)active.perspective=false;
     renderer?.setPresentation?.(active);
-    document.body.classList.toggle('fx-light',!!active.lighting&&active.quality!=='low');   // 옥토패스식 색감(채도를 낮추고 대비·따뜻함을 더함)
+    document.body?.classList?.toggle('fx-light',!!active.lighting&&active.quality!=='low');   // 옥토패스식 색감(채도를 낮추고 대비·따뜻함을 더함)
     lastPaintKey='';
   }
   // Use a sustained moving average. A single map load or a 30 FPS cap
