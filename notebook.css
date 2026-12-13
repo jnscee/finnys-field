@@ -226,3 +226,77 @@
   #tipCard small{display:none}
 }
 body:has(#modal:not(.hidden)) #tipCard,body:has(#dialogue:not(.hidden)) #tipCard{visibility:hidden}
+
+/* ================= 수첩답게: 스프링 묶음 ================= */
+#modal .modal-card::before {
+  left:0;top:20px;bottom:20px;width:26px;opacity:1;
+  background:linear-gradient(90deg,#6f6f73 0,#d9d9dc 30%,#fbfbfd 45%,#a3a3a8 70%,#5c5c60 88%,transparent 89%);
+  -webkit-mask:repeating-linear-gradient(transparent 0 10px,#000 10px 17px,transparent 17px 30px);
+          mask:repeating-linear-gradient(transparent 0 10px,#000 10px 17px,transparent 17px 30px);
+  filter:drop-shadow(1px 1px 0 rgb(60 40 20 / .35));
+}
+/* 스프링이 꿰는 구멍 */
+#modal .modal-card {
+  background:
+    radial-gradient(circle at 24px 13.5px,#5b4330 0 4px,rgb(91 67 48 / .25) 4.6px,transparent 5.4px) 0 20px / 34px 30px repeat-y,
+    repeating-linear-gradient(var(--paper) 0 33px,var(--rule) 33px 34px) 0 74px / 100% 100% no-repeat,
+    linear-gradient(90deg,transparent 44px,#efb9b0 44px 45.5px,transparent 45.5px) 0 0 / 100% 100% no-repeat,
+    var(--paper);
+}
+#modal[data-view="journal"] .modal-card {background:
+    radial-gradient(circle at 24px 13.5px,#5b4330 0 4px,rgb(91 67 48 / .25) 4.6px,transparent 5.4px) 0 20px / 34px 30px repeat-y,
+    #fffaf0}
+
+/* HUD 수첩 단추: 그림 문자 대신 작은 수첩(가죽 표지·스프링·고무줄·끈갈피) */
+#hud.ac .ac-phone i.nb-ico {position:relative;display:block;width:24px;height:30px;font-size:0;grid-row:span 2;margin-right:2px;
+  border-radius:3px 6px 6px 3px;background:linear-gradient(90deg,#4b2e1c 0 5px,#7a5134 5px);box-shadow:inset 0 0 0 1.5px #3d2617,0 2px 0 #3d2617}
+#hud.ac .ac-phone i.nb-ico::before {content:"";position:absolute;left:-3px;top:4px;bottom:4px;width:6px;
+  background:repeating-linear-gradient(transparent 0 2px,#d8d8dc 2px 4px,transparent 4px 6px)}
+#hud.ac .ac-phone i.nb-ico::after {content:"";position:absolute;right:5px;top:-1px;bottom:-1px;width:3px;background:#2a1a10;border-radius:2px}
+#hud.ac .ac-phone i.nb-ico u {position:absolute;left:10px;bottom:-7px;width:5px;height:10px;background:#c9493c;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+
+/* ================= 설정: 또렷하게 ================= */
+#modal[data-view="settings"] .set-page {display:grid;gap:18px}
+#modal[data-view="settings"] .set-group h3 {display:inline-flex;margin:0 0 10px;padding:0 6px;font-size:18px;font-weight:400;color:var(--ink);
+  background:linear-gradient(transparent 55%,#cfe6c4 55% 92%,transparent 92%)}
+#modal[data-view="settings"] .set-group h3 .ms-icon {color:#2f6650}
+#modal[data-view="settings"] :is(.set-tile,.set-volume) {background:#fffdf6;border:2px solid #cdb98f;box-shadow:0 3px 0 #e2d3ae;border-radius:14px;color:var(--ink)}
+#modal[data-view="settings"] .set-volume {background:#fffdf6}
+#modal[data-view="settings"] .set-tile:hover,#modal[data-view="settings"] .set-tile:focus-visible {border-color:#2f6650;background:#f4fbef}
+#modal[data-view="settings"] :is(.set-tile,.set-volume) b {font-size:16px;font-weight:400;color:#3a2c1c}
+#modal[data-view="settings"] :is(.set-tile,.set-volume) small {opacity:1;color:#7a6446;font-size:13px}
+#modal[data-view="settings"] :is(.set-tile,.set-volume)>.ms-icon:first-child {box-sizing:content-box;width:22px;height:22px;padding:7px;border-radius:50%;background:#e3f0dc;color:#2f6650;flex:none}
+/* 켜짐/꺼짐: 글자 알약 대신 스위치 + 짧은 글씨 */
+#modal[data-view="settings"] .set-pill {position:relative;display:inline-flex;align-items:center;justify-content:flex-end;min-width:64px;height:28px;padding:0 9px 0 0;
+  border-radius:99px;background:#d7cfbf;color:#6b604e;font-size:12px;font-weight:400;box-shadow:inset 0 2px 3px rgb(0 0 0 / .14)}
+#modal[data-view="settings"] .set-pill::before {content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .3);transition:left .15s}
+#modal[data-view="settings"] .set-pill.on {justify-content:flex-start;padding:0 0 0 10px;background:#2f8a5f;color:#fff}
+#modal[data-view="settings"] .set-pill.on::before {left:calc(100% - 25px)}
+#modal[data-view="settings"] .set-tile[aria-pressed="false"] {background:#f6f1e6}
+#modal[data-view="settings"] .set-tile[aria-pressed="false"] b {color:#8a7a62}
+#modal[data-view="settings"] .set-tile .go {opacity:.8;color:#8a714f}
+#modal[data-view="settings"] input[type=range] {accent-color:#2f8a5f}
+#modal[data-view="settings"] output {font-size:17px;color:#2f6650;min-width:3.2em;text-align:right}
+
+/* ================= Esc 멈춤 메뉴 ================= */
+#modal[data-view="pause"] .modal-card {width:min(440px,100%)!important;height:auto!important}
+#modal[data-view="pause"] #modalTabs {display:none}
+.pause-menu {display:grid;gap:9px;padding:2px 0 4px}
+#modal .pz-row {--button:#fffdf6;--under:#e2d3ae;display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 16px;border:2px solid #cdb98f;border-radius:14px;color:var(--ink);text-align:left;justify-content:flex-start}
+#modal .pz-row .ms-icon {width:24px;height:24px;padding:6px;border-radius:50%;background:#e3f0dc;color:#2f6650;box-sizing:content-box;flex:none}
+#modal .pz-row span {display:grid;gap:1px}
+#modal .pz-row b {font-size:17px;font-weight:400}
+#modal .pz-row small {font-size:12.5px;color:#7a6446}
+#modal .pz-row.primary {--button:#2f8a5f;--under:#22684a;border-color:#22684a;color:#fff}
+#modal .pz-row.primary small {color:#dff3e6}
+#modal .pz-row.primary .ms-icon {background:#fff;color:#2f8a5f}
+#modal .pz-row.leave .ms-icon {background:#f6ddd7;color:#a3402f}
+#modal .pz-row:hover,#modal .pz-row:focus-visible {border-color:#2f6650}
+.pz-time {margin:4px 0 0;text-align:center;font-size:13px;color:#8a714f}
+@media (pointer:coarse),(max-width:690px),(max-height:550px){
+  #modal .modal-card {background:
+    radial-gradient(circle at 24px 13.5px,#5b4330 0 4px,rgb(91 67 48 / .25) 4.6px,transparent 5.4px) 0 20px / 34px 30px repeat-y,
+    repeating-linear-gradient(var(--paper) 0 33px,var(--rule) 33px 34px) 0 74px / 100% 100% no-repeat,
+    var(--paper)}
+  #modal .modal-card::before {width:22px}
+}

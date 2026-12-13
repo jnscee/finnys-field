@@ -1695,7 +1695,7 @@
         ['1~9 / 휠','단축칸 선택'],['Tab','씨앗 바꾸기'],['좌클릭 드래그','여러 칸에 도구 사용']
       ]],
       ['메뉴','#826043',[
-        ['E','가방'],['F','일지'],['M','지도'],['Esc','창 닫기']
+        ['E','가방'],['F','일지'],['M','지도'],['Esc','창 닫기 · 멈춤 메뉴']
       ]],
       ['꾸미기 · 화면','#5b7a8a',[
         ['B','편집 모드(뒤뜰·개간지) · 상자·기계·화단 놓기'],['1 · 2 · 3','편집: 놓기 · 옮기기 · 거두기'],['Ctrl+Z','편집 되돌리기'],['- / +','화면 축소 · 확대']
@@ -1871,6 +1871,18 @@
     const r=started?saved():{ok:true};
     if(!r.ok&&!force){openModal('leaveconfirm','자동 저장 실패',`<p class="notice">${esc(r.text)} 현재 진행을 파일로 내보낸 뒤 시작 화면으로 돌아갈 수 있습니다.</p><div class="big-actions"><button data-command="export">현재 진행 내보내기</button><button data-command="title-force">저장 없이 돌아가기</button><button data-command="close">게임으로 돌아가기</button></div>`);return;}
     gameSession++;started=false;stopFrames();mixAudio();dialogue=null;pendingImport=null;pendingSaveAction=null;clearInput();$('dialogue').classList.add('hidden');closeModal();$('hud').classList.add('hidden');$('startScreen').classList.remove('hidden');refreshStartScreen();$('continueBtn').focus();
+  }
+  // Esc: 잠깐 멈춤. 계속하기 · 수첩 · 저장 · 설정 · 시작 화면으로(저장 후).
+  function openPause(){
+    if(transition||!started)return;modalTab='';
+    const M=window.msIcon||(()=>''),row=(attr,icon,name,desc,cls='')=>`<button class="pz-row ${cls}" ${attr}>${M(icon)}<span><b>${name}</b><small>${desc}</small></span></button>`;
+    openModal('pause','잠깐 멈춤',`<div class="pause-menu">
+      ${row('data-command="close"','play_arrow','계속하기','Esc · 게임으로 돌아갑니다','primary')}
+      ${row('data-open="panel:phone"','menu_book','수첩','P · 가방 · 할 일 · 지도')}
+      ${row('data-open="saves"','save','저장하기','수동 3칸 · 자동 1칸')}
+      ${row('data-open="settings"','settings','설정','소리 · 화면 · 조작')}
+      ${row('data-command="title"','home','시작 화면으로','자동 저장한 뒤 나갑니다','leave')}
+      <p class="pz-time">${esc(saveSummary(S))}</p></div>`);
   }
   function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=F.allPlots(S).filter(p=>plotStatus(p)==='dry').length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${coin(shipping)}</div><button class="primary" data-command="sleep">수면</button></div>`);}
   let panelId='';
@@ -3003,7 +3015,7 @@
     if(e.code==='Escape'||e.code==='KeyE'){
       e.preventDefault();if(e.repeat)return;
       if(dialogue){if(e.code==='Escape'){const done=dialogue.cancel||dialogue.done;dlgEndAt=performance.now();dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();syncMusic();if(!modalType)focusWorld();}return;}
-      if(modalType)closeModal();else if(started)openBag();return;
+      if(modalType)closeModal();else if(started)(e.code==='Escape'?openPause():openBag());return;
     }
     if(dialogue){
       if(dialogue.picking && ['ArrowUp','ArrowDown','Tab','Space','Enter','KeyX','KeyC'].includes(e.code)){

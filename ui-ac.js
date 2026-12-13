@@ -41,7 +41,7 @@
       ? `<button class="week-note" data-open="journal:quests"><b>${s.day}일째 · ${guide.title}</b><span>${guide.detail}</span></button>`
       : `<button class="week-note" data-open="journal:field"><b>밭 살피기</b><span>수확 ${ripe}칸 · 물 주기 ${dry}칸</span></button>`;
     return `${note}<div class="nb-index"><h3 class="nb-h">차례</h3><ol>${rows.map(([k, n, d], i) => `<li><button data-open="${k}"><b>${n}</b><i></i><small>${d}</small></button></li>`).join('')}</ol>
-      <div class="nb-foot">${canEdit?'<button data-edit-garden="1">정원 편집</button>':''}<button data-open="saves">저장</button><button data-open="settings">설정</button></div></div>`;
+      <div class="nb-foot">${canEdit?'<button data-edit-garden="1">정원 편집</button>':''}<button data-open="saves">저장</button><button data-open="settings">설정</button><button data-command="title">시작 화면으로</button></div></div>`;
   }
   const basePanel = G.panel;
   G.panel = (s, id, icon) => id === 'phone' ? { title: '피니의 수첩', html: phone(s) } : basePanel?.(s, id, icon);
@@ -71,7 +71,7 @@
       const hud = document.getElementById('hud');
       if (hud && !document.getElementById('acPhone')) {
         const b = document.createElement('button'); b.id = 'acPhone'; b.className = 'ac-phone'; b.title = '피니의 수첩 (P)'; b.setAttribute('aria-label', '피니의 수첩 열기');
-        b.innerHTML = '<i>📔</i><span>수첩</span><kbd>P</kbd>'; b.onclick = e => { e.stopPropagation(); open(); };
+        b.innerHTML = '<i class="nb-ico" aria-hidden="true"><u></u></i><span>수첩</span><kbd>P</kbd>'; b.onclick = e => { e.stopPropagation(); open(); };
         hud.append(b);
       }
       // 의뢰 표시는 처음에 접어 둔다(한 번만)
