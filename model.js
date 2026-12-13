@@ -8,7 +8,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const QUICK_COUNT = 4;
   // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
-  const STACK_SIZE = 20;
+  const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개(잡초·섬유·돌 등 모두)
   // The rebuilt garden starts a new set of save slots. Earlier keys remain available to earlier builds.
   const SAVE_VERSION = 2;
   const SAVE_KEY = 'phantomhive-garden-v2';
