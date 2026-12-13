@@ -13,11 +13,12 @@ const F = window.FarmModel, G = window.GardenContent, AC = window.GardenAC;
 assert(AC);
 S = F.newGame(); F.normalize(S); G.ensure(S);
 let h = G.panel(S, 'phone').html;
-for (const n of ['가방', '할 일', '농장', '지도', '기록', '요리책', '설정', '저장']) assert(h.includes(n), n);
+for (const n of ['가방', '할 일', '농장', '사람들', '지도', '기록', '업적', '설정', '저장']) assert(h.includes(n), n);
+for (const n of ['요리책', '저택 정비']) assert(!h.includes('>'+n+'<'), '수첩 색인에서 뺌 '+n);
 assert(!h.includes('acp-top') && !h.includes('ui:mode'), '시계 줄·화면 표시 전환 없음');
 assert(!h.includes('팬텀 사 장부') && !h.includes('번견 의뢰'), '열리지 않은 칸은 숨김');
 S.quests.rareTrial = true; S.stats.enemiesDefeated = 3;
-h = G.panel(S, 'phone').html; for (const n of ['팬텀 사 장부', '번견 의뢰']) assert(h.includes(n), '열린 칸 ' + n);
+h = G.panel(S, 'phone').html; for (const n of ['팬텀 사 장부', '번견 의뢰']) assert(!h.includes(n), '수첩 색인에는 없음 ' + n);
 for (const m of h.matchAll(/data-open="([^"]+)"/g)) assert(/^(bag|map|cook|saves|settings|panel:[a-z]+|journal:[a-z]+)$/.test(m[1]), m[1]);
 assert.equal(AC.mode(), 'simple'); G.action(S, 'ui', 'mode', 'classic'); assert.equal(AC.mode(), 'simple', '자세히 화면은 없앰');
 // 사업 장부: 네 갈래, 예전 탭 이름도 맞는 갈래로

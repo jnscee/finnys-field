@@ -44,51 +44,47 @@ function step(id,prev) {
   checks++;
   return a;
 }
-function checkTrail(id,start,end,expected,exiting=false) {
-  let prev,roomTime=0;
+const ROOM=id=>id==='lizzy'?'roseGuestRoom':id==='edward'?'francesRoom':id+'Room';
+function roomOf(a){return F.getRoom({mapId:a.map,player:{x:a.x*T,y:a.y*T}})?.id;}
+// 손님은 사흘 머문다: mode 'arrive'(마차 → 객실 → 할 일 → 객실) · 'middle'(객실 → 할 일 → 객실) · 'leave'(객실 → 할 일 → 마차)
+function checkTrail(id,start,end,expected,mode) {
+  let prev;const still=new Map();
   const trail=[];
   for (let tick=start*20;tick<end*20;tick++) {
     s.minutes=tick/20;
     G.advanceArrivals(s);
-    if(exiting && !actor(id))break;
-    const a=step(id,prev);
-    if(trail.at(-1)!==a.map)trail.push(a.map);
-    for(const o of F.MAPS[a.map].objects) {
-      if(o.id!==id && o.arrival) assert(Math.hypot(a.x-o.x,a.y-o.y)>.7,id+' overlaps '+o.id);
+    const a=actor(id);
+    if(mode==='leave' && !a && prev?.map==='forecourt')break;
+    const b=step(id,prev);
+    if(trail.at(-1)!==b.map)trail.push(b.map);
+    // 머무는 자리에서는 다른 손님과 겹쳐 서지 않는다(복도에서 스쳐 지나가는 것은 괜찮다).
+    // 둘 다 자리에 선 지 1분 반이 지났을 때만 본다(도착하는 사이 잠깐 스치고 비켜서는 것은 괜찮다).
+    for(const m of maps)for(const o of m.objects)if(o.arrival){const k=o.id;if(o.arrival.moving||!o.arrival.doing)still.set(k,0);else still.set(k,(still.get(k)||0)+1);}
+    if((still.get(id)||0)>30)for(const o of F.MAPS[b.map].objects) {
+      if(o.id!==id && o.arrival && (still.get(o.id)||0)>30) assert(Math.hypot(b.x-o.x,b.y-o.y)>.7,id+' overlaps '+o.id+' at '+s.minutes);
     }
-    if(exiting)assert(a.arrival.departing && !G.guestPresent(s,id));
-    if(!a.arrival.moving) {
-      const inside=r=>a.x>=r.x && a.y>=r.y && a.x<r.x+r.w && a.y<r.y+r.h;
-      const rooms=F.MAPS[a.map].rooms?.filter(inside).map(r=>r.id)||[];
-      if(a.map===expected[0] || rooms.includes(expected[0])) {
-        assert(F.canStand(a.map,a.x*T,(a.y+1.1)*T,10),id+' has no talking space in '+expected[0]);
+    if(!b.arrival.moving) {
+      const inside=r=>b.x>=r.x && b.y>=r.y && b.x<r.x+r.w && b.y<r.y+r.h;
+      const rooms=F.MAPS[b.map].rooms?.filter(inside).map(r=>r.id)||[];
+      if(b.map===expected[0] || rooms.includes(expected[0])) {
+        assert(F.canStand(b.map,b.x*T,(b.y+1.1)*T,10),id+' has no talking space in '+expected[0]);
         expected.shift();
       }
-      if(rooms.includes(id==='lizzy'?'roseGuestRoom':id==='edward'?'francesRoom':id+'Room')) {
-        roomTime+=.05;
-        assert(F.canStand(a.map,a.x*T,(a.y+1.1)*T,10),'no talking space');
-      }
     }
-    prev=a;
+    prev=b;
   }
-  assert.deepEqual(expected,[],id+' missed stop');
-  if(exiting)assert.deepEqual(trail,['upperGallery','hall2','hall','grandHall','forecourt']);
-  else {
-    assert.deepEqual(trail.slice(0,3),['forecourt','grandHall','hall']);
-    if(id==='lizzy') assert.deepEqual(trail.slice(0,5),['forecourt','grandHall','hall','hall2','upperGallery']);
-    else {
-      assert(Math.abs(roomTime-30)<.1);
-      assert.deepEqual(trail.slice(-5),['upperGallery','hall2','hall','grandHall','forecourt']);
-    }
-  }
-  if(exiting||id!=='lizzy') {
-    assert.equal(prev.map,'forecourt');
-    assert(Math.hypot(prev.x-14,prev.y-3.05)<1);
-    assert(G.coachAt(s)?.open);
-    if (!exiting) s.minutes=end;
-    G.advanceArrivals(s);assert(!actor(id));
+  assert.deepEqual(expected,[],id+' missed stop ('+mode+')');
+  if(mode==='arrive') assert.deepEqual(trail.slice(0,3),['forecourt','grandHall','hall']);
+  else assert.equal(trail[0],'upperGallery');
+  if(mode==='leave') {
+    assert.deepEqual(trail.slice(-5),['upperGallery','hall2','hall','grandHall','forecourt']);
+    s.minutes=end;G.advanceArrivals(s);assert(!actor(id),id+' still here after leaving');
+  } else {
+    assert.equal(prev.map,'upperGallery');
+    s.minutes=end+30;G.schedule(s);G.advanceArrivals(s);const a=actor(id);assert(a&&roomOf(a)===ROOM(id),id+' not in room at night');
   }
 }
+const stayAt=(days,day)=>[0,1,2].some(k=>day-k>=1&&days.includes((day-k)%14));
 for (const [id,[days,start,end,...stops]] of Object.entries(visitors)) {
   assert.deepEqual(G.GUESTS[id].when,days);
   assert.deepEqual(G.GUESTS[id].hours,[start,end]);
@@ -98,29 +94,29 @@ for (const [id,[days,start,end,...stops]] of Object.entries(visitors)) {
   assert(G.guestPresent(s,'snake'));
   s.quests.firstHarvest=true;
   if (['phipps','grey'].includes(id)) {
-    s.content.saga.stage=2;assert(!G.guestPresent(s,id));assert(!G.coachAt(s));
+    s.content.saga.stage=2;assert(!G.guestPresent(s,id));
   }
   s.content.saga.stage=3;
   for (s.day=1;s.day<=28;s.day++) {
-    s.minutes=start;assert.equal(!!G.guestPresent(s,id),days.includes(s.day%14)||G.guestVisitDay(id,s.day),id);   // 축제 날(봄 9일)에는 모두 온다
+    s.minutes=start;assert.equal(!!G.guestPresent(s,id),stayAt(days,s.day)||G.guestVisitDay(id,s.day),id+' day '+s.day);   // 축제 날에는 모두 온다
   }
-  // 축제 날(모든 손님이 모이는 날)은 따로 본다. 평소 동선은 축제가 아닌 방문일로 확인한다.
-  const visit=G.guestVisitDay(id,days[0])&&[9].includes(days[0])?days[0]+14:days[0];
-  days[0]=visit;s.day=visit;
+  // 축제와 겹치지 않는 방문(도착일·이튿날·떠나는 날 모두)을 고른다.
+  let visit=days[0];while([0,1,2].some(k=>G.guestStay(id,visit+k)?.mode==='day'||G.guestStay(id,visit+k)?.k!==k))visit+=14;
   for(const weather of ['clear','rain']) {
-    s.weather=weather;s.minutes=start-1;G.schedule(s);assert(!actor(id));assert(G.coachAt(s).x<14);
+    s.weather=weather;
+    const order=()=>weather==='rain'&&rainStops[id]?[...rainStops[id]]:stops.map(t=>weather==='rain' && t==='garden'?rain[id]:t);
+    // 도착한 날
+    s.day=visit;s.minutes=start-1;G.schedule(s);assert(!actor(id));assert(G.coachAt(s).x<14);
     s.minutes=start;assert(G.coachAt(s).open);G.schedule(s);
-    const order=weather==='rain'&&rainStops[id]?[...rainStops[id]]:stops.map(t=>weather==='rain' && t==='garden'?rain[id]:t);
-    if(id==='lizzy')order.unshift('roseGuestRoom');
-    checkTrail(id,start,end,order);
-    if(id==='lizzy') {
-      for (const minute of [1020,1260,1439,360,539.99]) {
-        s.day=days[0]+Number(minute<540);s.minutes=minute;G.schedule(s);
-        const a=actor(id);
-        assert.equal(F.getRoom({mapId:a.map,player:{x:a.x*T,y:a.y*T}})?.id,'roseGuestRoom');
-      }
-      checkTrail(id,540,660,[],true);s.day=days[0];
-    } else {s.minutes=end;assert(!G.guestPresent(s,id));assert(G.coachAt(s,end+5).x>14);}
+    checkTrail(id,start,end,[ROOM(id),...order()],'arrive');
+    // 밤과 이튿날 아침은 객실
+    for(const [d,m] of [[visit,1300],[visit+1,400]]){s.day=d;s.minutes=m;G.schedule(s);G.advanceArrivals(s);const a=actor(id);assert(a&&roomOf(a)===ROOM(id),id+' room '+d+':'+m);}
+    // 머무는 날
+    s.day=visit+1;s.minutes=start;G.schedule(s);checkTrail(id,start,end,order(),'middle');
+    // 떠나는 날: 마차로 돌아간다
+    s.day=visit+2;s.minutes=start;G.schedule(s);checkTrail(id,start,end,order(),'leave');
+    assert(G.coachAt(s,end+5).x>14);
+    s.day=visit+3;s.minutes=start;if(!stayAt(days,s.day)&&!G.guestVisitDay(id,s.day))assert(!G.guestPresent(s,id));
   }
 }
 for(const m of maps.filter(m=>m.interior||m.id==='forecourt'))for(const p of m.portals) {

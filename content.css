@@ -936,3 +936,6 @@ body.farm-editing :is(.mobile-actions,#acPhone,#contextHint,#toolbar){visibility
 #hud.ac .ac-dock button:focus-visible{outline:3px solid #2f8a5f}
 @media(max-width:850px),(max-height:595px){#hud.ac .ac-dock{top:calc(var(--top) + 72px)}#hud.ac .ac-dock button{width:44px;height:44px}#hud.ac .ac-dock button span{display:none}}
 body.farm-editing #acDock{visibility:hidden}
+/* 바로가기 아이콘이 수첩 역할을 하므로 오른쪽 수첩 버튼은 감춘다(P 키는 그대로) */
+#hud.ac .ac-phone{display:none!important}
+#hud.ac .ac-dock{right:var(--edge,22px)!important}

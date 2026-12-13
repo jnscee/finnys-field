@@ -138,12 +138,12 @@
         function actor(p){const q=renderer.projectGround(p.x,p.y),s=q.scale||1;protect(q.x,q.y-32*s,48*s,76*s);}
         actor(player);
         if(renderer.focusPlot){const p=renderer.focusPlot;protect(p.x,p.y,50*p.scale,42*p.scale);}
-        for(const p of npcs)actor(p);
+        // 사용인·손님 그림도 가장자리에서는 함께 흐려진다(선명하게 지키는 것은 피니안·적·고른 밭뿐).
         for(const e of visual.enemies||[])if(!e.dead&&e.hp>0)actor(e);
         const state=renderer.lastState,settings=renderer.presentation;
         gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,world);
         gl.uniform2f(u.size,width,height);gl.uniform1i(u.count,n);gl.uniform4fv(u['subjects[0]'],points);
-        gl.uniform1f(u.strength,!settings.perspective?0:settings.edgeBlur==='strong'?9.5:settings.edgeBlur==='soft'?5:0);
+        gl.uniform1f(u.strength,settings.edgeBlur==='strong'?9.5:settings.edgeBlur==='soft'?5:0);   // 가장자리 흐림은 원근과 따로
         gl.uniform1f(u.light,settings.lighting?1:0);
         const phase=Math.max(0,Math.min(1,(state.minutes-345)/825));
         const elevation=renderer.iActive?0:Math.sin(Math.PI*phase);

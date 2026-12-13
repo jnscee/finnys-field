@@ -15,6 +15,7 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
   const mode = () => 'simple';   // '자세히' 화면은 없앴다(예전 설정값은 무시)
   const WILD = new Set(['woods', 'camp', 'deepwoods', 'ruins', 'maze']);
   // 수첩 목차. [열 것, 이름, 작은 설명, 보일 조건]. 시계·날짜 줄과 화면 표시 전환은 뺐다(화면 오른쪽 위에 이미 있다).
+  // 수첩 색인: 가방 · 할 일 · 농장 · 사람들 · 기록 · 지도 · 업적. (요리는 주방 화덕, 저택 정비는 타나카, 번견 의뢰는 시엘에게서)
   const INDEX = [
     ['bag', '가방', '짐 · 보관함', () => true],
     ['journal:quests', '할 일', '의뢰 · 본편 · 이야기', () => true],
@@ -22,13 +23,7 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
     ['journal:people', '사람들', '저택 사람들과 손님', () => true],
     ['journal:book', '기록', '도감 · 숙련 · 편지', () => true],
     ['map', '지도', '저택과 정원', () => true],
-    ['journal:feats', '업적', '이룬 일과 보상', () => true],
-    ['cook', '요리책', '아는 조리법', () => true],
-    ['journal:estate', '저택 정비', '고칠 곳 · 늘릴 곳', () => true],
-    ['panel:ranch', '목장 관리', '동물 · 축사', s => !!(s.tutorial?.seen?.ranch || s.content?.ranch?.coop || s.content?.ranch?.barn)],
-    ['panel:seedbook', '종자 도감', '품종과 씨앗', s => !!s.quests?.pantryDelivery],
-    ['panel:biz', '팬텀 사 장부', '상품 · 거래처', s => !!s.quests?.rareTrial],
-    ['panel:missions', '번견 의뢰', '토벌 · 미궁', s => (+s.stats?.enemiesDefeated || 0) >= 3]
+    ['journal:feats', '업적', '이룬 일과 보상', () => true]
   ];
   function phone(s) {
     let ready = 0; try { ready = G.featsReady?.(s) || 0; } catch (_) {}
@@ -72,7 +67,7 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
   }
   // ── 색인 탭: 수첩의 모든 쪽 위에 늘 보인다 ──
   let cur = 'bag';
-  const NOTE_VIEWS = new Set(['bag', 'journal', 'map', 'cook', 'panel']), NOTE_PANELS = new Set(['seedbook', 'biz', 'missions', 'ranch', 'phone']);
+  const NOTE_VIEWS = new Set(['bag', 'journal', 'map']), NOTE_PANELS = new Set([]);
   const TAB_COLOR = { bag: '#f2c98a', 'journal:quests': '#f4b6a6', 'journal:field': '#bfe0a8', 'journal:people': '#f3b8d0', 'journal:book': '#c9c3ee', map: '#a9d3ea', 'journal:feats': '#f6dd86', cook: '#f7c58f', 'journal:estate': '#d9c4a3' };
   function strip() {
     const modal = document.getElementById('modal'), card = modal?.querySelector('.modal-card'); if (!card) return;
@@ -81,12 +76,12 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
     if (!show) { el?.remove(); return; }
     // 다른 길(단축키·버튼)로 열린 쪽이면 거기에 맞춘다
     if (view === 'bag') cur = 'bag'; else if (view === 'map') cur = 'map'; else if (view === 'cook') cur = 'cook';
-    else if (view === 'panel') cur = 'panel:' + modal.dataset.panel; else if (view === 'journal' && !cur.startsWith('journal:')) cur = 'journal:quests';
+    else if (view === 'panel') cur = 'panel:' + modal.dataset.panel; else if (view === 'journal') { const jt = 'journal:' + (modal.dataset.jtab || ''); if (INDEX.some(r => r[0] === jt)) cur = jt; else if (!cur.startsWith('journal:')) cur = 'journal:quests'; }
     let ready = 0; try { ready = G.featsReady?.(s) || 0; } catch (_) {}
     const rows = INDEX.filter(a => { try { return a[3](s); } catch (_) { return false; } });
     const canEdit = ['garden', 'farmland'].includes(s.mapId) && (s.quests?.prepare || !s.tutorial?.enabled);
     const html = rows.map(([k, n]) => `<button type="button" data-nb="${k}" class="${k === cur ? 'on' : ''}" style="--tab:${TAB_COLOR[k] || '#e6dcc0'}">${n}${k === 'journal:feats' && ready ? `<em class="nb-badge">${ready}</em>` : ''}</button>`).join('')
-      + (canEdit ? '<button type="button" data-nb="edit" style="--tab:#cfe6c4">정원 편집</button>' : '');
+      + '';
     if (!el) { el = document.createElement('nav'); el.id = 'nbStrip'; el.className = 'nb-strip'; el.setAttribute('aria-label', '수첩 색인');
       el.addEventListener('click', e => { const b = e.target.closest('[data-nb]'); if (!b) return; const k = b.dataset.nb;
         if (k === 'edit') { document.getElementById('closeModal')?.click(); window.FarmEdit?.toggle(true); return; }
@@ -107,11 +102,11 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
       if (hud && !document.getElementById('acDock')) {
         const d = document.createElement('nav'); d.id = 'acDock'; d.className = 'ac-dock'; d.setAttribute('aria-label', '바로가기');
         const ico = n => window.msIcon ? window.msIcon(n) : '';
-        d.innerHTML = [['bag', 'backpack', '가방'], ['journal:quests', 'checklist', '할 일'], ['cook', 'skillet', '요리책'], ['map', 'map', '지도'], ['settings', 'settings', '설정']]
+        d.innerHTML = [['bag', 'backpack', '가방'], ['journal:quests', 'checklist', '할 일'], ['map', 'map', '지도'], ['edit', 'tune', '정원 편집'], ['settings', 'settings', '설정']]
           .map(([k, n, t]) => `<button type="button" data-dock="${k}" title="${t}" aria-label="${t}">${ico(n)}<span>${t}</span></button>`).join('');
-        d.addEventListener('click', e => { const b = e.target.closest('[data-dock]'); if (!b) return; e.stopPropagation(); const k = b.dataset.dock; if (k.startsWith('journal:') || k === 'bag' || k === 'map' || k === 'cook') cur = k; window.GardenUI?.open?.(k); });
+        d.addEventListener('click', e => { const b = e.target.closest('[data-dock]'); if (!b) return; e.stopPropagation(); const k = b.dataset.dock; if (k === 'edit') { window.FarmEdit?.toggle?.(true); return; } if (k.startsWith('journal:') || k === 'bag' || k === 'map' || k === 'cook') cur = k; window.GardenUI?.open?.(k); });
         hud.append(d);
-        const fit = () => { const ph = document.getElementById('acPhone'), r = ph?.getBoundingClientRect(), hr = hud.getBoundingClientRect(); if (r?.width) d.style.right = Math.round(hr.right - r.left + 8) + 'px'; }; fit(); setTimeout(fit, 300); setTimeout(fit, 1500); setInterval(fit, 3000); window.addEventListener('resize', fit);
+        const fit = () => { const ph = document.getElementById('acPhone'), r = ph?.getBoundingClientRect(), hr = hud.getBoundingClientRect(); if (r?.width) d.style.right = Math.round(hr.right - r.left + 8) + 'px'; else d.style.right = ''; }; fit(); setTimeout(fit, 300); setTimeout(fit, 1500); setInterval(fit, 3000); window.addEventListener('resize', fit);
       }
       // 의뢰 표시는 처음에 접어 둔다(한 번만)
       try { if (mode() === 'simple' && !localStorage.getItem('finny-ui-quest-folded')) { localStorage.setItem('finny-ui-quest-folded', '1'); const t = document.getElementById('questToggle'); if (t?.getAttribute('aria-expanded') === 'true') t.click(); } } catch (_) {}

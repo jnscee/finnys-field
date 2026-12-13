@@ -30,7 +30,7 @@ assert(said('sebastian').every(t => !/피니안/.test(t)), '세바스찬은 피�
 assert(said('meyrin').every(t => /요[!?.…~]*$|요[!?.…]*\s*$|요……$|요!$/.test(t.trim()) || /요/.test(t)), '메이린은 ~요');
 assert(said('snake').filter(t => /라고 .+가? 말했어/.test(t)).length >= said('snake').length * .4, '스네이크 말버릇');
 { const bad = said('bard').filter(t => /다[.!]?$|냐\?$/.test(t.trim())); assert.deepEqual(bad, [], '바르도는 ~다/~냐로 끝내지 않는다'); }
-assert(said('ciel').every(t => !/습니다|세요/.test(t)), '시엘은 반말');
+assert(said('ciel').every(t => /고모님/.test(t) || !/습니다|세요/.test(t)), '시엘은 반말(고모님께만 존댓말)');
 
 // --- 하루 계획 ---
 S = F.newGame(); F.normalize(S); G.ensure(S); S.quests.firstHarvest = true; S.quests.prepare = true; S.weather = 'sunny';

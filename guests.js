@@ -231,7 +231,19 @@
     roomPaths[id] = [...corridor, {map:'upperGallery',x,y:corridor.at(-1).y},
       {map:'upperGallery',x,y}];
   }
-  function destination(id,[map,room,y]) {
+  // 같은 방에 여러 손님이 머물러도 겹치지 않게: 방 안 마지막 자리에서 손님마다 다른 방향으로 한두 걸음 더 들어가 선다.
+  const GUEST_ORDER = Object.keys(ROUTES);
+  function destination(id,stop) {
+    const path=baseDestination(id,stop), e=path.at(-1), idx=GUEST_ORDER.indexOf(id);
+    if (!e || idx<0) return path;
+    const roomAt=(x,y)=>F.MAPS[e.map].rooms?.find(r=>x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h)?.id||'', home=roomAt(e.x,e.y);
+    for (const r of [1.3,2,.8,2.6]) for (let j=0;j<18;j++) {
+      const ang=((idx*2+j)%18)*Math.PI/9, x=e.x+Math.cos(ang)*r, y=e.y+Math.sin(ang)*r*.8;
+      if ([.25,.5,.75,1].every(f=>F.canStand(e.map,(e.x+(x-e.x)*f)*T,(e.y+(y-e.y)*f)*T,12)) && F.canStand(e.map,x*T,(y+1.1)*T,10) && roomAt(x,y)===home) return [...path,{map:e.map,x,y}];
+    }
+    return path;
+  }
+  function baseDestination(id,[map,room,y]) {
     if (map==='garden') return [...outdoors, point(map,room,y)];
     if (room==='kitchen' && id==='soma') return [...paths.kitchen,ground(329,383)];
     if (room==='dining' && id==='agni') return [...paths.dining,north(469,752),north(373,752),north(373,723)];
@@ -282,17 +294,19 @@
   const wait = (at,minutes) => ({a:at,b:at,duration:minutes,face:'down'});
   const homeward = leg(roomPaths.lizzy,dock);
   const pickup = 540 + duration(homeward);
-  function itinerary(id,route) {
-    const [start,end]=GUESTS[id].hours, overnight=id==='lizzy', room=roomPaths[id];
+  // mode: 'day'(당일치기) · 'arrive'(첫날: 도착해서 객실에 짐을 풀고 밤에는 객실) · 'middle'(머무는 날: 객실에서 시작해 객실로) · 'leave'(마지막 날: 객실에서 시작해 마차로)
+  function itinerary(id,route,mode='day') {
+    const [start,end]=GUESTS[id].hours, room=roomPaths[id];
+    const overnight=mode!=='day', fromRoom=mode==='middle'||mode==='leave', exits=mode==='day'||mode==='leave';
     const first=following.has(id) ? point('forecourt',stop.x-.86,stop.y) : dock[0];
-    const initial=[wait(first,following.has(id)?2.3:.55)];
-    if (first!==dock[0]) initial.push(...leg([first],[first,drive[1]]));
     const origin=first===dock[0]?dock:drive.slice(0,2);
-    if (overnight) initial.push(...leg(origin,room),wait(room.at(-1),12));
+    const initial=fromRoom?[wait(room.at(-1),4)]:[wait(first,following.has(id)?2.3:.55)];
+    if (!fromRoom && first!==dock[0]) initial.push(...leg([first],[first,drive[1]]));
+    if (overnight && !fromRoom) initial.push(...leg(origin,room),wait(room.at(-1),12));
     const activities=route.map(v=>destination(id,v));
     const walks=activities.map((p,i)=>leg(i?activities[i-1]:overnight?room:origin,p));
     const last=leg(activities.at(-1),room);
-    if (!overnight) {
+    if (exits) {
       last.push(wait(room.at(-1),30),...leg(room,origin));
       // The second passenger boards just before the coach leaves.
       if (following.has(id)) last.push(...leg([first,drive[1]],[first]),wait(first,2));
@@ -316,26 +330,27 @@
     steps.pace=pace; steps.stay=stay;
     return steps;
   }
+  const MODES = ['day','arrive','middle','leave'];
   const visits = Object.fromEntries(Object.entries(ROUTES).map(([id,routes])=>
-    [id,routes.map(route=>itinerary(id,route))]));
+    [id,Object.fromEntries(MODES.map(m=>[m,routes.map(route=>itinerary(id,route,m))]))]));
   // 축제 날에는 방문 손님이 전부 놀러 온다(평소 방문일이 아니어도). 여왕의 집사 둘은 이야기에서 만난 뒤부터.
   const festDay = day => { const d = F.getSeason({ day }); return (G.FESTIVALS || []).some(f => f.season === d.index && f.day === d.day); };
-  const visitDay = (g, day) => g.when.includes(day % 14) || festDay(day);
+  // 손님은 사흘 머문다: 도착한 날 · 머무는 날 · 떠나는 날. 축제 날에만 오는 손님은 당일치기.
+  const STAY = 3;
+  const stayOf = (g, day) => {
+    for (let k = 0; k < STAY; k++) if (day - k >= 1 && g.when.includes(((day - k) % 14 + 14) % 14)) return { k, mode: k === 0 ? 'arrive' : k === STAY - 1 ? 'leave' : 'middle', last: k === STAY - 1 };
+    return festDay(day) ? { k: 0, mode: 'day', last: true } : null;
+  };
+  const visitDay = (g, day) => !!stayOf(g, day);
   G.guestVisitDay = (id, day) => !!GUESTS[id] && !GUESTS[id].resident && visitDay(GUESTS[id], day);
   // 축제 날 같은 방에 여럿이 모여도 겹쳐 서지 않게, 머무는 자리만 손님마다 조금씩 벌린다(걸어가는 동안 서서히).
-  const SPREAD = Object.fromEntries(Object.keys(ROUTES).map((id, i) => [id, [((i % 3) - 1) * .8, (Math.floor(i / 3) - 1) * .5]]));
-  function sample(steps,elapsed,departing=false,spread=null) {
-    if (spread) for (let i = 0, e = elapsed; i < steps.length; i++) {
-      const st = steps[i];
-      if (e < st.duration) {
-        const stop = q => !!q && q.a === q.b && q.duration > 5;   // 머무는 자리(방·손님방)
-        const k = stop(st) ? 1 : stop(steps[i + 1]) ? e / st.duration : stop(steps[i - 1]) ? 1 - e / st.duration : 0;
-        const w = sample(steps, elapsed, departing);
-        if (w && k) { const x = w[1] + spread[0] * k, y = w[2] + spread[1] * k; if (F.canStand(w[0], x * T, y * T, 10)) { w[1] = x; w[2] = y; } }
-        return w;
-      }
-      e -= st.duration;
-    }
+  const SPREAD = Object.fromEntries(Object.keys(ROUTES).map((id, i, all) => [id, i]));   // 손님마다 둘레의 다른 방향(9방향)
+  // 머무는 자리에 선 정도(0~1): 선 뒤 1분쯤에 걸쳐 비켜서고, 떠나기 전 1분쯤에 제자리로.
+  function stopRamp(steps,elapsed) {
+    for (let i = 0, e = elapsed; i < steps.length; i++) { const st = steps[i]; if (e < st.duration) return st.a === st.b && st.duration > 5 ? Math.min(1, e / 1.2, (st.duration - e) / 1.2) : 0; e -= st.duration; }
+    return 0;
+  }
+  function sample(steps,elapsed,departing=false) {
     for (const {a,b,duration,face,lane=0,doing} of steps) {
       if (elapsed<duration) {
         const t=elapsed/duration;
@@ -380,7 +395,18 @@
     const name = typeof room === 'string' ? (map.floor ? map.floor + '층 ' : '') + (map.rooms?.find(r => r.id === room)?.name || '') : map.shortName;
     return `${name} · ${e[3]}`;
   };
-  G.SNAKE_DAY = SNAKE_DAY; G.VISITS = visits;
+  G.SNAKE_DAY = SNAKE_DAY; G.VISITS = visits; G.BYE = {
+    lizzy: ['피니, 사흘 동안 정말 즐거웠어! 시엘이랑 정원에서 차도 마시고!', '다음에 올 때도 장미 피워 둬야 해? 약속!'],
+    frances: ['사흘 동안 지켜보았다. 정원은 합격이다. 정원사의 자세는…… 아직 멀었다.', '다음에 올 때까지 등을 펴고 일하도록.'],
+    edward: ['정원사 군, 신세 많이 졌다. 엘리자베스가 또 오자고 조를 게 뻔하군.', '……다음엔 검술 연습 상대도 부탁하지.'],
+    soma: ['피니! 벌써 가야 한대! 아그니, 하루만 더 있으면 안 돼?', '다음에 또 놀러 올게! 그때는 연 날리기 이기고 말 거야!'],
+    agni: ['피니안 님, 머무는 동안 정성껏 대해 주셔서 감사했습니다.', '소마 님과 함께 또 찾아뵙겠습니다. 부엌의 향신료는 선물로 두고 가겠습니다.'],
+    phipps: ['소년. 사흘간 신세를 졌다. 정원은 폐하께 그대로 보고하겠다.', '……꿰매 준 소매는 고맙다. 그럼.'],
+    grey: ['아~ 벌써 가야 해? 핍스가 끌고 간대~.', '정원사 군, 다음엔 진짜로 한판 붙자고~! 그럼 안녕~!'],
+    nina: ['정원사 소년! 사흘 내내 영감이 넘쳤어! 다음 옷은 꽃무늬로 갈 거야!', '그 작업복, 내가 올 때까지 찢지 말고 입고 있어! 꼭이야!'],
+    lau: ['오, 벌써 마차가 왔네. 정원사 군, 사흘 동안 즐거웠어~.', '다음에 올 땐 차도 좀 길러 줘. ……농담이야, 반쯤은.']
+  };
+  G.guestStay = (id, day) => GUESTS[id] && !GUESTS[id].resident ? stayOf(GUESTS[id], day) : null; G.STAY_DAYS = STAY;
   G.snakeMap = s => snakeSlot(s)[2][0];
   // 4단계: NPC 일상 이벤트(npc-life.js)가 같은 맵 안에서 손님을 이벤트 자리로 걸어오게 할 수 있다.
   function present(s,id,minute=s.minutes,includeExit=false) {
@@ -388,17 +414,33 @@
     return window.GardenNpcLife?.guestPose?.(s,id,minute,w,m=>presentBase(s,id,m,includeExit)) || w;
   }
   G.guestBasePose = (s,id,minute=s.minutes) => presentBase(s,id,minute,true);
+  // 손님 순서대로 자리를 정한다: 앞 손님이 고른 자리에서 1칸 이상 떨어진 곳(그 자리까지 가구에 걸리지 않는 곳)으로.
+  const ORDER = Object.keys(ROUTES);
+  let offMemo = { key: '', map: new Map() };
+  function standOff(s,id,minute,w) {
+    const key=`${s.day}:${minute}:${s.weather}`; if (offMemo.key!==key) offMemo={key,map:new Map()};
+    if (offMemo.map.has(id)) return offMemo.map.get(id);
+    offMemo.map.set(id,null);   // 되부름 막기
+    const taken=[];
+    for (const other of ORDER) { if (other===id) break; const p=presentBase(s,other,minute,true); if (p && p[0]===w[0] && !p[3]?.moving) taken.push([p[1],p[2]]); }
+    const idx=ORDER.indexOf(id), cands=[[0,0],...[1.4,2,2.6,3.2].flatMap(r=>Array.from({length:18},(_,j)=>{const ang=((idx*2+j)%18)*Math.PI/9;return [Math.cos(ang)*r,Math.sin(ang)*r*.8];}))];
+    const ok=([x,y])=>taken.every(([tx,ty])=>Math.hypot(w[1]+x-tx,w[2]+y-ty)>=1.05)&&(!x&&!y||[.25,.5,.75,1].every(f=>F.canStand(w[0],(w[1]+x*f)*T,(w[2]+y*f)*T,12)));
+    const o=cands.find(ok)||null;
+    offMemo.map.set(id,o);
+    return o;
+  }
   function presentBase(s,id,minute=s.minutes,includeExit=false) {
     const g=GUESTS[id];
     if (!g || (!g.resident && !F.opened(s))) return null;
     if (g.resident) { const e = snakeSlot(s); return e[2].slice(); }
-    if (id==='lizzy' && visitDay(g,s.day-1)) {
-      if (minute<540) return overnightPose;
-      return includeExit && minute<pickup ? sample(homeward,minute-540,true) : null;
-    }
-    if (!visitDay(g,s.day) || minute<g.hours[0] || (g.gate && !g.gate(s))) return null;
-    if (minute>=g.hours[1]) return id==='lizzy'?overnightPose:null;
-    return sample(visits[id][s.weather==='rain'?1:0],minute-g.hours[0],false,festDay(s.day)?SPREAD[id]:null);
+    const st=stayOf(g,s.day);
+    if (!st || (g.gate && !g.gate(s))) return null;
+    const room=roomPaths[id].at(-1), inRoom=[room.map,room.x,room.y,{face:'down',moving:false,doing:minute<g.hours[0]?'객실에서 아침을 맞는 중':'객실에서 쉬는 중'}];
+    if (minute<g.hours[0]) return st.mode==='middle'||st.mode==='leave' ? inRoom : null;
+    if (minute>=g.hours[1]) return st.mode==='arrive'||st.mode==='middle' ? inRoom : null;
+    const steps=visits[id][st.mode][s.weather==='rain'?1:0], el=minute-g.hours[0], w=sample(steps,el,st.mode==='leave');
+    const k=w?stopRamp(steps,el):0;
+    return w;
   }
   // The carriage is shared by guests travelling together. It approaches
   // from the west, stops at the kerb, then continues east on the drive.
@@ -410,14 +452,11 @@
       const t=Math.max(0,approach,exit), distance=t*t*(2-t);
       return {x:stop.x+(approach>0?-1:1)*(stop.x+5)*distance, y:stop.roadY, open:t===0};
     };
-    if (visitDay(GUESTS.lizzy,s.day-1)) {
-      const pickupCoach=run(pickup-6,pickup+1);
-      if (pickupCoach) return pickupCoach;
-    }
     for (const g of Object.values(GUESTS)) {
-      if (g.resident || !visitDay(g,s.day) || (g.gate && !g.gate(s))) continue;
+      const st=g.resident?null:stayOf(g,s.day);
+      if (!st || (g.gate && !g.gate(s))) continue;
       const [start,end]=g.hours;
-      const coach=run(start,start+5) || (g!==GUESTS.lizzy && run(end-6,end+1));
+      const coach=((st.mode==='arrive'||st.mode==='day') && run(start,start+5)) || ((st.mode==='leave'||st.mode==='day') && run(end-6,end+1));
       if (coach) return coach;
     }
     return null;

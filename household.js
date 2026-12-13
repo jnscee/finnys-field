@@ -418,7 +418,7 @@
     rows.push(row(a.help,r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||help.label,button('help',today?'오늘 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)));
     if(!d.scene&&r>=25)rows.push(row(`새 일화 ${pill('열림',true)}`,a.boost,button('scene',a.story)));
     const tut=!(s.content?.tale?.seen?.week7||s.day>14);   // 튜토리얼(첫 주) 동안만 세바스찬에게서 씨앗과 물품을 산다. 그 뒤로는 상점으로.
-    const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인')+(tut?'<button data-open="shop">씨앗과 물품</button>':''):id==='bard'?'<button data-open="cook">요리하기</button>':'';
+    const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인')+(tut?'<button data-open="shop">씨앗과 물품</button>':''):id==='bard'?'<button data-open="cook">요리하기</button>':id==='tanaka'?'<button data-open="journal:estate">저택 정비</button>':id==='ciel'&&num(s.stats?.enemiesDefeated)>=3?'<button data-open="panel:missions">여왕의 번견 의뢰</button>':'';   // 저택 정비는 타나카, 번견 의뢰는 시엘에게서
     if(shortcuts)rows.push(row('바로 가기','',shortcuts));
     const gifted=s.giftsToday[id];
     return `<div class="hh-wrap hh-simple">${head(s,id,true)}

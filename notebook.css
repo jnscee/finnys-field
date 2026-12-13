@@ -632,12 +632,12 @@ html.web-fullscreen #hud.ac .ac-phone,html.web-fullscreen #hud .quest-panel {rig
 #modal .modal-card > #nbStrip.nb-strip {margin:4px 0 0!important;padding:6px 2px 0!important;position:static!important;top:auto!important}
 /* 색인 탭을 종이 위쪽 가장자리에 붙여 세운다(진짜 수첩의 색인처럼) */
 #modal .modal-card:has(> #nbStrip){overflow:visible!important;margin-top:44px!important;grid-template-rows:auto minmax(0,1fr)!important}
-#modal .modal-card > #nbStrip.nb-strip{position:absolute!important;left:56px;right:70px;bottom:calc(100% - var(--nb-frame,14px));top:auto!important;height:46px;margin:0 0 0!important;padding:0 0 0!important;border:0;align-items:flex-end;overflow-x:auto;overflow-y:visible;z-index:2}
+#modal .modal-card > #nbStrip.nb-strip{position:absolute!important;grid-area:auto!important;left:56px;right:70px;bottom:auto!important;top:-44px!important;height:46px;margin:0 0 0!important;padding:0 0 0!important;border:0;align-items:flex-end;overflow-x:auto;overflow-y:visible;z-index:2}
 #modal .modal-card > #nbStrip.nb-strip button{min-height:38px;border-radius:12px 12px 0 0;box-shadow:inset 0 -5px 5px -5px rgb(60 40 15 / .25),0 -1px 0 #0001}
 #modal .modal-card > #nbStrip.nb-strip button.on{min-height:46px;background:#fdf6e6;color:#2c2014;box-shadow:inset 0 3px 0 var(--tab),0 -2px 6px #0002}
 #modal .modal-card > #nbStrip.nb-strip button.on::after{display:none}
 #modal .modal-card:has(> #nbStrip) > :is(#modalTabs,#modalContent){grid-row:2}
-@media (max-width:900px),(max-height:520px){#modal .modal-card:has(> #nbStrip){margin-top:36px!important}#modal .modal-card > #nbStrip.nb-strip{height:36px;left:40px;right:56px}#modal .modal-card > #nbStrip.nb-strip button{min-height:30px}#modal .modal-card > #nbStrip.nb-strip button.on{min-height:36px}}
+@media (max-width:900px),(max-height:520px){#modal .modal-card:has(> #nbStrip){margin-top:36px!important}#modal .modal-card > #nbStrip.nb-strip{height:36px;left:40px;right:56px;top:-34px!important}#modal .modal-card > #nbStrip.nb-strip button{min-height:30px}#modal .modal-card > #nbStrip.nb-strip button.on{min-height:36px}}
 /* 친밀도 하트 10개 */
 .hearts{display:inline-flex;gap:1px;line-height:1;vertical-align:middle;white-space:nowrap}
 .hearts i{font-style:normal;font-size:16px;background:linear-gradient(90deg,#e2553f var(--f),#d9cdb0 var(--f));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}

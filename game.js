@@ -72,7 +72,7 @@
   function storeSetting(key,value){try{localStorage.setItem(key,value);}catch(_){toast('설정은 이번 플레이에만 적용됩니다. 브라우저 저장 공간에 접근할 수 없습니다.','error');}}
   const pcGraphics = window.FinnyDesktop === true;
   const PRESENTATION_KEY = pcGraphics && window.location.protocol!=='finny:' ? 'finny-pc-presentation' : 'phantomhive-garden-b-presentation';
-  const presentationDefaults = {version:4,fps:60,autoQuality:true,edgeBlur:pcGraphics?'strong':'soft',perspective:pcGraphics,lighting:pcGraphics,quality:'standard',atmosphere:'garden',zoom:1};
+  const presentationDefaults = {version:5,fps:60,autoQuality:true,edgeBlur:pcGraphics?'strong':'off',perspective:pcGraphics,lighting:true,quality:'standard',atmosphere:'garden',zoom:1};
   // 화면 확대: 스타듀밸리처럼 75%~200%. 화면 크기에 맞춘 기본 배율에 곱한다.
   const ZOOM_MIN=.75,ZOOM_MAX=2,zoomValue=v=>{const n=Math.round((+v||1)*20)/20;return Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,n));};
   const presentation = (()=>{
@@ -90,8 +90,9 @@
       autoQuality:value.autoQuality!==false,
       // 기본값: Windows판은 원근 보기(F8)와 빛 효과를 켜고, 웹판은 둘 다 끈다. 예전 설정(버전 3 이하)은 한 번 이 기본값으로 맞추고, 그 뒤에 고른 값은 그대로 둔다.
       perspective:value.version>=4 ? value.perspective===true : pcGraphics,
-      edgeBlur:['off','soft','strong'].includes(value.edgeBlur)?value.edgeBlur:presentationDefaults.edgeBlur,
-      lighting:value.version>=4 ? value.lighting===true : pcGraphics,quality:value.version>=4&&value.quality==='low'?'low':'standard',
+      // 화면 효과 세 가지(빛·그림자 / 2.5D 원근 / 가장자리 흐림)는 따로 켜고 끈다. 빛·그림자는 웹에서도 기본으로 켠다(버전 5에서 한 번).
+      edgeBlur:value.version>=5&&['off','soft','strong'].includes(value.edgeBlur)?(value.edgeBlur==='off'?'off':'strong'):presentationDefaults.edgeBlur,
+      lighting:value.version>=5 ? value.lighting!==false : true,quality:value.version>=4&&value.quality==='low'?'low':'standard',
       atmosphere:value.version>=2&&value.atmosphere==='frost'?'frost':'garden',zoom:zoomValue(Number.isFinite(value.zoom)?value.zoom:1)};
     if(raw!==JSON.stringify(next)){try{localStorage.setItem(PRESENTATION_KEY,JSON.stringify(next));}catch(_){}}
     return next;
@@ -99,7 +100,7 @@
   let performanceStage=0, sampleMs=0, sampleFrames=0;
   function applyPresentation(){
     const active={...presentation};
-    if(!presentation.perspective||performanceStage>=1)active.edgeBlur='off';
+    if(performanceStage>=1)active.edgeBlur='off';   // 가장자리 흐림은 원근과 따로 켜고 끈다
     if(performanceStage>=2)active.quality='low';
     if(performanceStage===3)active.perspective=false;
     renderer?.setPresentation?.(active);
@@ -133,7 +134,7 @@
       nextFrame=0;
     }
     else if(key==='autoQuality')presentation.autoQuality=!presentation.autoQuality;
-    else if(key==='edgeBlur')presentation.edgeBlur={soft:'strong',strong:'off',off:'soft'}[presentation.edgeBlur];
+    else if(key==='edgeBlur')presentation.edgeBlur=presentation.edgeBlur==='off'?'strong':'off';
     else if(key==='quality')presentation.quality=presentation.quality==='low'?'standard':'low';
     else if(key==='atmosphere')presentation.atmosphere=presentation.atmosphere==='frost'?'garden':'frost';
     else return;
@@ -310,6 +311,19 @@
   function musicURL(scene, folder=''){
     return scene.startsWith('https://') ? scene : musicRoot+folder+scene.split('/').map(encodeURIComponent).join('/');
   }
+  // 곡이 바뀔 때 앞 곡은 천천히 줄이고 새 곡은 천천히 키운다(약 1.2초).
+  const FADE_MS=1200, fades=new Map();
+  function fadeTrack(track,url,dir,done){
+    if(typeof setInterval!=='function'||typeof performance==='undefined'){track.volume=dir>0?volFor(url):0;done?.();return;}   // 시험 환경: 바로
+    clearInterval(fades.get(track));
+    const start=performance.now(),from=track.volume;
+    const id=setInterval(()=>{
+      const t=Math.min(1,(performance.now()-start)/FADE_MS),goal=dir>0?volFor(url):0;
+      track.volume=Math.max(0,Math.min(1,from+(goal-from)*t));
+      if(t>=1){clearInterval(id);fades.delete(track);done?.();}
+    },40);
+    fades.set(track,id);
+  }
   function trackFor(url){
     let track=musicTracks.get(url);
     if(track){
@@ -365,7 +379,7 @@
       return;
     }
     const speaker=conversationMusic?.npc??dialogue?.cast;
-    const quietTutorial=dialogue?.tutorialMusic || (speaker==='sebastian' && S.day<=7);
+    const quietTutorial=dialogue?.tutorialMusic || dialogue?.noTheme || conversationMusic?.noTheme || (speaker==='sebastian' && S.day<=7);
     const file=started && !$('endingCard') && !quietTutorial ? characterMusic[speaker] : null;
     const requested=file ? musicURL(file,'character/') : '';
     const context=conversationMusic||dialogue;
@@ -393,11 +407,12 @@
       if(position>0)track.currentTime=position;
     }
     musicStatus('');
-    if(track===playingMusic && !track.paused)return;
+    if(track===playingMusic && !track.paused){fadeTrack(track,url,1);return;}
+    if(playingMusic && playingMusic!==track && !playingMusic.paused)track.volume=0;
     track.play().then(()=>{
       if(request!==musicRequest)return;
-      if(playingMusic!==track)playingMusic?.pause();
-      playingMusic=track;
+      const old=playingMusic;playingMusic=track;
+      if(old && old!==track){const oldUrl=[...musicTracks].find(([,t])=>t===old)?.[0];const live=!old.paused;if(live){track.volume=0;fadeTrack(old,oldUrl,-1,()=>{if(old!==playingMusic){old.pause();old.volume=volFor(oldUrl||'');}});}else old.pause();fadeTrack(track,url,1);}
       musicStatus('');
     },error=>{
       if(request!==musicRequest || error.name==='AbortError')return;
@@ -957,6 +972,10 @@
   }
   function showDialogue(npc,lines,done,choices=[],extra={}){
     dialogue={npc,cast:npc,lines:(Array.isArray(lines)?lines:[lines]).filter(Boolean),index:0,done,choices,...extra};
+    { // 여러 사람이 주고받는 대화(사용인끼리·손님과·시엘과)에서는 사람마다 테마가 바뀌지 않게 그날의 저택 음악을 그대로 튼다.
+      const who=new Set([npc]);for(const l of dialogue.lines){const sp=typeof l==='string'?(/^([a-z_]+)\|/.exec(l)||[])[1]:l?.speaker;if(sp)who.add(sp);}
+      who.delete('finnian');if(who.size>1||extra.ensemble)dialogue.noTheme=true;
+    }
     $('dialogue').dataset.phase='line';
     if(!dialogue.lines.length){dlgEndAt=performance.now();dialogue=null;done?.();syncMusic();return;}
     clearInput();S.player.moving=false;
@@ -1188,7 +1207,7 @@
     };
     choices.push(...actions.filter(b=>!gifts.includes(b)).map(asChoice));
     // 첫 메뉴는 세 가지로 줄인다: 이야기 나누기 / 의뢰(나머지 전부) / 대화 마치기.
-    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기'].includes(c.text)),social=choices.filter(c=>c.social),events=choices.filter(c=>c.event),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)&&!c.social&&!c.event),top=[...events];   // 이야기 이벤트(낚싯대 빌리기 같은 것)는 첫 메뉴에 바로 보인다
+    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기','저택 정비','여왕의 번견 의뢰'].includes(c.text)),social=choices.filter(c=>c.social),events=choices.filter(c=>c.event),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)&&!c.social&&!c.event),top=[...events];   // 이야기 이벤트(낚싯대 빌리기 같은 것)는 첫 메뉴에 바로 보인다
     if(talk)top.push(talk);
     if(social.length)top.push({text:'함께하기',run:()=>{showDialogue(npc,hello,null,[...social,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
@@ -1270,7 +1289,7 @@
     openModal('npc',names[id]+' · 대화와 의뢰',content);
   }
   function itemCard(id,qty,actions=''){const it=F.ITEMS[id];if(!it)return'';return `<div class="item-card"><div class="item-icon" style="color:${it.color||'#d9dba7'}">${itemIcon(id)}</div><span class="qty">${qty?`×${qty}`:''}</span><strong>${esc(it.name)}</strong><small>${esc(it.description||'')}</small>${actions?`<div class="item-actions">${actions}</div>`:''}</div>`;}
-  const itemGroups={seed:'씨앗',sapling:'묘목',crop:'수확물',forage:'채집물',fish:'물고기',animal:'목장',goods:'가공품',food:'음식',material:'재료'};
+  const itemGroups={tool:'도구',seed:'씨앗',sapling:'묘목',crop:'수확물',forage:'채집물',fish:'물고기',animal:'목장',goods:'가공품',food:'음식',material:'재료'};
   const sortNames=['종류순','많은 순','출하 단가순'];
   let bagOrder=Math.max(0,sortNames.indexOf(readSetting('garden-bag-sort'))), bagItem='';
   function shortDate(offset){
@@ -1293,6 +1312,8 @@
       actions=`<button class="primary" data-seed="${id}">${keyOf(2)}번에 들기</button>`;
     }else if(it.field){
       facts=`<li>구입가 <b>${coin(it.price)}</b></li>`;actions=`<button class="primary" data-seed="${id}">${keyOf(2)}번에 들기</button>`;
+    }else if(it.type==='tool'){
+      facts='<li>쓰임 <b>손에 들고 쓰는 도구</b></li><li>출하 <b>할 수 없음</b></li>';
     }else if(it.type==='sapling'){
       facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note=touchUI()?'남쪽 과수원의 빈 자리에 다가가 ‘사용’을 누르세요.':'남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
     }else{
@@ -1584,7 +1605,12 @@
   let cookSel='';
   // 가방 + 근처 보관 상자(chest-pull.js). 요리·작업대 화면의 재료 수.
   const owned=k=>(S.inventory[k]||0)+(window.GardenContent?.chestPull?.nearCount(S,k)||0);
-  function openCook(){
+  // 요리는 주방 화덕 앞에서만 한다(수첩이나 다른 곳에서는 조리법만 본다).
+  let cookAtStove=false;
+  const nearStove=()=>map().objects.some(o=>o.kind==='stove'&&Math.hypot(o.x*T-S.player.x,o.y*T-S.player.y)<T*3.2);
+  function openCook(at){
+    if(at!==undefined)cookAtStove=!!at;
+    const stoveOK=cookAtStove||nearStove();
     const tab=COOK_TABS.some(t=>t[0]===modalTab)?modalTab:'all';
     const all=Object.values(F.RECIPES),known=all.filter(r=>F.recipeVisible(S,r)),locked=all.filter(r=>!F.recipeVisible(S,r)&&r.learn).sort((a,b)=>(a.learn.heart||0)-(b.learn.heart||0));
     const lateFor=r=>S.minutes+cookMinutes(r)>=1440;
@@ -1605,10 +1631,10 @@
     if(r&&F.recipeVisible(S,r)){
       const it=F.ITEMS[r.id]||{},mins=cookMinutes(r),late=lateFor(r);
       const rows=Object.entries(r.ingredients).map(([k,n])=>{const have=owned(k),ok=have>=n;return `<li class="${ok?'ok':'no'}">${itemIcon(k)}<span>${esc(F.ITEMS[k]?.name||k)}</span><b>${Math.min(have,99)} / ${n}</b><i>${px(ok?'ui_check':'ui_cross')}</i></li>`;}).join('');
-      const why=!has(r)?'재료가 모자랍니다':S.player.rp<r.rp?'기력이 모자랍니다':late?'오늘은 너무 늦었습니다':'';
+      const why=!stoveOK?'주방 화덕에서 요리할 수 있어요':!has(r)?'재료가 모자랍니다':S.player.rp<r.rp?'기력이 모자랍니다':late?'오늘은 너무 늦었습니다':'';
       const count=Math.min(5, Math.floor((1439-S.minutes)/mins), r.rp?Math.floor(S.player.rp/r.rp):5,
         ...Object.entries(r.ingredients).map(([k,n])=>Math.floor((S.inventory[k]||0)/n)));
-      const batch=count>=2?`<button class="small-btn cw-batch" data-craft="${r.id}" data-servings="${count}">${count}회 연속 · ${mins*count}분 · 기력 ${r.rp*count}</button>`:'';
+      const batch=stoveOK&&count>=2?`<button class="small-btn cw-batch" data-craft="${r.id}" data-servings="${count}">${count}회 연속 · ${mins*count}분 · 기력 ${r.rp*count}</button>`:'';
       detail=`<div class="cw-hero">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><p>${esc((it.description||'').replace(/^체력 \d+ · 기력 \d+ 회복\.\s*/,''))}</p></div></div>
         <div class="cw-stats">${it.hp?`<span class="hp">${px('ui_heart')}체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">${px('ui_energy')}기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">${px('ui_energy')}기력 −${r.rp}</span><span class="time">${px('ui_clock')}${mins}분</span></div>
         <h4>재료</h4><ul class="cw-ings">${rows}</ul>
@@ -1730,7 +1756,7 @@
       <details class="q-more"><summary>저택 기여와 시식</summary>${contributionCard('journal')}${tastingCard()}<button class="small-btn" data-estate="overview">저택 정비</button></details></div>`;
   }
   function openJournal(tab='quests'){
-    modalTab=tab;let html='';
+    modalTab=tab;$('modal').dataset.jtab=tab;let html='';
     if(tab==='quests')html=questBoard();
     if(tab==='estate')html=window.EstateLife.overview(S,itemIcon);
     if(tab==='story')html='<div class="story-intro"><p>팬텀 사의 식품 사업에 쓸 시험 작물을 피니가 기릅니다.</p><button class="small-btn" data-story-intro="1">도입 다시 보기</button></div>'+(window.GardenStory?.journal(S)||'');
@@ -1803,7 +1829,7 @@
     return `<div class="setting-line"><span><b>프레임 제한</b><small>30 · 60 · 120 · 제한 없음 순으로 전환합니다.</small></span><button data-presentation="fps" aria-label="프레임 제한 ${limit}">${limit}</button></div>
     <div class="setting-line"><span><b>저사양 자동 최적화</b><small>${presentation.autoQuality?mode:'선택한 화면 품질을 유지합니다.'}</small></span><button data-presentation="autoQuality" aria-pressed="${presentation.autoQuality}">${presentation.autoQuality?'켜짐':'꺼짐'}</button></div>`;
   }
-  function presentationControls(){return `<div class="view-settings">${frameControls()}<div class="setting-line"><span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${Math.round(musicVolume*100)}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${Math.round(musicVolume*100)}%</output></span></div><div class="setting-line"><span><b>화면 확대</b><small>75~200% · 키보드 - / + 로도 조절</small></span>${zoomControl('viewZoom')}</div><div class="setting-line"><span><b>화면 시점</b><small>도트 탑뷰와 원근 보기 전환 · F8</small></span><button data-presentation="perspective">${presentation.perspective?'원근 보기':'도트 탑뷰'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>햇빛과 시간대에 따른 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${!presentation.perspective?'도트 탑뷰에서는 화면 전체가 선명합니다.':presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${!presentation.perspective||presentation.quality==='low'?'disabled':''}>${!presentation.perspective||presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
+  function presentationControls(){return `<div class="view-settings">${frameControls()}<div class="setting-line"><span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${Math.round(musicVolume*100)}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${Math.round(musicVolume*100)}%</output></span></div><div class="setting-line"><span><b>화면 확대</b><small>75~200% · 키보드 - / + 로도 조절</small></span>${zoomControl('viewZoom')}</div><div class="setting-line"><span><b>② 2.5D 원근 보기</b><small>켜면 비스듬히 내려다보는 입체 화면 · 끄면 도트 탑뷰 · F8</small></span><button data-presentation="perspective" aria-pressed="${presentation.perspective}">${presentation.perspective?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>① 빛 · 그림자</b><small>햇빛·등불 빛과 시간대에 따른 그림자 · 탑뷰에서도 적용</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>③ 가장자리 흐림</b><small>${presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'화면 위아래를 흐리게 해서 깊어 보이게 · 피니안은 선명하게'}</small></span><button data-presentation="edgeBlur" aria-pressed="${presentation.edgeBlur!=='off'}" ${presentation.quality==='low'?'disabled':''}>${presentation.quality==='low'||presentation.edgeBlur==='off'?'꺼짐':'켜짐'}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
   function openViewSettings(){modalTab='';openModal('view','화면 설정',`<p class="notice">정원·외곽과 저택 1~3층의 시점과 조명을 조절합니다. 새 게임은 봄 1일의 초록 정원에서 시작합니다.</p>${webFullscreenControl()}${presentationControls()}<div class="view-footer"><kbd>F8</kbd><span>플레이 중 원근 바로 전환</span><button class="small-btn" data-command="close">게임 화면으로</button></div>`);}
   function openSettings(){modalTab='';
     const M=window.msIcon||(()=>''),on=v=>`<span class="set-pill ${v?'on':''}">${v?'켜짐':'꺼짐'}</span>`;
@@ -2372,7 +2398,7 @@
       faceToward(obj.x-S.player.x,obj.y-S.player.y);
       if(obj.kind==='npc'){talkNPC(obj.id);return;}
       if(obj.kind==='portal'){if(obj.requiredFlag&&!S.flags[obj.requiredFlag])lockedPath(obj);else switchMap(obj.to,obj.spawn);return;}
-      if(obj.kind==='shop')return openShop();if(obj.kind==='ship')return openShipping();if(obj.kind==='workbench')return openWorkbench();if(obj.kind==='stove')return openCook();if(obj.kind==='bed')return openBed();
+      if(obj.kind==='shop')return openShop();if(obj.kind==='ship')return openShipping();if(obj.kind==='workbench')return openWorkbench();if(obj.kind==='stove')return openCook(true);if(obj.kind==='bed')return openBed();
       if(obj.kind==='orchard'){const st=F.treeStatus(S,obj.id);if(st.ready){const r=F.harvestTree(S,obj.id);applyResult(r,{sound:'harvest'});if(r.ok){startWork('harvest');miniDirty=true;addEffect('sparkle',obj.x,obj.y-35);}return;}return openOrchard(obj.id);}
       if(obj.fishing)return openFishing(obj);
       if(obj.ranchHouse)return window.GardenRanch?openPanel('ranch-'+obj.ranchHouse):openRanch();
@@ -2400,6 +2426,21 @@
   function featCheck(){if(!started||!S?.quests?.prepare||dialogue||modalType||cutscene)return;const ft=window.GardenContent?.featNotice?.(S);if(ft)systemNotice('업적 달성!',ft.name,`${ft.goal} · 수첩 → 업적에서 보상 받기`);}
   setInterval(()=>{try{featCheck();}catch(e){}},4000);
   setInterval(()=>{try{if(started&&S&&!transition)updateHUD();}catch(e){}},1500);
+  // 손님이 떠나는 날: 떠날 채비를 할 즈음(돌아갈 시간 한 시간 전) 대화창과 스탠딩으로 작별 인사를 한다(어디에 있든 한 번).
+  setInterval(()=>{try{
+    if(!started||!S||transition||dialogue||modalType||cutscene||!F.opened(S))return;
+    const G=window.GardenContent;if(!G?.guestStay)return;
+    const bye=S.content.bye||(S.content.bye={});
+    for(const [id,g] of Object.entries(G.GUESTS||{})){
+      if(g.resident||bye[id]===S.day)continue;
+      const st=G.guestStay(id,S.day);if(!st||!(st.mode==='leave'||st.mode==='day')||(g.gate&&!g.gate(S)))continue;
+      if(S.minutes<g.hours[1]-60||S.minutes>=g.hours[1])continue;
+      bye[id]=S.day;
+      const lines=(G.BYE?.[id]||['이만 돌아가 볼게. 또 올게!']).map(text=>({speaker:id,text}));
+      const sayBye=st.mode==='leave'?[...lines,{speaker:'finnian',text:'조심히 가세요! 또 놀러 오세요!'}]:[...lines];
+      showDialogue(id,sayBye,null,[],{sceneTitle:`${g.name} · 돌아가는 날`});return;
+    }
+  }catch(e){}},2500);
   // 시간이 지나 새로 나타나야 하는 적(예: 밤 8시 이후 뒤뜰 습격)은 맵에 들어올 때만이 아니라 그 자리에 있어도 나타난다.
   setInterval(()=>{try{
     if(!started||!S||transition||dialogue||modalType||cutscene)return;
@@ -3002,7 +3043,7 @@
     mixAudio();sfx('click');updateHUD();
     if(modalType==='settings')openSettings();
   }
-  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook();else if(kind==='workbench')openWorkbench();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));}
+  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook(false);else if(kind==='workbench')openWorkbench();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));}
   window.GardenUI={open:k=>routeOpen(k),say:(npc,lines,done,choices,extra)=>showDialogue(npc,lines,done||undefined,choices||[],extra||{})};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
   $('newGameBtn').onclick=()=>openSaveMenu('new');
   // The first visit uses the available screen space. An explicit choice wins.

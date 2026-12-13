@@ -455,7 +455,155 @@
       ['sebastian', '난간 하나, 오븐 문 하나, 찻잔 열둘, 그리고 정체를 알 수 없는 구멍 하나.'],
       ['tanaka', '구멍은 정원사 쪽이지요. 아까 수레를 들고 지나가더군요.'],
       ['sebastian', '……그렇다면 내일 아침엔 수레도 고쳐야겠군요.']
+    ]],
+    // ───────── 시엘과 사용인 (추가) ─────────
+    ['ciel_bard_menu', '도련님의 메뉴 주문', { at: 'kitchen', who: ['ciel', 'bard'], act: { ciel: 'sit', bard: 'cook' }, from: 840, to: 1000, cool: 8 }, [
+      ['ciel', '바르도. 오늘 저녁은 불 쓰는 요리 말고 차가운 걸로 해.'],
+      ['bard', '차가운 요리? 그건 요리가 아니라 그냥 재료잖아.'],
+      ['ciel', '주방이 무사하면 그걸로 충분해.'],
+      ['bard', '……알았어, 알았어. 대신 디저트는 불 좀 쓴다? 살짝, 아주 살짝.'],
+      ['ciel', '세바스찬한테 소화기 위치부터 물어봐.']
+    ]],
+    ['ciel_tanaka_chess', '서재의 체스 한 판', { at: 'study', who: ['ciel', 'tanaka'], act: { ciel: 'sit', tanaka: 'tea' }, from: 860, to: 920, cool: 9 }, [
+      ['tanaka', '호호호. 도련님, 그 비숍은 함정입니다.'],
+      ['ciel', '알고 뒀어. 다음 수에 네 퀸을 잡을 거야.'],
+      ['tanaka', '호호호. 선대께서도 꼭 그렇게 말씀하셨지요. 그리고 꼭 지셨습니다.'],
+      ['ciel', '……한 판 더 해.'],
+      ['tanaka', '호호호. 차를 새로 우려 오겠습니다.']
+    ]],
+    ['ciel_snake_letters', '뱀이 물어 온 편지', { at: 'study', who: ['ciel', 'snake'], act: { ciel: 'read', snake: 'carry' }, from: 560, to: 700, need: 'snake', cool: 8 }, [
+      ['snake', '편지 세 통. 하나는 여왕 폐하 문장이야, 라고 오스카가 말했어.'],
+      ['ciel', '여왕 폐하 편지는 이리 줘. 나머지는?'],
+      ['snake', '하나는 리지 아가씨, 하나는 소마. 소마 건 카레 냄새가 나, 라고 워즈워스가 말했어.'],
+      ['ciel', '……리지 편지부터 읽지. 카레는 나중에.'],
+      ['snake', '현명해, 라고 에밀리가 말했어.']
+    ]],
+    ['ciel_meyrin_glasses', '안경 너머의 서류', { at: 'study', who: ['ciel', 'meyrin'], act: { ciel: 'read', meyrin: 'clean' }, from: 600, to: 700, cool: 9 }, [
+      ['meyrin', '도련님, 책상 먼지를 털겠습니다요! ……앗, 서류가 날아갔습니다요!'],
+      ['ciel', '메이린. 창문부터 닫아.'],
+      ['meyrin', '네넷! 닫았습니다요! ……서류는 정원으로 갔습니다요.'],
+      ['ciel', '……피니한테 주워 오라고 해. 흙 묻은 채로라도 괜찮으니까.'],
+      ['meyrin', '피니 씨라면 서류보다 나무를 먼저 뽑아 올 것 같습니다요……!']
+    ]],
+    ['ciel_servants_report', '사용인들의 저녁 보고', { at: 'lounge2', who: ['ciel', 'sebastian', 'bard', 'meyrin'], act: { ciel: 'tea', sebastian: 'carry', bard: 'sit', meyrin: 'sit' }, from: 940, to: 1010, cool: 10 }, [
+      ['sebastian', '도련님, 오늘 저택의 피해 보고입니다.'],
+      ['bard', '주방은 무사해. 냄비 하나만 빼고.'],
+      ['meyrin', '접시는 세 장만 깨졌습니다요! 어제보다 두 장 적습니다요!'],
+      ['ciel', '……정원은?'],
+      ['sebastian', '피니가 오늘은 아무것도 뽑지 않았습니다. 기록적인 날이지요.'],
+      ['ciel', '기록해 둬. 내일은 분명 뭔가 뽑을 테니까.']
+    ]],
+
+    // ───────── 시엘과 손님 (추가) ─────────
+    ['ciel_lizzy_dance', '연주실의 왈츠', { at: 'anchor:lizzy', who: ['lizzy', 'ciel'], act: { lizzy: 'window', ciel: 'window' }, guests: ['lizzy'], cool: 7 }, [
+      ['lizzy', '시엘! 한 곡만 같이 춰 줘. 사흘이나 있는데 한 번도 안 췄잖아!'],
+      ['ciel', '……한 곡만이야, 리지.'],
+      ['lizzy', '약속이야! 발 밟아도 웃으면서 넘어가기!'],
+      ['ciel', '밟는 건 보통 리지 쪽이잖아.'],
+      ['lizzy', '그건 시엘이 너무 빨리 돌아서 그래!']
+    ]],
+    ['ciel_frances_posture', '고모님의 자세 검사', { at: 'anchor:frances', who: ['frances', 'ciel', 'sebastian'], act: { frances: 'sit', ciel: 'sit', sebastian: 'carry' }, guests: ['frances'], cool: 8 }, [
+      ['frances', '시엘. 등이 굽었다. 서류만 들여다보니 그렇지.'],
+      ['ciel', '고모님, 오늘은 일이 많았을 뿐입니다.'],
+      ['frances', '핑계다. 집사, 저 아이 책상 높이를 다시 재도록.'],
+      ['sebastian', '이미 재 두었습니다, 후작부인. 높이에는 문제가 없습니다.'],
+      ['frances', '그럼 문제는 앉는 사람이로군. 내일 아침 검술 연습에 나와라, 시엘.'],
+      ['ciel', '……알겠습니다, 고모님.']
+    ]],
+    ['ciel_agni_curry', '아그니의 카레 시식', { at: 'anchor:agni', who: ['agni', 'ciel'], act: { agni: 'cook', ciel: 'sit' }, guests: ['agni'], cool: 8 }, [
+      ['agni', '팬텀하이브 백작님, 소마 님께서 오늘의 카레는 백작님이 먼저 맛보셔야 한다고 하셨습니다.'],
+      ['ciel', '……독 시식이라도 시키는 건가.'],
+      ['agni', '아닙니다. 맛있는 것은 가장 소중한 친구에게 먼저, 라는 것이 소마 님의 뜻입니다.'],
+      ['ciel', '친구라고 한 적은 없는데.'],
+      ['agni', '소마 님은 이미 그렇게 정하셨습니다. 맵기는 조금 줄여 두었습니다.']
+    ]],
+    ['ciel_phipps_report', '여왕의 집사의 전갈', { at: 'anchor:phipps', who: ['phipps', 'ciel'], act: { phipps: 'tea', ciel: 'tea' }, guests: ['phipps'], cool: 8 }, [
+      ['phipps', '팬텀하이브 백작. 폐하께서 정원 이야기를 즐겁게 들으셨다.'],
+      ['ciel', '그런 이야기까지 보고한 건가.'],
+      ['phipps', '흰 딸기가 맛있었다고 전하라 하셨다. 그것뿐이다.'],
+      ['ciel', '……정원사한테 전해 두지. 아마 울 거야.'],
+      ['phipps', '울게 두어라. 좋은 일로 우는 것이니.']
+    ]],
+    ['ciel_grey_bored', '심심한 그레이', { at: 'anchor:grey', who: ['grey', 'ciel'], act: { grey: 'sit', ciel: 'read' }, guests: ['grey'], cool: 8 }, [
+      ['grey', '백작~ 심심해~. 이 저택은 왜 이렇게 조용해~?'],
+      ['ciel', '조용한 게 정상이야. 소란은 대개 우리 사용인들 담당이고.'],
+      ['grey', '그럼 사용인들한테 놀러 갈래~. 정원사 군이랑 한판 붙어 볼까~?'],
+      ['ciel', '정원이 남아나지 않을 테니 그만둬.'],
+      ['grey', '쳇~. 그럼 체스라도 둬 줘~. 대신 봐주지 마~.']
+    ]],
+    ['ciel_nina_shorts', '반바지 논쟁', { at: 'anchor:nina', who: ['nina', 'ciel'], act: { nina: 'carry', ciel: 'sit' }, guests: ['nina'], cool: 8 }, [
+      ['nina', '백작님! 이번 신작은 무릎 위 5센티 반바지야. 지금 입어 봐!'],
+      ['ciel', '……지난번 것도 아직 안 입었어.'],
+      ['nina', '그러니까 새로 맞추는 거지! 유행은 기다려 주지 않아!'],
+      ['ciel', '세바스찬, 니나 씨를 응접실로 모셔.'],
+      ['nina', '도망가도 소용없어! 치수는 이미 다 알고 있으니까!']
+    ]],
+
+    // ───────── 손님과 사용인 (추가) ─────────
+    ['soma_bard_fire', '불 맛 대결', { at: 'anchor:soma', who: ['soma', 'bard'], act: { soma: 'eat', bard: 'cook' }, guests: ['soma'], cool: 8 }, [
+      ['soma', '바르도! 카레는 불이 생명이라던데 정말이야?'],
+      ['bard', '당연하지. 요리는 화력이야. 화염방사기 한 방이면 끝.'],
+      ['soma', '오오! 나도 보여 줘! 아그니한테는 비밀로!'],
+      ['bard', '좋아, 딱 한 번만…… 아, 세바스찬 온다. 이건 없던 일로 해 줘.'],
+      ['soma', '에이~ 바르도 겁쟁이!']
+    ]],
+    ['agni_meyrin_spice', '향신료 정리', { at: 'anchor:agni', who: ['agni', 'meyrin'], act: { agni: 'cook', meyrin: 'carry' }, guests: ['agni'], cool: 9 }, [
+      ['meyrin', '아그니 씨! 이 노란 가루는 어디에 두면 됩니까요?'],
+      ['agni', '그것은 강황입니다, 메이린 님. 왼쪽 두 번째 칸에 부탁드립니다.'],
+      ['meyrin', '왼쪽…… 앗, 오른쪽에 쏟았습니다요! 앞치마가 노래졌습니다요!'],
+      ['agni', '괜찮습니다. 강황은 행운의 색입니다. 오늘 하루가 밝을 겁니다.'],
+      ['meyrin', '아그니 씨는 정말 다정하십니다요……. 세탁은 제가 할 겁니다요.']
+    ]],
+    ['lizzy_meyrin_ribbon', '리본 묶기 수업', { at: 'anchor:lizzy', who: ['lizzy', 'meyrin'], act: { lizzy: 'sit', meyrin: 'sit' }, guests: ['lizzy'], cool: 8 }, [
+      ['lizzy', '메이린, 리본은 이렇게! 고리 두 개를 똑같은 크기로!'],
+      ['meyrin', '고리 두 개…… 하나가 사라졌습니다요.'],
+      ['lizzy', '어머, 매듭에 손가락이 들어갔잖아! 하하, 다시 해 보자!'],
+      ['meyrin', '아가씨는 정말 참을성이 많으십니다요…….'],
+      ['lizzy', '귀여운 건 참을 수 있어! 메이린도 귀엽고!']
+    ]],
+    ['frances_tanaka_old', '오래된 이야기', { at: 'anchor:frances', who: ['frances', 'tanaka'], act: { frances: 'sit', tanaka: 'tea' }, guests: ['frances'], cool: 10 }, [
+      ['frances', '타나카. 이 정원, 오빠가 살아 있을 때와 꼭 닮았군.'],
+      ['tanaka', '호호호. 정원사가 바뀌어도 땅은 기억하는 법입니다.'],
+      ['frances', '그 정원사는 좀 덜렁거리지만.'],
+      ['tanaka', '호호호. 선대께서도 그런 아이를 좋아하셨지요.'],
+      ['frances', '……차가 식겠다. 한 잔 더 다오.']
+    ]],
+    ['phipps_tanaka_tea', '집사들의 다도', { at: 'anchor:phipps', who: ['phipps', 'tanaka'], act: { phipps: 'tea', tanaka: 'tea' }, guests: ['phipps'], cool: 9 }, [
+      ['phipps', '타나카 공. 이 찻잎은 어디 것입니까.'],
+      ['tanaka', '호호호. 정원사 소년이 온실 구석에서 기른 것입니다.'],
+      ['phipps', '……소년이? 의외로군. 향이 곧다.'],
+      ['tanaka', '호호호. 사람이 곧으면 차도 곧게 자라지요.'],
+      ['phipps', '폐하께 한 봉지 가져가도 되겠습니까.']
+    ]],
+    ['grey_bard_spar', '주방의 칼싸움', { at: 'anchor:grey', who: ['grey', 'bard'], act: { grey: 'sit', bard: 'cook' }, guests: ['grey'], cool: 9 }, [
+      ['grey', '요리사 군~ 그 식칼, 휘두르는 폼이 꽤 좋은데~?'],
+      ['bard', '칼은 써는 데 쓰는 거야. 싸우는 데 쓰는 거 아니고.'],
+      ['grey', '에이~ 한 번만 겨뤄 보자~. 국자랑 식칼로~.'],
+      ['bard', '좋아, 대신 지는 쪽이 설거지.'],
+      ['grey', '……설거지는 싫어~. 없던 걸로 하자~.']
+    ]],
+    ['lau_tanaka_tea', '차 상인과 노집사', { at: 'anchor:lau', who: ['lau', 'tanaka'], act: { lau: 'tea', tanaka: 'tea' }, guests: ['lau'], cool: 9 }, [
+      ['lau', '타나카 씨, 이 차 맛있네~. 어디서 들여온 거야~?'],
+      ['tanaka', '호호호. 곤륜 상회에서 들여온 것입니다. 라우 씨 가게 것이지요.'],
+      ['lau', '오, 그래~? 우리 가게 차가 이렇게 맛있었나~.'],
+      ['tanaka', '호호호. 우리는 물을 잘 끓이는 법을 알지요.'],
+      ['lau', '그럼 비결 좀 가르쳐 줘~. 대신 다음 차는 싸게 줄게~.']
+    ]],
+    ['edward_sebastian_guard', '예비 처남의 감시', { at: 'anchor:edward', who: ['edward', 'sebastian'], act: { edward: 'sit', sebastian: 'carry' }, guests: ['edward'], cool: 9 }, [
+      ['edward', '집사. 엘리자베스가 시엘 방 근처에 가지 않는지 잘 지켜보도록.'],
+      ['sebastian', '물론입니다. 다만 아가씨께서는 이미 응접실에서 도련님과 차를 드시는 중입니다.'],
+      ['edward', '뭣이?! 언제부터?'],
+      ['sebastian', '삼십 분 전부터입니다. 정원사가 꽃을 꽂아 드렸지요.'],
+      ['edward', '……그 정원사도 감시 대상에 넣어라.']
+    ]],
+    ['nina_bard_apron', '불탄 앞치마', { at: 'anchor:nina', who: ['nina', 'bard'], act: { nina: 'carry', bard: 'sit' }, guests: ['nina'], cool: 9 }, [
+      ['nina', '요리사! 그 앞치마 구멍, 또 늘었잖아!'],
+      ['bard', '불이 좀 셌어. 요리는 화력이니까.'],
+      ['nina', '앞치마는 방화복이 아니야! 이리 줘, 이번엔 천을 두 겹으로 댈 거야.'],
+      ['bard', '……고마워. 남자 옷은 안 한다며.'],
+      ['nina', '앞치마는 옷이 아니야. 그러니까 괜찮아!']
     ]]
+
   ];
 
   // ───────── 4-3 정기 모임(연속 에피소드) ─────────

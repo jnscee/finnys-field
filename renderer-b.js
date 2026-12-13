@@ -135,7 +135,6 @@
       if (['garden', 'frost'].includes(next.atmosphere)) value.atmosphere = next.atmosphere;
       if(['off','soft','strong'].includes(next.edgeBlur))value.edgeBlur=next.edgeBlur;
       if(Number.isFinite(next.zoom))value.zoom=Math.max(.75,Math.min(2,next.zoom));
-      if(!value.perspective)value.edgeBlur='off';
       this.presentation = value;
       if (value.atmosphere !== previous.atmosphere) { this.bGroundCache.clear(); this.miniCache.clear(); this.bPlotStamp = null; }
       if (value.perspective !== previous.perspective || value.zoom !== previous.zoom) this.bView = null;
@@ -1652,7 +1651,7 @@
       const h = actor.id === 'sebastian' ? 74 : 61;
       c.save();
       c.translate(p.x, p.y); c.scale(s, s);
-      if(this.presentation.perspective)oval(c, 0, 0, 14, 5, window.FinnyDesktop?'#121c17b0':'#121a1ccc');
+      oval(c, 0, 0, 14, 5, window.FinnyDesktop?'#121c17b0':'#121a1ccc');   // 탑뷰에서도 발밑 그림자
       c.transform(1, 0, dx, dy * this.bView.pitch, 0, 0);
       c.fillStyle = window.FinnyDesktop?'#121e1bac':'#111a22c8'; c.beginPath();
       c.moveTo(-9, 0); c.lineTo(-15, h * .63); c.lineTo(-9, h * .7);
@@ -1664,7 +1663,6 @@
       if (item.kind === 'solid') return;
       // In top-down mode only tall scenery and trees cast a sun silhouette.
       // Low props and furniture stay grounded by the footprint pass.
-      if(!this.presentation.perspective&&!['tree','manor','building','lamp'].includes(item.kind))return;
       const key = this.spriteAtlasKey(item);
       const frame = this.bFrame(key, item.frame); if (!frame) return;
       const h = item.kind === 'manor' ? item.w * frame.h / frame.w : item.h;
@@ -1691,7 +1689,7 @@
         fill(c, pivot.x - span / 2, pivot.y - 3, span, 7 * pivot.scale, '#101c1d50');
       } else if(item.feature==='gate' || item.feature==='roseWalk'){
         for(const side of [-1,1]) oval(c,pivot.x+side*.37*span,pivot.y,span*.11,6*pivot.scale,'#0d1d1877');
-      } else if(this.presentation.perspective) {
+      } else {
         oval(c, pivot.x, pivot.y-inset*h*pivot.scale*.42, span*.35, (inset>.1?13:6)*pivot.scale, '#0d1d1877');
       }
       c.globalAlpha *= window.FinnyDesktop ? (item.kind==='manor' ? .5 : .66) : (item.kind==='manor' ? .6 : .8);
@@ -1867,7 +1865,7 @@
         const actor=p=>{const q=project(this.bView,p.x,p.y),z=Math.max(.82,q.scale);protect(q.x,q.y-42*z,86*z,105*z);};
         actor(player); // 사용인·손님도 가장자리에서는 함께 흐려진다
         for(const e of visual.enemies||[])if(!e.dead&&e.hp>0)actor(e);
-        if(this.interactionTarget)actor(this.interactionTarget);
+        if(this.interactionTarget&&this.interactionTarget.kind!=='npc'&&this.interactionTarget.type!=='npc')actor(this.interactionTarget);   // 말 걸 사람도 흐림에서 빼지 않는다
         if(this.focusPlot)protect(this.focusPlot.x,this.focusPlot.y,64*this.focusPlot.scale,62*this.focusPlot.scale);
         for(const q of this.focusMarks)protect(q.x,q.y,35,35);
         this.focusCompositor.visible(true);
@@ -2019,7 +2017,7 @@
       for(const item of shadows)this.gardenFoot(c,item);
       if (this.presentation.quality !== 'low' && this.presentation.lighting) {
         const {dx: horizontal,dy: vertical,dusk} = this.sunBearing(state);
-        const length = this.presentation.perspective ? 1 : .36 + .14*dusk;
+        const length = this.presentation.perspective ? 1 : .62 + .2*dusk;   // 탑뷰에서도 그림자가 또렷하게
         const dx = horizontal*length, dy = vertical*length;
         c.save();
         // Projected shadows end at the retaining wall, even when a low
@@ -2031,7 +2029,7 @@
         }
         c.closePath(); c.clip();
         if (state.weather === 'rain' || state.minutes >= 1080) c.globalAlpha = .48 + .52*dusk;
-        if(!this.presentation.perspective)c.globalAlpha*=.59;
+        if(!this.presentation.perspective)c.globalAlpha*=.85;
         for (const item of shadows) this.shadow(c, item, dx, dy);
         for (const item of window.GardenContent?.worldShadows?.(state, map) || []) item.actor ? this.actorShade(c, item, dx, dy) : this.shadow(c, item, dx, dy);
         this.actorShade(c, state.player, dx, dy);
