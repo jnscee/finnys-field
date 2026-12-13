@@ -36,7 +36,7 @@
   #dialogue .stage-cast {--figure:min(52cqw,100cqh)}
 }
 #dialogue .stage-cast .portrait {
-  background-image:url("assets/dialogue-portraits.webp?v=faces3");
+  background-image:url("assets/dialogue-stand.webp?v=1");
   position:absolute;
   bottom:0;
   width:var(--figure);
@@ -321,12 +321,10 @@
 /* Compare crown to chin without hats, hair ornaments or stray strands.
    On a 285px square, Sebastian is ~94px and Ciel ~89px. Cropping the
    lower torso keeps the height differences without scaling heads again. */
-#dialogue .stage-cast .sebastian {--fit:1.02; --crop:2%}
-#dialogue .stage-cast .ciel      {--fit:1;    --crop:17%}
-#dialogue .stage-cast .finnian   {--fit:.795; --crop:1%}
-#dialogue .stage-cast .meyrin    {--fit:.885; --crop:5.3%}
-#dialogue .stage-cast .bard      {--fit:1.26; --crop:17.8%}
-#dialogue .stage-cast .tanaka    {--fit:.975; --crop:11%}
+/* 주연 6명(dialogue-stand.webp)은 그림 안에서 이미 세바스찬 기준 키 비율로 맞춰져 있다.
+   모두 같은 배율·같은 자르기로 그려 그 비율을 그대로 살린다.
+   (세바스찬이 예전 그림보다 1.14배 크게 그려져 있어, 화면 크기는 예전과 같게 .895) */
+#dialogue .stage-cast :is(.sebastian,.ciel,.finnian,.meyrin,.bard,.tanaka) {--fit:.895; --crop:2%}
 #dialogue .stage-cast .snake     {--fit:1.19; --crop:27.3%}
 #dialogue .stage-cast .lizzy     {--fit:1.02; --crop:12%}
 #dialogue .stage-cast .edward    {--fit:1.04; --crop:8%}
