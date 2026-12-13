@@ -146,6 +146,8 @@
     }
     return got;
   }
+  // 기계 하나의 완성품(벌통은 곁의 꽃에 따라 꿀이 달라진다: 1-5 farm-flowers.js가 honeyOf를 채운다)
+  const outFor = (s, x) => { const j = job(x.job.p); if (j.id === 'honey') { const h = window.GardenMachines?.honeyOf?.(s, x); if (h && I[h]) return { [h]: 1 }; } return output(j, x.job.q); };
   const inText = (j, q) => Object.entries(j.in).map(([id, n]) => `${id === 'fish' ? '물고기' : id === 'scrap' ? '작물·채집물' : (graded(id) && q ? QN[q] + ' ' : '') + I[id].name} ${n}개`).join(' · ');
 
   // ---------- 그리기 (임시 도트: 정식 스프라이트는 6단계 에셋 문서) ----------
@@ -274,7 +276,7 @@
     }
     if (a === 'collect') {
       if (!ready(s, x)) return fail('아직 완성되지 않았습니다.');
-      const j = job(x.job.p), got = output(j, x.job.q);
+      const j = job(x.job.p), got = outFor(s, x);
       if (Object.entries(got).some(([i, n]) => F.roomFor(s, i) < n)) return fail('가방에 자리가 없습니다.');
       x.job = null; const d = F.receiveItems(s, got);
       const again = autoStart(s, x);
@@ -323,7 +325,7 @@
     let head;
     if (!x.job) head = `<p class="mc-state">${x.kind === 'beehive' && winter(s) ? '겨울이라 벌들이 쉬고 있습니다.' : '쉬는 중 · 아래에서 맡길 일을 고르세요.'}</p>`;
     else {
-      const j = job(x.job.p), left = x.job.end - t, got = output(j, x.job.q), out = Object.keys(got)[0];
+      const j = job(x.job.p), left = x.job.end - t, got = outFor(s, x), out = Object.keys(got)[0];
       head = left > 0
         ? `<div class="mc-job"><span class="cl-ico">${icon(out)}</span><div><b>${j.name}${x.job.q ? ` · ${QN[x.job.q]}` : ''}</b><i class="cl-bar"><i style="width:${Math.round(Math.min(1, 1 - left / j.min) * 100)}%"></i></i><small>${timeText(left)} 남음 · ${F.inventoryText(got)}</small></div></div>`
         : `<div class="mc-job done"><span class="cl-ico">${icon(out)}</span><div><b>${j.name} 완성!</b><small>${F.inventoryText(got)}</small></div>
@@ -401,5 +403,5 @@
     ghost(g, x, y, r, okk) { drawMachine(g, { x, y, kind, job: null }, 0, okk ? '' : 'rgba(220,70,60,.45)', .6); }
   });
 
-  window.GardenMachines = { KINDS, EXTRA, job, st, act, now, output, HOURS_PER_DAY, unlocked, jobsOf };
+  window.GardenMachines = { KINDS, EXTRA, job, st, act, now, output, outFor, HOURS_PER_DAY, unlocked, jobsOf, honeyOf: null };
 })();

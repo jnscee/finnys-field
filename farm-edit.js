@@ -9,11 +9,14 @@
   'use strict';
   const F = window.FarmModel, T = F.TILE, $ = id => document.getElementById(id);
   const MAPS_OK = ['garden', 'farmland'];
-  const E = { on: false, tool: 'place', type: 'chest', hover: null, moving: null, undo: [], rot: 0, msg: '' };
+  const inRect = ([rx, ry, rw, rh], x, y, pad = 0) => x > rx - pad && x < rx + rw + pad && y > ry - pad && y < ry + rh + pad;
+  const near = (def, it, x, y, pad) => def.rect ? inRect(def.rect(it), x, y, pad) : Math.hypot(it.x - x, it.y - y) < pad;
+  const E = { on: false, opt: {}, tool: 'place', type: 'chest', hover: null, moving: null, undo: [], rot: 0, msg: '' };
   const types = {};
   const state = () => window.GardenScene?.state?.();
   const renderer = () => window.GardenScene?.renderer;
   const toast = (t, k) => window.GardenScene?.toast?.(t, k);
+  const eun = w => { const c = (w || '').charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? '은' : '는'); };
   const eul = w => { const c = (w || '').charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? '을' : '를'); };
 
   // ---------- 설치 자리 판정 ----------
@@ -40,7 +43,7 @@
     if ((s.content?.debris?.list || []).some(d => (d.m || 'garden') === mapId && Math.hypot(d.x - x, d.y - y) < .8)) return '먼저 잔해를 치워야 합니다.';
     if (m.portals.some(p => x > p.x - 1.2 && x < p.x + p.w + 1.2 && y > p.y - 1.2 && y < p.y + p.h + 1.2)) return '출입구 앞은 비워 둡니다.';
     if (m.objects.some(o => o.kind !== 'npc' && !/^storeChest/.test(o.id) && Math.hypot(o.x - x, o.y - y) < 1.25)) return '다른 시설 바로 곁입니다.';
-    for (const [id, def] of Object.entries(types)) for (const it of def.list(s)) if (it.id !== ignoreId && it.map === mapId && Math.hypot(it.x - x, it.y - y) < .95) return '다른 시설과 겹칩니다.';
+    for (const [id, def] of Object.entries(types)) for (const it of def.list(s)) if (it.id !== ignoreId && it.map === mapId && near(def, it, x, y, def.rect ? .45 : .95)) return '다른 시설과 겹칩니다.';
     if (s.mapId === mapId && Math.hypot(s.player.x / T - x, s.player.y / T - y) < .85) return '피니가 서 있는 자리입니다.';
     if (m.objects.some(o => o.kind === 'npc' && Math.hypot(o.x - x, o.y - y) < 1)) return '사람이 서 있는 자리입니다.';
     return '';
@@ -51,7 +54,7 @@
   // ---------- 등록 ----------
   function register(id, def) { types[id] = def; }
   const findAt = (s, mapId, x, y) => {
-    for (const [type, def] of Object.entries(types)) for (const it of def.list(s)) if (it.map === mapId && Math.abs(it.x - x) < .6 && Math.abs(it.y - .25 - y) < .75) return { type, it };
+    for (const [type, def] of Object.entries(types)) for (const it of def.list(s)) if (it.map === mapId && (def.rect ? inRect(def.rect(it), x, y, .05) : Math.abs(it.x - x) < .6 && Math.abs(it.y - .25 - y) < .75)) return { type, it };
     return null;
   };
 
@@ -76,11 +79,12 @@
     }
     if (E.tool === 'move' && !E.moving) {
       const hit = findAt(s, mapId, pt.wx, pt.wy);
+      if (hit && types[hit.type].movable === false) return { ...pt, ok: false, why: `${eun(types[hit.type].name)} 옮길 수 없습니다. 철거한 뒤 새로 만들어 주세요.` };
       return hit ? { ...pt, ok: true, why: `${types[hit.type].name} 옮기기`, hit } : { ...pt, ok: false, why: '옮길 시설을 눌러 주세요.' };
     }
     const def = types[E.moving?.type || E.type]; if (!def) return { ...pt, ok: false, why: '놓을 시설을 골라 주세요.' };
     if (!E.moving && def.available(s) <= 0) return { ...pt, ok: false, why: def.none || '놓을 수 있는 것이 없습니다.' };
-    const why = freeSpot(s, mapId, pt.x, pt.y, E.moving?.it?.id) || def.canPlace?.(s, mapId, pt.x, pt.y) || '';
+    const why = (def.area ? def.area(s, mapId, pt.tx, pt.ty, E.opt) : freeSpot(s, mapId, pt.x, pt.y, E.moving?.it?.id)) || def.canPlace?.(s, mapId, pt.x, pt.y, E.opt) || '';
     return { ...pt, ok: !why, why: why || (E.moving ? '여기로 옮기기' : `${def.name} 놓기`) };
   }
   function act(s, h) {
@@ -97,7 +101,7 @@
       E.undo.push({ op: 'move', type: E.moving.type, id: E.moving.it.id, from: E.moving.from });
       E.moving = null; toast('옮겼습니다.', 'good');
     } else {
-      const def = types[E.type], it = def.place(s, s.mapId, h.x, h.y, E.rot);
+      const def = types[E.type], it = def.place(s, s.mapId, h.x, h.y, E.rot, h, E.opt);
       if (it) { E.undo.push({ op: 'place', type: E.type, id: it.id }); toast(`${eul(def.name)} 놓았습니다.${def.available(s) > 0 ? ' 계속 놓을 수 있습니다.' : ''}`, 'good'); }
     }
     F.save(s); refresh();
@@ -132,12 +136,14 @@
     const tool = (id, t, k) => `<button class="fe-tool${E.tool === id ? ' on' : ''}" data-fe-tool="${id}">${t}${k ? ` <kbd>${k}</kbd>` : ''}</button>`;
     box.innerHTML = `<div class="fe-head"><b>편집 모드</b><small>시간이 멈춰 있습니다 · 좌클릭 놓기 · 우클릭 취소</small></div>
       <div class="fe-types">${pal || '<span class="fe-none">놓을 시설이 없습니다. 작업대에서 만들어 보세요.</span>'}</div>
+      ${E.tool === 'place' && types[E.type]?.options ? `<div class="fe-opts">${types[E.type].options(s, E.opt)}</div>` : ''}
       <div class="fe-tools">${tool('place', '설치', '1')}${tool('move', '이동', '2')}${tool('remove', '철거', '3')}<button class="fe-tool" data-fe-act="rotate" ${types[E.type]?.rotates ? '' : 'disabled'}>회전 <kbd>R</kbd></button><button class="fe-tool" data-fe-act="undo" ${E.undo.length ? '' : 'disabled'}>실행 취소 <kbd>Ctrl+Z</kbd></button><button class="fe-tool fe-done" data-fe-act="done">끝내기 <kbd>B</kbd></button></div>
       <div class="fe-msg${E.hover && !E.hover.ok ? ' bad' : ''}">${E.hover?.why || (E.moving ? '놓을 자리를 누르세요.' : '')}</div>`;
   }
   function onPanel(e) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.feType) { E.type = b.dataset.feType; E.tool = 'place'; E.moving = null; }
+    if (b.dataset.feOpt) { const [k, v] = b.dataset.feOpt.split(':'); E.opt[k] = v; }
     if (b.dataset.feTool) { E.tool = b.dataset.feTool; E.moving = null; }
     const a = b.dataset.feAct;
     if (a === 'undo') undo();
@@ -185,11 +191,13 @@
       return [{ x: h.x * T, y: h.y * T + 40, draw: (g, r) => {
         g.save();
         const tx = (h.tx ?? Math.floor(h.x)) * T, ty = (h.ty ?? Math.floor(h.y)) * T;
-        g.fillStyle = col + '.28)'; g.fillRect(tx + 2, ty + 2, T - 4, T - 4);
-        g.strokeStyle = col + '.9)'; g.lineWidth = 3; g.strokeRect(tx + 2, ty + 2, T - 4, T - 4);
+        const pd = types[E.type], [sw, sh] = E.tool === 'place' && !E.moving && pd?.size ? pd.size(E.opt) : h.hit && types[h.hit.type].rect ? types[h.hit.type].rect(h.hit.it).slice(2) : [1, 1];
+        const ox = h.hit && types[h.hit.type].rect ? types[h.hit.type].rect(h.hit.it)[0] * T : tx, oy = h.hit && types[h.hit.type].rect ? types[h.hit.type].rect(h.hit.it)[1] * T : ty;
+        g.fillStyle = col + '.28)'; g.fillRect(ox + 2, oy + 2, sw * T - 4, sh * T - 4);
+        g.strokeStyle = col + '.9)'; g.lineWidth = 3; g.strokeRect(ox + 2, oy + 2, sw * T - 4, sh * T - 4);
         g.restore();
         const def = types[E.moving?.type || E.type];
-        if ((E.tool === 'place' || E.moving) && def?.ghost) def.ghost(g, h.x, h.y, r, h.ok, E.rot);
+        if ((E.tool === 'place' || E.moving) && def?.ghost) def.ghost(g, h.x, h.y, r, h.ok, E.rot, h, E.opt);
       } }];
     }
   });
