@@ -54,7 +54,9 @@ def write_manifest(source, dest):
         name = game_path(repo_path)
         if kind == 'blob' and name:
             files[name] = sha
-    (dest / 'bundle.json').write_text(json.dumps({'commit':commit,'date':date,'files':files}), encoding='utf8')
+    html = (dest / 'game/index.html').read_bytes()
+    index_hash = hashlib.sha1(f'blob {len(html)}\0'.encode() + html).hexdigest()
+    (dest / 'bundle.json').write_text(json.dumps({'commit':commit,'date':date,'files':files,'indexHash':index_hash}), encoding='utf8')
 
 def nsis_path(path):
     return str(path).replace('$','$$').replace('"','$\\"')

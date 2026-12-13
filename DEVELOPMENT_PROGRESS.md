@@ -254,6 +254,7 @@
   - `game.js`: BlBl의 `watchDisplay()`를 살리고, `GardenScene`에 편집 모드용 `toast`·`itemIcon`·`busy`를 더했다.
   - `index.html`: 파일마다 큰 `?v=`를 쓰고, 양쪽이 다 바꾼 파일은 하나 더 올렸다.
 - BlBl의 새 테스트(display, p0-safety, performance)를 포함해 테스트 15개가 모두 통과했다.
+- 이어서 main 5765ad9(P3 설치판 업데이트 복구 등)도 병합했다. 충돌은 `index.html` 버전 번호뿐이었고, 양쪽이 다 바꾼 `game.js`는 v=177로 올렸다. 테스트 18개 모두 통과.
 
 ## 다음 작업
 1. (완료) 1-1 빈 땅 개간

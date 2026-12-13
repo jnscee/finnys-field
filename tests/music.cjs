@@ -18,6 +18,10 @@ function game(){
   const ctx={Audio,document:new EventTarget(),localStorage:{getItem:()=>null},$:id=>id==='musicNotice'?{}:null,
     F:{getSeason:()=>({index:0,day:1})},S:{day:1,musicSeed:42},started:true,dialogue:null,
     modalType:'',musicOn:true,soundOn:true,map:()=>ctx.area,area:{}};
+  const network=new EventTarget();
+  ctx.addEventListener=network.addEventListener.bind(network);
+  ctx.dispatchEvent=network.dispatchEvent.bind(network);
+  ctx.navigator={onLine:true};
   ctx.window=ctx;
   vm.runInNewContext(section+';this.current=()=>musicRequest?.track;',ctx);
   const choose=(area={},npc=null,modal='')=>{
@@ -138,4 +142,25 @@ test('Talking to several people quickly leaves one track playing',async()=>{
   await Promise.resolve();await Promise.resolve();
   assert.equal(choose({},'meyrin').src,MEYRIN);
   assert.equal(tracks.filter(t=>!t.paused).length,1);
+});
+
+test('Offline input does not start downloads, reconnect retries the active theme',async()=>{
+  const {ctx,choose,tracks}=game();
+  ctx.navigator.onLine=false;
+  ctx.dispatchEvent(new Event('offline'));
+  choose({},'meyrin');
+  for(let i=0;i<20;i++)ctx.syncMusic({isTrusted:true});
+  assert.equal(tracks.length,0);
+  ctx.navigator.onLine=true;
+  ctx.dispatchEvent(new Event('online'));
+  assert.equal(ctx.current().src,MEYRIN);
+  await ctx.current().ready();
+  assert.equal(tracks.filter(t=>!t.paused).length,1);
+});
+
+test('Reconnect preserves a muted player preference',()=>{
+  const {ctx,tracks}=game();
+  ctx.musicOn=false;
+  ctx.dispatchEvent(new Event('online'));
+  assert.equal(tracks.length,0);
 });
