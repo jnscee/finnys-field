@@ -664,3 +664,19 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 }
 .q-next .q-lesson{display:block;margin-top:8px;font-size:13.5px;color:#ffe9a8;font-weight:700}
 #modal .q-board .q-next small.q-lesson{color:#ffe9a8!important;font-weight:700}
+/* 보관 상자: 이름·색·담을 종류 (1-4) */
+.ch-meta{align-items:center}.ch-name{font:inherit;font-weight:700;color:#5b3f24;background:#fff9e8;border:2px solid #d9bf8f;border-radius:10px;padding:4px 8px;width:11em}
+.ch-colors{display:flex;gap:4px}.ch-colors .ch-color{width:22px;height:22px;min-width:0;border-radius:6px;border:2px solid #fff9e8;background:var(--c)!important;box-shadow:0 0 0 1px #b89a6a;cursor:pointer;padding:0}.ch-color.on{box-shadow:0 0 0 3px #5b3f24}
+.ch-kind{font:inherit;font-size:13px;color:#5b3f24;background:#fff9e8;border:2px solid #d9bf8f;border-radius:10px;padding:3px 6px}
+.ch-tools{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}.ch-head .ch-tools .small-btn{margin-left:0}
+/* 농장 편집 모드 (1-2) */
+.farm-edit{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:grid;gap:6px;min-width:min(560px,94vw);max-width:94vw;padding:10px 14px;background:#f8f0d9;border:3px solid #8a6a43;border-radius:16px;box-shadow:0 6px 0 #5b3f2455,0 10px 24px #0004;color:#43362b;font-size:13px}
+.fe-head{display:flex;gap:10px;align-items:baseline}.fe-head b{font-size:15px;color:#5b3f24}.fe-head small{color:#8a6c48}
+.fe-types{display:flex;gap:6px;flex-wrap:wrap}.fe-type{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:10px;border:2px solid #d9bf8f;background:#fff9e8;font:inherit;color:inherit;cursor:pointer}
+.fe-type .item-icon,.fe-type svg,.fe-type img{width:24px;height:24px}.fe-type em{font-style:normal;font-weight:700;color:#4f7a2e}.fe-type[aria-disabled="true"]{opacity:.55}.fe-type[aria-disabled="true"] em{color:#9a6a4a}
+.fe-type.on,.fe-tool.on{background:#dce5bd;border-color:#526b47}
+.fe-tools{display:flex;gap:6px;flex-wrap:wrap}.fe-tool{padding:5px 10px;border-radius:10px;border:2px solid #d9bf8f;background:#fff9e8;font:inherit;color:inherit;cursor:pointer}.fe-tool:disabled{opacity:.45;cursor:default}
+.fe-tool kbd{font:11px/1 var(--sans);padding:2px 4px;border-radius:4px;background:#e9d9b4}.fe-done{margin-left:auto;background:#5b3f24;color:#fff9e8;border-color:#5b3f24}.fe-done kbd{background:#8a6a43;color:#fff}
+.fe-msg{min-height:1.3em;color:#4f7a2e;font-weight:700}.fe-msg.bad{color:#b14a3a}.fe-none{color:#8a6c48}
+body.farm-editing .quickbar,body.farm-editing .menu-rail{opacity:.35;pointer-events:none}
+@media (max-width:640px){.farm-edit{bottom:8px;padding:8px}.fe-head small{display:none}}
