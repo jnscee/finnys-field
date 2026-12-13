@@ -13,7 +13,7 @@ for (const [x, y, w, h, kind] of F.GARDEN_PLANTINGS) {
 }
 {
   const [x, y, w, h] = F.GARDEN_BEDS.flowers;
-  assert(!F.canStand('garden', (x + w / 2) * T, (y + h / 2) * T, 0), '장미 화단 위에 설 수 있습니다');
+  assert(F.canStand('garden', (x + w / 2) * T, (y + h / 2) * T, 0), '꽃을 심는 장미 화단에 들어갈 수 없습니다');
 }
 for (const [x, y, w, h] of F.FORECOURT_BORDERS) assert(!F.canStand('forecourt', (x + w / 2) * T, (y + h / 2) * T, 0), '정문 안뜰 화단 위에 설 수 있습니다');
 // 목초지는 풀밭이라 지나갈 수 있다.

@@ -512,6 +512,16 @@
         return true;
       }
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
+      // 6단계: 생활 동작 그림 assets/life-<인물>-<동작>.webp가 있으면 걷기 그림 대신 쓴다(없으면 아래 걷기 그림과 머리 위 표시)
+      const lifeAct=!isPlayer&&(p.lifeAct||window.GardenNpcLife?.actNow?.(id)),lifeArt=lifeAct&&!p.moving&&window.GardenAssets?.img('life-'+id+'-'+lifeAct);
+      if(lifeArt){
+        const slow=lifeAct==='sleep'||lifeAct==='window',col=Math.floor(performance.now()/(slow?600:300))%4,h=fit[0];
+        ground(17,6);
+        this.anchoredPose(c,lifeArt,4,4,dir*4+col,p.x,p.y,h/224,128,241);
+        if(this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,p.x,p.y-h-20,'X · '+(p.name||p.label||this.model.NPC_NAMES[id]),'#fff0c7');
+        if(p.mark)this.questMark(c,p.x,p.y-h-(this.interactionTarget?.id===p.id?52:26),p.mark,time);
+        return true;
+      }
       const walkKey='walk_'+id;
       // A gifted seasonal outfit takes priority over Ciel's default uniform.
       if(this.art[walkKey]&&!(id==='ciel'&&guestArt)){
@@ -955,6 +965,13 @@
       const x=e.x,y=e.y;if(!this.visible(x,y))return;
       const boss=/captain|boss|leader/.test(e.kind||e.type||''),s=boss?1.25:1;
       const attacking=e.attackT>0,hit=e.hitT>0||e.flash>0;
+      const bossArt=e.mazeFloor&&window.GardenAssets?.img('maze-bosses');
+      if(bossArt){   // 6단계 슬롯: assets/maze-bosses.webp(미궁 보스 4명 × 앞·뒤·왼쪽·오른쪽)
+        const row=[5,10,15,20].indexOf(e.mazeFloor),col={down:0,up:1,left:2,right:3}[e.face]||0,cw=bossArt.naturalWidth/4,ch=bossArt.naturalHeight/4,h=112,w=cw/ch*h*(256/241),bob=e.moving?Math.abs(Math.sin(time*.012+x))*2:0;
+        shadow(c,x,y,26,8);c.save();if(hit)c.globalAlpha=.5;c.imageSmoothingEnabled=true;c.drawImage(bossArt,col*cw,Math.max(0,row)*ch,cw,ch,x-w/2,y-h*256/241-bob,w,h*256/241);c.restore();
+        const bw=76;roundRect(c,x-bw/2,y-h-14,bw,6,3,'#2a2523');roundRect(c,x-bw/2+1,y-h-13,(bw-2)*clamp(e.hp/e.maxHp,0,1),4,2,'#d99472');
+        return;
+      }
       if(this.art.intruders){
         const index=boss?2:/raider/.test(e.kind||e.type)?1:0,frame=e.poacher && this.art.poachers
           ? this.atlasFrame('poachers',4,6,index*8+({down:0,up:2,left:4,right:6}[e.face]||0)+(e.moving?Math.floor(time/180)%2:0))

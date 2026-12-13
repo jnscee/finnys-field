@@ -953,6 +953,7 @@
   // 동물은 시간에 따라 우리 안을 오가다가 멈춰 앉거나 풀을 뜯는다. 위치는 시간만으로 정해져 저장되지 않는다.
   const rnd = (...k) => (hash(...k) % 10000) / 10000;
   function animalPose(a, i, now = performance.now()) {
+    const ext = window.GardenRanch?.pose?.(a, i, now); if (ext) return ext;   // 3단계: 방목·귀가·성격(ranch-plus.js)
     const site = SITES[ANIMALS[a.kind].home], [x0, y0, x1, y1] = site.pen, t = now / 1000 + i * 3.7, seg = Math.floor(t / 8), local = t - seg * 8;
     const at = k => ({ x: x0 + rnd(a.name, k, 'x') * (x1 - x0), y: y0 + rnd(a.name, k, 'y') * (y1 - y0) });
     const A = at(seg), B = at(seg + 1), dx = B.x - A.x, dy = B.y - A.y;
@@ -968,6 +969,7 @@
     return o;
   }
   const atHome = s => s.mapId === 'garden' || !!F.MAPS[s.mapId]?.interior;
+  const RANCH_API = { SITES, BUILDINGS, garden, syncRanchMap: r => syncRanchMap(r), animalPose: (a, i, now) => animalPose(a, i, now), cell, img: n => img(n) };   // ranch-plus.js가 쓴다
   function ranchAct(s, key, arg) {
     const c = ensure(s), r = c.ranch;
     if (!atHome(s)) return fail('저택이나 뒤뜰로 돌아오세요.');
@@ -1011,16 +1013,19 @@
   const hearts = [];
   const sleep = F.sleep;
   F.sleep = s => {
-    const c = ensure(s), yesterday = s.day;
+    const c = ensure(s), yesterday = s.day, notes0 = [];
+    window.GardenRanch?.beforeSleep?.(s);   // 어제 날씨·방목 시간 기록
     const r = sleep(s);
     const got = {}, hungry = [];
-    for (const a of c.ranch.animals) {
+    const ranchExt = window.GardenRanch?.overnight;   // 3단계: 개체별 포만·행복·건강·품질·번식(ranch-plus.js)
+    if (ranchExt) ranchExt(s, yesterday, notes0);
+    else for (const a of c.ranch.animals) {
       if (a.fedDay === yesterday) {
         const id = num(a.love) >= 60 ? ANIMALS[a.kind].large : ANIMALS[a.kind].product;
         a.fedN = num(a.fedN) + 1; if (a.fedN % (ANIMALS[a.kind].every || 1) === 0) got[id] = num(got[id]) + 1; a.love = Math.min(100, num(a.love) + 1);
       } else { a.love = Math.max(0, num(a.love) - 3); hungry.push(a.name); }
     }
-    const notes = [];
+    const notes = notes0;
     if (Object.keys(got).length) { const d = F.receiveItems(s, got); notes.push(`목장 산물을 거뒀습니다 · ${F.inventoryText(got)}.${d.text ? ' ' + d.text : ''}`); }
     if (hungry.length) notes.push(`먹이를 받지 못한 ${hungry.join(', ')}의 애정이 줄었습니다.`);
     const f = festivalToday(s); if (f) notes.push(`오늘은 「${f.name}」 날입니다. ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 가져가 보세요.`);
@@ -1042,7 +1047,7 @@
   function worldShadows(s, map, now = performance.now()) {
     if (map.id !== 'garden') return [];
     const out = [], r = ensure(s).ranch;
-    r.animals.forEach((a, i) => { if (a.kind === 'cow') { const p = animalPose(a, i, now); out.push({ actor: true, id: 'cow', x: p.x * T, y: p.y * T }); } });
+    r.animals.forEach((a, i) => { if (a.kind === 'cow') { const p = animalPose(a, i, now); if (p.hidden) return; out.push({ actor: true, id: 'cow', x: p.x * T, y: p.y * T }); } });
     return out;
   }
   function worldLayers(s, map, now = performance.now()) {
@@ -1050,6 +1055,8 @@
     if (map.id === 'garden') {
       c0.ranch.animals.forEach((a, i) => {
         const p = animalPose(a, i, now);
+        if (p.hidden) return;
+        if (window.GardenRanch?.draw) { out.push({ x: p.x * T, y: p.y * T, draw: c => window.GardenRanch.draw(c, a, i, p, now) }); return; }
         if (ANIMALS[a.kind].draw) { out.push({ x: p.x * T, y: p.y * T, draw: c => ANIMALS[a.kind].draw(c, p.x * T, p.y * T, p, now) }); return; }
         const im = img(a.kind + '.webp'); if (!im) return;
         const h = ANIMALS[a.kind].h || (a.kind === 'cow' ? 74 : a.kind === 'sheep' ? 46 : 34), heart = hearts.find(e => e.i === i && now - e.t < 1400);
@@ -1194,6 +1201,6 @@
   }
 
   window.GardenContent = { learnTaste, knownTastes, tasteLine, tasteBookHtml, TIER_NAME, BUILDINGS, ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
-    fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon),
+    fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon), RANCH: RANCH_API,
     extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, FISH, SITES, festivalKey, nextBond, animalPose, seen, known } };
 })();

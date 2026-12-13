@@ -261,6 +261,7 @@
     const bonds = Object.values(c.bonds).reduce((n, v) => n + num(v), 0) + Object.keys(c.keepsake).length;
     const parts = [['출하 수입', Math.min(30, Math.floor(earned / 200)), 30], ['도감 기록', Math.min(25, Math.floor(count(s) * .4)), 25], ['납품 목록', bundleDone(s) * 3, 21],
       ['축제 참가', fests * 3, 12], ['저택 사람들', Math.min(8, Math.floor(bonds / 2)), 8], ['스네이크와 방문객', Math.min(4, Object.values(c.guests || {}).filter(g => num(g.rel) >= 20).length), 4]];
+    const biz = G.bizAuditPart?.(s, year); if (biz) parts.push(biz);   // 5단계 팬텀 사 사업(business.js)
     const total = parts.reduce((n, p) => n + p[1], 0);
     return { parts, total, grade: total >= 80 ? 'S' : total >= 60 ? 'A' : total >= 35 ? 'B' : 'C' };
   }
@@ -375,6 +376,8 @@
   function mountGame(box, s) {
     const g = GAMES[game.fest], stage = box.querySelector('.fest-stage'), status = box.querySelector('.fest-status'); if (!stage) return;
     stopMini();
+    const ext = G.FEST_KINDS?.[g[0]];   // festivals.js의 새 놀이(달걀 찾기·향신료 배합·박자·힘 막대·상자 따라가기)
+    if (ext) { ext({ stage, status, g, s, done: (h, t) => { if (game && !game.result) finishGame(s, h, t); }, set: m => { mini = m; }, get: () => mini }); return; }
     if (g[0] === 'timing') {
       const round = () => {
         const zone = game.fest === 'harvestThanks' ? 14 : 20, start = 12 + Math.random() * (76 - zone);
@@ -635,6 +638,8 @@
 
   /* ---------------- game.js가 쓰는 창 ---------------- */
   const PANELS = { cellar: ['저장실', cellarPanel], decor: ['꾸미기', decorPanel], deep: ['깊은 숲 탐사', deepPanel], cat: ['검은 고양이', catPanel], festgame: ['축제 놀이', gamePanel] };
+  // 정원의 가공 기계(farm-machines.js)가 같은 가공 목록과 재료 계산을 쓴다.
+  G.cellar = { PROCESS, canPay, pay, costLabel, fishCount };
   G.panel = (s, id, icon) => { ensure(s); const p = PANELS[id]; return p ? { title: id === 'festgame' && game ? GAMES[game.fest][1] : p[0], html: p[1](s, icon) } : null; };
   G.panelMounted = (box, s, id, refresh) => { refreshPanel = refresh; if (id === 'festgame' && game && !game.result) mountGame(box, s); };
   G.panelKey = e => {

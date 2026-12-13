@@ -221,6 +221,7 @@
     }).join('')}</div></section>`;
   };
   G.WEAPONS = WEAPONS;
+  G.addWeapon = w => { if (W[w[0]]) return; WEAPONS.push(w); W[w[0]] = w; };   // combat.js의 새 무기
 })();
 
 /* ================= 목장: 새 동물 · 애정도 ================= */
@@ -261,6 +262,7 @@
   G.extend({ actions: { animal: (s, a, idx) => a === 'treat' ? treat(s, idx) : fail('알 수 없는 동작입니다.') } });
   // 아침 산물: 애정 90 이상이면 15% 확률로 하나 더(앞 단계가 준 산물을 보고 더한다).
   G.extend({ sleep(s, notes, yesterday) {
+    if (window.GardenRanch) return;   // 3단계(ranch-plus.js)가 애정 보너스를 품질·생산에 함께 반영한다
     const r = ensure(s).ranch; let extra = 0;
     for (const a of r.animals) if (num(a.love) >= 90 && a.fedDay === yesterday && num(a.fedN) % (A[a.kind]?.every || 1) === 0 && Math.random() < .15) { const id = A[a.kind]?.product; if (id && F.addItem(s, id)) extra++; }
     if (extra) notes.push(`애정이 깊은 동물들이 산물을 ${extra}개 더 냈습니다.`);

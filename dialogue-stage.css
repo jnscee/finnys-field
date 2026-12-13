@@ -36,7 +36,7 @@
   #dialogue .stage-cast {--figure:min(52cqw,100cqh)}
 }
 #dialogue .stage-cast .portrait {
-  background-image:url("assets/dialogue-portraits.webp?v=faces3");
+  background-image:url("assets/dialogue-stand.webp?v=1");
   position:absolute;
   bottom:0;
   width:var(--figure);
@@ -318,25 +318,24 @@
 #dialogue[data-phase="choices"] .stage-cast .portrait {animation:stageBreath 3.6s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce) {#dialogue .stage-cast .portrait {animation:none!important}}
 
-/* Compare crown to chin without hats, hair ornaments or stray strands.
+/* 손님은 피니안·세바스찬 그림(dialogue-stand) 기준으로 키·크기를 맞췄다.
+   Compare crown to chin without hats, hair ornaments or stray strands.
    On a 285px square, Sebastian is ~94px and Ciel ~89px. Cropping the
    lower torso keeps the height differences without scaling heads again. */
-#dialogue .stage-cast .sebastian {--fit:1.02; --crop:2%}
-#dialogue .stage-cast .ciel      {--fit:1;    --crop:17%}
-#dialogue .stage-cast .finnian   {--fit:.795; --crop:1%}
-#dialogue .stage-cast .meyrin    {--fit:.885; --crop:5.3%}
-#dialogue .stage-cast .bard      {--fit:1.26; --crop:17.8%}
-#dialogue .stage-cast .tanaka    {--fit:.975; --crop:11%}
-#dialogue .stage-cast .snake     {--fit:1.19; --crop:27.3%}
-#dialogue .stage-cast .lizzy     {--fit:1.02; --crop:12%}
-#dialogue .stage-cast .edward    {--fit:1.04; --crop:8%}
-#dialogue .stage-cast .frances   {--fit:1;    --crop:7%}
-#dialogue .stage-cast .soma      {--fit:1.11; --crop:19%}
-#dialogue .stage-cast .agni      {--fit:1.145; --crop:24.2%}
-#dialogue .stage-cast .phipps    {--fit:1.21; --crop:32.8%}
-#dialogue .stage-cast .grey      {--fit:1.035;--crop:24%}
-#dialogue .stage-cast .nina      {--fit:1.07; --crop:19%}
-#dialogue .stage-cast .lau       {--fit:1.085; --crop:25.7%}
+/* 주연 6명(dialogue-stand.webp)은 그림 안에서 이미 세바스찬 기준 키 비율로 맞춰져 있다.
+   모두 같은 배율·같은 자르기로 그려 그 비율을 그대로 살린다.
+   (세바스찬이 예전 그림보다 1.14배 크게 그려져 있어, 화면 크기는 예전과 같게 .895) */
+#dialogue .stage-cast :is(.sebastian,.ciel,.finnian,.meyrin,.bard,.tanaka) {--fit:.895; --crop:2%}
+#dialogue .stage-cast .snake     {--fit:1.19; --crop:32.8%}
+#dialogue .stage-cast .lizzy     {--fit:0.88; --crop:0%}
+#dialogue .stage-cast .edward    {--fit:1.04; --crop:0.5%}
+#dialogue .stage-cast .frances   {--fit:1; --crop:4.4%}
+#dialogue .stage-cast .soma      {--fit:1.11; --crop:21.1%}
+#dialogue .stage-cast .agni      {--fit:1.3; --crop:35.6%}
+#dialogue .stage-cast .phipps    {--fit:1.21; --crop:33.3%}
+#dialogue .stage-cast .grey      {--fit:1.035; --crop:27.1%}
+#dialogue .stage-cast .nina      {--fit:1.01; --crop:19%}
+#dialogue .stage-cast .lau       {--fit:1.085; --crop:24.7%}
 
 /* Each seasonal outfit has its own framing, including the hat. */
 body[data-ciel-outfit="spring_coat"]   #dialogue .stage-cast .ciel {--fit:.98; --crop:18%}
@@ -368,3 +367,29 @@ body[data-ciel-outfit="winter_cape"]   #dialogue .stage-cast .ciel {--fit:1;   -
   #dialogue #dialogueNext {font-size:14px;padding-inline:.55em;white-space:nowrap}
   #dialogue #dialogueNext kbd {display:none}
 }
+
+/* 표정 스탠딩 (emotes.js). 기본 그림과 같은 768칸 구도라 배율·자르기는 그대로. 시엘은 계절 옷을 입지 않았을 때만. */
+#dialogue .stage-cast .portrait.finnian.emo-happy{background-image:url("assets/emote-finnian.webp?v=1");background-size:400% 100%;background-position:0% 0}
+#dialogue .stage-cast .portrait.finnian.emo-panic{background-image:url("assets/emote-finnian.webp?v=1");background-size:400% 100%;background-position:33.3333% 0}
+#dialogue .stage-cast .portrait.finnian.emo-angry{background-image:url("assets/emote-finnian.webp?v=1");background-size:400% 100%;background-position:66.6667% 0}
+#dialogue .stage-cast .portrait.finnian.emo-shock{background-image:url("assets/emote-finnian.webp?v=1");background-size:400% 100%;background-position:100% 0}
+#dialogue .stage-cast .portrait.sebastian.emo-happy{background-image:url("assets/emote-sebastian.webp?v=1");background-size:400% 100%;background-position:0% 0}
+#dialogue .stage-cast .portrait.sebastian.emo-panic{background-image:url("assets/emote-sebastian.webp?v=1");background-size:400% 100%;background-position:33.3333% 0}
+#dialogue .stage-cast .portrait.sebastian.emo-angry{background-image:url("assets/emote-sebastian.webp?v=1");background-size:400% 100%;background-position:66.6667% 0}
+#dialogue .stage-cast .portrait.sebastian.emo-shock{background-image:url("assets/emote-sebastian.webp?v=1");background-size:400% 100%;background-position:100% 0}
+:is(body:not([data-ciel-outfit]),body[data-ciel-outfit=""]) #dialogue .stage-cast .portrait.ciel.emo-happy{background-image:url("assets/emote-ciel.webp?v=1");background-size:400% 100%;background-position:0% 0}
+:is(body:not([data-ciel-outfit]),body[data-ciel-outfit=""]) #dialogue .stage-cast .portrait.ciel.emo-panic{background-image:url("assets/emote-ciel.webp?v=1");background-size:400% 100%;background-position:33.3333% 0}
+:is(body:not([data-ciel-outfit]),body[data-ciel-outfit=""]) #dialogue .stage-cast .portrait.ciel.emo-angry{background-image:url("assets/emote-ciel.webp?v=1");background-size:400% 100%;background-position:66.6667% 0}
+:is(body:not([data-ciel-outfit]),body[data-ciel-outfit=""]) #dialogue .stage-cast .portrait.ciel.emo-shock{background-image:url("assets/emote-ciel.webp?v=1");background-size:400% 100%;background-position:100% 0}
+#dialogue .stage-cast .portrait.meyrin.emo-happy{background-image:url("assets/emote-meyrin.webp?v=1");background-size:400% 100%;background-position:0% 0}
+#dialogue .stage-cast .portrait.meyrin.emo-panic{background-image:url("assets/emote-meyrin.webp?v=1");background-size:400% 100%;background-position:33.3333% 0}
+#dialogue .stage-cast .portrait.meyrin.emo-angry{background-image:url("assets/emote-meyrin.webp?v=1");background-size:400% 100%;background-position:66.6667% 0}
+#dialogue .stage-cast .portrait.meyrin.emo-shock{background-image:url("assets/emote-meyrin.webp?v=1");background-size:400% 100%;background-position:100% 0}
+#dialogue .stage-cast .portrait.bard.emo-happy{background-image:url("assets/emote-bard.webp?v=1");background-size:400% 100%;background-position:0% 0}
+#dialogue .stage-cast .portrait.bard.emo-panic{background-image:url("assets/emote-bard.webp?v=1");background-size:400% 100%;background-position:33.3333% 0}
+#dialogue .stage-cast .portrait.bard.emo-angry{background-image:url("assets/emote-bard.webp?v=1");background-size:400% 100%;background-position:66.6667% 0}
+#dialogue .stage-cast .portrait.bard.emo-shock{background-image:url("assets/emote-bard.webp?v=1");background-size:400% 100%;background-position:100% 0}
+#dialogue .stage-cast .portrait.tanaka.emo-happy{background-image:url("assets/emote-tanaka.webp?v=1");background-size:400% 100%;background-position:0% 0}
+#dialogue .stage-cast .portrait.tanaka.emo-panic{background-image:url("assets/emote-tanaka.webp?v=1");background-size:400% 100%;background-position:33.3333% 0}
+#dialogue .stage-cast .portrait.tanaka.emo-angry{background-image:url("assets/emote-tanaka.webp?v=1");background-size:400% 100%;background-position:66.6667% 0}
+#dialogue .stage-cast .portrait.tanaka.emo-shock{background-image:url("assets/emote-tanaka.webp?v=1");background-size:400% 100%;background-position:100% 0}

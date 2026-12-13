@@ -1,0 +1,70 @@
+// 전투 확장: 검은 숲 미궁(층 생성·길 연결·보스층·계단 잠금·지름길), 보스 패턴, 무기 강화·새 무기·돌 던지기, 여왕의 번견 의뢰·저택 습격 방어.
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
+const store = {};
+global.window = global;
+global.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+global.document = { getElementById: () => null, querySelector: () => null, createElement: () => ({ classList: { toggle() {} }, append() {}, addEventListener() {} }), addEventListener() {} };
+global.addEventListener = () => {}; global.Image = class {}; global.setInterval = () => 0;
+const root = path.join(__dirname, '..'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+for (const m of html.matchAll(/<script src="([^"?]+)\?/g)) { const f = m[1]; if (/^(game|windows|ms-icons|orient|renderer|edge|estate-map|field-pointer|manor|greenhouse)/.test(f)) continue; try { require(path.join(root, f)); } catch (e) {} }
+let S; window.GardenScene = { state: () => S, npcs: () => [], toast() {}, reset() {} };
+const F = window.FarmModel, G = window.GardenContent, C = window.GardenCombat, T = F.TILE;
+assert(C, 'combat.js');
+// --- 층 생성: 같은 층은 같은 모습, 입구에서 계단까지 걸어갈 수 있다 ---
+for (let f = 1; f <= C.MAX; f++) {
+  const m = C.buildFloor(f); assert.deepEqual(JSON.stringify(C.buildFloor(f)), JSON.stringify(m), '층 고정 ' + f);
+  F.MAPS.maze = m;
+  const step = 12, start = m.entry, goal = m.portals.find(p => p.id === 'mazeDown') || m.portals[0];
+  const gx = (goal.x + goal.w / 2) * T, gy = (goal.y + goal.h / 2) * T;
+  const seen = new Set(), q = [[start.x, start.y]]; let reached = false;
+  while (q.length && !reached) { const [x, y] = q.shift(); const k = Math.round(x / step) + ',' + Math.round(y / step); if (seen.has(k)) continue; seen.add(k);
+    if (Math.hypot(x - gx, y - gy) < 60) { reached = true; break; }
+    for (const [dx, dy] of [[step, 0], [-step, 0], [0, step], [0, -step]]) if (F.canStand('maze', x + dx, y + dy, 10)) q.push([x + dx, y + dy]); }
+  assert(reached, `${f}층 입구 → 계단 길`);
+  const boss = m.spawns.find(e => e.boss);
+  if ([5, 10, 15, 20].includes(f)) { assert(boss && boss.bossFlag === 'mazeBoss' + f && boss.pattern, '보스층 ' + f); if (f < 20) assert.equal(m.portals.find(p => p.id === 'mazeDown').requiredFlag, 'mazeBoss' + f, '계단 잠금'); assert.equal(m.objects.find(o => o.kind === 'chest').requiredFlag, 'mazeBoss' + f); }
+  else assert(!boss);
+  if (f === 20) assert(!m.portals.some(p => p.id === 'mazeDown'), '20층이 끝');
+}
+assert(C.buildFloor(12).spawns[0].hp > C.buildFloor(2).spawns[0].hp, '깊을수록 강함');
+assert.equal(C.gateFloor(0), 1); assert.equal(C.gateFloor(7), 6); assert.equal(C.gateFloor(20), 20);
+assert(F.MAPS.deepwoods.portals.some(p => p.id === 'mazeGate' && p.requiredFlag === 'mazeOpen'), '깊은 숲 입구');
+// --- 들어가기: 층을 만들고, 최고 층을 기록, 지름길 ---
+S = F.newGame(); F.normalize(S); G.ensure(S);
+let r = G.beforeMap(S, 'maze', { mazeGate: true }); assert(r.spawn && F.MAPS.maze.mazeFloor === 1);
+r = G.beforeMap(S, 'maze', { mazeFloor: 6 }); assert.equal(S.content.combat.maze.best, 6); G.beforeMap(S, 'maze', { mazeGate: true }); assert.equal(F.MAPS.maze.mazeFloor, 6, '지름길');
+assert.equal(G.beforeMap(S, 'garden', {}), null);
+// --- 보스 패턴 ---
+const ctx = (e, hits) => ({ S, dt: .1, damagePlayer: n => hits.push(n), addEffect() {}, moveEntity: (o, dx, dy) => { o.x += dx; o.y += dy; }, foeSay() {}, spawn: x => hits.push('spawn:' + x.name) });
+S.player.x = 0; S.player.y = 0;
+{ const hits = [], e = { pattern: 'charge', x: 300, y: 0, attack: 20, hp: 100, maxHp: 100, pt: 5 };
+  assert(G.bossAI(e, ctx(e, hits)) && e.wind, '돌진 준비'); for (let i = 0; i < 20; i++) G.bossAI(e, ctx(e, hits)); assert(hits.length && e.x < 300, '돌진해서 맞힘'); }
+{ const hits = [], e = { pattern: 'slam', x: 100, y: 0, attack: 20, hp: 100, maxHp: 100, pt: 6 };
+  G.bossAI(e, ctx(e, hits)); for (let i = 0; i < 15; i++) G.bossAI(e, ctx(e, hits)); assert.equal(hits[0], 30, '내려찍기 1.5배'); }
+{ const hits = [], e = { pattern: 'summon', x: 600, y: 0, attack: 20, hp: 60, maxHp: 100 };
+  G.bossAI(e, ctx(e, hits)); assert.equal(hits.filter(h => /spawn/.test(h)).length, 2, '부하 부르기'); e.hp = 30; G.bossAI(e, ctx(e, hits)); assert.equal(hits.filter(h => /spawn/.test(h)).length, 4); G.bossAI(e, ctx(e, hits)); assert.equal(hits.filter(h => /spawn/.test(h)).length, 4, '두 번까지'); }
+// --- 무기: 새 무기, 강화, 돌 던지기 ---
+assert(G.WEAPONS.some(w => w[0] === 'w_shears') && G.WEAPONS.some(w => w[0] === 'w_scythe'));
+S.content.weapons = { w_club: 1 }; S.content.weapon = 'w_club'; const p0 = G.weaponPower(S);
+S.inventory.iron = 100; S.inventory.dark_iron = 30; S.gold = 99999;
+assert(G.action(S, 'weapon2', 'up', 'w_club').ok); assert(G.weaponPower(S) > p0, '강화하면 공격력');
+for (let i = 0; i < 4; i++) G.action(S, 'weapon2', 'up', 'w_club'); assert.equal(C.wl(S, 'w_club'), 5); assert(!G.action(S, 'weapon2', 'up', 'w_club').ok, '최대 +5');
+assert(!G.action(S, 'weapon2', 'up', 'w_rake').ok, '없는 무기');
+S.skills.combat = 1; assert(!G.throwSkill(S).ok); S.skills.combat = 3; S.inventory.stone = 1; assert(G.throwSkill(S).ok && !S.inventory.stone, '돌 하나'); assert(!G.throwSkill(S).ok, '돌이 없으면');
+assert(/무기 강화/.test(G.weaponBench(S, () => '')));
+// --- 의뢰 ---
+S.stats.enemiesDefeated = 3; S.flags.deepOpen = true; S.day = 15;
+const list = C.missions(S); assert(list.length >= 2 && list.some(m => m.kind === 'defend'));
+const hunt = list.find(m => m.kind === 'hunt'); S.mapId = hunt.map; for (let i = 0; i < hunt.n; i++) G.defeated(S, { id: 'x' + i });
+assert(hunt.done); const g1 = S.gold; r = G.action(S, 'missions', 'claim', list.indexOf(hunt)); assert(r.ok && S.gold > g1); assert(!G.action(S, 'missions', 'claim', list.indexOf(hunt)).ok, '한 번만');
+const def = list.find(m => m.kind === 'defend'); S.day = def.day; S.minutes = 600; assert(!G.extraSpawns(S, 'garden').some(e => e.defender), '낮엔 없음');
+S.minutes = 1230; const sp = G.extraSpawns(S, 'garden').filter(e => e.defender); assert.equal(sp.length, 4, '밤엔 습격');
+S.mapId = 'garden'; for (const e of sp) G.defeated(S, e); assert(def.done, '방어 완료');
+assert(/여왕의 번견/.test(G.panel(S, 'missions').html)); assert(G.npcScenes(S, 'ciel').some(x => /번견/.test(x.title)));
+S.day = 22; assert.notEqual(C.missions(S), list, '매주 새 의뢰');
+// --- 미궁이 열리는 조건 ---
+const s2 = F.newGame(); F.normalize(s2); G.ensure(s2); s2.flags.deepOpen = true; s2.stats.enemiesDefeated = 3; s2.skills.combat = 3; s2.skillXP.combat = 400; s2.minutes = 1300; F.sleep(s2); assert(s2.flags.mazeOpen, '전투 숙련 3이면 미궁');
+// --- 저장: 미궁 안에서 저장하고 불러와도 그 층 ---
+S.mapId = 'maze'; G.beforeMap(S, 'maze', { mazeFloor: 9 }); F.save(S); F.MAPS.maze = C.buildFloor(1); S = F.load(); G.ensure(S); assert.equal(F.MAPS.maze.mazeFloor, 9, '불러오면 그 층');
+console.log('combat: ok · 미궁 20층(보스 4), 보스 패턴 3가지, 무기 강화, 의뢰 4종');
