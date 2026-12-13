@@ -318,23 +318,24 @@
 #dialogue[data-phase="choices"] .stage-cast .portrait {animation:stageBreath 3.6s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce) {#dialogue .stage-cast .portrait {animation:none!important}}
 
-/* Compare crown to chin without hats, hair ornaments or stray strands.
+/* 손님은 피니안·세바스찬 그림(dialogue-stand) 기준으로 키·크기를 맞췄다.
+   Compare crown to chin without hats, hair ornaments or stray strands.
    On a 285px square, Sebastian is ~94px and Ciel ~89px. Cropping the
    lower torso keeps the height differences without scaling heads again. */
 /* 주연 6명(dialogue-stand.webp)은 그림 안에서 이미 세바스찬 기준 키 비율로 맞춰져 있다.
    모두 같은 배율·같은 자르기로 그려 그 비율을 그대로 살린다.
    (세바스찬이 예전 그림보다 1.14배 크게 그려져 있어, 화면 크기는 예전과 같게 .895) */
 #dialogue .stage-cast :is(.sebastian,.ciel,.finnian,.meyrin,.bard,.tanaka) {--fit:.895; --crop:2%}
-#dialogue .stage-cast .snake     {--fit:1.19; --crop:27.3%}
-#dialogue .stage-cast .lizzy     {--fit:1.02; --crop:12%}
-#dialogue .stage-cast .edward    {--fit:1.04; --crop:8%}
-#dialogue .stage-cast .frances   {--fit:1;    --crop:7%}
-#dialogue .stage-cast .soma      {--fit:1.11; --crop:19%}
-#dialogue .stage-cast .agni      {--fit:1.145; --crop:24.2%}
-#dialogue .stage-cast .phipps    {--fit:1.21; --crop:32.8%}
-#dialogue .stage-cast .grey      {--fit:1.035;--crop:24%}
-#dialogue .stage-cast .nina      {--fit:1.07; --crop:19%}
-#dialogue .stage-cast .lau       {--fit:1.085; --crop:25.7%}
+#dialogue .stage-cast .snake     {--fit:1.19; --crop:32.8%}
+#dialogue .stage-cast .lizzy     {--fit:0.88; --crop:0%}
+#dialogue .stage-cast .edward    {--fit:1.04; --crop:0.5%}
+#dialogue .stage-cast .frances   {--fit:1; --crop:4.4%}
+#dialogue .stage-cast .soma      {--fit:1.11; --crop:21.1%}
+#dialogue .stage-cast .agni      {--fit:1.3; --crop:35.6%}
+#dialogue .stage-cast .phipps    {--fit:1.21; --crop:33.3%}
+#dialogue .stage-cast .grey      {--fit:1.035; --crop:27.1%}
+#dialogue .stage-cast .nina      {--fit:1.01; --crop:19%}
+#dialogue .stage-cast .lau       {--fit:1.085; --crop:24.7%}
 
 /* Each seasonal outfit has its own framing, including the hat. */
 body[data-ciel-outfit="spring_coat"]   #dialogue .stage-cast .ciel {--fit:.98; --crop:18%}
