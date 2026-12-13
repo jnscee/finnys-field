@@ -557,11 +557,11 @@
     if(amb.stepBank||amb.stepLoading||!audioContext)return amb.stepBank;
     amb.stepLoading=true;
     const decode=()=>{const src=window.STEP_SOUNDS||{},out={};Promise.all(Object.entries(src).map(([k,url])=>{const bin=atob(url.split(',')[1]),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return audioContext.decodeAudioData(bytes.buffer).then(b=>{out[k]=b;});})).then(()=>{amb.stepBank=out;}).catch(()=>{});};
-    if(window.STEP_SOUNDS)decode();else{const sc=document.createElement('script');sc.src='step-sounds.js?v=2';sc.onload=decode;document.head.append(sc);}
+    if(window.STEP_SOUNDS)decode();else{const sc=document.createElement('script');sc.src='step-sounds.js?v=3';sc.onload=decode;document.head.append(sc);}
     return null;
   }
-  const STEP_GAIN={dirt:.16,grass:.13,shoe:.1,stone:.12};
-  function stepSurface(kind,inside){return kind==='dirt'?'dirt':inside||kind==='wood'||kind==='tile'||kind==='carpet'?'shoe':kind==='stone'?'stone':'grass';}   // 바깥 돌길은 돌길 소리
+  const STEP_GAIN={dirt:.16,grass:.13,shoe:.1,stone:.12,rug:.14};
+  function stepSurface(kind,inside){return kind==='dirt'?'dirt':kind==='carpet'?'rug':inside||kind==='wood'||kind==='tile'?'shoe':kind==='stone'?'stone':'grass';}   // 바깥 돌길은 돌길 소리
   function stepLoop(kind,moving,run,soft){
     const bank=stepBank();if(!bank)return false;
     const t=audioContext.currentTime,cur=amb.step;
@@ -597,7 +597,7 @@
     rainLoop(rain,inside);
     // 발소리: 달리면 빠르게, 걸으면 느리게
     {const moving=S.player.moving&&!modalType&&!dialogue,run=!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR);
-      if(moving){amb.surfT=(amb.surfT||0)-dt;if(amb.surfT<=0||!amb.surfKind){const raw=surfaceAt();amb.surfKind=stepSurface(raw,inside);amb.surfSoft=raw==='carpet';amb.surfT=.15;}}
+      if(moving){amb.surfT=(amb.surfT||0)-dt;if(amb.surfT<=0||!amb.surfKind){const raw=surfaceAt();amb.surfKind=stepSurface(raw,inside);amb.surfSoft=false;amb.surfT=.15;}}
       if(!stepLoop(amb.surfKind||'grass',moving,run,amb.surfSoft)){if(moving){amb.stepT-=dt;if(amb.stepT<=0){footstep(surfaceAt(),rain&&!inside);amb.stepT=run?.3:.42;}}else amb.stepT=.08;}
       else if(moving&&rain&&!inside){amb.stepT-=dt;if(amb.stepT<=0){rustle(4200,.07,.01,.01);amb.stepT=run?.3:.42;}}}
     if(!inside&&!rain){
