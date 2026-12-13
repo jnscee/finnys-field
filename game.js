@@ -286,11 +286,13 @@
     if(raw!==null && raw!==String(volume))try{localStorage.setItem(MUSIC_VOLUME_KEY,String(volume));}catch{}
     return volume;}catch{return 0.45;}};
   let musicVolume=savedMusicVolume();
+  // 곡마다 소리 크기 보정: 요리 음악은 녹음이 작아서 1.6배(배경 음악 크기를 넘지 않게 최대 1).
+  const volFor=url=>Math.min(1,musicVolume*(String(url).includes(encodeURIComponent(cookingTrack).slice(0,20))||String(url).includes('Sandwich')?1.6:1));
   document.addEventListener('input',e=>{
     const el=e.target;if(!el||el.id!=='musicVolume')return;
     const v=Math.max(0,Math.min(1,el.value/100));
     musicVolume=v;
-    for(const track of musicTracks.values())track.volume=v;
+    for(const [url,track] of musicTracks)track.volume=volFor(url);
     try{localStorage.setItem(MUSIC_VOLUME_KEY,String(v));}catch{}
     const out=$('musicVolumeValue');if(out)out.textContent=Math.round(v*100)+'%';
   });
@@ -324,7 +326,7 @@
         }
       }
       track=new Audio();
-      track.volume=musicVolume;
+      track.volume=volFor(url);
       track.addEventListener('error',()=>{
         if(track.error && track===musicRequest?.track)musicFailed(musicRequest);
       });
@@ -606,6 +608,14 @@
       case 'accept':   // 띠리리링~: 물건이나 의뢰를 받았을 때
         [1046.5,1318.5,1568,2093,1568,2093,2637].forEach((hz,i)=>note(hz,.13,.03,i*.052,hz,'sine'));
         note(2637,.5,.016,.37,2637);note(1318.5,.45,.012,.37,1318.5,'triangle');break;
+      // 낚시 손맛
+      case 'plop': note(420,.09,.05,0,180,'sine');rustle(2400,.12,.04,.02);break;
+      case 'bite': note(1320,.07,.055);note(1760,.14,.055,.08);note(2093,.18,.03,.16);break;
+      case 'splash': rustle(5200,.26,.075);rustle(2600,.2,.05,.05);note(300,.12,.045,0,150);note(880,.08,.03,.04,1320);break;
+      case 'reel': note(880,.035,.022,0,1175,'triangle');break;
+      case 'reelbad': note(240,.05,.02,0,200,'triangle');break;
+      case 'catch': rustle(5600,.3,.07);chime([659.25,783.99,1046.5,1318.5],.07,.055);note(1568,.5,.022,.3);note(2093,.5,.014,.36);break;
+      case 'snap': note(330,.12,.045,0,196,'triangle');note(196,.22,.04,.1,123);break;
       case 'hoe': rustle(3600,.07,.055,.105);rustle(1250,.08,.045,.15);rustle(2400,.145,.095);note(185,.132,.094,0,69,'triangle');note(94,.112,.044,.034,63);break;
       case 'seed': note(215,.057,.035,.09,140,'triangle');rustle(2300,.062,.044);note(480,.107,.042,0,681);note(864,.121,.029,.043,1032);break;
       case 'hit': note(140,.08,.08,0,94,'triangle');note(65,.1,.08,.02);break;
@@ -616,8 +626,8 @@
   }
   // A single action may close a panel, award an item and open another.
   // Play only its most relevant cue, never a generic click on top of it.
-  const cuePriority={sizzle:7,accept:7.5,cow:7,hen:7,sheep:7,cat:7,cook:7,rest:8,rested:8,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
-  const cueDelay={tool:46,tab:54,error:240,talk:74,quest:500,confirm:240,harvest:126};
+  const cuePriority={catch:8,snap:8,bite:7,splash:7,plop:5,reel:3,reelbad:3,sizzle:7,accept:7.5,cow:7,hen:7,sheep:7,cat:7,cook:7,rest:8,rested:8,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
+  const cueDelay={reel:95,reelbad:220,tool:46,tab:54,error:240,talk:74,quest:500,confirm:240,harvest:126};
   const lastCue=Object.create(null);
   let queuedCue=null, lastSound=-Infinity, cueRequests=0;
   // 물건을 받으면 띠리리링. 대화·창(보상·편지·가게 밖)에서 받은 것만. 수확·채집·구매처럼 제 소리가 있는 일은 그 소리를 둔다.
@@ -632,6 +642,7 @@
     recvTimer=setTimeout(()=>{if(performance.now()-lastOwnCue>450)sfx('accept');},110);
   }
   window.GardenReceive=noteReceive;
+  window.finnySfx=t=>sfx(t);
   {const add0=F.addItem;F.addItem=(s,id,n=1,...rest)=>{const ok=add0(s,id,n,...rest);if(ok&&s===S)noteReceive();return ok;};}
   function sfx(type){
     if(OWN_CUE.has(type))lastOwnCue=performance.now();
@@ -801,7 +812,7 @@
     const lines=[[2.9,S.player,'세바스찬 씨, 어디 가요?'],[4.1,seb,'따라오시면 압니다, 피니.']];
     document.body.classList.add('cutscene');$('hud').classList.add('hidden');
     cutscene={t:0,actors,lines,done,fade,doorSound:false,end:0};
-    const skip=e=>{if(!cutscene)return;e.preventDefault();e.stopImmediatePropagation();finishOpening(true);};
+    const skip=e=>{if(!cutscene||dialogue||modalType)return;e.preventDefault();e.stopImmediatePropagation();};   // 걷는 장면은 끝까지 보여 준다: 입력은 막기만 하고 건너뛰지 않는다
     cutscene.skip=skip;
     window.addEventListener('keydown',skip,true);window.addEventListener('pointerdown',skip,true);
     setTimeout(()=>{if(cutscene)fade.classList.add('out');},800);
@@ -818,6 +829,7 @@
       if(a.e===S.player)walkTime+=dt*1000*.8;else a.e.walkTime=(a.e.walkTime||0)+step*8.7;
     }
     if(c.actors.every(a=>a.done)){c.end+=dt;if(c.end>.55)finishOpening(false);}
+    else if(c.t>25)finishOpening(true);   // 끝나지 않으면 25초 뒤 도착한 것으로
   }
   // 2일째 일터 안내: 세바스찬이 앞장서고 피니가 따라 물품 창고 앞까지 걷는다. 도착하면 씨앗 사는 법을 듣는다.
   function walkToShop(){
@@ -835,7 +847,7 @@
     const fade=document.createElement('div');
     document.body.classList.add('cutscene');$('hud').classList.add('hidden');
     cutscene={t:0,actors,lines,done:()=>{F.save(S);teach('shop');},fade,doorSound:true,end:0};
-    const skip=e=>{if(!cutscene)return;e.preventDefault();e.stopImmediatePropagation();finishOpening(true);};
+    const skip=e=>{if(!cutscene||dialogue||modalType)return;e.preventDefault();e.stopImmediatePropagation();};   // 걷는 장면은 끝까지 보여 준다: 입력은 막기만 하고 건너뛰지 않는다
     cutscene.skip=skip;
     window.addEventListener('keydown',skip,true);window.addEventListener('pointerdown',skip,true);
   }
@@ -1462,6 +1474,7 @@
   }
   function frontHint(obj,plot){
     const key=(k,text)=>`<kbd>${k}</kbd> ${text}`;
+    if(!plot&&(!obj||tool==='water')&&facingWater())return key('X / 우클릭',`물 긷기 (${Math.round(+S.can||0)}/${F.canCapacity?.(S)||''})`);
     if(obj?.kind==='greenhouse'&&S.flags.greenhouseRestored)return key('X / 우클릭','온실 들어가기');
     if(obj?.kind==='orchard'){const t=F.treeStatus(S,obj.id);return key('X / 우클릭',t.ready?t.name+' 열매 수확':t.tree?t.name+' 돌보기':'과수 자리 살피기');}
     if(obj&&obj.action!=='inspectCrop'&&obj.kind!=='plot')return key('X / 우클릭',esc(obj.label||obj.name)+(obj.kind==='npc'?' 대화':''));
@@ -1627,14 +1640,34 @@
     if(teach('orchard',()=>openOrchard(id)))return;
     modalTab=id;
     const st=F.treeStatus(S,id),slot=S.orchard.find(t=>t.id===id);
+    // 과수원 자리 카드: 그림 · 상태 한 줄 · 사실 칩 · 할 일. (수첩의 일반 안내 줄과 다르게 이 자리만의 카드)
+    const chip=(label,value,cls='')=>`<span class="oc-chip ${cls}"><small>${label}</small><b>${value}</b></span>`;
+    const facts=t=>`<div class="oc-chips">${chip('첫 열매',`${t.days}일`)}${chip('다시 열림',`${t.regrow}일마다`)}${chip('한 번에',`${t.yield}개`)}${chip('물','필요 없음')}</div>`;
     let content='';
     if(!S.flags.orchardUnlocked){
-      content='<div class="notice">여섯 나무 자리를 준비해 두었습니다. 세바스찬에게 과수원 시작 업무를 보고하면 묘목을 심을 수 있습니다.</div><button data-open="journal">업무 확인</button>';
+      const need=F.QUESTS.orchardStart?.costs||{timber:6,stone:4};
+      const rows=Object.entries(need).map(([k,n])=>{const have=owned(k);return `<li class="${have>=n?'ok':''}">${itemIcon(k)}<span>${F.ITEMS[k]?.name||k}</span><b>${Math.min(have,n)} / ${n}</b></li>`;}).join('');
+      content=`<div class="orchard-card locked"><div class="oc-art"><span class="oc-hole"></span><span class="oc-sign">빈 자리</span></div>
+        <div class="oc-body"><p class="oc-quote"><b>세바스찬</b>새 일에 조금 더 익숙해지면 과수원도 맡기겠습니다. 재료가 모이면 자리를 마련해 두지요.</p>
+        <h4>모을 것</h4><ul class="oc-need">${rows}</ul>
+        <button class="primary" data-open="journal">할 일에서 보기</button></div></div>`;
     }else if(!st.tree){
-      content=`<div class="notice">한 자리에 한 그루를 심습니다. 물을 주지 않아도 자라며, 7일 뒤부터 열매가 열립니다.</div><div class="inventory-grid">${Object.entries(F.TREES).map(([species,t])=>itemCard(t.sapling,S.inventory[t.sapling]||0,`<button class="small-btn" data-plant-tree="${id}:${species}" ${(S.inventory[t.sapling]||0)?'':'disabled'}>묘목 심기</button>`)).join('')}</div><p>추가 묘목은 뒤뜰의 씨앗과 물품에서 구입할 수 있습니다.</p>`;
+      content=`<div class="orchard-card"><div class="oc-art"><span class="oc-hole"></span><span class="oc-sign">빈 자리</span></div>
+        <div class="oc-body"><p class="oc-lead">묘목을 한 그루 고르세요.</p>
+        <div class="oc-saplings">${Object.entries(F.TREES).map(([species,t])=>{const n=S.inventory[t.sapling]||0;return `<button class="oc-sap" data-plant-tree="${id}:${species}" ${n?'':'disabled'}>${itemIcon(t.sapling)}<b>${t.name}</b><small>${n?`가진 묘목 ${n}개`:'묘목 없음 · 물품 창고'}</small></button>`;}).join('')}</div>
+        ${facts(F.TREES.apple)}</div></div>`;
     }else{
-      const t=F.TREES[st.tree];
-      content=`<div class="tree-detail">${itemIcon(t.fruit)}<h3>${t.name}</h3><p>${st.ready?'열매를 수확할 수 있습니다.':`수확까지 ${st.daysRemaining}일 남았습니다.`}</p><p>${slot.plantedDay}일째에 심었습니다. 물을 줄 필요가 없습니다.<br>${F.treeInfo?F.treeInfo(S,id):`수확량 ${t.yield}개 · 수확 후 ${t.regrow}일마다 열립니다.`}</p><button class="primary" data-pick-tree="${id}" ${st.ready?'':'disabled'}>${st.ready?'열매 수확':'자라는 중'}</button></div>`;
+      const t=F.TREES[st.tree],fx=F.treeFacts?.(S,id)||{season:'',yield:t.yield,regrow:t.regrow,harvests:0,prime:0,gold:0,next:0};
+      const total=slot.lastHarvestDay?t.regrow:t.days,done=Math.max(0,Math.min(total,total-st.daysRemaining)),stageName={sapling:'어린 묘목',young:'자라는 나무',mature:'다 자란 나무'}[st.stage]||'';
+      const tile=(emoji,value,label)=>`<li><i>${emoji}</i><b>${value}</b><small>${label}</small></li>`;
+      content=`<div class="orchard-card ${st.ready?'ready':''}"><div class="oc-art tree">${itemIcon(t.fruit)}<span class="oc-sign">${stageName}</span></div>
+        <div class="oc-body"><h3>${t.name}</h3>
+        <div class="oc-count ${st.ready?'ready':''}">${st.ready?'<b>열매가 익었어요!</b>':`<b>${st.daysRemaining}</b><span>일 뒤에 열매</span>`}</div>
+        <div class="oc-bar"><i style="width:${st.ready?100:st.daysRemaining>total?4:Math.round(done/total*100)}%"></i></div>
+        <ul class="oc-tiles">${tile('🗓️',fx.season||'사계절','열매 맺는 철')}${tile('🍎',fx.yield+'개','한 번에')}${tile('🔁',fx.regrow+'일마다','다시 열림')}${tile('💧','필요 없음','물 주기')}</ul>
+        <ul class="oc-stats"><li><small>거둔 횟수</small><b>${fx.harvests}번</b></li><li><small>특상</small><b>${fx.prime}%</b></li><li><small>최상</small><b>${fx.gold}%</b></li></ul>
+        ${fx.next?`<p class="oc-note">⭐ ${fx.next}번 거두면 열매가 하나 늘어납니다 (${Math.min(fx.harvests,fx.next)} / ${fx.next})</p>`:''}
+        <button class="primary" data-pick-tree="${id}" ${st.ready?'':'disabled'}>${st.ready?'열매 수확':'자라는 중'}</button></div></div>`;
     }
     openModal('orchard',slot?.custom?'과일나무 · '+(F.TREES[slot.tree]?.name||''):'과수원 · '+(S.orchard.findIndex(t=>t.id===id)+1)+'번 자리',content);
   }
@@ -2140,7 +2173,15 @@
     }
     return i>=0?{index:i,plot:plots[i],x:(plots[i].x+.5)*T,y:(plots[i].y+.5)*T,kind:'plot'}:null;
   }
+  // 피니안 침대: 상호작용 점을 실제 침대(피니안과 바르도의 방, 왼쪽 침대) 바로 앞 바닥으로. 가구를 옮겨도 가장 가까운 침대를 따라간다.
+  function fixBedSpot(){
+    const m=F.MAPS.hall3,o=m?.objects?.find(x=>x.kind==='bed');if(!o||o.fixed)return;
+    const beds=(m.solids||[]).filter(b=>/^bed$/i.test(b.kind||''));if(!beds.length)return;
+    const b=beds.reduce((a,c)=>Math.hypot(c.x+c.w/2-o.x,c.y-o.y)<Math.hypot(a.x+a.w/2-o.x,a.y-o.y)?c:a);
+    o.x=b.x+b.w/2;o.y=b.y+b.h+.2;o.fixed=true;
+  }
   function nearby(){
+    fixBedSpot();
     if(nearbyMap!==S.mapId){nearbyMap=S.mapId;nearbyObjects=map().objects.filter(o=>o.kind!=='npc'&&!o.live).map(o=>({...o,x:o.x*T,y:o.y*T}));nearbyPortals=map().portals.map(p=>({...p,left:p.x*T,top:p.y*T,right:(p.x+p.w)*T,bottom:(p.y+p.h)*T,x:(p.x+p.w/2)*T,y:(p.y+p.h/2)*T,kind:'portal'}));}
     const d=DIR[S.player.face]||DIR.down;let best=null,bestDistance=0,bestScore=Infinity;
     const consider=(o,dist)=>{const score=dist-((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)*.35;if(score<bestScore){best=o;bestDistance=dist;bestScore=score;}};
@@ -2169,6 +2210,8 @@
   function toolTargetKey(){const p=activePlot();return `${S.mapId}:${selectedSlot}:${tool}:${tool==='seed'?seed:slotInfo(selectedSlot).item||''}:${p?p.index:S.player.face}`;}
   // 행동할 때 피니안이 통통 튄다(스타듀밸리처럼). 걸을 때는 튀지 않는다.
   function hopFinny(power=1){window.FinnyHop=performance.now();window.FinnyHopPower=power;}
+  // 나무는 도끼 없이 맨손으로 밀고 뽑는다(괴력 설정). 주먹 동작으로 보여 주고, assets/finnian-pull.webp가 있으면 그 그림을 쓴다.
+  function startPull(){hopFinny(1.2);const p=S.player;p.actionKind='punch';p.actionSub='pull';p.actionFace=p.face;p.attackT=.36;p.attackDur=.36;p.attackHeavy=true;}
   function startWork(kind){hopFinny(1);
     const p=S.player;
     p.actionKind=kind;p.actionFace=p.face;p.attackT=.34;
@@ -2213,7 +2256,7 @@
   // 앞에 있는 잔해나 나무를 치운다(X·우클릭과 좌클릭 모두). 치웠으면 true.
   function frontWork(){
     if(window.GardenDebris){const d=DIR[S.player.face],db=window.GardenDebris.facing(S,S.player.x+d.x*34,S.player.y+d.y*34);if(db){faceToward(db.x*T-S.player.x,db.y*T-S.player.y);const r=window.GardenDebris.hit(S,db);if(r.ok){startWork('harvest');const soft=['weed','fern','shroom','berry','herbp'].includes(db.k);sfx(r.done?(soft?'harvest':'quest'):'hit');addEffect(soft?'sparkle':'dust',db.x*T,db.y*T);if(r.done)addEffect('text',db.x*T,db.y*T-24,{text:r.text.replace(/^[^.!]*[.!] ?/,'+ '),color:'#f6e6a9'});miniDirty=true;updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
-    if(window.GardenChop){const d=DIR[S.player.face],tree=window.GardenChop.facing(S,S.player.x+d.x*40,S.player.y+d.y*40);if(tree){const r=window.GardenChop.hit(S,tree);if(r.ok){startWork('hoe');sfx(r.fell?'quest':'hit');addEffect('shockwave',(tree.x+tree.w/2)*T,(tree.y+tree.h)*T,{maxAge:.35,color:'#c79a5a',radius:r.fell?90:40});if(r.fell){renderer?.bSceneCache?.delete(S.mapId);renderer?.bShadowCache?.clear?.();lastPaintKey='';}updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
+    if(window.GardenChop){const d=DIR[S.player.face],tree=window.GardenChop.facing(S,S.player.x+d.x*40,S.player.y+d.y*40);if(tree){const r=window.GardenChop.hit(S,tree);if(r.ok){startPull();sfx(r.fell?'quest':'hit');addEffect('shockwave',(tree.x+tree.w/2)*T,(tree.y+tree.h)*T,{maxAge:.35,color:'#c79a5a',radius:r.fell?90:40});if(r.fell){renderer?.bSceneCache?.delete(S.mapId);renderer?.bShadowCache?.clear?.();lastPaintKey='';}updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
     return false;
   }
   function touchAnimal(obj){
@@ -2245,12 +2288,16 @@
     }
     return match;
   }
+  function facingWater(){const d=DIR[S.player.face]||DIR.down;return !!F.nearWater?.(S,S.player.x+d.x*34,S.player.y+d.y*34);}
+  function refillHere(){const d=DIR[S.player.face]||DIR.down,r=F.refillCan(S);if(r.ok){hopFinny(.6);actionCooldown=.4;sfx('water');addEffect('water',S.player.x+d.x*34,S.player.y+d.y*34);toast(r.text,'good');updateHUD(true);}else toast(r.text);return r.ok;}
   function interact(repeat=false){
     if(dialogue){if(!repeat)nextDialogue();return;}if(paused())return;
     field?.updateFacing?.();
     const obj=interactionTarget(),targetKey=interactionKey(obj);
     if(obj&&!repeat)hopFinny(.6);
     {const near=!obj&&!repeat&&buddyFacing();if(near){talkBuddy(near);return;}}
+    // 물가(연못·물받이·세면대)를 보고 X/오른쪽 클릭: 물뿌리개에 물 긷기. 물뿌리개를 들었거나, 앞에 다른 상호작용 대상이 없을 때.
+    if(!repeat&&(tool==='water'||!obj)&&facingWater()){refillHere();return;}
     if(!obj&&!repeat&&frontWork())return;
 
     if(!obj&&!repeat&&tool==='food'){useTool();return;} // 앞에 아무것도 없으면 우클릭으로 음식을 먹어 회복한다(전투 중 회복용)
@@ -2297,7 +2344,7 @@
     if(paused()||cooldown>0||(heavy&&heavyCooldown>0))return;
     const heavyRp=window.GardenContent?.growth?.heavyCost(S)??10;
     if(heavy&&S.player.rp<heavyRp){toast(`괴력 충격에는 기력 ${heavyRp}이 필요합니다.`,'error');return;}
-    cooldown=heavy?.85:.34*(window.GardenContent?.weaponQuick?.(S)||1);hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;S.player.attackDur=S.player.attackT;S.player.attackHeavy=!!heavy;if(heavy){S.player.rp-=heavyRp;heavyCooldown=window.GardenContent?.growth?.heavyWait(S)??4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
+    cooldown=heavy?.85:.34*(window.GardenContent?.weaponQuick?.(S)||1);hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;S.player.attackDur=S.player.attackT;S.player.attackHeavy=!!heavy;S.player.actionSub='';if(heavy){S.player.rp-=heavyRp;heavyCooldown=window.GardenContent?.growth?.heavyWait(S)??4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
     const d=DIR[S.player.face];let hits=0;
     enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0))*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
     if(hits)shake=heavy?8:3;
@@ -2581,6 +2628,9 @@
         if(old&&!old.arrival&&!o.arrival)return {...base,x:old.x,y:old.y,face:old.face,walkTime:old.walkTime||0,travel:npcTravel(old,spot)};
         const from=!old&&!o.arrival&&npcWhere[o.id]&&npcWhere[o.id]!==S.mapId?portalToward(npcWhere[o.id]):null;
         if(from){const who={...base,x:from.x,y:from.y,face:'down',walkTime:0,travel:npcTravel(from,spot)},hops=portalHops(npcWhere[o.id]);if(hops>1){npcPending=npcPending.filter(p=>p.n.id!==o.id).concat({n:who,wait:(hops-1)*7});return null;}return who;}
+        // 어디서 오는지 모를 때도 방 안에 갑자기 나타나지 않게: 가장 가까운 문·계단에서 걸어 들어온다.
+        if(!old&&!o.arrival){let best=null,bd=1e9;for(const p of map().portals||[]){const px=(p.x+p.w/2)*T,py=(p.y+p.h/2)*T,d=Math.hypot(px-spot.x,py-spot.y);if(d<bd){bd=d;best={x:px,y:py};}}
+          if(best&&bd>T*1.5){const tr=npcTravel(best,spot);if(tr)return {...base,x:best.x,y:best.y,face:'down',walkTime:0,travel:tr};}}
         return {...base,x:spot.x,y:spot.y,face:o.faceTo||'down',walkTime:0};
       });
       for(const old of before){

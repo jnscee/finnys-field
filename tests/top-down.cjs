@@ -87,7 +87,7 @@ const again=F.load();
 D.facing(again,0,0);
 assert.equal(harvest(again,'deepwoods').length,107);
 F.sleep(again);
-assert(harvest(again,'deepwoods').length>=126);
+assert(harvest(again,'deepwoods').length>=117);   // 깊은 숲: 밤마다 10~12개(봄)
 for(let i=0;i<5;i++)F.sleep(again);
 assert.equal(harvest(again,'deepwoods').length,156);
 for(const [map,limit] of [['woods',6],['deepwoods',7]])assert(harvest(again,map).filter(d=>d.k==='ore').length<=limit);

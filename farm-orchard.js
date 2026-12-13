@@ -68,6 +68,13 @@
     parts.push(`${spec.regrow}일 뒤에 다시 열립니다.`);
     return { ...r, text: parts.join(' '), amount: total };
   };
+  // 과수원 자리 카드용 숫자(글 대신 칸으로 보여 준다)
+  F.treeFacts = (s, id) => {
+    const slot = s.orchard?.find(p => p.id === id); if (!slot?.tree) return null;
+    const spec = TR[slot.tree], c = chances(s, slot), y = spec.yield + bonusYield(slot), h = num(slot.h);
+    return { season: seasonText(slot.tree), yield: y, regrow: spec.regrow, harvests: h, prime: Math.round(c.prime * 100), gold: Math.round(c.gold * 100),
+      next: y < spec.yield + 2 ? (h < 8 ? 8 : 20) : 0 };
+  };
   F.treeInfo = (s, id) => {
     const slot = s.orchard?.find(p => p.id === id); if (!slot?.tree) return '';
     const spec = TR[slot.tree], c = chances(s, slot), y = spec.yield + bonusYield(slot);

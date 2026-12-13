@@ -540,12 +540,18 @@
       // 피니안 주먹: assets/attack-finnian.webp(4×4, 행=아래·위·왼쪽·오른쪽, 열=준비·당기기·주먹 뻗기·마무리)가 있으면 그 그림. 전투 맵에 진입하거나 처음 주먹을 낼 때 받는다.
       if(isPlayer&&p.actionKind==='punch'&&p.attackT>0&&!calm){
         if(!this.artLoads.attack_finnian)this.loadSheet(['attack_finnian','attack-finnian.webp']);
-        if(this.art.attack_finnian){
+        // 무기를 들었으면 무기 전용 그림 assets/attack-finnian-<rake|club|spade|pestle|cane>.webp(같은 4×4)를 먼저 쓴다. 없으면 맨손 그림 + 손에 든 무기 겹쳐 그리기(growth.js).
+        const wid=window.GardenContent?.weaponId?.(window.GardenScene?.state?.()),wkey=wid?'attack_finnian_'+wid:'';
+        if(wkey&&p.actionSub!=='pull'&&!this.artLoads[wkey])this.loadSheet([wkey,'attack-finnian-'+wid.replace(/^w_/,'')+'.webp']);
+        const pull=p.actionSub==='pull';
+        if(pull&&!this.artLoads.pull_finnian)this.loadSheet(['pull_finnian','finnian-pull.webp']);
+        const akey=pull?(this.art.pull_finnian?'pull_finnian':'attack_finnian'):wkey&&this.art[wkey]?wkey:'attack_finnian';
+        if(this.art[akey]){
           const u=1-p.attackT/(p.attackDur||.2),i=u<.18?0:u<.42?1:u<.78?2:3,d={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.face]||[0,1];
           const reach=[-2,1,p.attackHeavy?12:8,3][i],fitP=actorFit.finnian||[76,1];
           ground(19,7);
           c.save();if(p.invincible>0&&Math.sin(time*.035)>0)c.globalAlpha=.48;
-          this.anchoredPose(c,'attack_finnian',4,4,({down:0,up:1,left:2,right:3}[p.face]??0)*4+i,p.x+reach*d[0],p.y+reach*d[1],fitP[0]/224,128,241);
+          this.anchoredPose(c,akey,4,4,({down:0,up:1,left:2,right:3}[p.face]??0)*4+i,p.x+reach*d[0],p.y+reach*d[1],fitP[0]/224,128,241);
           c.restore();return true;
         }
       }

@@ -45,7 +45,8 @@
       [1200, 1500, 'garden', [22.6, 9.9], '밤바람을 쐬는 중', '불 앞에 하루 종일 있었더니 밤바람이 좋네. 너도 얼른 자, 내일도 밭일이잖아.', 'sunny']],
     meyrin: [
       [360, 480, 'hall3', 'linenRoom', '아침 린넨을 세는 중', '아, 피니 씨! 아침 린넨을 세고 있었습니다요. 하나, 둘…… 어라, 어디까지 셌는지 잊어버렸습니다요.'],
-      [480, 600, 'hall', 'washroom', '빨래를 하는 중', '빨래하는 중입니다요! 비누를 조금 많이 넣었을 뿐인데 거품이 복도까지 갔습니다요…….'],
+      [480, 540, 'hall', 'washroom', '빨래를 하는 중', '빨래하는 중입니다요! 비누를 조금 많이 넣었을 뿐인데 거품이 복도까지 갔습니다요…….'],
+      [540, 600, 'garden', [24.6, 9.9], '빨래를 너는 중', '빨래 너는 중입니다요! 오늘은 볕이 좋아서 금방 마를 겁니다요. ……앗, 하나가 바람에 날아갔습니다요!'],
       [600, 720, 'grandHall', 'reception', '응접실 창문을 닦는 중', '응접실 창문을 닦는 중입니다요! 이번에는 창틀에 안 올라가고 닦겠습니다요.'],
       [720, 780, 'grandHall', 'dining', '점심을 먹는 중', '점심시간입니다요! 피니 씨도 얼른 앉으십시오요.'],
       [780, 930, 'hall2', 'library', '서고 먼지를 터는 중', '서고 먼지를 터는 중입니다요! 책등은 안 건드리고 선반만 닦고 있습니다요.'],
@@ -71,6 +72,55 @@
       [1020, 1140, 'grandHall', 'dining', '저녁 식사 중', '저녁 먹는 중이야. 오늘 채소는 네 밭에서 온 거라며.'],
       [1140, 1500, 'hall2', 'library', '서고에서 책을 읽는 중', '책 좀 보려던 참이야. 농사 책은 저쪽 선반에 있어.']]
   };
+  // 비 오는 날의 일과: 바깥일이 실내 일로 바뀐다(현관 닦기·실내 빨래·서고·창가의 차). 시간표의 뼈대(식사·차 시간)는 맑은 날과 같아서 규칙적으로 느껴진다.
+  const RAIN = {
+    sebastian: [
+      [360, 450, 'hall', 'kitchen', '아침 식사를 준비하는 중', '비 오는 아침엔 따뜻한 것을 준비합니다. 바르도가 일어나기 전에요.'],
+      [450, 540, 'hall2', 'cielBedroom', '도련님을 깨우는 중', '도련님의 아침 시중을 드는 중입니다. 비 오는 날엔 조금 더 걸립니다.'],
+      [540, 690, 'hall2', 'study', '도련님의 서류를 정리하는 중', '오전 서류를 정리하고 있습니다. 피니, 비 오는 날은 밭에 물을 안 줘도 됩니다. 알고 계시죠?'],
+      [690, 720, 'grandHall', 'grandFoyer', '현관의 빗물을 닦는 중', '비 오는 날은 현관이 제일 바쁩니다. 피니, 장화의 진흙은 밖에서 털고 들어오세요.'],
+      [720, 810, 'grandHall', 'dining', '점심 식탁을 보는 중', '점심 식탁을 보는 중입니다. 젖은 옷은 갈아입고 오세요, 피니.'],
+      [810, 900, 'hall3', 'linenRoom', '젖은 빨래를 살피는 중', '비 오는 날 빨래는 안에서 말립니다. 메이린이 널어 둔 것을…… 다시 널고 있습니다.'],
+      [900, 990, 'hall2', 'privateLounge', '오후 차를 올리는 중', '비 오는 날의 차는 조금 진하게 우립니다. 도련님의 기분도 날씨를 타니까요.'],
+      [990, 1200, 'grandHall', 'dining', '저녁 시중을 드는 중', '저녁 식기를 맞추고 있습니다. 빗소리에 맞춰 놓으면 2밀리미터쯤은 어긋나더군요.'],
+      [1200, 1500, 'hall2', 'upperLanding', '서재 앞을 지키는 중', '도련님께서 서재에 계신 동안은 여기에 있습니다. 피니도 이만 쉬세요.']],
+    bard: [
+      [360, 450, 'hall', 'kitchen', '아침 수프를 끓이는 중', '비 오는 날엔 따뜻한 수프지. ……좀 끓어 넘쳤지만 괜찮아.'],
+      [450, 720, 'hall', 'kitchen', '점심을 준비하는 중', '점심 준비 중이야. 비 와서 불이 잘 안 붙길래 좀 세게 붙였어.'],
+      [720, 780, 'grandHall', 'dining', '점심을 먹는 중', '밥은 먹고 해. 비 오는 날은 뜨끈한 게 최고야.'],
+      [780, 870, 'hall3', 'servantsRoom', '빗소리에 조는 중', '……빗소리 들으니까 눈이 감기네. 십 분만. 세바스찬한테는 비밀이야.'],
+      [870, 1020, 'hall', 'kitchen', '저녁 재료를 손질하는 중', '저녁 재료 손질 중이야. 비 와서 장작이 눅눅해. 화염방사기를 쓸까…….'],
+      [1020, 1140, 'grandHall', 'dining', '저녁 반응을 살피는 중', '오늘 저녁 반응을 보러 나왔어. 비 오는 날엔 다들 잘 먹더라고.'],
+      [1140, 1200, 'hall', 'kitchen', '주방을 정리하는 중', '뒷정리 중이야. 탄 냄비는 내일의 내가 닦을 거고.'],
+      [1200, 1500, 'hall3', 'servantsRoom', '빗소리를 듣는 중', '비 와서 밤바람은 못 쐬겠네. 빗소리 들으면서 자는 것도 나쁘지 않아.']],
+    meyrin: [
+      [360, 480, 'hall3', 'linenRoom', '아침 린넨을 세는 중', '아, 피니 씨! 비 오는 날은 린넨이 눅눅해서 세기가 더 어렵습니다요…….'],
+      [480, 600, 'hall', 'washroom', '빨래를 안에 너는 중', '비가 와서 빨래를 안에 널고 있습니다요! 줄이 모자라서 제 팔에도 걸었습니다요!'],
+      [600, 720, 'grandHall', 'grandFoyer', '현관 바닥을 닦는 중', '비 오는 날은 현관이 금방 젖습니다요! 닦고 돌아서면 또 젖어 있습니다요…….'],
+      [720, 780, 'grandHall', 'dining', '점심을 먹는 중', '점심시간입니다요! 피니 씨, 머리가 다 젖었습니다요! 수건 드리겠습니다요!'],
+      [780, 930, 'hall2', 'library', '서고 먼지를 터는 중', '서고 먼지를 터는 중입니다요! 비 오는 날은 먼지가 덜 날려서 좋습니다요.'],
+      [930, 1020, 'hall', 'kitchen', '식기를 닦는 중', '저녁 식기를 닦는 중입니다요. 창밖 빗방울을 보다가 접시를…… 아닙니다요, 아직 안 깼습니다요!'],
+      [1020, 1140, 'grandHall', 'dining', '저녁 시중을 돕는 중', '저녁 시중을 돕는 중입니다요. 수프는 세바스찬 씨가 나르십니다요.'],
+      [1140, 1500, 'hall3', 'staffBedroom', '하루 일을 마친 참', '하루가 끝났습니다요! 빗소리가 자장가 같습니다요…….']],
+    tanaka: [
+      [360, 480, 'grandHall', 'reception', '창가에서 아침 차를 마시는 중', '호호호. 비 오는 날의 차는 창가에서 마십니다.'],
+      [480, 660, 'grandHall', 'reception', '신문을 읽는 중', '호호호. 날씨란에 비가 온다고 쓰여 있군요. 맞혔습니다.'],
+      [660, 720, 'hall', 'foyer', '저택을 둘러보는 중', '호호호. 비가 새는 곳이 없는지 둘러봅니다. 오래된 저택이니까요.'],
+      [720, 780, 'grandHall', 'dining', '점심을 드는 중', '호호호. 비 오는 날의 점심은 더 천천히 드는 것이 좋습니다.'],
+      [780, 900, 'grandHall', 'musicRoom', '깜빡 조는 중', '호호호…… 빗소리가 좋아서 잠깐 눈을 붙였습니다.'],
+      [900, 990, 'hall2', 'library', '옛 장부를 읽는 중', '호호호. 비 오는 날에는 옛 장부를 읽습니다. 선대 때 정원 이야기가 적혀 있지요.'],
+      [990, 1200, 'grandHall', 'musicRoom', '연주실에서 쉬는 중', '호호호. 빗소리와 연주실은 잘 어울립니다.'],
+      [1200, 1500, 'hall3', 'stewardRoom', '잠자리에 들려는 참', '이만 쉬려던 참입니다. 빗소리에 잘 주무십시오.']],
+    ciel: [
+      [360, 540, 'hall2', 'cielBedroom', '아침 준비 중', '……비 오는 아침은 일어나기 싫어. 용건만 말해.'],
+      [540, 720, 'hall2', 'study', '서류를 보는 중', '서류 보는 중이야. 비 오는 날은 조용해서 일이 잘돼.'],
+      [720, 780, 'grandHall', 'dining', '점심 식사 중', '점심 먹는 중이야. ……너 머리 젖었어. 닦고 와.'],
+      [780, 840, 'grandHall', 'musicRoom', '바이올린을 연습하는 중', '……산책 대신 연습하는 거야. 듣지 마. 틀린 건 못 들은 걸로 해.'],
+      [840, 930, 'hall2', 'study', '오후 서류를 보는 중', '아직 서류가 남았어. 비 오는데 밭은 괜찮아?'],
+      [930, 1020, 'hall2', 'privateLounge', '차를 마시는 중', '차 마시는 중이야. 비 오는 날엔 단 게 먹고 싶어.'],
+      [1020, 1140, 'grandHall', 'dining', '저녁 식사 중', '저녁 먹는 중이야. 수프가 따뜻해서 좋네.'],
+      [1140, 1500, 'hall2', 'library', '서고에서 책을 읽는 중', '비 오는 밤엔 책이 잘 읽혀. 넌 일찍 자.']]
+  };
   const HOME = {}, npcObj = {};
   for (const [mapId, m] of Object.entries(F.MAPS)) for (const o of m.objects || []) if (o.kind === 'npc') { HOME[o.id] = { map: mapId, x: o.x, y: o.y }; npcObj[o.id] = o; }
   const spots = {};
@@ -83,9 +133,18 @@
     return (spots[key] = { x, y });
   }
   const roomName = (mapId, room) => F.MAPS[mapId].rooms?.find(r => r.id === room)?.name || F.MAPS[mapId].shortName;
+  // 첫 일주일의 세바스찬: 뒤뜰에 서 있기만 하면 어색하다. 둘째 날부터 아침~저녁에 30분마다 정원 안의 다른 자리로 걸어간다.
+  const SEB_WALK = [[20.7, 12.2], [22.6, 9.9], [14.7, 19.6], [20.7, 18], [30.5, 18], [33, 11.2], [20.7, 27.5], [12, 28], [7.1, 18]];
+  function sebWalk(s) {
+    if (num(s.day) < 2 || s.minutes < 420 || s.minutes >= 1200) return null;
+    const i = (Math.floor(s.minutes / 30) + num(s.day)) % SEB_WALK.length;
+    return [s.minutes, s.minutes + 30, 'garden', SEB_WALK[i], '정원을 둘러보는 중', '피니, 일은 잘 되어 갑니까? 저는 정원을 한 바퀴 둘러보는 중입니다.'];
+  }
   function slot(s, id) {
-        if (id === 'sebastian' ? !(s.content?.tale?.seen?.week7 || s.day > 14) : !F.opened(s)) return null;   // 세바스찬은 첫 일주일 동안 뒤뜰에서 지켜보다가, 「첫 일주일」 뒤부터 제 일을 하러 간다
-    return (SCHED[id] || []).find(e => s.minutes >= e[0] && s.minutes < e[1] && !(e[6] === 'sunny' && s.weather === 'rain')) || null; // 'sunny' 표시는 비 오는 날 건너뛴다
+        if (id === 'sebastian' && !(s.content?.tale?.seen?.week7 || s.day > 14)) return sebWalk(s);
+        if (id !== 'sebastian' && !(F.opened(s) || num(s.day) >= 2)) return null;   // 다른 사람들은 둘째 날부터 일과대로 움직인다   // 다른 사람들은 둘째 날부터 일과대로 움직인다   // 세바스찬은 첫 일주일 동안 뒤뜰에서 지켜보다가, 「첫 일주일」 뒤부터 제 일을 하러 간다
+    const table = s.weather === 'rain' && RAIN[id] ? RAIN[id] : SCHED[id] || [];   // 비 오는 날은 비 오는 날의 일과표
+    return table.find(e => s.minutes >= e[0] && s.minutes < e[1] && !(e[6] === 'sunny' && s.weather === 'rain')) || null; // 'sunny' 표시는 비 오는 날 건너뛴다
   }
   function where(s, id) {
     const e = slot(s, id); if (!e) return HOME[id];
@@ -655,6 +714,6 @@
     return false;
   };
   G.panelClose = (s, id) => { if (id === 'festgame') { if (game && !game.result) { ensure(s).festGames[game.key] = 0; F.save(s); } stopMini(); game = null; } };
-  Object.assign(G, { schedule, whereNow, skyFor, auditScore, BUNDLES, PROCESS, DECO, SCHED, BOND4, HANG, AUDIT, GAMES, catPose,
+  Object.assign(G, { RAIN_SCHED: RAIN, schedule, whereNow, skyFor, auditScore, BUNDLES, PROCESS, DECO, SCHED, BOND4, HANG, AUDIT, GAMES, catPose,
     _life: { startGame: (fest, key) => { game = { fest, key, round: 0, hits: 0 }; }, mini: () => mini, game: () => game } });
 })();

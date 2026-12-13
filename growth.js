@@ -207,6 +207,28 @@
   G.weaponPush = s => held(s)?.[7] === 'push' ? 1.6 : 1;
   G.weaponWide = s => held(s)?.[7] === 'wide' ? 1.3 : 1;
   G.weaponName = s => held(s)?.[1] || '맨손';
+  G.weaponId = s => (held(s) ? st(s).weapon : null);
+  // 주먹을 낼 때 든 무기를 손에서 휘두르는 그림(무기 그림 weapons.webp 3×3 칸). 피니안 공격 그림이 따로 생겨도 무기는 이 층에서 그린다.
+  const WORDER = ['w_rake', 'w_club', 'w_spade', 'w_pestle', 'w_cane'];
+  let wImg = null;
+  G.extend({ layers(s) {
+    const P = s?.player, id = G.weaponId?.(s);
+    if (!P || !id || P.actionKind !== 'punch' || P.actionSub === 'pull' || !(P.attackT > 0) || s !== window.GardenScene?.state?.()) return [];
+    if (window.GardenScene?.renderer?.art?.['attack_finnian_' + id]) return [];   // 무기 전용 공격 그림이 있으면 겹쳐 그리지 않는다
+    if (!wImg) { wImg = new Image(); wImg.src = 'assets/weapons.webp?v=5'; }
+    if (!wImg.complete || !wImg.naturalWidth) return [];
+    const i = WORDER.indexOf(id); if (i < 0) return [];
+    const u = Math.max(0, Math.min(1, 1 - P.attackT / (P.attackDur || .2))), face = P.face || 'down';
+    const d = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[face] || [0, 1];
+    const base = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 }[face];
+    const ang = base + (-1.6 + 2.2 * u) * (face === 'left' ? -1 : 1), reach = 18 + 14 * Math.sin(u * Math.PI);
+    const cw = wImg.naturalWidth / 3, ch = wImg.naturalHeight / 3, size = P.attackHeavy ? 64 : 54;
+    const hx = P.x + d[0] * reach, hy = P.y - 34 + d[1] * reach * .6;
+    return [{ x: P.x, y: P.y + (face === 'up' ? -6 : 6), draw: g => {
+      g.save(); g.translate(hx, hy); g.rotate(ang + Math.PI / 4);
+      g.drawImage(wImg, (i % 3) * cw, Math.floor(i / 3) * ch, cw, ch, -size * .25, -size * .75, size, size);
+      g.restore(); } }];
+  } });
   // 무쇠 삽: 제압하면 식물 섬유 하나 더
   const onDefeat = G.growth.onDefeat;
   G.growth.onDefeat = s => { onDefeat(s); if (held(s)?.[7] === 'loot') F.addItem(s, 'fiber', 1); };

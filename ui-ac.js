@@ -55,7 +55,7 @@
   }
   function tick() {
     const hud = document.getElementById('hud'), s = window.GardenScene?.state?.(); if (!hud || !s?.player) return;
-    const p = s.player, show = WILD.has(s.mapId) || p.hp < p.maxHp || p.rp < p.maxRp * .6;
+    const p = s.player, show = true;   // 피니안 상태창은 늘 보인다(물을 길을 때 등 어디서든 체력·기력 확인)
     hud.classList.toggle('ac-stats', show);
   }
   function open() {

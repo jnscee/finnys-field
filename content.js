@@ -425,6 +425,8 @@
   /* ---------------- 상태 ---------------- */
   const TRACK = new Set(['crop', 'food', 'goods', 'forage', 'fish', 'animal']);
   const tracked = id => !!I[id] && TRACK.has(I[id].type) && !id.startsWith('box_') && !id.endsWith('_prime') && !id.endsWith('_gold');
+  // 낚싯대는 가방에 보이는 별도 아이템(팔거나 선물할 수 없음). 예전 저장은 처음 불러올 때 가방에 넣어 준다.
+  I.fishing_rod = { id: 'fishing_rod', name: '낚싯대', icon: '🎣', color: '#8a6a3a', type: 'tool', sell: 0, description: '선대 백작님 시절의 낚싯대. 연못 앞에서 X(사용)를 누르면 낚시합니다. 팔거나 선물할 수 없습니다.' };
   function ensure(s) {
     if (!rec(s)) return {};
     if (!rec(s.content)) s.content = {};
@@ -434,6 +436,11 @@
     if (!Array.isArray(c.ranch.animals)) c.ranch.animals = [];
     c.ranch.animals = c.ranch.animals.filter(a => rec(a) && ANIMALS[a.kind]);
     syncRanchMap(c.ranch);
+    if (c.rod && !c.rodItem && rec(s.inventory)) {
+      if (num(s.inventory.fishing_rod) > 0 || num(s.storage?.fishing_rod) > 0) c.rodItem = 1;
+      else if (F.addItem(s, 'fishing_rod', 1)) c.rodItem = 1;
+      else if (rec(s.storage)) { s.storage.fishing_rod = 1; c.rodItem = 1; }   // 가방이 가득하면 보관함으로
+    }
     for (const x of EXT) x.ensure?.(c, s);
     if (!c.backfilled) {
       c.backfilled = true;
@@ -852,23 +859,30 @@
         <div class="fg-gauge" aria-hidden="true"><i></i></div>
       </div>
       <div class="fg-side"><p class="fishing-hint fg-say">찌를 던졌습니다. 입질을 기다리세요…</p>
-        <div class="fg-keys"><kbd>Space</kbd><kbd>X</kbd><span>또는 버튼을 <b>누르고 있으면</b> 초록 칸이 올라갑니다</span></div>
+        <div class="fg-keys"><kbd>Space</kbd><kbd>X</kbd><span class="fg-keytext">찌에 <b>!</b>가 뜨면 누르세요</span></div>
         <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −${(window.GardenContent?.growth?.fishRp(s) ?? 4)} · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
     const $ = q => box.querySelector(q), say = $('.fg-say'), barEl = $('.fg-bar'), fishEl = $('.fg-fish'), gauge = $('.fg-gauge i'), root = $('.fg2'), btn = $('.fg-btn');
     barEl.style.height = barH + '%';
     fishing = { phase: 'wait', biteAt: performance.now() + 1200 + Math.random() * 2600, last: performance.now(), done: false, fish: c.fish, s, onDone, raf: 0,
       bar: 10, v: 0, hold: false, fy: 30, ft: 30, nextDart: 0, prog: .38, clean: true, d };
     pose = { face: s.player.face === 'left' ? 'left' : 'right', stage: 0, t0: performance.now(), mapId: s.mapId };
+    // 손맛: 물방울·반짝이·흔들림·효과음
+    const sfx = t => window.finnySfx?.(t), water = $('.fg-water');
+    const burst = (n, cls, x, y, spread = 60) => { for (let i = 0; i < n; i++) { const p = document.createElement('i'); p.className = 'fg-p ' + cls; const a = Math.random() * Math.PI * 2, r = spread * (.4 + Math.random() * .6);
+      p.style.cssText = `left:${x}%;top:${y}%;--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r - 20}px;animation-delay:${Math.random() * 60}ms`; water.append(p); setTimeout(() => p.remove(), 800); } };
+    const kick = cls => { root.classList.remove(cls); void root.offsetWidth; root.classList.add(cls); };
     const end = success => { const f = fishing; if (!f || f.done) return; f.done = true; cancelAnimationFrame(f.raf); cleanup();
       if (pose) { pose.stage = 2; pose.t0 = performance.now(); pose.caught = success; const p = pose; setTimeout(() => { if (pose === p) pose = null; }, 1100); }
-      const r = reel(f.s, f.fish, success);
-      if (success && f.clean && r.ok) { F.gainSkill(f.s, 'fishing', 5); r.text += ' 완벽하게 낚았습니다!'; }
-      f.onDone(r); fishing = null; };
+      const finish = () => { const r = reel(f.s, f.fish, success);
+        if (success && f.clean && r.ok) { F.gainSkill(f.s, 'fishing', 5); r.text += ' 완벽하게 낚았습니다!'; }
+        f.onDone(r); if (fishing === f) fishing = null; };
+      if (success) { sfx('catch'); root.classList.add('caught'); burst(26, 'star', 50, 45, 110); burst(14, 'drop', 50, 50, 80); setTimeout(finish, 850); }
+      else { sfx('snap'); kick('lost'); setTimeout(finish, 450); } };
     const step = t => {
       const f = fishing; if (!f || f.done) return;
       if (window.finnyPaused) return;
       const dt = Math.min(.05, (t - f.last) / 1000); f.last = t;
-      if (f.phase === 'wait') { if (t >= f.biteAt) { f.phase = 'bite'; f.biteEnd = t + 1500; root.classList.add('bite'); say.textContent = '입질! 지금 낚아채세요!'; } }
+      if (f.phase === 'wait') { if (t >= f.biteAt) { f.phase = 'bite'; f.biteEnd = t + 1500; root.classList.add('bite'); say.textContent = '입질! 지금 낚아채세요!'; sfx('bite'); burst(6, 'drop', 50, 48, 36); } }
       else if (f.phase === 'bite') { if (t > f.biteEnd) { say.textContent = '물고기가 미끼만 먹고 달아났습니다.'; return end(false); } }
       else if (f.phase === 'reel') {
         // 초록 칸: 누르면 위로 힘을 받고, 떼면 가라앉는다. 바닥과 천장에서 튕긴다.
@@ -879,6 +893,9 @@
         f.fy += (f.ft - f.fy) * Math.min(1, dt * (1.5 + d * .6));
         const inside = f.fy >= f.bar - 4 && f.fy <= f.bar + barH + 4;
         f.prog += (inside ? .34 * (window.GardenContent?.growth?.fishFill?.(f.s) || 1) : -.15 - .03 * d) * dt; if (!inside) f.clean = false;
+        if (inside) { sfx('reel'); if (Math.random() < dt * 9) { const sp = document.createElement('i'); sp.className = 'fg-p spark'; sp.style.cssText = `left:${40 + Math.random() * 20}%;bottom:${f.fy}%;--dx:${(Math.random() - .5) * 50}px;--dy:${-20 - Math.random() * 30}px`; $('.fg-meter').append(sp); setTimeout(() => sp.remove(), 700); } }
+        else sfx('reelbad');
+        root.classList.toggle('strain', !inside); root.classList.toggle('good', inside);
         barEl.style.bottom = f.bar + '%'; barEl.classList.toggle('on', inside); fishEl.style.bottom = f.fy + '%'; fishEl.classList.toggle('wiggle', !inside);
         gauge.style.height = Math.max(0, Math.min(1, f.prog)) * 100 + '%'; gauge.style.background = f.prog > .66 ? '#6cc36a' : f.prog > .33 ? '#f2c14e' : '#e2735f';
         if (f.prog >= 1) { say.textContent = '낚았다!'; return end(true); }
@@ -887,8 +904,9 @@
       f.raf = requestAnimationFrame(step);
     };
     const press = () => { const f = fishing; if (!f || f.done) return;
-      if (f.phase === 'wait') { say.textContent = '너무 일찍 당겼습니다! 조금 더 기다려 보세요.'; f.biteAt += 600; return; }
-      if (f.phase === 'bite') { f.phase = 'reel'; root.classList.remove('bite'); root.classList.add('reeling'); pose.stage = 1; say.textContent = '물고기를 초록 칸 안에 붙잡아 두세요!'; btn.textContent = '누르고 있기'; }
+      kick('tap');
+      if (f.phase === 'wait') { sfx('plop'); burst(5, 'drop', 50, 50, 30); say.textContent = '아직이에요! 찌에 「!」가 뜰 때까지 기다리세요.'; f.biteAt += 600; return; }
+      if (f.phase === 'bite') { sfx('splash'); burst(22, 'drop', 50, 46, 90); kick('strike'); f.phase = 'reel'; root.classList.remove('bite'); root.classList.add('reeling'); pose.stage = 1; say.textContent = '물고기를 초록 칸 안에 붙잡아 두세요!'; btn.textContent = '누르고 있기'; const kt = $('.fg-keytext'); if (kt) kt.innerHTML = '<b>누르고 있으면</b> 초록 칸이 올라가고, 떼면 내려갑니다'; }
       f.hold = true; };
     const release = () => { if (fishing) fishing.hold = false; };
     const keyUp = e => { if (['Space', 'KeyX', 'KeyC', 'Enter'].includes(e.code)) release(); };

@@ -310,3 +310,165 @@ body:has(#modal:not(.hidden)) #tipCard,body:has(#dialogue:not(.hidden)) #tipCard
 #modal .modal-coin b {font-size:17px;font-weight:400}
 #modal .modal-coin .coin {display:block;width:16px;height:16px}
 #modal .modal-card > header > div {flex:0 1 auto;min-width:0}
+
+/* 꽃 테두리(전체 화면 프레임) 모서리 장식이 상태창·시계를 덮지 않게 안쪽으로 */
+html.web-fullscreen #hud .player-panel {left:calc(var(--edge) + 70 * var(--frame-unit,0px));top:calc(var(--top) + 22 * var(--frame-unit,0px))}
+html.web-fullscreen #hud .clock-panel {right:calc(var(--edge) + 70 * var(--frame-unit,0px));top:calc(var(--top) + 22 * var(--frame-unit,0px))}
+html.web-fullscreen #hud.ac .ac-phone,html.web-fullscreen #hud .quest-panel {right:calc(var(--edge) + 70 * var(--frame-unit,0px))}
+
+/* 안내 알림: 왼쪽 위 → 오른쪽 아래에서 위로 올라오는 알림 */
+#game #toastStack {left:auto!important;top:auto!important;translate:none!important;
+  right:calc(var(--edge) + 70 * var(--frame-unit,0px));bottom:calc(var(--base) + 26px);
+  align-items:flex-end;max-width:min(340px,40vw)!important}
+#game #toastStack .toast {animation:toastUp .25s cubic-bezier(.2,.9,.3,1.2) both;border:2px solid rgb(109 84 48 / .25);box-shadow:0 4px 0 rgb(109 84 48 / .18),0 8px 18px rgb(30 20 10 / .18)}
+@keyframes toastUp {from{transform:translateY(18px);opacity:0}}
+@media (pointer:coarse),(max-width:690px),(max-height:550px){
+  #game #toastStack {bottom:calc(var(--base) + 150px);max-width:min(300px,46vw)!important}
+}
+@media (prefers-reduced-motion:reduce){#game #toastStack .toast{animation:none}}
+
+/* ================= 과수원 자리 카드 ================= */
+#modal[data-view="orchard"] .modal-card {width:min(620px,100%)!important;height:auto!important}
+.orchard-card {display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;align-items:start}
+.oc-art {position:relative;height:190px;border-radius:16px;background:linear-gradient(#cfe6f2,#e9f3dc 55%,#9cc46f 56%,#7fa85a);border:2px solid #cdb98f;display:grid;place-items:center;overflow:hidden}
+.oc-art .oc-hole {position:absolute;left:50%;bottom:34px;width:70px;height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#6b4a2c,#8a6440 70%,transparent 72%)}
+.oc-art.tree .item-art,.oc-art.tree img,.oc-art.tree svg {width:84px!important;height:84px!important;filter:drop-shadow(0 4px 0 rgb(60 40 20 / .25))}
+.oc-sign {position:absolute;left:10px;top:10px;padding:2px 10px;border-radius:6px;background:#fffdf6;border:2px solid #b99b74;font-size:13px;color:#6a5136}
+.orchard-card.ready .oc-art {box-shadow:0 0 0 3px #f2c94c inset}
+.oc-body {display:grid;gap:10px}
+.oc-body h3 {margin:0;font-size:22px;font-weight:400;color:var(--ink)}
+.oc-body h4 {margin:2px 0 0;font-size:15px;font-weight:400;color:#8a714f}
+.oc-lead {margin:0;font-size:17px;color:#3a2c1c}
+.oc-quote {margin:0;padding:10px 14px;border-radius:12px;background:#fffdf6;border:2px solid #cdb98f;font-size:15px;line-height:1.5;color:#3a2c1c}
+.oc-quote b {display:block;font-size:12.5px;font-weight:400;color:#8a5a30;margin-bottom:2px}
+.oc-need {list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.oc-need li {display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:10px;background:#f6eedb}
+.oc-need li > span:not(.item-art) {flex:1}.oc-need li b {font-weight:400;color:#a3402f}
+.oc-need li .item-art {flex:none}
+.oc-need li.ok b {color:#2f8a5f}.oc-need li .item-art {width:28px!important;height:28px!important}
+.oc-saplings {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#modal .oc-sap {--button:#fffdf6;--under:#e2d3ae;display:grid;justify-items:center;gap:4px;padding:12px 8px;border:2px solid #cdb98f;border-radius:14px;color:var(--ink)}
+#modal .oc-sap:not(:disabled):hover {border-color:#2f8a5f}
+#modal .oc-sap:disabled {opacity:.55}
+.oc-sap .item-art {width:48px!important;height:48px!important}
+.oc-sap b {font-size:16px;font-weight:400}.oc-sap small {font-size:12.5px;color:#8a714f}
+.oc-chips {display:flex;flex-wrap:wrap;gap:6px}
+.oc-chip {display:grid;padding:4px 10px;border-radius:10px;background:#e3f0dc;line-height:1.25}
+.oc-chip small {font-size:11px;color:#5d7a55}.oc-chip b {font-size:14px;font-weight:400;color:#2f5a40}
+.oc-bar {position:relative;height:22px;border-radius:99px;background:#eadfc6;overflow:hidden}
+.oc-bar i {position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8fc66f,#4f9a5c);border-radius:99px}
+.oc-bar span {position:relative;display:block;text-align:center;font-size:12.5px;line-height:22px;color:#3a2c1c}
+.oc-note {margin:0;font-size:13px;color:#8a714f}
+@media (max-width:560px),(max-height:520px){.orchard-card{grid-template-columns:1fr}.oc-art{height:120px}}
+
+/* ================= 낚시: 기다릴 때는 연못과 찌, 낚아채면 게이지 ================= */
+#modal[data-view="fishing"] .modal-card {width:min(640px,100%)!important;height:auto!important}
+#modal .fg2 {grid-template-columns:240px minmax(0,1fr)!important;gap:22px!important;align-items:stretch}
+#modal .fg2 .fg-water {min-height:300px;justify-content:center;border-radius:18px;
+  background:radial-gradient(ellipse at 50% 42%,#bfe6ef 0 18%,transparent 19%),linear-gradient(#cfeaf1,#6fb2c2 45%,#2f6f83)}
+#modal .fg2:not(.reeling) :is(.fg-meter,.fg-gauge) {display:none}
+#modal .fg2 .fg-float {left:50%;top:44%;width:18px;height:28px;margin-left:-9px;border-radius:9px 9px 11px 11px}
+#modal .fg2 .fg-ripple {left:50%;top:calc(44% + 20px);margin-left:-16px}
+#modal .fg2 .fg-bang {left:50%;top:calc(44% - 44px);margin-left:-10px;font-size:38px}
+#modal .fg2.reeling .fg-meter {margin-top:0;height:276px}
+#modal .fg2.reeling .fg-gauge {height:276px;margin-top:0}
+#modal .fg2 .fg-side {display:grid;align-content:center;gap:14px}
+#modal .fg2 .fg-say {position:relative;margin:0;padding:14px 16px;border-radius:14px;background:#fffdf6;border:2px solid #cdb98f;font-size:17px;line-height:1.45;color:#3a2c1c;min-height:3em}
+#modal .fg2 .fg-say::before {content:"";position:absolute;left:-10px;top:22px;border:8px solid transparent;border-right-color:#cdb98f}
+#modal .fg2.bite .fg-say {border-color:#e2735f;background:#fff1ec}
+#modal .fg2 .fg-keys {display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:#6a5136}
+#modal .fg2 .fg-keys kbd {padding:2px 8px;border-radius:7px;background:#f3e6c4;box-shadow:0 2px 0 #dcc896}
+#modal .fg2 .fishing-row {display:grid;gap:8px}
+#modal .fg2 .fg-btn {min-height:60px;font-size:19px;border-radius:16px}
+#modal .fg2.bite .fg-btn {animation:fgPulse .5s ease-in-out infinite alternate}
+@keyframes fgPulse {to{transform:scale(1.04)}}
+#modal .fg2 .progress-copy {font-size:13px;color:#8a714f}
+@media (max-width:560px),(max-height:520px){#modal .fg2{grid-template-columns:1fr!important}#modal .fg2 .fg-water{min-height:180px}#modal .fg2.reeling .fg-meter,#modal .fg2.reeling .fg-gauge{height:170px}}
+
+/* ================= 작업대: 공방 게임식 ================= */
+#modal[data-view="workbench"] .craft-src {display:none!important}
+.craft {display:grid;gap:12px;height:100%}
+.craft-tabs {display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid #d9c9a6}
+#modal .craft-tabs button {--button:#efe3c4;--under:transparent;--text:#6a5136;border-radius:10px 10px 0 0;padding:7px 14px;min-height:0;font-size:15px;margin-bottom:-2px;border:2px solid #d9c9a6;border-bottom:0}
+#modal .craft-tabs button.on {--button:#fffdf6;--text:#3a2c1c}
+.craft-tabs i {display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#2f8a5f;color:#fff;font-style:normal;font-size:11.5px}
+.craft-body {display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;min-height:0}
+.craft-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;align-content:start;padding:12px;border-radius:14px;background:#f3ead2;border:2px solid #dccba0}
+#modal .craft-tile {--button:#fbf3de;--under:#d6c194;display:grid;justify-items:center;gap:4px;padding:10px 4px 8px;border-radius:12px;border:2px solid #e3d2a8;color:#3a2c1c;min-height:0}
+#modal .craft-tile .ct-ico {display:grid;place-items:center;width:52px;height:52px;border-radius:10px;background:#efe3c4}
+#modal .craft-tile .ct-ico :is(.item-art,img,svg) {width:44px!important;height:44px!important}
+#modal .craft-tile .ct-name {font-size:12.5px;line-height:1.25;text-align:center;word-break:keep-all}
+#modal .craft-tile.can .ct-ico {box-shadow:0 0 0 2px #6cc36a}
+#modal .craft-tile.locked {opacity:.5;filter:grayscale(.6)}
+#modal .craft-tile.on {border-color:#2f8a5f;--button:#fffdf6;box-shadow:0 0 0 3px #2f8a5f}
+.craft-detail {display:grid;align-content:start;gap:10px;padding:16px;border-radius:14px;background:#fffdf6;border:2px solid #cdb98f}
+.cd-head {display:flex;gap:12px;align-items:center}
+.cd-ico {display:grid;place-items:center;width:72px;height:72px;border-radius:14px;background:#efe3c4;flex:none}
+.cd-ico :is(.item-art,img,svg) {width:60px!important;height:60px!important}
+.cd-head h3 {margin:0;font-size:20px;font-weight:400;color:#3a2c1c}
+.cd-head em {font-style:normal;font-size:13px;color:#2f8a5f}
+.cd-desc {margin:0;font-size:14px;line-height:1.5;color:#6a5136}
+.craft-detail h4 {margin:4px 0 0;font-size:13px;font-weight:400;color:#8a714f}
+.cd-cost {display:flex;flex-wrap:wrap;gap:6px}
+.cd-cost > span {display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:9px;background:#f6ddd7;color:#a3402f;font-size:13.5px}
+.cd-cost > span:has(.ok),.cd-cost > span.ok {background:#e3f0dc;color:#2f6a45}
+.cd-cost .item-art {width:20px!important;height:20px!important}
+.cd-cost b {font-weight:400}
+#modal .craft-detail .cd-btn {width:100%;min-height:52px;font-size:17px;margin-top:6px}
+@media (max-width:700px),(max-height:520px){.craft-body{grid-template-columns:1fr}.craft-grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}
+.craft {grid-template-rows:auto minmax(0,1fr);align-content:start}
+.craft-tabs {align-items:flex-end}
+#modal .craft-tabs button {height:auto;align-self:flex-end;line-height:1.3}
+.craft-body {align-items:start}
+.craft-grid {min-height:220px;max-height:58vh;overflow:auto}
+
+/* ---------- 낚시 손맛: 물방울·별·흔들림 ---------- */
+#modal .fg2 .fg-water {overflow:hidden}
+.fg-p {position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:3;animation:fgFly .7s cubic-bezier(.2,.7,.3,1) both}
+.fg-p.drop {background:#eafaff;box-shadow:0 0 0 2px #8fd0e2}
+.fg-p.star {width:12px;height:12px;border-radius:2px;background:#ffd84a;transform:rotate(45deg);box-shadow:0 0 8px #fff3a6}
+.fg-p.spark {width:6px;height:6px;background:#fffbe0;box-shadow:0 0 6px 2px #c9f7b0}
+@keyframes fgFly {from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+#modal .fg2.tap .fg-water {animation:fgTap .18s ease-out}
+@keyframes fgTap {40%{transform:scale(.975)}}
+#modal .fg2.strike .fg-water {animation:fgStrike .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes fgStrike {0%{transform:scale(1.08) rotate(-2deg)}40%{transform:scale(.97) rotate(1.5deg)}100%{transform:none}}
+#modal .fg2.strain .fg-meter {animation:fgShake .12s linear infinite}
+@keyframes fgShake {25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+#modal .fg2.good .fg-bar {box-shadow:0 0 0 3px #6cc36a,0 0 18px #b6f5a0}
+#modal .fg2.good .fg-gauge {box-shadow:inset 0 0 0 2px #2f5f6e,0 0 12px #b6f5a0}
+#modal .fg2.caught .fg-fish {animation:fgCatch .8s cubic-bezier(.2,1.5,.4,1) both;z-index:4}
+@keyframes fgCatch {to{transform:scale(2.6) rotate(-14deg);bottom:55%}}
+#modal .fg2.caught .fg-water {animation:fgGlow .8s ease-out}
+@keyframes fgGlow {30%{box-shadow:inset 0 0 0 3px #fff6dd,0 0 0 8px #ffe27a,0 0 40px #ffe27a}}
+#modal .fg2.caught .fg-say {border-color:#2f8a5f;background:#e9f7e4;font-size:20px}
+#modal .fg2.lost .fg-water {animation:fgLost .4s ease-out}
+@keyframes fgLost {30%{transform:translateY(5px);filter:saturate(.5)}}
+#modal .fg2 .fg-btn:active {transform:translateY(3px) scale(.98)}
+@media (prefers-reduced-motion:reduce){.fg-p{display:none}#modal .fg2 :is(.fg-water,.fg-meter,.fg-fish){animation:none!important}}
+
+/* 과수원 카드: 글 대신 숫자 칸 */
+.oc-count {display:flex;align-items:baseline;gap:6px;color:#3a2c1c}
+.oc-count b {font-size:34px;font-weight:400;line-height:1;color:#2f6650}
+.oc-count span {font-size:16px;color:#6a5136}
+.oc-count.ready b {font-size:22px;color:#c0812a}
+.oc-bar {height:12px}
+.oc-tiles {list-style:none;margin:2px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.oc-tiles li {display:grid;justify-items:center;gap:1px;padding:8px 4px;border-radius:12px;background:#fffdf6;border:2px solid #e2d3ae;text-align:center}
+.oc-tiles i {font-style:normal;font-size:20px;line-height:1.2}
+.oc-tiles b {font-size:15px;font-weight:400;color:#3a2c1c;word-break:keep-all}
+.oc-tiles small {font-size:11.5px;color:#8a714f}
+.oc-stats {list-style:none;margin:0;padding:8px 12px;display:flex;justify-content:space-between;border-radius:12px;background:#f3ead2}
+.oc-stats li {display:grid;justify-items:center;flex:1}
+.oc-stats li + li {border-left:2px dashed #dccba0}
+.oc-stats small {font-size:11.5px;color:#8a714f}.oc-stats b {font-size:16px;font-weight:400;color:#3a2c1c}
+#modal[data-view="orchard"] #modalFeedback:not(.error) {display:none}
+@media (max-width:560px){.oc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 낚시 게이지를 또렷하게: 어두운 물 + 선명한 초록 칸 */
+#modal .fg2 .fg-meter {width:74px;background:linear-gradient(#3f8aa0,#1f5568);box-shadow:inset 0 0 0 3px #123a47}
+#modal .fg2 .fg-bar {background:#c9f7b0d9;box-shadow:inset 0 0 0 4px #3f9a4c}
+#modal .fg2 .fg-bar.on {background:#e4ffd2;box-shadow:inset 0 0 0 4px #2f8a5f,0 0 16px #b6f5a0}
+#modal .fg2 .fg-fish {width:46px;height:46px;margin:0 0 -23px -23px;z-index:2}
+#modal .fg2 .fg-gauge {width:18px}
+/* 낚시의 초록 칸: 힘 겨루기 미니게임(.fg-power .fg-bar)의 스타일이 같은 이름에 덮어쓰던 것을 되돌린다 */
+#modal .fg2 .fg-meter .fg-bar {position:absolute;width:auto;left:5px;right:5px;border:0;border-radius:10px;overflow:visible}

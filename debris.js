@@ -5,9 +5,9 @@
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G) return;
   const { num, rec, ensure, hash } = G._, T = 48, MAP = 'garden', CAP = 60, START = 42;
   // 한 지역의 채집물이 다른 지역의 생성 한도를 차지하지 않도록 분리한다.
-  const AREA = { garden: { cap: CAP, start: START }, woods: { cap: 130, start: 90, ore: 6, night: [16,16,14,9] },
-    deepwoods: { cap: 156, start: 108, ore: 7, night: [19,19,17,11] },
-    ruins: { cap: 78, start: 54, ore: 4, night: [9,9,8,5] },
+  const AREA = { garden: { cap: CAP, start: START }, woods: { cap: 130, start: 90, ore: 6, night: [8,8,7,4] },
+    deepwoods: { cap: 156, start: 108, ore: 7, night: [10,10,8,5] },
+    ruins: { cap: 78, start: 54, ore: 4, night: [5,5,4,3] },
     // 남쪽 개간지(farm-land.js): 처음엔 잡초·돌·잔가지·통나무·바위가 빽빽하고, 밤마다 조금씩 다시 난다.
     farmland: { cap: 170, start: 150, ore: 0, night: [7,7,6,2], field: true } };
   const mapOf = d => d.m || MAP;
@@ -116,6 +116,7 @@
     for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
       const h = hash(s.day, salt, tries) >>> 0, [x, y] = all[h % all.length];
       if (used.has(x + ',' + y) || (map === MAP && plotNear(s, x, y)) || (AREA[map]?.field && (s.landPlots || []).some(p => (p.tilled || p.crop) && Math.abs(p.x + .5 - x) < .9 && Math.abs(p.y + .5 - y) < .9)) || (s.mapId === map && Math.hypot(px - x, py - y) < 2)) continue;
+      if (map !== MAP && rec(st.cool) && (`${map}:${x},${y}` in st.cool) && s.day - num(st.cool[`${map}:${x},${y}`]) < 3) continue;
       const kind = pickKind(s, (h >>> 8) % 100, map);
       if (map === MAP && kind === 'log' && st.list.filter(d => d.k === 'log' && mapOf(d) === MAP).length >= 3) continue;
       if (map !== MAP && kind === 'ore' && st.list.filter(d => mapOf(d)===map && d.k === 'ore').length >= AREA[map].ore) continue;
@@ -193,6 +194,7 @@
     d.n = num(d.n) + 1;
     if (d.n < k.hits) { F.save(s); return { ok: true, text: k.more || '조금 더!' }; }
     st.list = st.list.filter(x => x !== d);
+    if (mapOf(d) !== MAP) { if (!rec(st.cool)) st.cool = {}; st.cool[`${mapOf(d)}:${d.x},${d.y}`] = s.day; }   // 숲·폐허: 치운 자리는 사흘 동안 다시 나지 않는다
     const got = k.drop((hash(s.day, d.id) >>> 0) % 100, s), names = [];
     for (const [item, q] of Object.entries(got)) if (F.ITEMS[item] && F.addItem(s, item, q)) names.push(`${F.ITEMS[item].name} ${q}개`);
     s.stats.gathered = num(s.stats.gathered) + 1; st.cleared = num(st.cleared) + 1; F.gainSkill?.(s, 'foraging', ['log', 'rock', 'ore'].includes(d.k) ? 6 : 2); F.save(s);
@@ -295,10 +297,11 @@
     ensure(c) { if (!rec(c.debris)) c.debris = { list: [] }; },
     sleep(s) {
       const st = fresh(s), season = F.getSeason(s).index;
+      if (rec(st.cool)) for (const k of Object.keys(st.cool)) if (s.day - num(st.cool[k]) >= 3) delete st.cool[k];
       const here = map => st.list.filter(d => !d.site && mapOf(d) === map).length;
       const n = Math.max(0, Math.min(CAP - here(MAP), [6, 6, 5, 2][season] + ((hash(s.day, 'debris') >>> 0) % 3)));
       spawn(s, n, 'night');
-      for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map]) spawn(s, Math.max(0, Math.min(AREA[map].cap - here(map), AREA[map].night[season] + ((hash(s.day, 'wild', map) >>> 0) % 5))), 'night-' + map, map);
+      for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map]) spawn(s, Math.max(0, Math.min(AREA[map].cap - here(map), AREA[map].night[season] + ((hash(s.day, 'wild', map) >>> 0) % 3))), 'night-' + map, map);
     },
     layers(s, map) {
       if (!AREA[map.id]) return [];

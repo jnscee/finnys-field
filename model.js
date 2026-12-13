@@ -1629,7 +1629,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       stage: age < 3 ? 'sapling' : age < spec.days ? 'young' : 'mature' };
   }
   function plantTree(s, id, treeId) {
-    if (!s.flags.orchardUnlocked) return result(false, '세바스찬의 과수원 시작 업무를 먼저 마쳐 주세요.');
+    if (!s.flags.orchardUnlocked) return result(false, `세바스찬이 「새 일에 적응하면 과수원도 맡기겠다」고 했습니다. ${Object.entries(QUESTS.orchardStart?.costs || {}).map(([k, n]) => `${ITEMS[k]?.name || k} ${n}`).join(' · ')}${Object.keys(QUESTS.orchardStart?.costs || {}).length ? '을 모아 ' : ''}세바스찬에게 가져가세요.`);
     const slot = s.orchard?.find(p => p.id === id);
     if (!slot || s.mapId !== (slot.map || 'garden')) return result(false, '나무 자리 가까이에서 묘목을 심어 주세요.');
     if (!slot || !Object.prototype.hasOwnProperty.call(TREES, treeId)) return result(false, '과수원 자리와 묘목을 선택해 주세요.');
