@@ -1887,6 +1887,16 @@
     if(!value||!Number.isFinite(Date.parse(value)))return '저장 시각 없음';
     return new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}).format(new Date(value));
   }
+  // 저장 슬롯 정보: 날짜를 크게, 나머지는 아이콘이 붙은 작은 칸으로 나눠 한눈에 읽히게 한다.
+  function saveSlotInfo(s,record,auto){
+    const M=n=>window.msIcon?.(n)||'',season=F.getSeason(s),m=s.minutes||0,clock=`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(Math.floor(m%60)).padStart(2,'0')}`;
+    const total=Object.keys(F.QUESTS).length,pct=total?Math.round(s.questsDone/total*100):0;
+    const tile=(ic,label,value,extra='')=>`<div class="slot-stat"><span class="slot-stat-icon">${M(ic)}</span><span class="slot-stat-text"><small>${label}</small><b>${value}</b>${extra}</span></div>`;
+    return `<div class="slot-info"><div class="slot-date"><strong>${season.year}년 <em class="slot-season season-${season.index??0}">${esc(season.name)}</em> ${season.day}일</strong><span class="slot-clock">${M('schedule')}${clock}</span></div>`
+      +`<div class="slot-stats">${tile('star','레벨',`Lv. ${s.level}`)}${tile('paid','소지금',coin(s.gold))}${tile('location_on','있는 곳',esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원'))}`
+      +`${tile('schedule','플레이 시간',playTimeText(s.playMs))}${tile('task_alt','완료 의뢰',`${s.questsDone} / ${total}`,`<i class="slot-bar"><i style="width:${pct}%"></i></i>`)}${tile('potted_plant','재배 중',`${s.cropCount}칸`)}</div>`
+      +`<div class="save-slot-time">${M('save')}${record.recovered?'이전 자동 저장으로 복구 · ':'마지막 저장 '}${esc(savedDate(record.savedAt))}${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</div></div>`;
+  }
   function slotCard(record,mode,readonly=false){
     const ready=record.status==='ready',empty=record.status==='empty',auto=record.id==='auto',s=record.summary;
     const current=started&&!auto&&S.saveSlotId===record.id;
@@ -1899,8 +1909,8 @@
       else actions=`<button class="primary" data-slot-load="${record.id}" ${ready?'':'disabled'}>${ready?'불러오기':empty?'빈 슬롯':'읽을 수 없음'}</button>`;
       if(ready)actions+=`<button class="small-btn" data-slot-export="${record.id}">파일 내보내기</button>`;
     }
-    const body=ready?`<div class="save-slot-meta"><strong>${esc(saveSummary(s))}</strong><span>피니안 Lv. ${s.level} · ${coin(s.gold)} · ${esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원')}</span><span class="save-playtime">플레이 시간 ${playTimeText(s.playMs)}</span><span>완료 의뢰 ${s.questsDone} / ${Object.keys(F.QUESTS).length} · 재배 중 ${s.cropCount}칸${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</span></div><div class="save-slot-time">${record.recovered?'이전 자동 저장으로 복구 · ':'저장 '}${esc(savedDate(record.savedAt))}</div>`:empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
-    return `<article class="save-slot-card ${empty?'empty':''} ${current?'current':''} ${auto?'autosave':''} ${record.status==='corrupt'?'corrupt':''}"><div class="save-slot-portrait ${ready?'portrait finnian':''}" aria-hidden="true">${ready?'':icon(auto?'save':'seed')}</div><div class="save-slot-body"><div class="save-slot-topline"><span class="save-slot-number">${auto?'AUTO':String(record.id).padStart(2,'0')}</span><h3 class="save-slot-name">${esc(record.label)}</h3>${current?'<span class="save-current-badge">현재 슬롯</span>':''}</div>${body}</div>${actions?`<div class="save-slot-actions">${actions}</div>`:''}</article>`;
+    const body=ready?saveSlotInfo(s,record,auto):empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
+    return `<article class="save-slot-card ${empty?'empty':''} ${current?'current':''} ${auto?'autosave':''} ${record.status==='corrupt'?'corrupt':''}"><div class="save-slot-portrait ${ready?'portrait finnian face':''}" aria-hidden="true">${ready?'':icon(auto?'save':'seed')}</div><div class="save-slot-body"><div class="save-slot-topline"><span class="save-slot-number">${auto?'AUTO':String(record.id).padStart(2,'0')}</span><h3 class="save-slot-name">${esc(record.label)}</h3>${current?'<span class="save-current-badge">현재 슬롯</span>':''}</div>${body}</div>${actions?`<div class="save-slot-actions">${actions}</div>`:''}</article>`;
   }
   function openSaveMenu(mode=started?'save':'load'){
     if(transition){toast('지역 이동이 끝난 뒤 저장 메뉴를 열어 주세요.');return;}
