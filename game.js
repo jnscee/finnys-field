@@ -1470,8 +1470,7 @@
     },1500);
   }
   function openOrchard(id){
-    if(S.mapId!=='garden')return;
-    const location=F.MAPS.garden.objects.find(o=>o.id===id&&o.kind==='orchard');
+    const location=F.MAPS[S.mapId]?.objects.find(o=>o.id===id&&o.kind==='orchard');
     if(!location||Math.hypot(S.player.x-location.x*F.TILE,S.player.y-location.y*F.TILE)>F.TILE*2.5){toast('나무 자리 가까이에서 살펴보세요.');return;}
     if(teach('orchard',()=>openOrchard(id)))return;
     modalTab=id;
@@ -1483,9 +1482,9 @@
       content=`<div class="notice">한 자리에 한 그루를 심습니다. 물을 주지 않아도 자라며, 7일 뒤부터 열매가 열립니다.</div><div class="inventory-grid">${Object.entries(F.TREES).map(([species,t])=>itemCard(t.sapling,S.inventory[t.sapling]||0,`<button class="small-btn" data-plant-tree="${id}:${species}" ${(S.inventory[t.sapling]||0)?'':'disabled'}>묘목 심기</button>`)).join('')}</div><p>추가 묘목은 뒤뜰의 씨앗과 물품에서 구입할 수 있습니다.</p>`;
     }else{
       const t=F.TREES[st.tree];
-      content=`<div class="tree-detail">${itemIcon(t.fruit)}<h3>${t.name}</h3><p>${st.ready?'열매를 수확할 수 있습니다.':`수확까지 ${st.daysRemaining}일 남았습니다.`}</p><p>${slot.plantedDay}일째에 심었습니다. 물을 줄 필요가 없습니다.<br>수확량 ${t.yield}개 · 수확 후 ${t.regrow}일마다 열립니다.</p><button class="primary" data-pick-tree="${id}" ${st.ready?'':'disabled'}>${st.ready?'열매 수확':'자라는 중'}</button></div>`;
+      content=`<div class="tree-detail">${itemIcon(t.fruit)}<h3>${t.name}</h3><p>${st.ready?'열매를 수확할 수 있습니다.':`수확까지 ${st.daysRemaining}일 남았습니다.`}</p><p>${slot.plantedDay}일째에 심었습니다. 물을 줄 필요가 없습니다.<br>${F.treeInfo?F.treeInfo(S,id):`수확량 ${t.yield}개 · 수확 후 ${t.regrow}일마다 열립니다.`}</p><button class="primary" data-pick-tree="${id}" ${st.ready?'':'disabled'}>${st.ready?'열매 수확':'자라는 중'}</button></div>`;
     }
-    openModal('orchard','과수원 · '+(S.orchard.findIndex(t=>t.id===id)+1)+'번 자리',content);
+    openModal('orchard',slot?.custom?'과일나무 · '+(F.TREES[slot.tree]?.name||''):'과수원 · '+(S.orchard.findIndex(t=>t.id===id)+1)+'번 자리',content);
   }
   function upgradeCard(u){
     const lv=S.upgrades[u.id]||0;

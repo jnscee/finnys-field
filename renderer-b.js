@@ -239,7 +239,7 @@
             fill(c,x*T,y*T,12,10,'#626f52');fill(c,x*T,y*T-2,12,6,'#c0b79a');
           }
         }
-        for(const o of map.objects||[])if(o.kind==='orchard'){
+        for(const o of map.objects||[])if(o.kind==='orchard'&&!o.custom){   // 직접 심은 나무(custom)의 흙은 farm-orchard.js가 그린다
           oval(c,o.x*T,o.y*T,30,19,'#64835c');
           oval(c,o.x*T,o.y*T-1,25,15,'#ae9068');
           oval(c,o.x*T-2,o.y*T-3,20,11,'#c1a57a');
@@ -1441,6 +1441,13 @@
       const p=project(this.bView,x,y),s=p.scale;
       oval(c,p.x,p.y,31*s*size,10*s*size,'#253e314d');
       this.sprite(c,item,state);
+      if(stage==='mature'&&status?.blossom){   // 1-6: 봄에는 꽃이 핀다
+        const unit=Math.max(1,Math.round(s*2)),bc=status.blossom;
+        for(const [dx,dy] of [[-.3,-.66],[-.1,-.74],[.14,-.7],[.3,-.6],[-.2,-.52],[.04,-.56],[.24,-.46],[-.34,-.42],[-.06,-.4],[.16,-.34]]){
+          const xx=Math.round(p.x+dx*item.w*s),yy=Math.round(p.y+dy*item.h*s);
+          fill(c,xx-unit,yy,unit*3,unit,bc);fill(c,xx,yy-unit,unit,unit*3,bc);fill(c,xx,yy,unit,unit,'#f4d36a');
+        }
+      }
       const ready=status?.ready??(age>=maturity&&state.day-(stored?.lastHarvestDay??-99)>=3);
       if(stage!=='mature'||!ready)return;
       const covered=this.coversPlayer(item,p,item.w*s,item.h*s,state.player);
@@ -2028,8 +2035,8 @@
       const layers = [];
       const cropPlots = map.id === 'garden' ? state.plots : map.farm ? (state.landPlots || []) : null;
       if (cropPlots) for (const p of cropPlots) if (p.crop && p.tilled && this.visible((p.x+.5)*T,(p.y+.5)*T,T)) layers.push({ y: p.y * T + this.cropBaseOffset(p), draw: () => this.drawCrop(c,p,state,visual.cropMarks) });
+      for(const o of map.objects||[])if(o.kind==='orchard')layers.push({y:o.y*T,draw:()=>this.orchardTree(c,o,state)});   // 1-6: 개간지에 심은 나무도
       if(map.id==='garden'){
-        for(const o of map.objects||[])if(o.kind==='orchard')layers.push({y:o.y*T,draw:()=>this.orchardTree(c,o,state)});
         const annex=!!state.quests?.gardenExtension;
         for(const [x,y,text,kind,muted] of [
           [18.87,18.25,annex?'확장 밭':'확장 예정지','vegetables',!annex],

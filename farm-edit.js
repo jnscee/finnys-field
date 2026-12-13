@@ -42,7 +42,8 @@
     if (mapId === 'farmland' && Math.abs(x - 17) < 1.8 && y < 4.2) return '문 앞 길은 비워 둡니다.';
     if ((s.content?.debris?.list || []).some(d => (d.m || 'garden') === mapId && Math.hypot(d.x - x, d.y - y) < .8)) return '먼저 잔해를 치워야 합니다.';
     if (m.portals.some(p => x > p.x - 1.2 && x < p.x + p.w + 1.2 && y > p.y - 1.2 && y < p.y + p.h + 1.2)) return '출입구 앞은 비워 둡니다.';
-    if (m.objects.some(o => o.kind !== 'npc' && !/^storeChest/.test(o.id) && Math.hypot(o.x - x, o.y - y) < 1.25)) return '다른 시설 바로 곁입니다.';
+    const tree = (E.moving?.type || E.type) === 'tree';   // 나무 사이 간격은 과수원 모듈이 따로 본다
+    if (m.objects.some(o => o.kind !== 'npc' && o.id !== ignoreId && !(tree && o.kind === 'orchard') && !/^storeChest/.test(o.id) && Math.hypot(o.x - x, o.y - y) < 1.25)) return '다른 시설 바로 곁입니다.';
     for (const [id, def] of Object.entries(types)) for (const it of def.list(s)) if (it.id !== ignoreId && it.map === mapId && near(def, it, x, y, def.rect ? .45 : .95)) return '다른 시설과 겹칩니다.';
     if (s.mapId === mapId && Math.hypot(s.player.x / T - x, s.player.y / T - y) < .85) return '피니가 서 있는 자리입니다.';
     if (m.objects.some(o => o.kind === 'npc' && Math.hypot(o.x - x, o.y - y) < 1)) return '사람이 서 있는 자리입니다.';
@@ -97,8 +98,8 @@
       E.moving = { type: h.hit.type, it: h.hit.it, from: { map: h.hit.it.map, x: h.hit.it.x, y: h.hit.it.y } };
       toast('놓을 자리를 누르세요. 우클릭·Esc로 취소합니다.');
     } else if (E.moving) {
-      const def = types[E.moving.type]; def.move(s, E.moving.it, s.mapId, h.x, h.y, E.rot);
-      E.undo.push({ op: 'move', type: E.moving.type, id: E.moving.it.id, from: E.moving.from });
+      const def = types[E.moving.type], nid = def.move(s, E.moving.it, s.mapId, h.x, h.y, E.rot);
+      E.undo.push({ op: 'move', type: E.moving.type, id: nid || E.moving.it.id, from: E.moving.from });
       E.moving = null; toast('옮겼습니다.', 'good');
     } else {
       const def = types[E.type], it = def.place(s, s.mapId, h.x, h.y, E.rot, h, E.opt);

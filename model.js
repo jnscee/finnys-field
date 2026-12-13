@@ -948,8 +948,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.orchard = ORCHARD_SPOTS.map((spot, i) => {
       const old = previous.find(p => p && p.id === spot.id) || (previous[i] && !previous[i].id ? previous[i] : {});
       const treeId = Object.prototype.hasOwnProperty.call(TREES, old.tree) ? old.tree : null;
-      return { ...spot, tree: treeId, plantedDay: treeId ? date(old.plantedDay, s.day) : 0, lastHarvestDay: treeId ? date(old.lastHarvestDay, 0) : 0 };
+      return { ...spot, tree: treeId, plantedDay: treeId ? date(old.plantedDay, s.day) : 0, lastHarvestDay: treeId ? date(old.lastHarvestDay, 0) : 0, h: treeId ? Math.max(0, Math.floor(num(old.h))) : 0 };
     });
+    // 1-6: 원하는 곳에 심은 나무(tree-N)는 정해진 여섯 자리 뒤에 그대로 둔다.
+    for (const old of previous) {
+      if (!old || !/^tree-\d+$/.test(old.id) || !Object.prototype.hasOwnProperty.call(TREES, old.tree) || s.orchard.some(p => p.id === old.id)) continue;
+      const map = MAPS[old.map] ? old.map : 'garden', x = num(old.x, NaN), y = num(old.y, NaN);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      s.orchard.push({ id: old.id, map, x, y, custom: true, tree: old.tree, plantedDay: date(old.plantedDay, s.day), lastHarvestDay: date(old.lastHarvestDay, 0), h: Math.max(0, Math.floor(num(old.h))) });
+    }
     if (s.quests.orchardStart) s.flags.orchardUnlocked = true;
   }
   function newGame() {
@@ -1540,9 +1547,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       stage: age < 3 ? 'sapling' : age < spec.days ? 'young' : 'mature' };
   }
   function plantTree(s, id, treeId) {
-    if (s.mapId !== 'garden') return result(false, '뒤뜰의 과수원에서 묘목을 심어 주세요.');
     if (!s.flags.orchardUnlocked) return result(false, '세바스찬의 과수원 시작 업무를 먼저 마쳐 주세요.');
     const slot = s.orchard?.find(p => p.id === id);
+    if (!slot || s.mapId !== (slot.map || 'garden')) return result(false, '나무 자리 가까이에서 묘목을 심어 주세요.');
     if (!slot || !Object.prototype.hasOwnProperty.call(TREES, treeId)) return result(false, '과수원 자리와 묘목을 선택해 주세요.');
     if (slot.tree) return result(false, '이 자리에는 이미 과일나무가 자라고 있습니다.');
     const spec = TREES[treeId];
@@ -1552,8 +1559,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return result(true, `${spec.name}를 심었습니다. ${spec.days}일 뒤부터 열매를 수확할 수 있습니다.`, { tree: treeId, orchardId: id });
   }
   function harvestTree(s, id) {
-    if (s.mapId !== 'garden') return result(false, '뒤뜰의 과수원에서 수확해 주세요.');
     const slot = s.orchard?.find(p => p.id === id), status = treeStatus(s, id);
+    if (slot && s.mapId !== (slot.map || 'garden')) return result(false, '나무 가까이에서 수확해 주세요.');
     if (!slot || !status.tree) return result(false, '이 자리에는 과일나무가 없습니다.');
     if (!status.ready) return result(false, `${status.name} · 수확까지 ${status.daysRemaining}일`);
     const spec = TREES[status.tree];
