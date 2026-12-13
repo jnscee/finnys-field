@@ -796,7 +796,7 @@
     const H=window.Household,G=window.GardenContent;
     if(H?.canWelcome?.(S,id))return {kind:'welcome'};
     const lesson=window.GardenTutorial?.npcLessonDue?.(S,id);if(lesson)return {kind:'lesson'};
-    const ev=(G?.npcScenes?.(S,id)||[]).find(x=>/^(친밀도 이야기|일화) · /.test(x.title));if(ev)return {kind:'scene',ev};
+    const ev=(G?.npcScenes?.(S,id)||[]).find(x=>/^(친밀도 이야기|일화|안내) · /.test(x.title));if(ev)return {kind:'scene',ev};
     if(H?.sceneReady?.(S,id))return {kind:'story'};
     return null;
   }
