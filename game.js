@@ -917,7 +917,7 @@
     const left=speaker==='finnian',voice=left?'피니안':names[speaker]||window.GardenContent?.GUESTS?.[speaker]?.name||window.GardenContent?.FOES?.[speaker]?.name||'대화';
     if(!left)dialogue.cast=speaker;
     syncMusic();
-    $('dialoguePortrait').className='stage-right portrait '+dialogue.cast;
+    $('dialoguePortrait').className='stage-right portrait '+dialogue.cast+(window.GardenContent?.mapFace&&!window.GardenContent.mapFace(dialogue.cast)?' noart':'');
     $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
     $('dialogue').dataset.beat=$('dialogue').dataset.beat==='a'?'b':'a'; // 대사가 바뀔 때마다 말하는 사람이 한 번 폴짝
     $('dialogueName').textContent=voice;
