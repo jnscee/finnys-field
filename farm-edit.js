@@ -14,6 +14,7 @@
   const state = () => window.GardenScene?.state?.();
   const renderer = () => window.GardenScene?.renderer;
   const toast = (t, k) => window.GardenScene?.toast?.(t, k);
+  const eul = w => { const c = (w || '').charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? '을' : '를'); };
 
   // ---------- 설치 자리 판정 ----------
   const segDist = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)); return Math.hypot(px - (ax + t * dx), py - (ay + t * dy)); };
@@ -86,7 +87,7 @@
     if (!h) return;
     if (!h.ok) { toast(h.why, 'error'); return; }
     if (E.tool === 'remove') {
-      if (h.hit) { const def = types[h.hit.type], snap = def.snapshot(s, h.hit.it); if (def.remove(s, h.hit.it)) { E.undo.push({ op: 'remove', type: h.hit.type, snap }); toast(`${def.name}을 거뒀습니다.`, 'good'); } }
+      if (h.hit) { const def = types[h.hit.type], snap = def.snapshot(s, h.hit.it); if (def.remove(s, h.hit.it)) { E.undo.push({ op: 'remove', type: h.hit.type, snap }); toast(`${eul(def.name)} 거뒀습니다.`, 'good'); } }
       else if (h.plot != null) { const r = window.GardenLand?.restore(s, h.plot); if (r?.ok) E.undo.push({ op: 'unplot', index: h.plot }); toast(r?.text || '', r?.ok ? 'good' : 'error'); }
     } else if (E.tool === 'move' && !E.moving) {
       E.moving = { type: h.hit.type, it: h.hit.it, from: { map: h.hit.it.map, x: h.hit.it.x, y: h.hit.it.y } };
@@ -97,7 +98,7 @@
       E.moving = null; toast('옮겼습니다.', 'good');
     } else {
       const def = types[E.type], it = def.place(s, s.mapId, h.x, h.y, E.rot);
-      if (it) { E.undo.push({ op: 'place', type: E.type, id: it.id }); toast(`${def.name}을 놓았습니다.${def.available(s) > 0 ? ' 계속 놓을 수 있습니다.' : ''}`, 'good'); }
+      if (it) { E.undo.push({ op: 'place', type: E.type, id: it.id }); toast(`${eul(def.name)} 놓았습니다.${def.available(s) > 0 ? ' 계속 놓을 수 있습니다.' : ''}`, 'good'); }
     }
     F.save(s); refresh();
   }

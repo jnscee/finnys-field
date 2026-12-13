@@ -614,6 +614,8 @@
 
   /* ---------------- game.js가 쓰는 창 ---------------- */
   const PANELS = { cellar: ['저장실', cellarPanel], decor: ['꾸미기', decorPanel], deep: ['깊은 숲 탐사', deepPanel], cat: ['검은 고양이', catPanel], festgame: ['축제 놀이', gamePanel] };
+  // 정원의 가공 기계(farm-machines.js)가 같은 가공 목록과 재료 계산을 쓴다.
+  G.cellar = { PROCESS, canPay, pay, costLabel, fishCount };
   G.panel = (s, id, icon) => { ensure(s); const p = PANELS[id]; return p ? { title: id === 'festgame' && game ? GAMES[game.fest][1] : p[0], html: p[1](s, icon) } : null; };
   G.panelMounted = (box, s, id, refresh) => { refreshPanel = refresh; if (id === 'festgame' && game && !game.result) mountGame(box, s); };
   G.panelKey = e => {
