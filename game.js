@@ -435,6 +435,22 @@
     syncMusic();
     if(audioContext) effectBus.gain.setTargetAtTime(soundOn&&effectsOn?1:0,audioContext.currentTime,.006);
   }
+  // 모바일(특히 아이폰) 효과음: ① 무음 스위치가 Web Audio를 끄지 않게 재생 세션을 'playback'으로, ② 첫 터치(touchend·click) 안에서 오디오를 깨우고 빈 소리를 한 번 내서 잠금을 푼다.
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(_){}
+  let audioUnlocked=false;
+  function unlockAudio(){
+    if(audioUnlocked||!soundOn)return;
+    if(!initAudio()||!audioContext)return;
+    try{
+      const b=audioContext.createBuffer(1,1,audioContext.sampleRate),src=audioContext.createBufferSource();
+      src.buffer=b;src.connect(audioContext.destination);src.start(0);
+      audioContext.resume?.().then(()=>{if(audioContext.state==='running')audioUnlocked=true;}).catch(()=>{});
+      if(audioContext.state==='running')audioUnlocked=true;
+    }catch(_){}
+  }
+  for(const ev of ['touchend','click','keydown'])document.addEventListener(ev,unlockAudio,{capture:true,passive:true});
+  // 앱으로 돌아오면(다른 앱·잠금 화면 뒤) 다시 깨운다.
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audioContext&&audioContext.state!=='running'){audioUnlocked=false;}});
   function initAudio(){
     const Audio=window.AudioContext||window.webkitAudioContext;
     // 첫 접속 때 수첩 자동 접기 등 스크립트가 누른 버튼으로 오디오가 재개를 기다리며 멈추지 않도록 한다.
