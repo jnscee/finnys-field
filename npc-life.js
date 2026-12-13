@@ -147,6 +147,7 @@
       for (const id of c.who) {
         if (!STAFF.has(id)) continue;
         const [cur, o] = findObj(id); if (!o) continue;
+        if (id === 'snake' && cur !== p.map) continue;   // 스네이크는 손님 일과(guests.js)가 맵을 정한다: 다른 맵으로 순간 이동시키지 않는다
         const slot = p.who[id]; pinned.add(id);
         if (cur !== p.map) { F.MAPS[cur].objects.splice(F.MAPS[cur].objects.indexOf(o), 1); F.MAPS[p.map].objects.push(o); changed = true; }
         if (o.x !== slot.x || o.y !== slot.y) { o.x = slot.x; o.y = slot.y; changed = true; }

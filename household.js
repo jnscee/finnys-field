@@ -189,6 +189,7 @@
     const dry=s.weather==='rain'?0:crops.filter(p=>p.growth<F.CROPS[p.crop].days&&!p.watered).length;
     if(ready?.id==='gardenExtension')return '피니, 밭을 넓힐 준비가 끝났군요. 작업 기록을 가져오시면 제가 확인하고 다음 예산을 전달하겠습니다.';
     if(ready)return `피니, 「${ready.title}」 보고를 받을 수 있겠군요. 납품할 물건과 작업 기록을 확인한 뒤 목록에서 보고해 주세요.`;
+    if(s.minutes>=1260||s.minutes<300)return '피니, 늦었습니다. 공구는 제자리에 두고 이만 쉬세요. 내일 아침 물 주기는 해가 뜬 뒤에 해도 늦지 않습니다.';
     if(s.minutes>=1080)return '피니, 저녁 점검 시간입니다. 작업을 마치면 공구를 제자리에 정리해 주세요. 저는 정문과 실내 잠금 상태를 확인하겠습니다.';
     if(ripe)return `피니, 익은 작물이 ${ripe}칸 보입니다. 오늘 식탁에 낼 몫부터 거두고, 납품 목록에 필요한 수량을 남겨 주세요.`;
     if(dry)return `피니, 아직 물을 주지 않은 작물이 ${dry}칸입니다. 오늘 작업을 마치기 전에 흙을 살피고 물을 주세요.`;
@@ -381,7 +382,7 @@
     const a=profile[id],d=get(s,id),r=rel(s,id);
     const next=r<10?'10 · '+a.help:r<25?'25 · '+a.story:'';
     return `<div class="hh-head" style="--hh:${a.color}"><div class="portrait ${id}"></div><div class="hh-person"><h3>${full?a.role:F.NPC_NAMES[id]} <small>${window.GardenContent?.whereNow?.(s,id)||a.place}</small></h3>
-      <div class="hh-meter"><span>♥ ${Math.floor(r)}</span><div class="relationship-bar"><i style="width:${Math.min(100,r)}%"></i></div><small>${next?'다음 '+next:d.scene?'도움 강화':'일화 열림'}</small></div>
+      <div class="hh-meter">${window.heartRow?window.heartRow(r):`♥ ${Math.floor(r)}`}<small>${next?'다음 '+next:d.scene?'도움 강화':'일화 열림'}</small></div>
       <small>선물 취향 · ${window.GardenContent?.tasteLine?.(s,id)||''}</small></div></div>`;
   }
   function favorReward(s,id,q){
@@ -416,7 +417,8 @@
     }
     rows.push(row(a.help,r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||help.label,button('help',today?'오늘 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)));
     if(!d.scene&&r>=25)rows.push(row(`새 일화 ${pill('열림',true)}`,a.boost,button('scene',a.story)));
-    const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인')+'<button data-open="shop">씨앗과 물품</button>':id==='bard'?'<button data-open="cook">요리하기</button>':'';
+    const tut=!(s.content?.tale?.seen?.week7||s.day>14);   // 튜토리얼(첫 주) 동안만 세바스찬에게서 씨앗과 물품을 산다. 그 뒤로는 상점으로.
+    const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인')+(tut?'<button data-open="shop">씨앗과 물품</button>':''):id==='bard'?'<button data-open="cook">요리하기</button>':'';
     if(shortcuts)rows.push(row('바로 가기','',shortcuts));
     const gifted=s.giftsToday[id];
     return `<div class="hh-wrap hh-simple">${head(s,id,true)}

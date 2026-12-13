@@ -930,9 +930,22 @@
   // 시간대 묶음(TIME)과 친밀도·계절·비 묶음에서 시간대에 맞는 말만 모아, 최근 여덟 마디는 피해서 무작위로.
   const textOf = (id, key) => key.startsWith('T.') ? TIME[id]?.[key[2]]?.[+key.slice(4)] : key.startsWith('R.') ? RAIN_TIME[id]?.[key[2]]?.[+key.slice(4)] : text(id, key);
   const memo = {};
+  // 시엘과 세바스찬이 같은 곳에 있으면, 시간대마다 한 번은 서로를 두고 하는 말이 나온다.
+  const PAIR = {
+    sebastian: ['도련님, 피니가 왔습니다. ……네, 흙은 털고 들어왔습니다.', '도련님의 다음 일정까지 십오 분. 피니, 용건은 그 안에 부탁합니다.', '도련님께서 차를 한 잔 더 원하시는군요. 피니, 잠시만 기다려 주세요.', '도련님, 넥타이가 비뚤어졌습니다. ……아니, 고치지 마시고 가만히 계세요.', '피니가 기른 채소로 오늘 저녁을 준비하겠습니다, 도련님. 당근은 빼지 않겠습니다.', '도련님 곁을 지키는 것도 집사의 일입니다. 피니, 정원은 맡기겠습니다.'],
+    ciel: ['세바스찬, 피니한테 차 한 잔 내줘. ……금방 갈 거니까 한 잔이면 돼.', '세바스찬이 또 뒤에 서 있네. ……신경 쓰지 마, 원래 저래.', '세바스찬, 서류는 나중에. 지금은 정원사 보고부터 듣겠다.', '……세바스찬이 너 칭찬하더라. 집사가 칭찬할 정도면 쓸 만하다는 거지.', '세바스찬, 저 녀석 손에 든 거 뺏어. 또 뭘 부수기 전에.', '피니, 세바스찬한테 혼나기 싫으면 장화부터 털어.']
+  };
+  const MATE = { sebastian: 'ciel', ciel: 'sebastian' };
+  const together = (s, id) => { const m = MATE[id]; if (!m) return false; const here = (F.MAPS[s.mapId]?.objects || []); const a = here.find(o => o.kind === 'npc' && o.id === id), b = here.find(o => o.kind === 'npc' && o.id === m); return !!(a && b && Math.hypot(a.x - b.x, a.y - b.y) < 9); };
   function line(s, id) {
     const d = L[id]; if (!d) return null;
     const st = state(s), slot = SLOT(s);
+    if (together(s, id)) {
+      if (!rec(st.pair)) st.pair = {};
+      const tag = `${s.day}:${slot}`, kept = st.pair[id];
+      if (!kept || kept.tag !== tag) st.pair[id] = { tag, i: Math.floor(Math.random() * PAIR[id].length), shown: false };
+      const p = st.pair[id]; if (!p.shown) { p.shown = true; return PAIR[id][p.i]; }
+    }
     // 인사는 사람마다 시간대(아침·낮·저녁·밤)에 한 마디: 같은 시간대에 다시 말을 걸면 같은 인사가 나온다.
     if (!rec(st.slot)) st.slot = {};
     const kept = st.slot[id];

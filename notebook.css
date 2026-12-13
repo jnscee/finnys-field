@@ -614,16 +614,32 @@ html.web-fullscreen #hud.ac .ac-phone,html.web-fullscreen #hud .quest-panel {rig
 @media (prefers-reduced-motion:reduce){.rc-bar .gain{animation:none}}
 
 /* ================= 수첩 색인 탭: 모든 수첩 화면 위쪽에 같은 모양으로 ================= */
-#nbStrip.nb-strip {display:flex;gap:4px;align-items:flex-end;margin:4px 0 0;padding:6px 2px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-bottom:3px solid #d8c69c;flex:none}
+#nbStrip.nb-strip {display:flex;gap:4px;align-items:stretch;height:46px;margin:4px 0 0;padding:6px 2px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-bottom:3px solid #d8c69c;flex:none}
 #nbStrip.nb-strip::-webkit-scrollbar {display:none}
-#nbStrip.nb-strip button {all:unset;box-sizing:border-box;position:relative;flex:none;display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:8px 16px 7px;border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--tab) 72%,#fff);color:#5d4a33;font-size:16px;line-height:1;cursor:pointer;box-shadow:inset 0 -6px 6px -6px rgb(80 55 20 / .25);transform:translateY(4px);transition:transform .12s,background .12s}
-#nbStrip.nb-strip button:hover {transform:translateY(0);background:var(--tab)}
+#nbStrip.nb-strip button {all:unset;box-sizing:border-box;position:relative;flex:none;display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:8px 16px 7px;border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--tab) 72%,#fff);color:#5d4a33;font-size:16px;line-height:1;cursor:pointer;box-shadow:inset 0 -6px 6px -6px rgb(80 55 20 / .25);transition:background .12s}
+#nbStrip.nb-strip button:hover {background:var(--tab)}
 #nbStrip.nb-strip button:focus-visible {outline:3px solid #2f8a5f;outline-offset:-3px}
-#nbStrip.nb-strip button.on {background:var(--tab);color:#2c2014;font-size:17px;min-height:48px;transform:translateY(3px);box-shadow:0 -2px 0 #fff8 inset,0 0 0 2px #fff inset;z-index:1}
+#nbStrip.nb-strip button.on {background:var(--tab);color:#2c2014;box-shadow:0 -2px 0 #fff8 inset,0 0 0 2px #fff inset;z-index:1}
 #nbStrip.nb-strip button.on::after {content:"";position:absolute;left:10px;right:10px;bottom:6px;height:3px;border-radius:2px;background:#2c2014;opacity:.55}
 #nbStrip.nb-strip button[data-nb="edit"] {margin-left:auto}
-@media (max-width:900px),(max-height:520px){#nbStrip.nb-strip button{min-height:34px;padding:6px 11px 5px;font-size:14px}#nbStrip.nb-strip button.on{min-height:40px;font-size:15px}}
+@media (max-width:900px),(max-height:520px){#nbStrip.nb-strip{height:38px}#nbStrip.nb-strip button{min-height:34px;padding:6px 11px 5px;font-size:14px}}
 /* 모바일처럼 수첩 카드가 격자일 때도 색인 탭은 제목 바로 아래 둘째 줄에 */
 #modal .modal-card:has(> #nbStrip) {grid-template-rows:auto auto minmax(0,1fr)}
 #modal .modal-card > #nbStrip {grid-row:2;grid-column:1/-1;min-width:0}
 #modal .modal-card:has(> #nbStrip) > :is(#modalTabs,#modalContent) {grid-row:3}
+/* 색인 탭은 마우스를 올리거나 눌러도 들썩이지 않는다 */
+#modal #nbStrip.nb-strip button,#modal #nbStrip.nb-strip button:is(:hover,:active,:focus,.on) {transform:none!important;translate:none!important;top:auto!important;margin-top:0!important;margin-bottom:0!important}
+#modal .modal-card > #nbStrip.nb-strip {margin:4px 0 0!important;padding:6px 2px 0!important;position:static!important;top:auto!important}
+/* 색인 탭을 종이 위쪽 가장자리에 붙여 세운다(진짜 수첩의 색인처럼) */
+#modal .modal-card:has(> #nbStrip){overflow:visible!important;margin-top:44px!important;grid-template-rows:auto minmax(0,1fr)!important}
+#modal .modal-card > #nbStrip.nb-strip{position:absolute!important;left:56px;right:70px;bottom:calc(100% - var(--nb-frame,14px));top:auto!important;height:46px;margin:0 0 0!important;padding:0 0 0!important;border:0;align-items:flex-end;overflow-x:auto;overflow-y:visible;z-index:2}
+#modal .modal-card > #nbStrip.nb-strip button{min-height:38px;border-radius:12px 12px 0 0;box-shadow:inset 0 -5px 5px -5px rgb(60 40 15 / .25),0 -1px 0 #0001}
+#modal .modal-card > #nbStrip.nb-strip button.on{min-height:46px;background:#fdf6e6;color:#2c2014;box-shadow:inset 0 3px 0 var(--tab),0 -2px 6px #0002}
+#modal .modal-card > #nbStrip.nb-strip button.on::after{display:none}
+#modal .modal-card:has(> #nbStrip) > :is(#modalTabs,#modalContent){grid-row:2}
+@media (max-width:900px),(max-height:520px){#modal .modal-card:has(> #nbStrip){margin-top:36px!important}#modal .modal-card > #nbStrip.nb-strip{height:36px;left:40px;right:56px}#modal .modal-card > #nbStrip.nb-strip button{min-height:30px}#modal .modal-card > #nbStrip.nb-strip button.on{min-height:36px}}
+/* 친밀도 하트 10개 */
+.hearts{display:inline-flex;gap:1px;line-height:1;vertical-align:middle;white-space:nowrap}
+.hearts i{font-style:normal;font-size:16px;background:linear-gradient(90deg,#e2553f var(--f),#d9cdb0 var(--f));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+#dialogueMeta .hearts i{font-size:15px}
+.hh-meter .hearts{margin-right:8px}

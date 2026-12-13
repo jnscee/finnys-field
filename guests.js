@@ -439,11 +439,10 @@
       const w=present(s,id,minute,true), cur=locations[id];
       if (!w && !cur) return;
       const o = (objects[id] ||= { id, kind:'npc', guest:true, style:GUESTS[id].style, label:GUESTS[id].name });
-      if (cur!==w?.[0]) {
-        if (cur) {
-          const list=F.MAPS[cur].objects, i=list.indexOf(o);
-          if (i>=0) list.splice(i,1);
-        }
+      // 다른 모듈(일상 이벤트)이 자리를 옮겼을 수 있으니, 지금 실제로 있는 맵을 기준으로 한 곳에만 둔다(같은 사람이 둘이 되지 않게).
+      const here=Object.keys(F.MAPS).filter(k=>F.MAPS[k].objects?.includes(o));
+      if (cur!==w?.[0] || here.length!==(w?1:0) || (w && here[0]!==w[0])) {
+        for (const k of here) { const list=F.MAPS[k].objects; let i; while ((i=list.indexOf(o))>=0) list.splice(i,1); }
         locations[id]=w?.[0];
         if (w) F.MAPS[w[0]].objects.push(o);
         changed=true;
@@ -566,7 +565,7 @@
     }).join('');
     const people = Object.entries(GUESTS).filter(([id]) => !F.NPC_NAMES[id]).map(([id, g]) => { const st = gstate(s, id), known = st.met;
       return `<div class="list-card"><div class="row"><h3>${known ? g.name : '？？？'} <small>${known ? g.role : ''}</small></h3><span class="tag">${g.resident ? '저택에 삶' : visitDays(g)}${id === 'lizzy' ? ' · 숙박' : ''}</span></div>
-        ${known ? `<div class="relationship-bar"><i style="width:${Math.min(100, st.rel)}%"></i></div><small class="progress-copy">♥ ${st.rel} · 선물 취향: ${G.tasteLine?.(s, id) || ''}</small>` : '<small class="progress-copy">아직 만나지 않았습니다.</small>'}</div>`; }).join('');
+        ${known ? `${window.heartRow ? window.heartRow(st.rel) : ''}<small class="progress-copy">선물 취향: ${G.tasteLine?.(s, id) || ''}</small>` : '<small class="progress-copy">아직 만나지 않았습니다.</small>'}</div>`; }).join('');
     const keeps = Object.keys(c.owned).filter(k => G.DECO[k]).map(k => `<span class="keepsake">${G.ART[k] && icon ? icon(k) : ''}${G.DECO[k][0]}</span>`).join(' ');
     return `<div class="notice">1장 ‘흰 열매의 쓰임새’에서 이어지는 이야기입니다. ${sg.ended ? `<b>엔딩을 보았습니다 (${sg.ended}일째).</b> <button class="small-btn" data-content="saga:ending">엔딩 다시 보기</button>` : '백딸기가 상회를 거쳐 여왕 폐하의 식탁에 오르기까지.'}</div>
       ${chapters}<h3 class="book-heading">스네이크와 방문객</h3>${people}${keeps ? `<h3 class="book-heading">받은 기념품</h3><div class="list-card"><p>${keeps}</p></div>` : ''}`;

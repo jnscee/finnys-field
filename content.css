@@ -909,3 +909,30 @@ body.farm-editing :is(.mobile-actions,#acPhone,#contextHint,#toolbar){visibility
 .cw-detail .cw-act .cw-clock{text-align:center}
 @media (max-width:900px),(max-height:520px){.cw-detail .cw-act{position:static;margin:0;padding:2px 0 0;background:none}.cw-detail .cw-act .cw-go{min-height:46px}}
 .cw-detail .cw-act .cw-go:disabled{background:#e8e1d0;color:#9a8f76;box-shadow:none}
+/* 아침 알림 다듬기: 폭을 줄이고, 그림 글자로 한눈에 */
+#modal[data-view="morning"] .modal-card{width:min(640px,100%)!important;height:auto!important;max-height:calc(100% - 24px)}
+.dawn-head{position:relative;padding:16px 20px 16px 92px;min-height:88px;background:linear-gradient(120deg,#2f6650,#3f7d62 60%,#d9b45a 140%)}
+.dawn-head.cloud{background:linear-gradient(120deg,#3c5a68,#4f7383 70%,#8fa7b2 140%)}
+.dawn-sky{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:#fffdf2;font-size:36px;box-shadow:0 3px 0 #0002}
+.dawn-head small{font-size:14px}
+#modal .dawn-head h3{font-size:30px}
+.dawn-head li{font-size:15px;padding:5px 12px}
+.dawn-tiles span{grid-template-rows:auto auto auto;padding:12px 6px 10px;font-size:15px}
+.dawn-tiles span i{font-style:normal;font-size:24px;line-height:1}
+.dawn-tiles b{font-size:27px}
+.dawn-tiles .dry{border-color:#9cc3d8;background:#eef7fb}.dawn-tiles .dry b{color:#2f6f8f}
+#modal .dawn-group h4{display:flex;align-items:center;gap:6px;font-size:16.5px}
+#modal .dawn-group h4 i{font-style:normal;font-size:18px}
+.dawn-group li{font-size:16.5px}
+.dawn .dawn-go{justify-self:stretch;min-height:56px;font-size:19px;margin-top:6px}
+@media (max-width:700px),(max-height:520px){.dawn-head{padding-left:76px;min-height:72px}.dawn-sky{width:50px;height:50px;font-size:28px}#modal .dawn-head h3{font-size:24px}.dawn-tiles b{font-size:22px}}
+/* 수첩 왼쪽 바로가기 아이콘 */
+.ac-dock{display:none}
+#hud.ac .ac-dock{display:flex;gap:6px;pointer-events:auto;position:absolute;top:calc(var(--top,20px) + 96px);right:calc(var(--edge,22px) + var(--phone-w,96px) + 8px);translate:0 var(--clock-offset,0px);z-index:3}
+#hud.ac .ac-dock button{all:unset;box-sizing:border-box;display:grid;justify-items:center;align-content:center;gap:1px;width:52px;height:52px;border-radius:16px;background:#fff9e8;color:#5b3f24;box-shadow:0 4px 0 #d7cca7,0 6px 12px #352c2228;cursor:pointer}
+#hud.ac .ac-dock button .ms-icon{width:24px;height:24px;fill:#6a4a2a}
+#hud.ac .ac-dock button span{font-size:11px;line-height:1.1;white-space:nowrap}
+#hud.ac .ac-dock button:hover{background:#fff3d2}
+#hud.ac .ac-dock button:focus-visible{outline:3px solid #2f8a5f}
+@media(max-width:850px),(max-height:595px){#hud.ac .ac-dock{top:calc(var(--top) + 72px)}#hud.ac .ac-dock button{width:44px;height:44px}#hud.ac .ac-dock button span{display:none}}
+body.farm-editing #acDock{visibility:hidden}

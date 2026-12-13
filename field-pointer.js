@@ -123,9 +123,11 @@
       mouseFacing=!!cursor;
       updateFacing();
       if (!model.activePlots(state()).length) return false;
-      const config=input(), harvest=e.button===2;
+      const config=input(), hit=plotAt(ground(cursor));
+      // 다 자란 작물은 좌클릭으로도 거둔다(줍기·도구는 좌클릭, 말 걸기·열기는 우클릭).
+      const ripe=p=>!!(p&&p.crop&&model.CROPS?.[p.crop]&&p.growth>=model.CROPS[p.crop].days);
+      const harvest=e.button===2||(e.button===0&&ripe(hit?.plot));
       if (!harvest && !jobs.has(config.tool)) return false;
-      const hit=plotAt(ground(cursor));
       if (!hit) {
         // A click on a footpath must never spend supplies on a front tile.
         // Preserve the normal right-click path for doors, NPCs and objects.

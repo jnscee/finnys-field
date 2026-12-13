@@ -614,7 +614,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       ['navySeat',267,182],['marbleTea',260,229],['crestChest',259,310],
       ['desk',67,266],['chair',67,292,'up'],['hallClock',27,70],['mapCabinet',148,60],['globe',132,309]
     ]],
-    ['greyRoom','그레이의 객실',52,636,294,'#87728e',[
+    ['greyRoom','그레이의 객실',1102,636,294,'#87728e',[
       ['mantel',56,68],['dessertCart',59,152],['silverBed',233,142],
       ['silverSeat',147,266],['marbleTea',148,315],
       ['salonChair',62,309,'right'],['salonChair',236,309,'left'],['fern',263,203],['displayHutch',206,64],['teaBrazier',79,218]
@@ -628,12 +628,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       ['celadonCabinet',231,74],['craneScreen',63,72],['lacquerBed',58,205],['urn',42,308],
       ['jadeSeat',231,208],['teaBrazier',223,263],['fern',270,318],['crestChest',115,310],['books',56,69],['candle',180,286]
     ]],
-    ['roseGuestRoom','리지의 장미 객실',1102,636,294,'#b96176',[
+    ['roseGuestRoom','리지의 장미 객실',52,636,294,'#b96176',[
       ['dressingTable',238,81],['chair',238,107,'up'],['guestScreen',62,99],
       ['roseSeat',65,209],['marbleTea',69,265],['guestLuggage',65,323],
       ['roseBed',227,279],['candle',280,254],['fern',169,325],['fern',194,66],['crestChest',235,330]
     ]]
   ];
+  // 마주 보는 방: 프랜시스(위 왼쪽) ↔ 리지(아래 왼쪽), 핍스(위 오른쪽) ↔ 그레이(아래 오른쪽). 방 안 가구는 그대로 옮겼다.
   for (const [id,name,x,y,w,rug,items] of guestRooms) {
     const doorY=y===154?504:624;
     guestFloor.rooms.push({id,name,rug,...hallRect(x,y,w,350)});
@@ -1012,7 +1013,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.player.xp = Math.min(s.player.xp, s.player.level * 160 - 1);
     s.upgrades.satchel = bagLevel(s);
     const oldKeys=Array.isArray(s.quickSlots)?s.quickSlots:Object.prototype.hasOwnProperty.call(s,'quickSlots')?[]:defaults.quickSlots;
-    const validQuick=id=>stockedHotbarItem(s,id,['seed',...GIFT_TYPES])?id:null;
+    const validQuick=id=>stockedHotbarItem(s,id,['seed','tool',...GIFT_TYPES])?id:null;
     s.quickSlots=Array.from({length:QUICK_COUNT},(_,i)=>validQuick(oldKeys[i]));
     { const n=5+QUICK_COUNT,o=s.hotbarOrder; s.hotbarOrder=Array.isArray(o)&&o.length===n&&[...o].sort((x,y)=>x-y).every((v,i)=>v===i)?o.slice():Array.from({length:n},(_,i)=>i); }   // 단축칸 1~9의 순서(자리 → 칸)
     const active=Math.floor(num(s.activeSlot,0));
@@ -1279,7 +1280,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     }
     if (Array.isArray(s.quickSlots)) {
       for (let i = 0; i < s.quickSlots.length; i++) {
-        if (s.quickSlots[i] != null && !stockedHotbarItem(s, s.quickSlots[i], ['seed', ...GIFT_TYPES])) { s.quickSlots[i] = null; changed = true; }
+        if (s.quickSlots[i] != null && !stockedHotbarItem(s, s.quickSlots[i], ['seed', 'tool', ...GIFT_TYPES])) { s.quickSlots[i] = null; changed = true; }
       }
     }
     return changed;
@@ -1341,7 +1342,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function obtained(s, id) { try { hooks.obtain?.(s, id); } catch (e) { /* never block an item grant */ } }
   // 가방에 처음 들어온 물건은 단축칸의 빈자리에 순서대로 자동 등록한다(씨앗·먹을거리 칸이 비었으면 그 칸부터).
   function autoQuick(s, id) {
-    const type = ITEMS[id]?.type; if (!type || !['seed', ...GIFT_TYPES].includes(type)) return;
+    const type = ITEMS[id]?.type; if (!type || !['seed', 'tool', ...GIFT_TYPES].includes(type)) return;
     if (!Array.isArray(s.quickSlots)) return;
     if (s.selectedSeed === id || s.selectedFood === id || s.quickSlots.includes(id)) return;
     if (type === 'seed' && s.selectedSeed == null) { s.selectedSeed = id; return; }
@@ -1597,8 +1598,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       const seed = ITEMS[choice] || ITEMS[choice + '_seed'];
       if (seed?.type !== 'seed' || !Object.hasOwn(CROPS, seed.crop)) return result(false, '심을 씨앗을 선택해 주세요.');
       const crop = CROPS[seed.crop];
-      if (seed.crop === 'rose' && plotZone(p) !== 'flowers') return result(false, '장미는 저택 오른쪽 화단에 심어 주세요.');
-      if (seed.crop !== 'rose' && plotZone(p) === 'flowers') return result(false, '이곳은 꽃을 기르는 화단입니다. 채소와 허브, 딸기는 채소밭에 심어 주세요.');
+      const flower = ['rose', 'tulip', 'sunflower'].includes(seed.crop);   // 꽃(장미·튤립·해바라기)은 화단에만
+      if (flower && plotZone(p) !== 'flowers') return result(false, `${CROPS[seed.crop]?.name || '꽃'}${['tulip'].includes(seed.crop) ? '은' : '는'} 꽃 재배 화단에 심어 주세요.`);
+      if (!flower && plotZone(p) === 'flowers') return result(false, '이곳은 꽃을 기르는 화단입니다. 장미·튤립·해바라기만 심을 수 있습니다. 채소와 허브, 딸기는 채소밭에 심어 주세요.');
       if (!cropInSeason(s, seed.crop, p)) return result(false, `${josa(crop.name, '은', '는')} ${crop.seasons.map(i => ['봄','여름','가을','겨울'][i]).join('·')}에 바깥 밭에서 자랍니다. 지금은 복구한 온실 밭에 심어 주세요.`);
       // 파종은 기력을 쓰지 않는다. 모든 조건을 통과한 뒤 씨앗 한 알만 사용한다.
       if (!Number.isSafeInteger(num(s.inventory[seed.id])) || !removeItem(s, seed.id, 1)) {

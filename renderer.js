@@ -538,7 +538,7 @@
       }
       if(isPlayer&&this.drawWork(c,p,ground))return true;
       // 피니안 주먹: assets/attack-finnian.webp(4×4, 행=아래·위·왼쪽·오른쪽, 열=준비·당기기·주먹 뻗기·마무리)가 있으면 그 그림. 전투 맵에 진입하거나 처음 주먹을 낼 때 받는다.
-      if(isPlayer&&p.actionKind==='punch'&&p.attackT>0&&!calm){
+      if(isPlayer&&p.actionKind==='punch'&&p.attackT>0){   // 움직임 줄이기 설정이어도 공격 그림은 보여 준다(안 보이면 무엇을 했는지 알 수 없다)
         if(!this.artLoads.attack_finnian)this.loadSheet(['attack_finnian','attack-finnian.webp']);
         // 무기를 들었으면 무기 전용 그림 assets/attack-finnian-<rake|club|spade|pestle|cane>.webp(같은 4×4)를 먼저 쓴다. 없으면 맨손 그림 + 손에 든 무기 겹쳐 그리기(growth.js).
         const wid=window.GardenContent?.weaponId?.(window.GardenScene?.state?.()),wkey=wid?'attack_finnian_'+wid:'';
@@ -1136,40 +1136,42 @@
     // 비: 보조 캔버스나 블러 필터 없이 화면에 바로 그린다(가볍게).
     // 화면 가운데(피니안 주변)는 옅게, 가장자리로 갈수록 진하게. 가장자리 빗줄기는 굵고 옅게 그려 번진 듯 보이게 한다.
     rainFx(c,time){
+      // 비: 반투명한 빗줄기(꼬리로 갈수록 투명해지는 가는 줄)가 비스듬히 떨어지고, 화면 전체에 옅은 회청색 막을 씌운다.
       const W=this.width,H=this.height,calm=this.reducedMotion;
       if(W<32||H<32)return;
-      c.save();c.setTransform(1,0,0,1,0,0);c.lineCap='round';
-      const cx=W/2,cy=H*.52,R=Math.hypot(W,H)*.55,area=W*H;
-      // 흐린 하늘빛: 가운데는 거의 투명하게 (그라디언트는 크기가 바뀔 때만 다시 만든다)
+      c.save();c.setTransform(1,0,0,1,0,0);
       if(this.rainSky?.w!==W||this.rainSky?.h!==H){
-        const g=c.createRadialGradient(cx,cy,Math.min(W,H)*.18,cx,cy,Math.hypot(W,H)*.6);
-        g.addColorStop(0,'rgba(40,60,82,.07)');g.addColorStop(.55,'rgba(38,58,80,.18)');g.addColorStop(1,'rgba(28,44,64,.34)');
+        const g=c.createLinearGradient(0,0,0,H);
+        g.addColorStop(0,'rgba(64,86,112,.26)');g.addColorStop(.5,'rgba(66,88,114,.16)');g.addColorStop(1,'rgba(56,76,100,.24)');
         this.rainSky={w:W,h:H,g};
       }
       c.fillStyle=this.rainSky.g;c.fillRect(0,0,W,H);
-      // 거리별 세 묶음: 0 가운데(옅음) · 1 중간(또렷함) · 2 가장자리(굵고 옅게 = 번진 느낌)
-      const band=(x,y)=>{const d=Math.hypot(x-cx,y-cy)/R;return d<.36?0:d<.7?1:2;};
-      const layer=(n,seed,speed,len,width,alpha,drift)=>{
-        const paths=[new Path2D(),new Path2D(),new Path2D()];
+      // 빗줄기 그림은 한 번만 만든다: 위는 투명, 아래로 갈수록 밝아지는 2px 줄
+      if(!this.rainDrop){
+        const mk=(w,h,a)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const d=cv.getContext('2d'),g=d.createLinearGradient(0,0,0,h);
+          g.addColorStop(0,'rgba(220,235,250,0)');g.addColorStop(.7,`rgba(225,238,250,${a*.6})`);g.addColorStop(1,`rgba(240,248,255,${a})`);d.fillStyle=g;d.fillRect(0,0,w,h);return cv;};
+        this.rainDrop=[mk(1,26,.62),mk(2,40,.78)];
+      }
+      const slant=.16;   // 바람에 살짝 비스듬히
+      const layer=(n,seed,speed,img,scale)=>{
+        const h=img.height*scale,span=H+h+40;
         for(let i=0;i<n;i++){
-          const l=len*(.7+noise(i,seed+9)*.6),x=((noise(i,seed)*(W+160)+time*drift)%(W+160)+W+160)%(W+160)-80,y=((noise(i,seed+5)*(H+120)+time*speed)%(H+120))-60,p=paths[band(x,y)];
-          p.moveTo(x+l*.12,y-l);p.lineTo(x,y);
+          const l=.75+noise(i,seed+9)*.5,y=((noise(i,seed+5)*span+time*speed*(.85+noise(i,seed+3)*.3))%span)-h-20;
+          const x=((noise(i,seed)*(W+120)-y*slant)%(W+120)+W+120)%(W+120)-60;
+          c.setTransform(1,0,-slant,1,x,y);c.drawImage(img,0,0,img.width,h*l);
         }
-        c.strokeStyle=`rgba(235,245,255,${alpha*.3})`;c.lineWidth=width;c.stroke(paths[0]);
-        c.strokeStyle=`rgba(235,245,255,${alpha})`;c.lineWidth=width;c.stroke(paths[1]);
-        c.strokeStyle=`rgba(215,232,246,${alpha*.42})`;c.lineWidth=width*2.6;c.stroke(paths[2]);
+        c.setTransform(1,0,0,1,0,0);
       };
       if(!calm){
-        layer(Math.min(200,Math.floor(area/5200)),2,.34,18,1.1,.34,-.025);   // 먼 빗줄기
-        layer(Math.min(90,Math.floor(area/11000)),7,.55,28,1.7,.5,-.04);    // 가까운 빗줄기
-        // 땅에 번지는 물결
-        const rings=[new Path2D(),new Path2D(),new Path2D()];
-        for(let i=0;i<Math.min(46,Math.floor(area/22000));i++){
-          const t=time*.0016+noise(i,31)*7,cyc=t%1,k=Math.floor(t),x=noise(i,33+k)*W,y=H*.2+noise(i,37+k)*H*.78;
-          const ring=rings[cyc<.34?0:cyc<.67?1:2],rx=3+cyc*16;ring.moveTo(x+rx,y);ring.ellipse(x,y,rx,1.2+cyc*5,0,0,Math.PI*2);
+        layer(Math.min(220,Math.floor(W*H/4800)),2,.62,this.rainDrop[0],1);    // 먼 빗줄기: 가늘고 옅게
+        layer(Math.min(90,Math.floor(W*H/11000)),7,.95,this.rainDrop[1],1.1); // 가까운 빗줄기
+        // 땅에 퍼지는 작은 물결(옅게)
+        c.lineWidth=1;
+        for(let i=0;i<Math.min(28,Math.floor(W*H/36000));i++){
+          const t=time*.0014+noise(i,31)*7,cyc=t%1,k=Math.floor(t),x=noise(i,33+k)*W,y=H*.25+noise(i,37+k)*H*.72;
+          c.strokeStyle=`rgba(230,242,252,${.28*(1-cyc)})`;c.beginPath();c.ellipse(x,y,2+cyc*11,1+cyc*3.4,0,0,Math.PI*2);c.stroke();
         }
-        c.lineWidth=1.4;[.32,.2,.1].forEach((a,i)=>{c.strokeStyle=`rgba(225,240,250,${a})`;c.stroke(rings[i]);});
-      }else layer(Math.min(90,Math.floor(area/12000)),2,0,18,1.2,.4,0);
+      }else layer(Math.min(70,Math.floor(W*H/14000)),2,0,this.rainDrop[1],1);
       c.restore();
     }
     atmosphere(c,state,map,time) {

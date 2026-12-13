@@ -298,6 +298,8 @@
   }
   const basePanel = G.panel;
   G.panel = (s, id, icon) => { if (id !== 'missions') return basePanel?.(s, id, icon); if (missionsOpen(s)) { missions(s); st(s).missions.seen = st(s).missions.week; } return { title: '여왕의 번견 · 의뢰', html: missionPanel(s) }; };
+  // 오른쪽 의뢰 칸에 보여 줄 이번 주 번견 의뢰(보고 전인 것만)
+  G.missionRows = s => { if (!missionsOpen(s)) return []; return missions(s).filter(m => !m.claimed).map(m => ({ title: m.kind === 'hunt' ? '숲속 침입자 제압' : m.kind === 'defend' ? `${m.dayName} 밤 습격 막기` : MISSION_TEXT[m.kind](m), need: m.done ? '완료! 시엘에게 보고' : m.kind === 'boss' ? '보스 격파' : m.kind === 'depth' ? `최고 ${m.got}/${m.n}층` : `${m.got}/${m.n}`, ok: !!m.done })); };
   G.extend({
     ensure(c, s) { if (s) { st(s); if (s.mapId === 'maze' && F.MAPS.maze?.mazeFloor !== c.combat.maze.floor) setFloor(s, c.combat.maze.floor); } },
     actions: { weapon2: (s, a, id) => a === 'up' ? upgrade(s, id) : fail('알 수 없는 동작입니다.'), missions: (s, a, i) => a === 'claim' ? claim(s, Math.floor(num(i))) : fail('알 수 없는 동작입니다.') },

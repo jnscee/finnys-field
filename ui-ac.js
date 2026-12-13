@@ -5,6 +5,9 @@
  *  - 의뢰 표시는 제목 한 줄로 접어 둔다(눌러서 펼치기).
  *  - 수첩의 '화면 표시'에서 예전처럼 자세히 보기로 돌아갈 수 있다(기기에 저장).
  * 키보드 단축키(E 가방, F 일지, M 지도, Esc)는 그대로다. */
+/* 친밀도 하트 10개(하트 하나 = 10). 채워진 만큼 빨갛게, 다음 하트는 부분만 채운다. */
+window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 0)), per = max / 10; let h = ''; for (let i = 0; i < 10; i++) { const f = Math.max(0, Math.min(1, (n - i * per) / per)); h += `<i style="--f:${Math.round(f * 100)}%">♥</i>`; } return `<span class="hearts" role="img" aria-label="친밀도 하트 ${Math.floor(n / per)}개 (${Math.floor(n)}/${max})" title="친밀도 ${Math.floor(n)} / ${max}">${h}</span>`; };
+
 (() => {
   const F = window.FarmModel, G = window.GardenContent;
   if (!F || !G?.extend) return;
@@ -89,7 +92,7 @@
         if (k === 'edit') { document.getElementById('closeModal')?.click(); window.FarmEdit?.toggle(true); return; }
         cur = k; window.GardenUI?.open?.(k); });
       card.querySelector('header')?.after(el); }
-    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; el.querySelector('.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; const on = el.querySelector('.on'); if (on) { const l = on.offsetLeft, r = l + on.offsetWidth; if (l < el.scrollLeft) el.scrollLeft = l - 8; else if (r > el.scrollLeft + el.clientWidth) el.scrollLeft = r - el.clientWidth + 8; } }   /* 가로로만 맞춘다(세로로 화면을 밀지 않게) */
   }
   if (hasDom) {
     const init = () => {
@@ -99,6 +102,16 @@
         const b = document.createElement('button'); b.id = 'acPhone'; b.className = 'ac-phone'; b.title = '피니의 수첩 (P)'; b.setAttribute('aria-label', '피니의 수첩 열기');
         b.innerHTML = '<i class="nb-ico" aria-hidden="true"><u></u></i><span>수첩</span><kbd>P</kbd>'; b.onclick = e => { e.stopPropagation(); open(); };
         hud.append(b);
+      }
+      // 수첩 왼쪽의 바로가기 아이콘(구글 머티리얼 심볼): 가방 · 할 일 · 요리책 · 지도 · 설정
+      if (hud && !document.getElementById('acDock')) {
+        const d = document.createElement('nav'); d.id = 'acDock'; d.className = 'ac-dock'; d.setAttribute('aria-label', '바로가기');
+        const ico = n => window.msIcon ? window.msIcon(n) : '';
+        d.innerHTML = [['bag', 'backpack', '가방'], ['journal:quests', 'checklist', '할 일'], ['cook', 'skillet', '요리책'], ['map', 'map', '지도'], ['settings', 'settings', '설정']]
+          .map(([k, n, t]) => `<button type="button" data-dock="${k}" title="${t}" aria-label="${t}">${ico(n)}<span>${t}</span></button>`).join('');
+        d.addEventListener('click', e => { const b = e.target.closest('[data-dock]'); if (!b) return; e.stopPropagation(); const k = b.dataset.dock; if (k.startsWith('journal:') || k === 'bag' || k === 'map' || k === 'cook') cur = k; window.GardenUI?.open?.(k); });
+        hud.append(d);
+        const fit = () => { const ph = document.getElementById('acPhone'), r = ph?.getBoundingClientRect(), hr = hud.getBoundingClientRect(); if (r?.width) d.style.right = Math.round(hr.right - r.left + 8) + 'px'; }; fit(); setTimeout(fit, 300); setTimeout(fit, 1500); setInterval(fit, 3000); window.addEventListener('resize', fit);
       }
       // 의뢰 표시는 처음에 접어 둔다(한 번만)
       try { if (mode() === 'simple' && !localStorage.getItem('finny-ui-quest-folded')) { localStorage.setItem('finny-ui-quest-folded', '1'); const t = document.getElementById('questToggle'); if (t?.getAttribute('aria-expanded') === 'true') t.click(); } } catch (_) {}
