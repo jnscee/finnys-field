@@ -76,7 +76,7 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
     if (!show) { el?.remove(); return; }
     // 다른 길(단축키·버튼)로 열린 쪽이면 거기에 맞춘다
     if (view === 'bag') cur = 'bag'; else if (view === 'map') cur = 'map'; else if (view === 'cook') cur = 'cook';
-    else if (view === 'panel') cur = 'panel:' + modal.dataset.panel; else if (view === 'journal') { const jt = 'journal:' + (modal.dataset.jtab || ''); if (INDEX.some(r => r[0] === jt)) cur = jt; else if (!cur.startsWith('journal:')) cur = 'journal:quests'; }
+    else if (view === 'panel') cur = 'panel:' + modal.dataset.panel; else if (view === 'journal') { const jt = 'journal:' + (modal.dataset.jtab || ''); if (['memories', 'skills', 'mail'].includes(modal.dataset.jtab)) cur = 'journal:book'; else if (INDEX.some(r => r[0] === jt)) cur = jt; else if (!cur.startsWith('journal:')) cur = 'journal:quests'; }
     let ready = 0; try { ready = G.featsReady?.(s) || 0; } catch (_) {}
     const rows = INDEX.filter(a => { try { return a[3](s); } catch (_) { return false; } });
     const canEdit = ['garden', 'farmland'].includes(s.mapId) && (s.quests?.prepare || !s.tutorial?.enabled);

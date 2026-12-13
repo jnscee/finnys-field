@@ -88,7 +88,9 @@ for(const value of [0, 32.42, 99.75, 100]){
     s.stats[field]=3;
   }
   assert.equal(t.firstWeek(s).title,'밭 준비 보고');
-  s.quests.prepare=true;s.inventory.turnip=3;
+  assert(F.claimQuest(s,'prepare').ok);
+  assert.equal(F.loadSlot('auto').journal[0].author,'세바스찬');
+  s.inventory.turnip=3;
   assert.equal(t.firstWeek(s).title,'순무 납품');
   s.quests.firstHarvest=true;
   for(s.day=1;s.day<=7;s.day++)assert(t.firstWeek(s).detail);
@@ -128,4 +130,22 @@ for (const [available,rp,minutes,expect] of [[5,40,480,5],[3,40,480,3],[5,7,480,
   assert(!F.farmAction(s,i,'harvest').ok);
   assert.equal(s.inventory.blueberry,before);assert.equal(p.growth,F.CROPS.blueberry.days);
 }
-console.log('progression: chapter gates, affinity, first week, party, batch cooking and harvest passed');
+
+{
+  const s=fresh(3);
+  s.quickSlots=['turnip_seed',null,null,'bread'];
+  s.hotbarOrder=[5,1,2,3,4,0,6,7,8];
+  s.activeSlot=5;
+  const before={...s.inventory};
+  for(const i of [0,1,3,6,9,-1])assert.equal(F.clearHotbarSlot(s,i),false);
+  assert(F.clearHotbarSlot(s,s.hotbarOrder[0]));
+  assert.equal(s.selectedSeed,'turnip_seed'); // 같은 물건이 등록된 다른 칸은 유지
+  for(const i of [2,4,8])assert(F.clearHotbarSlot(s,i));
+  assert(F.save(s).ok);
+  const saved=F.loadSlot('auto');
+  assert.deepEqual(saved.inventory,before);
+  assert.deepEqual(saved.hotbarOrder,s.hotbarOrder);
+  assert.equal(saved.activeSlot,5);
+  assert.deepEqual([saved.selectedSeed,saved.selectedFood,...saved.quickSlots],Array(6).fill(null));
+}
+console.log('progression: chapter gates, affinity, first week, party, batch cooking, harvest and hotbar passed');

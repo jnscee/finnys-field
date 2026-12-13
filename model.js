@@ -1278,6 +1278,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const count = Math.floor(num(s.inventory?.[id]));
     return Number.isSafeInteger(count) && count > 0;
   }
+  // 칸 순서를 바꿔도 내부 번호는 같다. 가방 수량이나 현재 선택은 건드리지 않는다.
+  function clearHotbarSlot(s, index) {
+    if (!Number.isInteger(index)) return false;
+    if (index === 2 && s.selectedSeed) s.selectedSeed = null;
+    else if (index === 4 && s.selectedFood) s.selectedFood = null;
+    else if (index >= 5 && index < 5 + QUICK_COUNT && s.quickSlots[index - 5]) s.quickSlots[index - 5] = null;
+    else return false;
+    return true;
+  }
   // Slots 1, 2 and 4 are permanent tools. Only consumable references live here.
   // Keep every position and the active index, so an exhausted item becomes empty.
   function cleanHotbar(s) {
@@ -1786,7 +1795,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       camp: ['세바스찬', '피니, 이제 저택 주변도 조용해지겠군요.', '돌아오셨으니 오늘 수확물도 확인해 볼까요?'],
       greenhouse: ['타나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '유리를 모두 갈아 끼웠습니다. 이제 온실 안에서 철 지난 씨앗도 기를 수 있겠군요.']
     };
-    s.journal.unshift({ day: s.day, title: q.name, text: events[id].slice(1).join(' ') }); s.journal = s.journal.slice(0, 30);
+    s.journal.unshift({ day: s.day, title: q.name, author: events[id][0], text: events[id].slice(1).join(' ') }); s.journal = s.journal.slice(0, 30);
     save(s);
     return result(true, [`부탁 완료 · ${q.name}`, q.reward, delivery.text].filter(Boolean).join('\n'),
       { quest: id, event: events[id], dialogue: events[id].slice(1), speaker: events[id][0], stored: delivery.stored });
@@ -1911,7 +1920,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
   window.FarmModel = { AFFINITY, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
-    opened, cookBatch, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
+    opened, cookBatch, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

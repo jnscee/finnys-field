@@ -854,3 +854,128 @@ html.web-fullscreen #hud.ac .ac-phone,html.web-fullscreen #hud .quest-panel {rig
 #modal .weapon-chip em{font-style:normal;font-size:.85rem;font-weight:700;padding:3px 8px;border-radius:999px;background:#2f6650;color:#fffdf2}
 #modal .weapon-chip.on{border-color:#2f6650;box-shadow:inset 0 0 0 2px #2f6650}
 #modal .weapon-chip.on em{background:#e3efd9;color:#2f6650}
+
+/* 단축칸의 등록만 해제한다. 고정 도구와 빈칸은 그대로 둔다. */
+#modal[data-view="bag"] .pocket-rack {container:rack / inline-size}
+#modal[data-view="bag"] .pocket-rack>div:first-child {flex-wrap:wrap;gap:6px}
+#modal[data-view="bag"] .pocket-rack>div:first-child b {margin-right:auto}
+#modal[data-view="bag"] .pocket-rack .rack-swap {min-height:40px;padding:4px 12px;font-size:14px;white-space:nowrap}
+#modal[data-view="bag"] .rack-guide {margin:2px 0 10px;color:#743e2a;font-size:15px;line-height:1.4}
+#modal[data-view="bag"] .clearing .quick-row [data-pos]:disabled {opacity:.46;cursor:default}
+#modal[data-view="bag"] .clearing .quick-row [data-pos]:enabled {
+  cursor:pointer;position:relative;overflow:visible;background:#fff7e8;box-shadow:0 0 0 2px #c57858 inset;
+}
+#modal[data-view="bag"] .clearing .quick-row [data-pos]:enabled::after {
+  content:"−";position:absolute;right:-3px;top:-4px;width:18px;height:18px;border-radius:50%;
+  background:#aa432d;color:white;font:700 16px/17px sans-serif;box-shadow:0 0 0 1px #fff9ec;
+}
+@container rack (max-width:480px) {
+  #modal[data-view="bag"] .pocket-rack>div:first-child span {display:none}
+  #modal[data-view="bag"] .pocket-rack .rack-swap {padding-inline:8px}
+  #modal[data-view="bag"] .clearing .quick-row {grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  #modal[data-view="bag"] .clearing .quick-row [data-pos] {height:46px}
+}
+@container rack (max-width:255px) {
+  #modal[data-view="bag"] .pocket-rack>div:first-child b {width:100%}
+  #modal[data-view="bag"] .pocket-rack .rack-swap {flex:1}
+}
+
+/* 수첩과 지도 색인은 선택 여부, 제목과 현 위치 표시에 상관없이 같은 자리와 크기를 유지한다. */
+#modal .modal-card > #nbStrip.nb-strip button:is(.on,[data-nb]) {
+  flex:0 0 80px;height:100%;min-height:0;justify-content:center;padding:0 4px;
+}
+@media (max-width:900px),(max-height:520px) {
+  #modal .modal-card > #nbStrip.nb-strip button:is(.on,[data-nb]) {flex-basis:64px}
+}
+#modal[data-view="map"] #modalContent {scrollbar-gutter:stable}
+#modal[data-view="map"] .estate-map {container:atlas / inline-size}
+#modal[data-view="map"] .estate-map>nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#modal[data-view="map"] .estate-map>nav button {
+  width:100%;min-width:0;height:44px;margin:0;padding:2px;transform:none!important;
+  line-height:1.15;font-size:16px;white-space:normal;word-break:keep-all;
+}
+#modal[data-view="map"] .estate-map .em-home:before {
+  position:absolute;top:5px;right:6px;width:7px;height:7px;margin:0;
+}
+#modal[data-view="map"] .em-location button {width:84px;height:40px;padding:0}
+#modal[data-view="map"] .em-chart {container:chart / inline-size}
+#modal[data-view="map"] .em-toolbar {display:grid;grid-template-columns:1fr auto 1fr;gap:6px}
+#modal[data-view="map"] .em-toolbar>span {justify-self:end}
+#modal[data-view="map"] .em-toolbar>div {display:grid;grid-auto-flow:column;grid-auto-columns:80px;gap:4px}
+#modal[data-view="map"] .em-toolbar button {
+  height:42px;min-width:0;width:100%;padding:0 2px;font-size:15px;line-height:1.15;white-space:normal;word-break:keep-all;
+}
+#modal[data-view="map"] .estate-map .em-link {width:100%;min-height:44px;line-height:1.25}
+#modal[data-view="map"] .em-notes .em-step {min-height:40px}
+#modal[data-view="map"] .em-index>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}
+#modal[data-view="map"] .em-index button {min-height:42px;font-size:14px;padding:3px;line-height:1.2}
+@container atlas (max-width:620px) {
+  #modal[data-view="map"] .em-sheet {grid-template-columns:minmax(0,1fr)}
+  #modal[data-view="map"] .estate-map>nav {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #modal[data-view="map"] .estate-map>nav button {font-size:14px}
+}
+@container chart (max-width:570px) {
+  #modal[data-view="map"] .em-toolbar {grid-template-columns:1fr auto}
+  #modal[data-view="map"] .em-toolbar>div {grid-area:2/1/3/-1;grid-auto-columns:calc((100% - 12px)/4);justify-content:center}
+  #modal[data-view="map"] .em-toolbar>div:empty {display:none}
+  #modal[data-view="map"] .em-toolbar button {font-size:14px}
+}
+
+/* 그리운 뱅이 · https://www.griun.co.kr/fonts/baenge · https://noonnu.cc/font_page/1930 */
+/* 글씨는 기록을 읽을 때만 불러온다. 조작 버튼과 수치 표시는 수첩의 기본체를 유지한다. */
+@font-face {
+  font-family:"Griun BaengE";font-weight:400;font-display:swap;
+  src:local("Griun BaengE"),url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2609271756@griun-baenge-rg/griun-baenge-rg/Griun_BaengE-Rg.woff2") format("woff2");
+}
+/* 한국저작권위원회, KCC손기정체 (CC BY) · 공유마당
+   https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13305046&menuNo=200023 */
+@font-face {
+  font-family:"KCC-Sonkeechung";font-weight:400;font-display:swap;
+  src:local("KCC-Sonkeechung"),url("assets/KCC-Sonkeechung.woff2") format("woff2");
+}
+#modal[data-view="journal"] {
+  --finny-hand:"Griun BaengE","Garden Round",sans-serif;
+  --butler-hand:"KCC-Sonkeechung",serif;
+}
+#modal[data-view="journal"] #modalContent .j-timeline {
+  margin:6px 4px 12px;gap:22px;min-width:0;
+}
+#modal[data-view="journal"] #modalContent .j-timeline li {
+  --hand:var(--finny-hand);--writing:#373c30;--title:#255844;--line:#dad8bf;
+  gap:2px;min-width:0;grid-template-columns:minmax(0,1fr);
+}
+#modal[data-view="journal"] #modalContent .j-timeline li::before {top:9px}
+#modal[data-view="journal"] #modalContent .j-timeline :is(time,h3,p,.note-signature) {
+  font-family:var(--hand);font-weight:400;letter-spacing:0;overflow-wrap:anywhere;word-break:keep-all;
+}
+#modal[data-view="journal"] #modalContent .j-timeline time {color:var(--title);font-size:20px;line-height:1.35}
+#modal[data-view="journal"] #modalContent .j-timeline h3 {
+  width:fit-content;max-width:100%;margin:0 0 2px;font-size:28px;line-height:1.25;color:var(--title);
+  background:linear-gradient(transparent 65%,#fae7a7 65% 88%,transparent 88%);
+}
+#modal[data-view="journal"] #modalContent .j-timeline p {
+  margin:0;color:var(--writing);font-size:23px;line-height:1.55;
+  background:linear-gradient(to top,var(--line) 1px,transparent 1px) 0 0 / 100% 1.55em;
+}
+#modal[data-view="journal"] #modalContent .j-timeline .butler-note {
+  --hand:var(--butler-hand);--writing:#26374e;--title:#243756;--line:#d8d9d4;
+}
+#modal[data-view="journal"] #modalContent .butler-note::before {background:#354c67}
+#modal[data-view="journal"] #modalContent .butler-note>div {
+  padding:14px 20px 8px;border:1px solid #d4c49c;box-shadow:0 3px 0 #ad93682b;
+  background:linear-gradient(135deg,#fffdf6,#faf4e5);
+}
+#modal[data-view="journal"] #modalContent .butler-note h3 {background:none}
+#modal[data-view="journal"] #modalContent .butler-note .note-signature {display:block;text-align:right;font-size:24px;color:var(--title);margin-top:5px}
+#modal[data-view="journal"] #modalContent :is(.j-book,.j-skills,.j-feats) :is(.list-card h3,.book-heading,.j-skillgrid h3) {
+  font:400 25px/1.25 var(--finny-hand);letter-spacing:0;
+}
+#modal[data-view="journal"] #modalContent :is(.j-book,.j-feats) .list-card p {font:400 21px/1.4 var(--finny-hand);letter-spacing:0}
+@media(max-width:600px) {
+  #modal[data-view="journal"] #modalContent .j-timeline {padding-left:10px;gap:18px}
+  #modal[data-view="journal"] #modalContent .j-timeline li {padding-left:5px}
+  #modal[data-view="journal"] #modalContent .j-timeline li::before {left:-16px;width:9px;height:9px}
+  #modal[data-view="journal"] #modalContent .j-timeline h3 {font-size:25px}
+  #modal[data-view="journal"] #modalContent .j-timeline p {font-size:21px;word-break:normal}
+  #modal[data-view="journal"] #modalContent .butler-note>div {padding:10px 11px 7px}
+}

@@ -1130,7 +1130,9 @@
     if(!dialogue&&modalType){closeModal();return true;}
     return false;
   }
-  window.addEventListener('pointerdown',e=>{if(e.button!==2||!started)return;if((dialogue&&$('dialogue').dataset.phase==='choices')||(!dialogue&&modalType)){e.preventDefault();e.stopPropagation();goBack();}},true);
+  window.addEventListener('pointerdown',e=>{if(e.button!==2||!started)return;
+    if(modalType==='bag'&&e.target.closest('.quick-row [data-pos]'))return; // 단축칸 우클릭은 등록 해제
+    if((dialogue&&$('dialogue').dataset.phase==='choices')||(!dialogue&&modalType)){e.preventDefault();e.stopPropagation();goBack();}},true);
   window.addEventListener('contextmenu',e=>{if(started&&(dialogue||modalType))e.preventDefault();},true);
   $('dialogueChoices').onclick=e=>{
     e.stopPropagation?.();
@@ -1269,7 +1271,7 @@
   }
   function openNPC(npc){if(modalType)closeModal();npcConversation(npc,true);
   }
-  function closeModal(){hideFeedback();delete $('modal').dataset.panel;const quitting=modalType==='quit'||modalType==='quitHelp',wasCooking=modalType==='cook';if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;rackSwap=false;rackFrom=-1;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $(quitting?'quitGameBtn':'continueBtn').focus();if(wasCooking)syncMusic();
+  function closeModal(){hideFeedback();delete $('modal').dataset.panel;const quitting=modalType==='quit'||modalType==='quitHelp',wasCooking=modalType==='cook';if(modalType==='fishing')window.GardenContent?.stopFishing();if(modalType==='panel')window.GardenContent?.panelClose?.(S,panelId);carried=null;rackClear=rackSwap=false;rackFrom=-1;if(modalType)sfx('close');modalType='';modalTab='';pendingSaveAction=null;pendingImport=null;importReadToken++;$('modal').classList.add('hidden');clearInput();if(started)focusWorld();else $(quitting?'quitGameBtn':'continueBtn').focus();if(wasCooking)syncMusic();
     // A panel may hand off to another NPC screen in the same action.
     if(conversationMusic)queueMicrotask(syncMusic);
   }
@@ -1347,11 +1349,7 @@
     return `${date.year!==F.getSeason(S).year?'내년 ':''}${date.name} ${date.day}일`;
   }
   function assigned(id){
-    const slots=[];
-    if(id===S.selectedSeed)slots.push(3);
-    if(id===S.selectedFood)slots.push(5);
-    S.quickSlots.forEach((k,i)=>{if(k===id)slots.push(i+6);});
-    return slots;
+    return hotOrder().flatMap((i,pos)=>slotInfo(i).item===id?[pos+1]:[]);
   }
   function pocketDetail(id){
     const it=F.ITEMS[id],qty=S.inventory[id],slots=assigned(id),c=F.CROPS[it.crop||it.prime||id];
@@ -1378,11 +1376,28 @@
     <ul class="pocket-facts">${facts}</ul><p>${note}</p>
     ${actions||holdable(id)?`<div class="pocket-use">${actions}<button data-register="${id}">퀵슬롯 등록</button></div>`:''}`;
   }
-  let rackSwap=false,rackFrom=-1;   // 순서 바꾸기 모드: 칸 하나를 누르고 다른 칸을 누르면 자리가 바뀐다
+  let rackSwap=false,rackFrom=-1,rackClear=false;
+  function clearHotbarItem(i){
+    if(!F.clearHotbarSlot(S,i))return false;
+    if(i===selectedSlot){field?.cancelStroke();pendingTool=null;lastToolTarget='';}
+    syncSelectedTool();updateHUD(true);sfx('close');
+    if(modalType==='bag'){
+      const pos=keyOf(i)-1;
+      openBag(modalTab);
+      pocketHost.querySelector(rackClear?'[data-rackclear]':`[data-pos="${pos}"]`)?.focus({preventScroll:true});
+    }
+    const result=saved();
+    if(result.ok&&!modalType)toast(`${keyOf(i)}번 칸을 비웠습니다. 물건은 가방에 있습니다.`);
+    return true;
+  }
   function pocketRack(){
     // 단축칸 1~9를 지금 순서대로 한 줄에. 칸끼리 끌어 놓으면 자리를 바꾸고, 가방 물건을 끌어 놓으면 그 칸에 넣는다.
     const cells=hotOrder().map((i,pos)=>{
-      const key=pos+1,mark=`${selectedSlot===i?' on':''}${rackSwap&&rackFrom===pos?' picked':''}`,common=`draggable="true" data-pos="${pos}"`;
+      const key=pos+1,mark=`${selectedSlot===i?' on':''}${rackSwap&&rackFrom===pos?' picked':''}`,common=`draggable="${!rackClear}" data-pos="${pos}"`;
+      if(rackClear){
+        const slot=slotInfo(i),label=`${key}번 ${slot.name}${slot.item?' 등록 해제':''}`;
+        return `<button ${common} ${i<5?`data-hot="${i}"`:`data-rack="${i-5}"`} ${slot.item?'':'disabled'} title="${esc(label)}" aria-label="${esc(label)}"><i>${key}</i>${slot.iconHTML}</button>`;
+      }
       if(i<5){
         const slot=slotInfo(i),drop=i===2?'seed':i===4?'food':'';
         return `<button class="hot${mark}${slot.empty?' empty':''}" ${common} data-hot="${i}" ${drop?`data-drop="${drop}"`:''} title="${key}번 · ${esc(slot.name)}" aria-label="${key}번 ${esc(slot.name)}"><i>${key}</i>${slot.empty?'':slot.iconHTML}${slot.count!=null?`<b>${slot.count}</b>`:''}</button>`;
@@ -1390,8 +1405,11 @@
       const q=i-5,id=S.quickSlots[q],qty=S.inventory[id]||0;
       return `<button class="${mark.trim()}" ${common} data-rack="${q}" title="${key}번 · ${id?F.ITEMS[id].name:'빈 칸'}" aria-label="${key}번 ${id?F.ITEMS[id].name:'빈 칸'}"><i>${key}</i>${id?itemIcon(id)+`<b>${qty}</b>`:'+'}</button>`;
     }).join('');
-    const hint=rackSwap?(rackFrom<0?'옮길 칸을 누르세요':'바꿀 자리를 누르세요'):'칸끼리 끌어 놓으면 자리가 바뀝니다';
-    return `<div class="pocket-rack${rackSwap?' swapping':''}"><div><b>단축칸 1~9</b><span>${hint}</span><button class="rack-swap" data-rackswap="1" aria-pressed="${rackSwap}">${rackSwap?'완료':'순서 바꾸기'}</button></div><div class="quick-row">${cells}</div>
+    const hint=rackSwap?(rackFrom<0?'옮길 칸을 누르세요':'바꿀 자리를 누르세요'):rackClear?'':touchUI()?'물건을 고르고 빈 칸을 누르세요':'우클릭으로 칸 비우기';
+    return `<div class="pocket-rack${rackSwap?' swapping':rackClear?' clearing':''}"><div><b>단축칸 1~9</b><span>${hint}</span>
+      <button class="rack-swap" data-rackclear="1" aria-pressed="${rackClear}">${rackClear?'완료':'칸 비우기'}</button>
+      <button class="rack-swap" data-rackswap="1" aria-pressed="${rackSwap}">${rackSwap?'완료':'순서 바꾸기'}</button></div>
+      ${rackClear?'<p class="rack-guide" role="status">비울 칸을 누르세요. 물건은 가방에 남아요.</p>':''}<div class="quick-row">${cells}</div>
       <div class="rack-tools"><small>씨앗 칸엔 씨앗, 음식 칸엔 음식, 빈 칸(+)엔 씨앗·음식·선물</small><button data-rackreset="1">처음 순서로</button></div></div>`;
   }
   function swapHot(a,b){
@@ -1407,12 +1425,17 @@
   }
   let carried=null;
   const pocketHost=$('modalContent');
+  pocketHost.addEventListener('contextmenu',e=>{
+    const cell=e.target.closest('.quick-row [data-pos]');
+    if(cell&&modalType==='bag'&&!rackSwap){e.preventDefault();clearHotbarItem(hotOrder()[+cell.dataset.pos]);}
+  });
   function dragEnd(){
     carried=null;carriedPos=-1;
     pocketHost.querySelector('.quick-row .drop-to')?.classList.remove('drop-to');
   }
   let carriedPos=-1;
   pocketHost.addEventListener('dragstart',e=>{
+    if(rackClear&&modalType==='bag'){e.preventDefault();return;}
     const cell=e.target.closest?.('.quick-row [data-pos]');
     if(modalType==='bag'&&cell){carriedPos=+cell.dataset.pos;carried=null;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','slot');return;}
     const id=e.target.closest('[data-pocket]')?.dataset.pocket;
@@ -1471,7 +1494,7 @@
   function weaponStrip(){
     const G=window.GardenContent,own=(G?.WEAPONS||[]).filter(w=>G.ensure(S).weapons?.[w[0]]);if(!own.length)return '';
     const cur=G.weaponId(S);
-    return `<div class="weapon-strip"><h4>무기 <small>4번 칸으로 공격</small></h4><div>${own.map(w=>`<button class="weapon-chip ${cur===w[0]?'on':''}" data-wequip="${cur===w[0]?'none':w[0]}" title="${esc(w[6]||'')}">${artIcon(w[0])}<span><b>${esc(w[1])}</b><small>공격력 +${w[2]}</small></span><em>${cur===w[0]?'들고 있음':'손에 들기'}</em></button>`).join('')}</div></div>`;
+    return `<div class="weapon-strip"><h4>무기 <small>${keyOf(3)}번 칸으로 공격</small></h4><div>${own.map(w=>`<button class="weapon-chip ${cur===w[0]?'on':''}" data-wequip="${cur===w[0]?'none':w[0]}" title="${esc(w[6]||'')}">${artIcon(w[0])}<span><b>${esc(w[1])}</b><small>공격력 +${w[2]}</small></span><em>${cur===w[0]?'들고 있음':'손에 들기'}</em></button>`).join('')}</div></div>`;
   }
   // 무기를 들면 4번 칸(공격)으로 바꾸고 한 번 휘둘러 보인다.
   function equipWeapon(id){
@@ -1481,6 +1504,9 @@
     updateHUD(true);
   }
   function openBag(tab='all'){
+    const samePage=modalType==='bag'&&tab===modalTab;
+    const scroll=samePage?pocketHost.scrollTop:0;
+    if(!samePage){rackClear=rackSwap=false;rackFrom=-1;}
     modalTab=tab;
     const stored=tab==='storage',inv=stored?S.storage||{}:S.inventory;
     const items=Object.keys(F.ITEMS).filter(id=>inv[id]>0&&(stored||tab==='all'||F.ITEMS[id].type===tab));
@@ -1501,6 +1527,7 @@
     ${stored?'<p class="modal-footer-note">보관한 물건은 가방으로 꺼낸 뒤 사용할 수 있습니다.</p>':pocketRack()}</section>
     <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}<div class="bag-note">${stored?`가방 ${used} / ${cap}칸`:`한 칸에 같은 물건 ${F.STACK_SIZE}개까지 · 재료는 999개까지`}</div></section></div>`;
     openModal('bag','피니안의 가방',html,[{id:'all',name:'전체'},...Object.entries(itemGroups).map(([id,name])=>({id,name})),{id:'storage',name:`보관함${total?' · '+total:''}`}]);
+    if(samePage)pocketHost.scrollTop=scroll;
     if(bagPos>0){const el=$('modalContent').querySelector(`[data-index="${bagPos}"]`),box=el?.closest('.pockets');if(el&&box)box.scrollTop=Math.max(0,el.offsetTop-box.offsetTop-8);}   // 가방 칸 목록 안에서만 스크롤
   }
   function pickPocket(btn){
@@ -1512,6 +1539,9 @@
   }
   function pocketKeys(e){
     if(modalType!=='bag')return false;
+    if(e.code==='Delete'&&e.target.matches('.quick-row [data-pos]')&&!rackSwap){
+      e.preventDefault();if(!e.repeat)clearHotbarItem(hotOrder()[+e.target.dataset.pos]);return true;
+    }
     if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code)){
       const list=[...$('modalContent').querySelectorAll('[data-pocket]')];
       if(!list.length)return false;
@@ -1818,6 +1848,13 @@
       ${done.length?`<details class="q-done"><summary>완료한 의뢰 ${done.length}개</summary><ul>${done.map(q=>`<li><i>✓</i>${esc(q.title)}<small>${esc(q.reward)}</small></li>`).join('')}</ul></details>`:''}
       <details class="q-more"><summary>저택 기여와 시식</summary>${contributionCard('journal')}${tastingCard()}<button class="small-btn" data-estate="overview">저택 정비</button></details></div>`;
   }
+  // 예전 저장에는 작성자가 없어서 의뢰 제목과 첫 호칭을 함께 확인한다.
+  function journalEntry(j){
+    const fromButler=j.author==='세바스찬'||(!j.author&&/^피니[,，]/.test(j.text)&&
+      Object.values(F.QUESTS).some(q=>q.name===j.title&&q.giver==='세바스찬'));
+    return `<li class="${fromButler?'butler-note':'garden-note'}"><time>${esc(String(j.day))}일째</time>
+      <div><h3>${esc(j.title)}</h3><p>${esc(j.text)}</p>${fromButler?'<span class="note-signature">세바스찬</span>':''}</div></li>`;
+  }
   function openJournal(tab='quests'){
     modalTab=tab;$('modal').dataset.jtab=tab;let html='';
     if(tab==='quests')html=questBoard();
@@ -1828,7 +1865,7 @@
     if(['calendar','book','ranch','bundles','saga','mail','feats','tale'].includes(tab))html=window.GardenContent.tab(S,tab,itemIcon);
     if(tab==='people'&&window.Household)html=window.Household.journal(S);
     else if(tab==='people')html=Object.keys(names).map(id=>`<div class="list-card"><div class="npc-row"><div class="portrait ${id}"></div><div style="flex:1"><h3>${names[id]}</h3><p>${id==='sebastian'?'뒤뜰에서 밭과 순찰을 살핍니다.':id==='bard'?'저택 1층 주방에서 재료를 기다리고 있습니다.':id==='ciel'?'저택 2층 서재에서 업무를 봅니다.':id==='meyrin'?'저택 1층 홀을 정리하며 일하고 있습니다.':'1층 북관 연회 식당에서 차를 마십니다.'}</p><div class="relationship-bar"><i style="width:${Math.min(100,S.relationships[id]||0)}%"></i></div><small class="progress-copy">친밀도 ${S.relationships[id]||0}</small></div></div></div>`).join('');
-    if(tab==='memories')html=S.journal.length?`<ol class="j-timeline">${S.journal.map(j=>`<li><time>${j.day}일째</time><div><h3>${esc(j.title)}</h3><p>${esc(j.text)}</p></div></li>`).join('')}</ol>`:'<div class="empty-state">아직 기록이 없습니다. 의뢰를 마치면 여기에 남습니다.</div>';
+    if(tab==='memories')html=S.journal.length?`<ol class="j-timeline">${S.journal.map(journalEntry).join('')}</ol>`:'<div class="empty-state">아직 기록이 없습니다. 의뢰를 마치면 여기에 남습니다.</div>';
     // 큰 탭 다섯 개 아래에 작은 탭을 둔다. 큰 탭의 id는 그 묶음의 첫 화면이다.
     const groups=[['할 일',[['quests','의뢰'],['saga','본편'],['story','이야기'],['tale','수첩'],['bundles','납품 목록']]],['농장',[['field','작물'],['ranch','목장'],['calendar','달력']]],['사람들',[['people','저택 사람들']]],['저택',[['estate','저택 정비']]],['기록',[['book','도감'],['skills','숙련'],['feats','업적'],['mail','편지'],['memories','기록']]]];
     const gi=Math.max(0,groups.findIndex(([,list])=>list.some(([id])=>id===tab))),sub=groups[gi][1];
@@ -1911,7 +1948,7 @@
       <section class="set-group"><h3>${M('help')}그 밖에</h3>
         <div class="set-grid">${go('data-open="help"','help','조작 안내','키와 마우스')}${started?go('data-command="title"','home','시작 화면으로','저장 후 나갑니다'):''}</div></section>
       <details class="set-perf"><summary>${M('speed')}성능 정보</summary>${performanceInfo()}</details>
-      <p class="credits">놀러와요 피니의 밭<br>수동 저장 3칸 · 자동 저장 1칸. 저장은 이 브라우저에 보관됩니다.<br>《흑집사》 캐릭터를 바탕으로 구성한 비공식 팬게임입니다.</p></div>`);}
+      <p class="credits">놀러와요 피니의 밭<br>수동 저장 3칸 · 자동 저장 1칸. 저장은 이 브라우저에 보관됩니다.<br>《흑집사》 캐릭터를 바탕으로 구성한 비공식 팬게임입니다.<br>기록 글씨 · 그리운 뱅이 (그리운) · KCC손기정체 (한국저작권위원회, 공유마당, CC BY)</p></div>`);}
 
   function saveSummary(s){
     const season=F.getSeason(s),minutes=s.minutes||0;
@@ -2313,7 +2350,7 @@
   function openQuickSlots(itemId){
     const item=F.ITEMS[itemId];if(!item||!holdable(itemId))return;
     modalTab='';
-    openModal('slotAssign','퀵슬롯 등록',`<div class="assign-note">${itemIcon(itemId)} <strong>${item.name}</strong> 등록할 칸을 고르세요.</div><div class="slot-sheet">${S.quickSlots.map((id,i)=>`<div><button data-assign="${i}:${itemId}"><b>${i+6}</b>${id?itemIcon(id):'<strong>+</strong>'}<span>${esc(F.ITEMS[id]?.name||'빈 칸')}</span></button>${id?`<button data-clear-slot="${i}:${itemId}" aria-label="${i+6}번 등록 해제">해제</button>`:''}</div>`).join('')}</div><p class="modal-footer-note">이미 사용 중인 칸을 고르면 등록한 물건을 교체합니다.</p><button data-open="bag">가방으로</button>`);
+    openModal('slotAssign','퀵슬롯 등록',`<div class="assign-note">${itemIcon(itemId)} <strong>${item.name}</strong> 등록할 칸을 고르세요.</div><div class="slot-sheet">${hotOrder().filter(i=>i>=5).map(n=>{const i=n-5,id=S.quickSlots[i];return `<div><button data-assign="${i}:${itemId}"><b>${keyOf(i+5)}</b>${id?itemIcon(id):'<strong>+</strong>'}<span>${esc(F.ITEMS[id]?.name||'빈 칸')}</span></button>${id?`<button data-clear-slot="${i}:${itemId}" aria-label="${keyOf(i+5)}번 등록 해제">해제</button>`:''}</div>`}).join('')}</div><p class="modal-footer-note">이미 사용 중인 칸을 고르면 등록한 물건을 교체합니다.</p><button data-open="bag">가방으로</button>`);
   }
   function activePlot(action=tool){
     const plots=F.activePlots(S);
@@ -3212,6 +3249,10 @@
     openModal('quit','게임을 종료할까요?',`<div class="confirm-box"><div class="cf-icon" aria-hidden="true">🚪</div><p class="cf-text">게임 창을 닫습니다.<br>저장한 진행은 그대로 남아 있어요.</p><div class="big-actions"><button data-command="close">계속 하기</button><button class="primary danger" data-command="quit">종료하기</button></div></div>`);
   };
   $('toolbar').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)selectTool(b.dataset.tool);};
+  $('toolbar').addEventListener('contextmenu',e=>{
+    const cell=e.target.closest('[data-tool]');if(!cell||paused())return;
+    e.preventDefault();clearHotbarItem(tools.findIndex(t=>t.id===cell.dataset.tool));
+  });
   $('modalTabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;sfx('tab');const tab=t.dataset.tab;if(modalType==='bag')openBag(tab);else if(modalType==='journal')openJournal(tab);else if(modalType==='shop')openShop(tab);};
   $('modalContent').onclick=e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
@@ -3297,7 +3338,11 @@
       const r=F.harvestTree(S,d.pickTree);applyResult(r,{sound:'harvest'});
       if(r.ok){miniDirty=true;openOrchard(d.pickTree);}return;
     }
-    if(d.rackswap){rackSwap=!rackSwap;rackFrom=-1;sfx('tab');openBag(modalTab);return;}
+    if(d.rackclear||d.rackswap){
+      rackClear=!!d.rackclear&&!rackClear;rackSwap=!!d.rackswap&&!rackSwap;rackFrom=-1;
+      sfx('tab');openBag(modalTab);pocketHost.querySelector(d.rackclear?'[data-rackclear]':'[data-rackswap]')?.focus({preventScroll:true});return;
+    }
+    if(rackClear&&d.pos!=null&&modalType==='bag'){clearHotbarItem(hotOrder()[+d.pos]);return;}
     if(d.rackreset){S.hotbarOrder=tools.map((_,i)=>i);rackFrom=-1;updateHUD(true);saved();sfx('tool');openBag(modalTab);return;}
     if(rackSwap&&d.pos!=null&&modalType==='bag'){
       const pos=+d.pos;
@@ -3350,8 +3395,8 @@
     if(d.giftPick&&modalType==='gift'){const npc=giftTarget;closeModal();if(!giveHeld(npc,d.giftPick)){sfx('error');toast('오늘은 이미 선물했습니다.','error');}return;}
     if(d.register){openQuickSlots(d.register);return;}
     if(d.wequip&&modalType==='bag'){equipWeapon(d.wequip);return;}
-    if(d.assign){const[i,id]=d.assign.split(':');S.quickSlots[+i]=id;selectTool('quick'+i);closeModal();saved();toast(`${+i+6}번 슬롯에 ${F.ITEMS[id].name} 등록`,'good');return;}
-    if(d.clearSlot){sfx('close');const[i,id]=d.clearSlot.split(':');S.quickSlots[+i]=null;syncSelectedTool();updateHUD(true);saved();openQuickSlots(id);return;}
+    if(d.assign){const[i,id]=d.assign.split(':');S.quickSlots[+i]=id;selectTool('quick'+i);closeModal();saved();toast(`${keyOf(+i+5)}번 슬롯에 ${F.ITEMS[id].name} 등록`,'good');return;}
+    if(d.clearSlot){const[i,id]=d.clearSlot.split(':');if(clearHotbarItem(5+Number(i)))openQuickSlots(id);return;}
     if(d.eat){applyResult(F.consume(S,d.eat),{sound:'food'});openBag(modalTab);return;}
     if(d.shoptab&&modalType==='shop'){sfx('tab');openShop(d.shoptab);return;}
     if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}
