@@ -42,6 +42,8 @@ keep the original aspect ratio, every object centered in its own cell
 | 9 | `horse.webp` | 말 | 높음(지금은 코드로 그린 말) |
 | 10 | `<동물>-baby.webp` | 아기 동물 8종 | 낮음(선택) |
 | 11 | `life-<인물>-<동작>.webp` | 생활 동작 52장 | 보통 |
+| 12 | `combat-goods.webp` | 흑철·새 무기 2종 | 보통 |
+| 13 | `maze-bosses.webp` | 미궁 보스 4명 | 보통 |
 
 ## 1. 새 아이템 아이콘 16종 (2·3·5단계)
 
@@ -498,4 +500,74 @@ Animal: [a fluffy yellow chick]
 
 ```
 (인물·동작마다 다릅니다. docs/ASSETS_LIFE_PROMPTS.md를 보세요.)
+```
+
+## 12. 전투 아이템·새 무기 아이콘 (전투 확장)
+
+| 항목 | 값 |
+|---|---|
+| 파일명 | `combat-goods.webp` |
+| 저장 경로 | `assets/combat-goods.webp` |
+| 실제 사용 크기 | 가방·작업대 48px |
+| 권장 원본 해상도 | 256 × 256 (칸 128 × 128) |
+| 스프라이트 시트 구조 | 2열 × 2행 (마지막 칸 비움) |
+| 애니메이션 프레임 수 | 없음(정지 그림) |
+
+**칸 내용과 순서**
+
+| 칸 | 내용 |
+|---|---|
+| 1 | 흑철 `dark_iron` — a heavy lump of black iron ore with a dull bluish sheen |
+| 2 | 정원 큰 가위 `w_shears` — large iron hedge shears with wooden handles, sharpened like a weapon |
+| 3 | 가지치기 큰 낫 `w_scythe` — a long pruning scythe with a curved blade and a wooden shaft |
+
+지금은 도트 대체 아이콘이 나옵니다. 무기는 기존 `assets/weapons.webp`와 같은 화풍으로 맞춰 주세요.
+
+**영문 이미지 생성 프롬프트**
+
+```
+32x32 pixel art game item icons on a 32x32 grid, each pixel upscaled to a crisp 4x4 square, a 2x2 grid of 128x128 cells (last cell empty),
+soft pixel-art illustration for a cozy Victorian farming game, thin dark brown outline (#3a2418),
+warm calm muted colors, gentle top-left light, viewed from the front and slightly above,
+same pixel density as the attached reference (do not use oversized chunky pixels),
+fully transparent background, no shadow on the ground, no text, no letters, no UI, no frame lines,
+keep the original aspect ratio, every object centered in its own cell,
+items in order: a heavy lump of black iron ore with a dull bluish sheen; large iron hedge shears with wooden handles, battle-worn; a long pruning scythe with a curved blade and a wooden shaft
+```
+
+## 13. 검은 숲 미궁 보스 4명 (전투 확장)
+
+| 항목 | 값 |
+|---|---|
+| 파일명 | `maze-bosses.webp` |
+| 저장 경로 | `assets/maze-bosses.webp` |
+| 실제 사용 크기 | 화면 높이 약 112px(일반 침입자 78px보다 큼) |
+| 권장 원본 해상도 | 1024 × 1024 (칸 256 × 256) |
+| 스프라이트 시트 구조 | 4열 × 4행. 줄 = 보스(5·10·15·20층), 열 = 앞 · 뒤 · 왼쪽 · 오른쪽 |
+| 애니메이션 프레임 수 | 없음(방향별 정지 그림, 걸을 때는 게임이 살짝 흔듦) |
+
+**칸 내용과 순서**
+
+| 줄 | 보스 |
+|---|---|
+| 1줄 | 밀수단 두목 외눈 잭 (5층) — a burly Victorian smuggler boss with an eyepatch, long dark coat, heavy boots, a short club |
+| 2줄 | 투견사 하운드 (10층) — a lean dog-fighting ringmaster in a battered top hat and fur collar, holding a chain leash |
+| 3줄 | 흑림 수도회 집행인 (15층) — a tall hooded executioner in a dark monastic robe with a heavy iron mace |
+| 4줄 | 검은 장미단 단장 (20층) — an elegant masked leader of a Victorian criminal society in a black frock coat with a black rose on the lapel, holding a cane sword |
+
+- 발은 칸 안 (128, 241)에 둡니다. 서 있는 모습 한 장씩(걷기 프레임 없음).
+
+참고 이미지: `assets/intruders.webp`·`assets/poachers.webp`. 지금은 일반 침입자 그림을 크게 그려서 씁니다.
+
+**영문 이미지 생성 프롬프트**
+
+```
+pixel art enemy character sheet for a cozy Victorian farming game with light action combat, same style and pixel density as the attached intruder sprites,
+soft pixel-art illustration for a cozy Victorian farming game, thin dark brown outline (#3a2418),
+warm calm muted colors, gentle top-left light, viewed from the front and slightly above,
+same pixel density as the attached reference (do not use oversized chunky pixels),
+fully transparent background, no shadow on the ground, no text, no letters, no UI, no frame lines,
+keep the original aspect ratio, every object centered in its own cell,
+1024x1024 sheet, 4 columns x 4 rows of 256x256 cells; columns: facing the viewer, back view, facing left, facing right; feet at x=128, y=241, standing height about 230 px,
+rows in order: a burly Victorian smuggler boss with an eyepatch, long dark coat, heavy boots, a short club; a lean dog-fighting ringmaster in a battered top hat and fur collar, holding a chain leash; a tall hooded executioner in a dark monastic robe with a heavy iron mace; an elegant masked leader of a Victorian criminal society in a black frock coat with a black rose on the lapel, holding a cane sword
 ```

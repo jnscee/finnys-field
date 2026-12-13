@@ -73,7 +73,7 @@
       if (f >= 4 && R(f, 700 + i) < .25) e.elite = ['tough', 'swift', 'fierce'][i % 3];
       return e;
     });
-    if (boss) { const [bx, by] = pick(99); spawns.push({ id: `mzboss${f}`, x: bx + .5, y: by + .5, type: 'raider', boss: true, bossFlag: 'mazeBoss' + f, pattern: boss.pattern, hp: boss.hp, attack: boss.attack, speed: boss.speed, name: boss.name, mazeFloor: f }); }
+    if (boss) { const [bx, by] = pick(99); spawns.push({ id: `mzboss${f}`, x: bx + .5, y: by + .5, type: 'boss', boss: true, bossFlag: 'mazeBoss' + f, pattern: boss.pattern, hp: boss.hp, attack: boss.attack, speed: boss.speed, name: boss.name, mazeFloor: f }); }
     const objects = [];
     for (let i = 0; i < 2 + Math.floor(f / 6); i++) { const [gx, gy] = pick(800 + i), item = f >= 5 && R(f, 810 + i) < .4 ? 'dark_iron' : R(f, 820 + i) < .5 ? 'iron' : 'stone'; objects.push({ id: `mz${f}g${i}`, kind: 'gather', x: gx + .5, y: gy + .5, resource: item, amount: item === 'dark_iron' ? 1 : 3, label: I[item].name + ' 모으기' }); }
     const [cx, cy] = pick(900);

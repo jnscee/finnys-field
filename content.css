@@ -793,3 +793,10 @@ body.farm-editing .quickbar,body.farm-editing .menu-rail{opacity:.35;pointer-eve
 .acp-app span{font-size:13px;font-weight:700;color:#5b3f24;text-align:center;line-height:1.2}
 .acp-foot{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#8a6c48}.acp-foot small{margin-left:8px}
 @media (max-width:640px){.acp-grid{grid-template-columns:repeat(3,1fr)}.acp-app i{width:56px;height:56px;font-size:26px}}
+/* 간단한 화면: 창 안의 겹친 길잡이를 덜어 낸다(수첩이 길잡이를 맡는다) */
+body.ui-simple #modal[data-view="journal"] #modalTabs{display:none}
+body.ui-simple #modal[data-view="bag"] #modalTabs button[data-tab]:not([data-tab="all"]):not([data-tab="storage"]){display:none}
+body.ui-simple #modal[data-view="bag"] .pocket-rack>div:first-child>span,body.ui-simple #modal[data-view="bag"] .rack-tools small,body.ui-simple .modal-footer-note{display:none}
+body.ui-simple .j-sub{margin-bottom:6px}
+body.ui-simple #modal[data-view="journal"] .modal-card{grid-template-columns:minmax(0,1fr)!important;width:min(760px,100%)}
+body.ui-simple #modal[data-view="journal"] #modalContent{grid-column:1/-1!important}
