@@ -806,3 +806,5 @@ body.ui-simple #modal[data-view=shop] .sh-top{display:none}
 body.ui-simple #modal[data-view=workbench] #modalContent>.notice:first-child{display:none}
 body.ui-simple #modal[data-view=workbench] .mc-locked{display:none}
 body.ui-simple #modal[data-view=shop] .sh-tile .sh-when{opacity:.85}
+/* 세로 휴대폰: 요리 창 윗줄이 좁아 글자가 한 자씩 세로로 쌓이던 문제 */
+@media (max-width:560px){.cw-top{flex-wrap:wrap;gap:8px}.cw-top .ck-rp{flex:1 1 100%}.cw-top .cw-now,.cw-top small{white-space:nowrap}}
