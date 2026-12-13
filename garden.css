@@ -203,7 +203,7 @@ body:has(#dialogue:not(.hidden)) #hud .bottom-hud,body:has(#dialogue:not(.hidden
  .place-panel{top:calc(var(--top) + 72px);max-width:calc(100% - 254px);left:var(--edge);transform:none;padding:6px 10px;border-radius:20px;font-size:15px}
  .place-panel>div{gap:5px}#placeSub{padding:2px 5px;font-size:13px}
  .extra-info{display:none}.place-decoration{display:none}
- .bottom-hud{width:calc(100vw - 10px)}
+ .bottom-hud{width:calc(100% - 12px)}
  .toolbar{padding:8px;gap:4px}
  .tool-slot .hotkey,.tool-slot .tool-count{height:14px;min-width:12px;font-size:11px;padding:0 3px;line-height:14px}
  .tool-slot .hotkey{top:-4px;left:-3px}
@@ -212,7 +212,7 @@ body:has(#dialogue:not(.hidden)) #hud .bottom-hud,body:has(#dialogue:not(.hidden
  .toolbar-caption{gap:7px}
  .context-hint{white-space:normal;max-width:86vw;width:max-content;line-height:1.35;text-align:center}
  .save-status{bottom:calc(var(--base) + 95px)}
- #toastStack{max-width:46vw}
+ #toastStack{max-width:calc(50% - var(--edge) - 5px)}
  .toast{font-size:13px;padding:6px 9px}
 }
 @media(max-width:440px){
@@ -252,6 +252,28 @@ body:has(#dialogue:not(.hidden)) #hud .bottom-hud,body:has(#dialogue:not(.hidden
  .context-hint{bottom:calc(var(--base) + 87px);max-width:57vw}
  #toastStack{top:calc(var(--top) + 75px);max-width:27vw}
  .toast{font-size:13px}
+}
+/* In short windows reserve the two ends of the tool row for touch controls. */
+@media(max-height:550px) and (min-width:460px) and (max-width:760px),
+       (max-height:550px) and (min-width:460px) and (pointer:coarse){
+ #hud .bottom-hud{left:calc(50% - 14px);width:min(510px,100% - 242px)}
+ #hud .toolbar{gap:4px;padding-inline:7px}
+ #hud .toolbar-caption{max-width:100%}
+ #hud #contextHint{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+}
+@media(max-height:550px) and (max-width:459px){
+ #hud .bottom-hud{width:calc(100% - 12px)}
+ #mobileControls #joystick,#mobileControls .mobile-actions{bottom:calc(var(--base) + 93px)}
+ #toastStack{top:calc(var(--top) + 116px);max-width:calc(100% - 2 * var(--edge))}
+}
+@media(max-width:690px),(max-height:550px){
+ #toastStack .toast:not(:last-child){display:none}
+}
+@media(max-height:550px) and (min-width:460px){
+ #toastStack{max-width:min(38vw,260px)}
+}
+@media(max-height:370px){
+ .toast{line-height:1.27;padding:5px 8px}
 }
 @media(max-height:410px){.toolbar-caption .tool-label{display:none}.context-hint{bottom:calc(var(--base) + 73px)}}
 @media(prefers-reduced-motion:reduce){
@@ -370,7 +392,7 @@ button,.tool-slot{transition:scale .08s ease-out}
 .click-burst.cook{--a:#e5ad70;--b:#fff5dd;--c:#fff0b7;--spread:29px}
 
 /* 모바일 세로 화면: 가로 안내 */
-#rotateAsk{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:#15382cf2;color:#fff8e6;text-align:center}
+#rotateAsk{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow-y:auto;touch-action:pan-y;padding:24px;background:#15382cf2;color:#fff8e6;text-align:center}
 #rotateAsk.hidden{display:none}
 .rotate-card{display:grid;gap:12px;justify-items:center;max-width:300px}
 .rotate-card h2{margin:6px 0 0;font-size:22px}
@@ -384,15 +406,15 @@ button,.tool-slot{transition:scale .08s ease-out}
 @media(prefers-reduced-motion:reduce){.rotate-phone{animation:none;transform:rotate(-90deg)}}
 
 /* 배경 음악 크기 */
-.volume-control{display:flex;align-items:center;gap:10px;min-width:180px}
-.volume-control input[type=range]{flex:1;accent-color:#2f6650;height:28px}
-.volume-control output{min-width:44px;text-align:right;font-weight:700}
+#modal .volume-control{display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0;flex:1 1 11rem}
+.volume-control input[type=range]{flex:1;min-width:0;accent-color:#2f6650;height:28px;touch-action:pan-y}
+.volume-control output{min-width:44px;white-space:nowrap;text-align:right;font-weight:700}
 
 /* 설정 화면 */
 .ms-icon{width:22px;height:22px;fill:currentColor;flex:none}
-.set-page{display:grid;gap:16px}
+.set-page{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .set-group h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px;color:#2f6650}
-.set-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));gap:8px}
 .set-tile{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:0;border-radius:16px;background:#f7efd9;color:#3a3226;text-align:left;font:inherit;cursor:pointer;box-shadow:0 2px 0 #7867472e}
 .set-tile:hover,.set-tile:focus-visible{background:#efe4c5}
 .set-tile>span:not(.set-pill){display:grid;gap:2px;flex:1;min-width:0}
@@ -403,7 +425,15 @@ button,.tool-slot{transition:scale .08s ease-out}
 .set-pill.on{background:#2f6650;color:#fff8e6}
 .set-volume{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;border-radius:16px;background:#e2efdc}
 .set-volume>.ms-icon{width:26px;height:26px;color:#2f6650}
-.set-volume>span:not(.volume-control){display:grid;gap:2px;flex:1}
+.set-volume>span:not(.volume-control){display:grid;gap:2px;min-width:0;flex:1 1 10rem}
+.set-volume,#modal .view-settings .setting-line{flex-wrap:wrap}
+#modal .view-settings .setting-line>span:first-child{flex:1 1 10em}
+#modal .view-settings .setting-line button{max-width:100%;margin-left:auto}
+#modal .set-tile{border-radius:20px}
+@media(max-width:480px){
+ #modal .set-tile{gap:8px;padding-inline:10px}
+ #modal .volume-control{flex-basis:100%}
+}
 .set-perf summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;color:#5a5040}
 
 /* 화면 대비: 바깥과 저택 모두 조금 또렷하게 */
@@ -524,3 +554,5 @@ button.em-person:hover{background:#efe4c5}
  #hud .quest-panel{width:min(230px,49vw)}
 }
 #hud #farmClock{transition:background-color .13s,box-shadow .15s;animation:none}
+/* The world canvas and its UI use the same logical viewport on large displays. */
+#game>:is(#startScreen,#hud,#modal,#dialogue,#areaBanner,#toastStack){zoom:var(--display-scale,1)}

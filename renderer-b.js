@@ -141,7 +141,11 @@
       if (value.perspective !== previous.perspective || value.zoom !== previous.zoom) this.bView = null;
       return this.getPresentation();
     }
-    resize() { super.resize(); this.bView = null; }
+    resize() {
+      const {width,height}=this;
+      super.resize();
+      if(this.width!==width || this.height!==height)this.bView=null;
+    }
     destroy() { this.focusCompositor?.destroy(); super.destroy(); }
     projectGround(x, y) {
       if (!this.bOutdoor || !this.bView) return super.worldToScreen(x, y);
@@ -156,8 +160,8 @@
     }
     screenToWorld(clientX, clientY) {
       if (!this.bOutdoor || !this.bView) return super.screenToWorld(clientX, clientY);
-      const box = this.canvas.getBoundingClientRect();
-      return unproject(this.bView, clientX - box.left, clientY - box.top);
+      const p = this.canvasPoint(clientX, clientY);
+      return unproject(this.bView, p.x, p.y);
     }
     visible(x, y, pad = 140) {
       if (this.bakingGround) return true;
@@ -1774,6 +1778,8 @@
         const width = c.measureText(label.text).width + 28;
         let x = clamp(label.x, width / 2 + 8, this.width - width / 2 - 8), y = label.y;
         if (Math.abs(x - pp.x) < width / 2 + 25 && y > pp.y - 96 && y < pp.y + 20) y = pp.y - 105;
+        // The same action remains available above the toolbar on small screens.
+        if (this.width < 540 && y < 90 && label.text.startsWith('X · ')) continue;
         c.beginPath();c.roundRect(x-width/2,y-15,width,30,15);
         c.fillStyle=label.text==='!'?'#a84932':'#216655';c.fill();
         c.strokeStyle='#fff7db';c.lineWidth=2;c.stroke();

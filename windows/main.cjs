@@ -54,7 +54,9 @@ function initialWindow() {
     const b = JSON.parse(fs.readFileSync(windowFile, 'utf8'));
     if ([b.x,b.y,b.width,b.height].every(v => Number.isInteger(v) && Math.abs(v) < 100000)
         && b.width > 0 && b.height > 0) {
-      return fitWindow(b, screen.getDisplayMatching(b).workArea);
+      const rect = fitWindow(b, screen.getDisplayMatching(b).workArea);
+      if (b.maximized === true) rect.maximized = true;
+      return rect;
     }
   } catch { /* First launch or unreadable preferences. */ }
   const a = screen.getPrimaryDisplay().workArea;
@@ -63,13 +65,16 @@ function initialWindow() {
 }
 function watchDisplays(win) {
   let timer;
+  let displayId = screen.getDisplayMatching(win.getBounds()).id;
   const recover = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (win.isDestroyed() || win.isMinimized()) return;
+      const b = win.getBounds();
+      const display = screen.getDisplayMatching(b);
+      displayId = display.id;
       if (!win.isFullScreen() && !win.isMaximized()) {
-        const b = win.getBounds();
-        const { minWidth, minHeight, ...rect } = fitWindow(b, screen.getDisplayMatching(b).workArea);
+        const { minWidth, minHeight, ...rect } = fitWindow(b, display.workArea);
         win.setMinimumSize(minWidth, minHeight);
         if (Object.keys(rect).some(k => rect[k] !== b[k])) win.setBounds(rect);
       }
@@ -78,9 +83,14 @@ function watchDisplays(win) {
   };
   const events = ['display-removed','display-added','display-metrics-changed'];
   for (const event of events) screen.on(event, recover);
+  // Windows emits 'moved' at the end of a drag. Switching monitors may
+  // change the available DIP bounds without changing either monitor's metrics.
+  win.on('moved', () => {
+    if (!win.isMinimized() && screen.getDisplayMatching(win.getBounds()).id !== displayId) recover();
+  });
   for (const event of ['restore','unmaximize','leave-full-screen','enter-full-screen']) win.on(event, recover);
   win.on('close', () => {
-    try { fs.writeFileSync(windowFile, JSON.stringify(win.getNormalBounds())); }
+    try { fs.writeFileSync(windowFile, JSON.stringify({...win.getNormalBounds(), maximized:win.isMaximized()})); }
     catch (err) { note('window preferences: '+err.message); }
   });
   win.once('closed', () => {
@@ -89,11 +99,13 @@ function watchDisplays(win) {
   });
 }
 function openWindow() {
-  window = new BrowserWindow({ ...initialWindow(),
+  const { maximized, ...bounds } = initialWindow();
+  window = new BrowserWindow({ ...bounds,
     title: '놀러와요 피니의 밭', autoHideMenuBar: true, backgroundColor: '#203b30',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
   watchDisplays(window);
   window.removeMenu();
+  if (maximized) window.maximize();
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
     if (url === origin + '/__restart') { event.preventDefault(); app.relaunch(); app.quit(); return; }

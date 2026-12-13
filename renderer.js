@@ -93,8 +93,15 @@
     }
     resize() {
       const box = this.canvas.getBoundingClientRect();
-      this.width = Math.max(1, box.width || window.innerWidth);
-      this.height = Math.max(1, box.height || window.innerHeight);
+      const w = box.width || window.innerWidth, h = box.height || window.innerHeight;
+      // Use the available CSS pixels, which already include OS and browser
+      // scaling. Keep one scale for both axes and leave the user's zoom alone.
+      const game = this.canvas.closest('#game');
+      const scale = game ? clamp(Math.round(16 * Math.min(w / 1920, h / 1080)) / 16, 1, 2) : 1;
+      if (game && this.displayScale !== scale) game.style.setProperty('--display-scale', String(scale));
+      this.displayScale = scale;
+      this.width = Math.max(1, w / scale);
+      this.height = Math.max(1, h / scale);
       this.dpr = 1;
       // Resizing a canvas clears it, even when the dimensions did not change.
       const width=Math.round(this.width*this.dpr), height=Math.round(this.height*this.dpr);
@@ -107,7 +114,15 @@
       this.scale = this.width < 600 ? 0.875 : 1;
     }
     worldToScreen(x, y) { return { x: (x - this.camera.x) * this.scale, y: (y - this.camera.y) * this.scale }; }
-    screenToWorld(clientX, clientY) { const b = this.canvas.getBoundingClientRect(); return { x: (clientX - b.left) / this.scale + this.camera.x, y: (clientY - b.top) / this.scale + this.camera.y }; }
+    canvasPoint(clientX, clientY) {
+      const box = this.canvas.getBoundingClientRect();
+      return { x: (clientX - box.left) * this.width / (box.width || 1),
+        y: (clientY - box.top) * this.height / (box.height || 1) };
+    }
+    screenToWorld(clientX, clientY) {
+      const p = this.canvasPoint(clientX, clientY);
+      return { x: p.x / this.scale + this.camera.x, y: p.y / this.scale + this.camera.y };
+    }
     destroy() { window.removeEventListener('resize', this._resize); }
 
     background(map) {

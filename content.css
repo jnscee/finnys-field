@@ -778,21 +778,35 @@ body.farm-editing .quickbar,body.farm-editing .menu-rail{opacity:.35;pointer-eve
 #hud.ac .menu-rail,#hud.ac .extra-info,#hud.ac .place-panel,#hud.ac .minimap-frame,#hud.ac .tool-label{display:none!important}
 #hud.ac .player-panel{transition:opacity .3s,transform .3s}
 #hud.ac:not(.ac-stats) .player-panel{opacity:0;transform:translateY(-10px);pointer-events:none}
-#hud.ac .quest-panel{max-width:250px}
+#hud.ac .quest-panel{max-width:min(45%,250px);top:var(--quest-top,calc(var(--top) + 154px))}
 .ac-phone{display:none}
 #hud.ac .ac-phone{display:grid;position:absolute;right:var(--edge,22px);top:calc(var(--top,20px) + 96px);grid-template-columns:auto auto;align-items:center;gap:2px 6px;padding:7px 14px 7px 10px;border-radius:22px;background:#fff9e8;color:#5b3f24;font-weight:700;box-shadow:0 4px 0 #d7cca7,0 6px 12px #352c2228;z-index:3}
 #hud.ac .ac-phone i{font-style:normal;font-size:22px;grid-row:span 2}#hud.ac .ac-phone span{font-size:14px}#hud.ac .ac-phone kbd{font-size:10px;padding:0 4px;border-radius:4px;background:#efe0bd;justify-self:start}
 #hud.ac .ac-phone:hover{transform:translateY(-2px)}
+#hud.ac .ac-phone{translate:0 var(--clock-offset,0px)}
+@media(max-width:850px),(max-height:595px){
+ #hud.ac .ac-phone{top:calc(var(--top) + 72px)}
+}
 #modal[data-panel="phone"] .modal-card{max-width:560px}
-.acp{display:grid;gap:14px;padding:4px 2px}
+.acp{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:4px 2px}
 .acp-top{display:flex;justify-content:space-between;align-items:baseline;padding:10px 16px;border-radius:18px;background:linear-gradient(#7fd0c0,#5fb8a8);color:#fff}.acp-top b{font-size:26px;letter-spacing:.02em}.acp-top span{font-weight:700}
-.acp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}
+.acp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
+#modal .acp-app{min-width:0;padding-inline:3px}
+#modal .acp-app span{overflow-wrap:anywhere}
+#modal .acp-top{flex-wrap:wrap;gap:4px}
 .acp-app{display:grid;justify-items:center;gap:6px;padding:4px;background:none!important;box-shadow:none!important;border:0}
 .acp-app i{display:grid;place-items:center;width:64px;height:64px;border-radius:22px;background:var(--app);font-style:normal;font-size:30px;box-shadow:0 4px 0 #0000001f,inset 0 -4px 0 #0000001a;transition:transform .15s}
 .acp-app:hover i,.acp-app:focus-visible i{transform:translateY(-3px) scale(1.05)}
 .acp-app span{font-size:13px;font-weight:700;color:#5b3f24;text-align:center;line-height:1.2}
 .acp-foot{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#8a6c48}.acp-foot small{margin-left:8px}
-@media (max-width:640px){.acp-grid{grid-template-columns:repeat(3,1fr)}.acp-app i{width:56px;height:56px;font-size:26px}}
+@media (max-width:640px){
+ .acp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .acp-app i{width:min(100%,2.15em,92px);height:auto;aspect-ratio:1;font-size:26px;line-height:1}
+}
+/* Let larger type reduce the column count while keeping each app tappable. */
+@media (max-width:480px){
+ .acp-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(3.8em,28%)),1fr))}
+}
 /* 간단한 화면: 창 안의 겹친 길잡이를 덜어 낸다(수첩이 길잡이를 맡는다) */
 body.ui-simple #modal[data-view="journal"] #modalTabs{display:none}
 body.ui-simple #modal[data-view="bag"] #modalTabs button[data-tab]:not([data-tab="all"]):not([data-tab="storage"]){display:none}
