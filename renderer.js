@@ -11,6 +11,12 @@
     frances:[78,1.12,.30], soma:[78,1.14,.30], agni:[83,1.24,.29],
     phipps:[81,1.13,.29], nina:[76,1.22,.29], lau:[78,1,.32], edward:[78,1,.32]
   };
+  // 시트, 첫 번째 칸, 그림 수, 표시 너비(월드 픽셀). 같은 채집물은 타격 후에도 그림을 유지한다.
+  const debrisFrames = {
+    weed:['debris',0,4,35], stone:['debris',4,4,39], branch:['debris',8,4,39], log:['debris',12,4,62],
+    fern:['forestDebris',0,2,37], herbp:['forestDebris',2,2,34], shroom:['forestDebris',4,2,34],
+    berry:['forestDebris',6,2,43], rock:['forestDebris',8,4,51], ore:['forestDebris',12,4,51]
+  };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const noise = (x, y, salt = 0) => { let n = Math.imul((x | 0) + 374761393, 668265263) ^ Math.imul((y | 0) + salt * 73, 1274126177); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; };
   const PAL = {
@@ -67,7 +73,11 @@
         });
       };
       this.loadSheet = loadSheet;
-      const combat = [];
+      this.prepareForage = id => Promise.all([
+        loadSheet(['forestDebris','forest-debris.webp']),
+        id==='deepwoods' && loadSheet(['forestGoods','garden-goods.webp'])
+      ]);
+      const combat = [['attack_finnian','attack-finnian.webp']];
       for (const entry of Object.entries(files)) {
         if (options.deferMaps && /^(intruders|poachers|attack_|effect_)/.test(entry[0])) combat.push(entry);
         else loadSheet(entry);
@@ -309,7 +319,7 @@
       for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){if(data[(y*tmp.width+x)*4+3]>48){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}}
       if(minX>maxX){minX=0;minY=0;maxX=cw-1;maxY=ch-1;}
       const rawW=maxX-minX+1,rawH=maxY-minY+1;
-      const maxSize=key==='debris'?64:key==='tools'?56:key==='props'?64:112;
+      const maxSize=key==='debris'||key==='forestDebris'?64:key==='tools'?56:key==='props'?64:112;
       const factor=Math.min(1,maxSize/Math.max(rawW,rawH));
       const raster=document.createElement('canvas');raster.width=Math.max(1,Math.round(rawW*factor));raster.height=Math.max(1,Math.round(rawH*factor));
       const rc=raster.getContext('2d');rc.imageSmoothingEnabled=key!=='props';rc.imageSmoothingQuality='medium';rc.drawImage(img,ox+minX,oy+minY,rawW,rawH,0,0,raster.width,raster.height);
@@ -527,7 +537,7 @@
         this.anchoredPose(c,im,3,2,fishing.index,p.x,p.y,sc,cw/2,ch*(423/444));c.restore();return true;
       }
       if(isPlayer&&this.drawWork(c,p,ground))return true;
-      // 피니안 주먹: assets/attack-finnian.webp(4×4, 행=아래·위·왼쪽·오른쪽, 열=준비·당기기·주먹 뻗기·마무리)가 있으면 그 그림. 처음 주먹을 낼 때 받는다.
+      // 피니안 주먹: assets/attack-finnian.webp(4×4, 행=아래·위·왼쪽·오른쪽, 열=준비·당기기·주먹 뻗기·마무리)가 있으면 그 그림. 전투 맵에 진입하거나 처음 주먹을 낼 때 받는다.
       if(isPlayer&&p.actionKind==='punch'&&p.attackT>0&&!calm){
         if(!this.artLoads.attack_finnian)this.loadSheet(['attack_finnian','attack-finnian.webp']);
         if(this.art.attack_finnian){
@@ -872,26 +882,30 @@
       c.restore();
     }
     bush(c,x,y,s=1,dark=false){c.save();c.translate(x,y);c.scale(s,s);ellipse(c,0,2,30,10,'#263c2e30');ellipse(c,-12,-8,20,15,dark?'#365b43':'#587f40');ellipse(c,12,-10,20,17,dark?'#466e49':'#739345');ellipse(c,0,-17,22,14,dark?'#50794c':'#89a754');rect(c,-12,-22,8,3,dark?'#6c8a53':'#a9bd62');rect(c,11,-13,7,3,dark?'#698851':'#9fb85e');c.restore();}
-    // All four variants use the same feet and scale as other world sprites.
+    // 고정 채집물과 매일 생기는 채집물의 발 위치를 일치시킨다.
     gardenDebris(c,x,y,kind,variant=0,hits=0,scale=1){
-      const row={weed:0,stone:1,branch:2,log:3}[kind];
-      if(row===undefined)return false; // Wild plants and ore have their own art.
-      const f=this.atlasFrame('debris',4,4,row*4+(variant&3));
+      const spec=debrisFrames[kind];
+      if(!spec)return false;
+      const [key,first,count,width]=spec;
+      const f=this.atlasFrame(key,4,4,first+((variant&3)%count));
       if(!f)return false;
-      const w=Math.round([35,39,39,62][row]*scale),h=Math.max(1,Math.round(w*f.sh/f.sw));
+      const w=Math.round(width*scale),h=Math.max(1,Math.round(w*f.sh/f.sw));
       const left=Math.round(x-w/2),base=Math.round(y);
       c.save();c.imageSmoothingEnabled=false;
       ellipse(c,x,base-1,w*.47,Math.max(2,w*.115),'#2e252c50');
       ellipse(c,x,base-1,w*.32,Math.max(1,w*.06),'#21182c60');
       this.drawInked(c,f.img,left,base-h,w,h,'prop');
       // Show damage on the surface without moving the sprite or changing its variant.
-      if(hits&&row===1){
+      if(hits&&(kind==='stone'||kind==='rock'||kind==='ore')){
         for(const [dx,dy] of [[3,-9],[1,-7],[0,-5],[2,-3],[1,-1],[-1,1],[-2,3]]){
           rect(c,x+dx-1,base-Math.round(h*.46)+dy,4,2,'#392c3b');
           rect(c,x+dx+3,base-Math.round(h*.46)+dy,1,2,'#fcecca');
         }
+        if(hits>1)for(const [dx,dy] of [[1,-5],[4,-4],[7,-3],[8,-1],[10,1],[12,2]]){
+          rect(c,x+dx,base-Math.round(h*.46)+dy,3,2,'#392c3b');
+        }
       }
-      if(hits&&row===3)for(let i=0;i<hits&&i<2;i++){
+      if(hits&&kind==='log')for(let i=0;i<hits&&i<2;i++){
         const xx=x-6+i*11, yy=base-Math.round(h*.68);
         for(let j=0;j<5;j++){
           rect(c,xx+j,yy+j*2,6,2,'#4e2b29');
@@ -927,8 +941,16 @@
     stove(c,x,y){shadow(c,x,y,31,10);rect(c,x-30,y-42,60,47,'#394743');rect(c,x-27,y-39,54,4,'#a6a48c');rect(c,x-24,y-27,48,25,'#263631');rect(c,x-20,y-23,40,17,'#6c4e36');rect(c,x-14,y-18,28,7,'#bf8b48');rect(c,x-34,y-47,68,8,'#7b8272');ellipse(c,x-15,y-47,11,6,'#283c36');ellipse(c,x+16,y-47,11,6,'#283c36');rect(c,x-24,y-65,20,18,'#9da591');ellipse(c,x-14,y-65,10,4,'#c6cab0');line(c,x-16,y-74,x-11,y-81,'#d9d8b670',2);}
     workbench(c,x,y){this.table(c,x-39,y-35,78,32);rect(c,x-28,y-43,30,7,'#b7b8a0');rect(c,x-24,y-48,8,7,'#59615a');line(c,x+10,y-47,x+25,y-32,'#d3b079',5);rect(c,x+6,y-52,17,8,'#6e7a73');rect(c,x-31,y-20,62,12,'#5d4f39');}
     gather(c,x,y,o,time){const r=o.resource||o.item||'herb';
-      const kind={fiber:'weed',timber:'log',stone:'stone'}[r];
+      const kind={fiber:'weed',timber:'log',stone:'stone',iron:'ore',herb:'herbp',mushroom:'shroom'}[r];
       if(kind&&this.gardenDebris(c,x,y,kind,Math.round(x/T+y/T),0,r==='timber'?.82:1.08))return;
+      if(r==='truffle'||r==='amber'){
+        const f=this.atlasFrame('forestGoods',6,6,r==='truffle'?33:2);
+        if(f){
+          const w=34,h=Math.round(w*f.sh/f.sw);
+          shadow(c,x,y,w*.45,5);c.save();c.imageSmoothingEnabled=false;
+          this.drawInked(c,f.img,Math.round(x-w/2),Math.round(y-h),w,h,'prop');c.restore();return;
+        }
+      }
       const n={fiber:0,timber:1,stone:2,iron:3}[r];
       if(n!=null&&this.art.goods){
         const frame=this.atlasFrame('goods',3,3,n),size=[34,41,39,35][n];

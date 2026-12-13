@@ -21,6 +21,9 @@ kbd{display:inline-grid;place-items:center;min-width:22px;padding:1px 6px;border
 .loading{background:#fff9e8;color:var(--sea);font-size:22px;gap:12px}
 .loading::before{content:"";width:22px;height:22px;border-radius:100% 15%;background:#5bba7d}
 #game .fade{background:#394e42}
+#game .fade.resting{z-index:76;background:#182922;pointer-events:auto;touch-action:none;transition:opacity var(--rest-duration) ease-in-out}
+#game .fade.overnight{background:#101724}
+@media(prefers-reduced-motion:reduce){#game .fade.resting{transition-duration:100ms!important}}
 /* Title landscape and custom letterpress wordmark */
 .start-screen{position:absolute;inset:0;z-index:20;overflow:hidden;background:#fbf5ec}
 .start-content{position:absolute;left:clamp(24%,26vw,30%);top:47%;width:min(46vw,70vh,730px);transform:translate(-50%,-50%);background:none;box-shadow:none;text-align:center}

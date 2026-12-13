@@ -1407,14 +1407,21 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function inventoryText(items) { return Object.entries(items || {}).map(([id, n]) => `${ITEMS[id]?.name || id} ${n}`).join(' · '); }
   function gainSkill(s, key, amount) { s.skillXP[key] = num(s.skillXP[key]) + amount; s.skills[key] = 1 + Math.floor(Math.sqrt(s.skillXP[key] / 90)); }
   function advanceMinutes(s, minutes) { s.minutes = Math.min(1440, s.minutes + Math.max(0, num(minutes))); return result(true, '', { exhausted: s.minutes >= 1440, dayEnded: s.minutes >= 1440 }); }
-  function restAtBench(s) {
+  function benchRestStatus(s) {
     const near = MAPS[s.mapId]?.objects.some(o=>o.rest && Math.hypot(s.player.x-o.x*TILE,s.player.y-o.y*TILE)<=100);
     if (!near) return result(false,'쉴 수 있는 의자 가까이로 와 주세요.');
     if (s.player.rp >= s.player.maxRp) return result(false, '기력이 가득 찼습니다.');
     if (s.minutes >= 1410) return result(false, '시간이 늦었습니다. 3층 침대에서 쉬어 주세요.');
     const recovered = Math.min(15, s.player.maxRp - s.player.rp);
-    s.player.rp += recovered; advanceMinutes(s, 30); save(s);
     return result(true, `30분 쉬었습니다. 기력 +${Math.round(recovered)}`, { recovered });
+  }
+  function restAtBench(s) {
+    const status = benchRestStatus(s);
+    if (!status.ok) return status;
+    s.player.rp += status.recovered;
+    advanceMinutes(s, 30);
+    save(s);
+    return status;
   }
   // Seasonal crops pause outdoors out of season; the restored greenhouse beds grow all year.
   function greenhousePlot(p) {
@@ -1873,6 +1880,6 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
   window.FarmModel = { AFFINITY, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
-    newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, restAtBench,
+    newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

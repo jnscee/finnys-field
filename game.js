@@ -419,7 +419,8 @@
   }
   function initAudio(){
     const Audio=window.AudioContext||window.webkitAudioContext;
-    if(!Audio||!soundOn||(!effectsOn&&!musicOn))return false;
+    // 첫 접속 때 수첩 자동 접기 등 스크립트가 누른 버튼으로 오디오가 재개를 기다리며 멈추지 않도록 한다.
+    if(!Audio||!soundOn||(!effectsOn&&!musicOn)||(!audioContext&&window.navigator?.userActivation?.hasBeenActive===false))return false;
     try{
       if(!audioContext){
         audioContext=new Audio();
@@ -564,13 +565,24 @@
         [0,.22,.41,.63,.86,1.05].forEach((t,i)=>note(170+(i%3)*45,.06,.03,t,240+(i%2)*60,'sine'));break;
       case 'click': note(760,.046,.044,0,580,'triangle');rustle(3150,.028,.032);break;
       case 'piano': chime([329.63,392,493.88],.09,.06);break;
+      case 'rest':
+        rustle(1200,.28,.018);
+        [392,329.63].forEach((hz,i)=>note(hz,.30,.029,i*.10,hz*.99));
+        break;
+      case 'rested':
+        [523.25,659.25,783.99].forEach((hz,i)=>note(hz,.32,.036,i*.075));
+        note(1568,.23,.009,.15);
+        break;
       case 'sleep':
         rustle(1500,.4,.023);
         [392,329.63,261.63].forEach((hz,i)=>note(hz,.55,.028,i*.15,hz*.98,'sine'));
         break;
       case 'wake':
-        [523.25,659.25,783.99,1046.5].forEach((hz,i)=>note(hz,.5,.036,i*.13,hz,'sine'));
-        note(1568,.35,.012,.7,1760);
+        // 아침 종소리. 짧은 배음을 겹쳐 낮의 회복음과 구분한다.
+        [659.25,783.99,1046.5,1318.51].forEach((hz,i)=>{
+          note(hz,.58,.042,i*.14);
+          note(hz*2.01,.24,.010,i*.14);
+        });
         break;
       case 'open': rustle(4100,.11,.028);note(305,.105,.053,0,524);note(784,.155,.033,.046);break;
       case 'close': note(544,.09,.039,0,371);note(294,.112,.034,.041,247);break;
@@ -604,7 +616,7 @@
   }
   // A single action may close a panel, award an item and open another.
   // Play only its most relevant cue, never a generic click on top of it.
-  const cuePriority={sizzle:7,accept:7.5,cow:7,hen:7,sheep:7,cat:7,cook:7,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
+  const cuePriority={sizzle:7,accept:7.5,cow:7,hen:7,sheep:7,cat:7,cook:7,rest:8,rested:8,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
   const cueDelay={tool:46,tab:54,error:240,talk:74,quest:500,confirm:240,harvest:126};
   const lastCue=Object.create(null);
   let queuedCue=null, lastSound=-Infinity, cueRequests=0;
@@ -752,7 +764,7 @@
     initMusicSeed(state);
     clearTimeout(nightTimer);nightPending=false;tutorialIdle=0;storyIdle=0;$('dayTransition')?.classList.remove('show');
     gameSession++;importReadToken++;pendingSaveAction=null;pendingImport=null;dialogue=null;transition=false;
-    $('dialogue').classList.add('hidden');$('fade').classList.remove('show');closeModal();
+    $('dialogue').classList.add('hidden');$('fade').classList.remove('show','resting','overnight');closeModal();
     bagItem='';S=state;tick=0;saveTick=0;hudTick=0;miniTick=0;walkTime=0;shake=0;lastQuestReady='';defeatPending=false;
     window.GardenStory?.init(S,{legacy:!!S.flags.introSeen});
     cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
@@ -1833,6 +1845,7 @@
   function prepareMap(id){
     const m=F.MAPS[id];
     return Promise.all([prepareWorld(),m?.interior && renderer.prepareInterior(),
+      ['woods','camp','deepwoods','ruins','farmland'].includes(id) && renderer.prepareForage(id),
       (m?.wild || m?.spawns?.length) && renderer.prepareCombat()]);
   }
   async function commitSlotAction(action){
@@ -1954,8 +1967,8 @@
     }else if(obj.id==='wardrobe'){
       content=`<div class="list-card"><h3>정원사의 작업복</h3><p>개량 단계 ${S.upgrades.bag} / ${F.UPGRADES.bag.maxLevel} · 최대 기력 ${S.player.maxRp}</p><p>작업복과 농기구는 뒤뜰의 농기구 작업대에서 개량할 수 있습니다.</p></div><div class="list-card"><h3>장비 상태</h3><p>괭이 ${S.upgrades.hoe}단계 · 물뿌리개 ${S.upgrades.water}단계 · 작업 장갑 ${S.upgrades.fists}단계</p><p>현재 공격력 ${S.player.attack} · 최대 체력 ${S.player.maxHp}</p></div>`;
     }else if(obj.rest){
-      const full=S.player.rp>=S.player.maxRp,late=S.minutes>=1410;
-      content=`<div class="list-card"><h3>낮 휴식</h3><p>30분 동안 쉬고 기력을 최대 15 회복합니다. 같은 날 다시 쉴 수 있습니다.</p><p>현재 기력 ${Math.ceil(S.player.rp)} / ${S.player.maxRp}</p></div><div class="big-actions"><button class="primary" data-command="bench-rest" ${full||late?'disabled':''}>${full?'기력이 가득 찼습니다':late?'침대에서 수면이 필요합니다':'30분 쉬기 · 기력 +15'}</button></div>`;
+      const rest=F.benchRestStatus(S);
+      content=`<div class="list-card"><h3>낮 휴식</h3><p>30분 동안 쉬고 기력을 최대 15 회복합니다. 같은 날 다시 쉴 수 있습니다.</p><p>현재 기력 ${Math.ceil(S.player.rp)} / ${S.player.maxRp}</p></div><div class="big-actions"><button class="primary" data-command="bench-rest" ${rest.ok?'':'disabled'}>${rest.ok?'30분 쉬기 · 기력 +'+Math.round(rest.recovered):rest.text}</button></div>`;
     }
     if(content)openModal('interior',obj.label,content);
   }
@@ -1968,21 +1981,66 @@
       if(gameSession===session&&dialogue===notice){finishDialogueLine();nextDialogue();}
     },4200);
   }
+  // 암전 중에만 시각과 체력을 갱신하고, 새 장면을 그린 뒤 조작을 돌려준다.
+  async function playRest(overnight){
+    const session=gameSession,fade=$('fade'),dawn=$('dayTransition');
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    const reduced=motionPreference?.matches;
+    const fadeMs=reduced?100:overnight?780:380;
+    transition=true;
+    try{
+      closeModal();
+      if(overnight){
+        dialogue=null;$('dialogue').classList.add('hidden');syncMusic();
+      }
+      fade.style.setProperty('--rest-duration',fadeMs+'ms');
+      fade.classList.add('resting', 'show');
+      if(overnight)fade.classList.add('overnight');
+      sfx(overnight?'sleep':'rest');
+      await wait(fadeMs+40);
+      if(session!==gameSession)return;
+      const result=overnight?F.sleep(S):F.restAtBench(S);
+      if(overnight){
+        await prepareMap(S.mapId);
+        if(session!==gameSession)return;
+        syncMusic();resetRuntime();
+        const date=F.getSeason(S);
+        $('dawnHeading').textContent=S.weather==='rain'?'비 오는 아침':'아침';
+        $('dawnDate').textContent=`${date.name} ${date.day}일`;
+        dawn.classList.add('show');
+      }
+      lastPaintKey='';updateHUD(true);
+      await wait(overnight?(reduced?650:960):(reduced?130:210));
+      if(session!==gameSession)return;
+      dawn.classList.remove('show');
+      fade.classList.remove('show');
+      if(overnight||result.ok)sfx(overnight?'wake':'rested');
+      await wait(fadeMs+40);
+      if(session===gameSession)return result;
+    }finally{
+      if(session===gameSession){
+        dawn.classList.remove('show');
+        fade.classList.remove('show','resting','overnight');
+        clearInput();transition=false;
+      }
+    }
+  }
+  async function restOnBench(){
+    if(transition||modalType!=='interior')return;
+    const status=F.benchRestStatus(S);
+    if(!status.ok){applyResult(status);return;}
+    const r=await playRest(false);
+    if(!r)return;
+    toast(r.text,r.ok?'good':'error');
+    if(r.ok)checkQuestNotice();
+  }
   async function sleepNow(forced=false){
     if(transition)return;
-    const session=gameSession;clearTimeout(nightTimer);nightPending=false;
-    closeModal();dialogue=null;$('dialogue').classList.add('hidden');transition=true;syncMusic();
-    sfx('sleep');$('fade').classList.add('show');
-    await new Promise(r=>setTimeout(r,850));if(session!==gameSession)return;
-    const r=F.sleep(S);await prepareMap(S.mapId);if(session!==gameSession)return;syncMusic();resetRuntime();
+    clearTimeout(nightTimer);nightPending=false;
+    const r=await playRest(true);
+    if(!r)return;
     const date=F.getSeason(S);
-    $('dawnHeading').textContent=S.weather==='rain'?'비 오는 아침':'아침';
-    $('dawnDate').textContent=`${date.name} ${date.day}일`;
-    $('dayTransition').classList.add('show');
-    await new Promise(r=>setTimeout(r,430));if(session!==gameSession)return;
-    sfx('wake');$('fade').classList.remove('show');
-    await new Promise(r=>setTimeout(r,1100));if(session!==gameSession)return;
-    $('dayTransition').classList.remove('show');transition=false;defeatPending=false;showArea();
+    defeatPending=false;showArea();
     const morning=()=>{
       // 아침 알림: 숫자는 위쪽 칸에, 소식은 종류별 묶음으로. 수확·물 칸 수는 밤사이 일까지 반영된 지금 값이다.
       const plots=F.allPlots(S);
@@ -2994,7 +3052,7 @@
     if(d.claim){const npc=modalTab,r=F.claimQuest(S,d.claim);applyResult(r,{sound:'quest'});if(r.ok){closeModal();showDialogue(npc,claimLines(r),()=>openNPC(npc),[],{tutorialMusic:r.quest==='prepare'});}return;}
     if(d.gift){const[npc,item]=d.gift.split(':');applyResult(F.gift(S,npc,item),{sound:'gift'});openNPC(npc);return;}
     if(d.setting){if(d.setting==='clickEffects'){clickEffects=!clickEffects;storeSetting('garden-click-effects',clickEffects?'on':'off');sfx('tab');openSettings();}else if(d.setting==='markers'){targetMarkers=!targetMarkers;sfx('click');openSettings();}else setSound(d.setting);return;}
-    switch(d.command){case'close':closeModal();break;case'sleep':sleepNow();break;case'bench-rest':{const r=F.restAtBench(S);applyResult(r);if(r.ok)closeModal();break;}case'save':openSaveMenu('save');break;case'export':exportSave();break;case'import':{sfx('tab');const input=$('saveImport');input.value='';input.click();break;}case'confirm-slot':if(pendingSaveAction)commitSlotAction(pendingSaveAction);break;case'cancel-slot':openSaveMenu(pendingSaveAction?.returnMode||saveMenuMode);break;case'title':returnToTitle();break;case'title-force':returnToTitle(true);break;}
+    switch(d.command){case'close':closeModal();break;case'sleep':sleepNow();break;case'bench-rest':restOnBench();break;case'save':openSaveMenu('save');break;case'export':exportSave();break;case'import':{sfx('tab');const input=$('saveImport');input.value='';input.click();break;}case'confirm-slot':if(pendingSaveAction)commitSlotAction(pendingSaveAction);break;case'cancel-slot':openSaveMenu(pendingSaveAction?.returnMode||saveMenuMode);break;case'title':returnToTitle();break;case'title-force':returnToTitle(true);break;}
   };
   $('modalContent').addEventListener('change',async e=>{
     if(e.target.id!=='saveImport'||!e.target.files[0])return;
@@ -3035,7 +3093,7 @@
     const o=hotOrder(),pos=(o.indexOf(selectedSlot)+steps+o.length)%o.length;selectTool(tools[o[pos]].id,false);
   },{passive:false});
   document.addEventListener('keydown',e=>{
-    if(!$('loading').classList.contains('hidden'))return;
+    if(transition||!$('loading').classList.contains('hidden'))return;
     if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable)return;
     if(e.code==='F8'){e.preventDefault();if(!e.repeat&&!transition)setPresentationOption('perspective');return;}
     if(['Minus','NumpadSubtract','Equal','NumpadAdd'].includes(e.code)&&!modalType&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setZoom(presentation.zoom+(['Minus','NumpadSubtract'].includes(e.code)?-.1:.1));return;}
