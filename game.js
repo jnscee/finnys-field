@@ -312,7 +312,7 @@
     return scene.startsWith('https://') ? scene : musicRoot+folder+scene.split('/').map(encodeURIComponent).join('/');
   }
   // 곡이 바뀔 때 앞 곡은 천천히 줄이고 새 곡은 천천히 키운다(약 1.2초).
-  const FADE_MS=1200, fades=new Map();
+  const FADE_MS=700, fades=new Map();   // 줄이기 0.7초 → 키우기 0.7초
   function fadeTrack(track,url,dir,done){
     if(typeof setInterval!=='function'||typeof performance==='undefined'){track.volume=dir>0?volFor(url):0;done?.();return;}   // 시험 환경: 바로
     clearInterval(fades.get(track));
@@ -412,7 +412,19 @@
     track.play().then(()=>{
       if(request!==musicRequest)return;
       const old=playingMusic;playingMusic=track;
-      if(old && old!==track){const oldUrl=[...musicTracks].find(([,t])=>t===old)?.[0];const live=!old.paused;if(live){track.volume=0;fadeTrack(old,oldUrl,-1,()=>{if(old!==playingMusic){old.pause();old.volume=volFor(oldUrl||'');}});}else old.pause();fadeTrack(track,url,1);}
+      // 곡 바꾸기: 앞 곡을 먼저 천천히 끝까지 줄여 멈춘 뒤, 새 곡을 처음 자리에서 천천히 키운다(두 곡이 겹쳐 들리지 않게).
+      if(old && old!==track){
+        const oldUrl=[...musicTracks].find(([,t])=>t===old)?.[0],live=!old.paused,startAt=track.currentTime;
+        if(live){
+          track.volume=0;if(fades.has(track))clearInterval(fades.get(track));
+          fadeTrack(old,oldUrl,-1,()=>{
+            if(old!==playingMusic){old.pause();old.volume=volFor(oldUrl||'');}
+            if(playingMusic!==track)return;
+            try{if(Math.abs(track.currentTime-startAt)>.05)track.currentTime=startAt;}catch(_){}
+            fadeTrack(track,url,1);
+          });
+        }else{old.pause();fadeTrack(track,url,1);}
+      }
       musicStatus('');
     },error=>{
       if(request!==musicRequest || error.name==='AbortError')return;
