@@ -4,7 +4,7 @@
  *  - 아이템 아이콘 시트는 시작할 때 불러 보고, 있으면 아이콘 목록(GardenContent.ART)에 등록한다.
  * 파일 이름 뒤 ?v= 값은 그림을 바꿨을 때 index.html과 같이 올린다. */
 (() => {
-  const V = 1;
+  const V = 2;
   // 시트 규격: cols × rows 칸. 칸 크기는 그림 크기에서 나눠 구하므로 원본 해상도가 달라도 비율만 맞으면 된다.
   const SLOTS = {
     'storage-chests': { cols: 6, rows: 1 },
