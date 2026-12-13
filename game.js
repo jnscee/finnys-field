@@ -552,6 +552,28 @@
     if(wet&&kind!=='wood'&&kind!=='carpet'&&kind!=='tile')rustle(4200*v,.07,.016,.01);
   }
   // 빗소리: 아미가 준 녹음(rain-sound.js)을 아주 작게 반복한다. 비가 처음 올 때 한 번만 불러온다.
+  // 발소리 녹음(step-sounds.js): 걷는 동안 바닥에 맞는 소리를 은은하게 반복한다. 불러오기 전에는 합성 발소리를 쓴다.
+  function stepBank(){
+    if(amb.stepBank||amb.stepLoading||!audioContext)return amb.stepBank;
+    amb.stepLoading=true;
+    const decode=()=>{const src=window.STEP_SOUNDS||{},out={};Promise.all(Object.entries(src).map(([k,url])=>{const bin=atob(url.split(',')[1]),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return audioContext.decodeAudioData(bytes.buffer).then(b=>{out[k]=b;});})).then(()=>{amb.stepBank=out;}).catch(()=>{});};
+    if(window.STEP_SOUNDS)decode();else{const sc=document.createElement('script');sc.src='step-sounds.js?v=1';sc.onload=decode;document.head.append(sc);}
+    return null;
+  }
+  const STEP_GAIN={dirt:.32,grass:.26,shoe:.2};
+  function stepSurface(kind,inside){return kind==='dirt'?'dirt':inside||kind==='wood'||kind==='tile'||kind==='carpet'||kind==='stone'?'shoe':'grass';}
+  function stepLoop(kind,moving,run,soft){
+    const bank=stepBank();if(!bank)return false;
+    const t=audioContext.currentTime,cur=amb.step;
+    if(cur&&(cur.kind!==kind||!moving)){cur.g.gain.setTargetAtTime(.0001,t,moving?.12:.06);if(cur.kind!==kind||!moving){const old=cur;setTimeout(()=>{try{old.src.stop();}catch(_){}},600);amb.step=null;}}
+    if(!moving||!bank[kind])return true;
+    if(!amb.step){const src=audioContext.createBufferSource(),lp=audioContext.createBiquadFilter(),g=audioContext.createGain();src.buffer=bank[kind];src.loop=true;lp.type='lowpass';lp.frequency.value=soft?1500:14000;g.gain.value=.0001;src.connect(lp);lp.connect(g);g.connect(effectBus);src.start(0,Math.random()*bank[kind].duration);amb.step={kind,src,g,lp};}
+    amb.step.src.playbackRate.setTargetAtTime(run?1.08:.86,t,.1);
+    amb.step.lp.frequency.setTargetAtTime(soft?1500:14000,t,.1);
+    amb.step.g.gain.setTargetAtTime((STEP_GAIN[kind]||.22)*(run?1:.8),t,.08);
+    return true;
+  }
+  function stairSound(){const b=stepBank()?.stairs;if(!b)return;const src=audioContext.createBufferSource(),g=audioContext.createGain();src.buffer=b;g.gain.value=.11;src.connect(g);g.connect(effectBus);src.start();}
   function rainLoop(on,inside){
     if(!amb.rain&&on&&!amb.rainLoading){
       amb.rainLoading=true;
@@ -570,11 +592,14 @@
   window.GardenAudio={surface:()=>{amb.surf.clear();return surfaceAt();},samples:()=>amb.last};
   function ambience(dt){
     if(!started)return;
-    if(!ambOK()){if(amb.rain&&audioContext)amb.rain.g.gain.setTargetAtTime(.0001,audioContext.currentTime,.2);return;}
+    if(!ambOK()){if(amb.rain&&audioContext)amb.rain.g.gain.setTargetAtTime(.0001,audioContext.currentTime,.2);if(amb.step&&audioContext)amb.step.g.gain.setTargetAtTime(.0001,audioContext.currentTime,.05);return;}
     const map=F.MAPS[S.mapId]||{},inside=!!map.interior,rain=S.weather==='rain',m=S.minutes,night=m>=1140||m<300;
     rainLoop(rain,inside);
     // 발소리: 달리면 빠르게, 걸으면 느리게
-    if(S.player.moving&&!modalType&&!dialogue){amb.stepT-=dt;if(amb.stepT<=0){footstep(surfaceAt(),rain&&!inside);amb.stepT=(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?.42:.3;}}else amb.stepT=.08;
+    {const moving=S.player.moving&&!modalType&&!dialogue,run=!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR);
+      if(moving){amb.surfT=(amb.surfT||0)-dt;if(amb.surfT<=0||!amb.surfKind){const raw=surfaceAt();amb.surfKind=stepSurface(raw,inside);amb.surfSoft=raw==='carpet';amb.surfT=.15;}}
+      if(!stepLoop(amb.surfKind||'grass',moving,run,amb.surfSoft)){if(moving){amb.stepT-=dt;if(amb.stepT<=0){footstep(surfaceAt(),rain&&!inside);amb.stepT=run?.3:.42;}}else amb.stepT=.08;}
+      else if(moving&&rain&&!inside){amb.stepT-=dt;if(amb.stepT<=0){rustle(4200,.07,.01,.01);amb.stepT=run?.3:.42;}}}
     if(!inside&&!rain){
       if(!night&&m>=330){amb.birdT-=dt;if(amb.birdT<=0){chirp();amb.birdT=3+Math.random()*8;}}
       if(night){amb.bugT-=dt;if(amb.bugT<=0){crickets();amb.bugT=.7+Math.random()*1.2;}}
@@ -2927,6 +2952,7 @@
     portalPush+=dt;if(portalPush<.12)return;
     portalPush=0;portalArmed=false;
     if(p.requiredFlag&&!S.flags[p.requiredFlag]){lockedPath(p);return;}
+    if(/stairs/i.test(p.id||''))stairSound();   // 계단을 오르내릴 때 계단 소리
     switchMap(p.to,p.spawn);
   }
   function update(dt,time){
