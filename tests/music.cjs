@@ -63,7 +63,7 @@ test('Conversation and cooking resume separately even after old audio buffers ar
   assert.equal(tracks.filter(t=>!t.paused).length,1);
 });
 
-test('Broken overlays fall back and the manor advances when the song ends',async()=>{
+test('Broken overlays fall back and the manor loops the daily song with a fallback',async()=>{
   const {choose,ctx}=game();
   const farm=choose();await farm.ready();farm.currentTime=10;
   choose({},'nina').fail();
@@ -72,17 +72,27 @@ test('Broken overlays fall back and the manor advances when the song ends',async
   assert.equal(ctx.current(),farm);
   assert.equal(farm.currentTime,10);
   const manor=choose({interior:true});await manor.ready();
-  assert.equal(manor.loop,false);
-  manor.paused=true;manor.dispatchEvent(new Event('ended'));
-  assert.notEqual(ctx.current(),manor);
-  const next=ctx.current();await next.ready();
-  next.fail();
-  assert.equal(ctx.current(),manor);
   assert.equal(manor.loop,true);
+  assert.equal(choose({interior:true}),manor);
+  manor.fail();
+  const next=ctx.current();assert.notEqual(next,manor);
+  await next.ready();assert.equal(next.loop,true);
 });
 
-const MEYRIN='https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cash%20Shop%20(%EC%BA%90%EC%89%AC%EC%83%B5)%20-%20Dear%2C%20HyeJin.m4a';
-test('Meyrin uses the LaTale Cash Shop track, distinct from the manor playlist',async()=>{
+test('Daily manor choice is stable within a day and varies across dates',()=>{
+  const {choose,ctx}=game(), songs=new Set();
+  for(let day=1;day<=28;day++){
+    ctx.S.day=day;
+    const song=choose({interior:true}).src;
+    songs.add(song);
+    choose({});
+    assert.equal(choose({interior:true}).src,song);
+  }
+  assert.equal(songs.size,2);
+});
+
+const MEYRIN="https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Ancient%20Forest%20(%EA%B3%A0%EB%AA%A9%EB%82%98%EB%AC%B4%20%EC%88%B2)%20-%20Girl's%20Heart%20(%E5%B0%91%E5%A5%B3%E5%BF%83)%20(%EC%86%8C%EB%85%80%EC%8B%AC).m4a";
+test('Meyrin uses the LaTale Ancient Forest track, distinct from the manor playlist',async()=>{
   const {choose}=game();
   const manor=choose({interior:true});await manor.ready();manor.currentTime=19;
   const meyrin=choose({interior:true},'meyrin');await meyrin.ready();

@@ -350,7 +350,7 @@
         }
       }
       this.canopyShade(c, out.width, out.height, forest);
-      this.bGroundCache.set(key, out); return out;
+      return this.cacheCanvas(this.bGroundCache,key,out,6,48);
     }
     // A stepped limestone surround with a bottle-green and brass inset.
     // Paint at the same two-world-pixel resolution as the path tiles.
@@ -1971,7 +1971,7 @@
         img=canvas(64,64);const d=img.getContext('2d');d.translate(8,48-base);
         const baking=this.bakingGround;this.bakingGround=true;
         try{super.plotCrop(d,{...p,x:0,y:0,growth},state);}finally{this.bakingGround=baking;}
-        this.bCropCache.set(key,img);
+        this.cacheCanvas(this.bCropCache,key,img,384,8);
       }
       const x=(p.x+.5)*T,y=p.y*T+base,q=project(this.bView,x,y);
       c.drawImage(img,q.x-32*q.scale,q.y-48*q.scale,64*q.scale,64*q.scale);

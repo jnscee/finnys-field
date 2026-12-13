@@ -77,13 +77,29 @@
       this._resize = () => this.resize();
       window.addEventListener('resize', this._resize);
     }
+    // Map canvases are much larger than icons. Evict old entries on insert
+    // only; never discard the one map currently needed for drawing.
+    cacheCanvas(cache,key,image,limit,megabytes){
+      cache.set(key,image);
+      const budget=megabytes*1024*1024/(this.presentation?.quality==='low'?2:1);
+      let bytes=0;
+      for(const item of cache.values())bytes+=item.width*item.height*4;
+      while(cache.size>1 && (cache.size>limit || bytes>budget)){
+        const oldest=cache.keys().next().value, item=cache.get(oldest);
+        bytes-=item.width*item.height*4;
+        cache.delete(oldest);
+      }
+      return image;
+    }
     resize() {
       const box = this.canvas.getBoundingClientRect();
       this.width = Math.max(1, box.width || window.innerWidth);
       this.height = Math.max(1, box.height || window.innerHeight);
       this.dpr = 1;
-      this.canvas.width = Math.round(this.width * this.dpr);
-      this.canvas.height = Math.round(this.height * this.dpr);
+      // Resizing a canvas clears it, even when the dimensions did not change.
+      const width=Math.round(this.width*this.dpr), height=Math.round(this.height*this.dpr);
+      if(this.canvas.width!==width)this.canvas.width=width;
+      if(this.canvas.height!==height)this.canvas.height=height;
       this.ctx.imageSmoothingEnabled = false;
       this.ctx.imageSmoothingQuality = 'low';
       this.labelCache.clear();
@@ -966,7 +982,7 @@
     }
     label(c,x,y,text,color) {
       if(!text)return;const k=1/this.scale,key=text+':'+color;let img=this.labelCache.get(key);
-      if(!img){const tc=document.createElement('canvas'),t=tc.getContext('2d');t.font='600 14px sans-serif';tc.width=Math.ceil(t.measureText(text).width)+18;tc.height=25;t.font='600 14px sans-serif';roundRect(t,0,0,tc.width,25,4,'#233d35','#8d9a68');t.fillStyle=color;t.textAlign='center';t.textBaseline='middle';t.fillText(text,tc.width/2,13);this.labelCache.set(key,tc);img=tc;}
+      if(!img){const tc=document.createElement('canvas'),t=tc.getContext('2d');t.font='600 14px sans-serif';tc.width=Math.ceil(t.measureText(text).width)+18;tc.height=25;t.font='600 14px sans-serif';roundRect(t,0,0,tc.width,25,4,'#233d35','#8d9a68');t.fillStyle=color;t.textAlign='center';t.textBaseline='middle';t.fillText(text,tc.width/2,13);this.cacheCanvas(this.labelCache,key,tc,192,4);img=tc;}
       const player=this.lastState?.player,halfWidth=img.width*k/2;
       if(player&&x+halfWidth>player.x-24&&x-halfWidth<player.x+24&&y+10*k>player.y-82&&y-15*k<player.y+6)y=player.y-84-10*k;
       c.drawImage(img,Math.round(x-img.width*k/2),Math.round(y-15*k),img.width*k,25*k);

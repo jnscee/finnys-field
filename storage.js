@@ -15,7 +15,7 @@
   const SPOT_DX = [1.75, 2.8, -1.45, -2.5, 3.85, -4.95];
   const spot = i => { const wb = F.MAPS.garden.objects.find(o => o.id === 'workbench') || { x: 33.1, y: 23.7 }; return [+(wb.x + (SPOT_DX[i] ?? (i - 2) * 1.1)).toFixed(2), +(wb.y + .95).toFixed(2)]; };
   const stackCount = items => Object.entries(items || {}).reduce((n, [id, v]) => n + (I[id] && v > 0 ? Math.ceil(v / F.STACK_SIZE) : 0), 0);
-  const stacks = src => { const out = []; for (const [id, v] of Object.entries(src || {})) { if (!I[id]) continue; for (let n = num(v); n > 0; n -= F.STACK_SIZE) out.push({ id, qty: Math.min(n, F.STACK_SIZE) }); } return out; };
+  const stacks = (src, limit = Infinity) => { const out = []; for (const [id, v] of Object.entries(src || {})) { if (!Object.hasOwn(I, id)) continue; for (let n = num(v); n > 0 && out.length < limit; n -= F.STACK_SIZE) out.push({ id, qty: Math.min(n, F.STACK_SIZE) }); } return out; };   // BlBl(main): 칸 수만큼만 만들고, 원형 속성 이름은 거른다
   const catOf = id => { const t = I[id]?.type || ''; if (t === 'crop' || t === 'flower') return 'crop'; if (t === 'seed' || t === 'sapling') return 'seed'; if (t === 'fish') return 'fish'; if (t === 'food' || t === 'cooked' || t === 'goods') return 'food'; if (t === 'material') return 'material'; return 'other'; };
 
   // 저장 구조 정리 + 예전 {n} 구조에서 옮기기. 예전 공용 보관함이 넘치면 두 번째 상자부터 나눠 담는다.
@@ -190,7 +190,7 @@
       <button class="small-btn" data-content="chest:build:${where}" ${okk ? '' : 'disabled'}>만들기</button></div>`;
   }
   function panel(s, icon, b) {
-    const items = itemsOf(s, b), box = stacks(items), bag = F.bagStacks(s), B = F.bagCapacity(s);
+    const items = itemsOf(s, b), box = stacks(items, b.cap), bag = F.bagStacks(s), B = F.bagCapacity(s);
     const top = []; for (let i = 0; i < b.cap; i++) top.push(cell(icon, box[i], 'take'));
     const low = []; for (let i = 0; i < B; i++) low.push(cell(icon, bag[i], 'put'));
     const growOk = b.cap < MAX_CAP && Object.entries(GROW).every(([k, v]) => num(s.inventory[k]) >= v);
