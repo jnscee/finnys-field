@@ -1,0 +1,129 @@
+/* 모든 창을 '피니의 수첩'처럼: 가죽 표지 안쪽의 줄 노트, 실로 꿰맨 묶음, 빨간 끈갈피, 색인 탭.
+   menus.css(둥근 그림책 창) 위에 덮어쓴다. 창 안의 내용 구조는 그대로 두고 겉모양만 바꾼다. */
+#modal {
+  --paper:#fbf6e7;
+  --rule:#e8dec6;
+  --leather:#7a5134;
+  --leather-dark:#563622;
+  --ink:#4a3a28;
+  --ribbon:#b8463c;
+}
+#modal .modal-shade {background:rgb(30 36 28 / .58)}
+#modal .modal-card {
+  border-radius:8px 18px 18px 8px;
+  padding-left:calc(var(--gutter) + 14px);
+  background:
+    linear-gradient(90deg,rgb(120 84 50 / .16),transparent 26px) left / 40px 100% no-repeat,
+    repeating-linear-gradient(var(--paper) 0 33px,var(--rule) 33px 34px) 0 74px / 100% 100% no-repeat,
+    var(--paper);
+  box-shadow:
+    0 0 0 9px var(--leather),
+    0 0 0 11px var(--leather-dark),
+    0 18px 0 2px rgb(40 28 18 / .28),
+    0 26px 50px rgb(20 26 18 / .3);
+  animation:openNote .18s cubic-bezier(.22,.92,.45,1.12);
+}
+@keyframes openNote {from{transform:rotateY(-8deg) translateX(-10px);opacity:0}}
+/* 묶음 쪽 바늘땀 */
+#modal .modal-card::before {
+  content:"";position:absolute;left:11px;top:14px;bottom:14px;width:3px;pointer-events:none;
+  background:repeating-linear-gradient(transparent 0 7px,#b99b74 7px 15px);
+  opacity:.8;
+}
+/* 제목: 색 띠 대신 종이에 쓴 제목 + 형광펜 */
+#modal .modal-card > header {
+  margin:0 calc(-1 * var(--gutter)) 18px calc(-1 * var(--gutter) - 14px);
+  padding:18px var(--gutter) 10px calc(var(--gutter) + 14px);
+  background:none;
+  border-bottom:2px dashed #d6c6a3;
+}
+#modal .modal-card > header::after {
+  /* 빨간 끈갈피 */
+  content:"";position:absolute;top:-2px;right:calc(var(--gutter) + 52px);left:auto;bottom:auto;width:16px;height:50px;
+  background:linear-gradient(90deg,#9c3830,var(--ribbon) 40%,#cf5a4e);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
+  box-shadow:none;
+}
+#modal .modal-card > header > div::before {display:none}
+#modal .modal-card h2 {
+  color:var(--ink);
+  background:linear-gradient(transparent 58%,#ffe08a 58% 92%,transparent 92%);
+  padding:0 4px;
+  display:inline;
+}
+#modal #closeModal {
+  --button:#f3ead3;--under:#d9c8a2;--text:#6a5136;
+  border-radius:50%;
+}
+/* 색인 탭 */
+#modal :is(.modal-tabs,.save-menu-tabs) {gap:4px;margin:0 0 14px;padding:0;border-bottom:2px solid #d9c9a6}
+#modal :is(.modal-tabs,.save-menu-tabs) button {
+  --button:#f1e6c8;--text:#6d5a3d;
+  border-radius:10px 10px 0 0;
+  padding:7px 15px 6px;
+  box-shadow:inset 0 -3px 0 rgb(0 0 0 / .06);
+}
+#modal :is(.modal-tabs,.save-menu-tabs) button:nth-child(5n+1){--button:#f6dc98}
+#modal :is(.modal-tabs,.save-menu-tabs) button:nth-child(5n+2){--button:#c7e2c4}
+#modal :is(.modal-tabs,.save-menu-tabs) button:nth-child(5n+3){--button:#f5c6b3}
+#modal :is(.modal-tabs,.save-menu-tabs) button:nth-child(5n+4){--button:#c6d8ec}
+#modal :is(.modal-tabs,.save-menu-tabs) button:nth-child(5n+5){--button:#e0cfee}
+#modal :is(.modal-tabs,.save-menu-tabs) button.active {
+  --button:var(--paper);--text:var(--ink);
+  box-shadow:0 -2px 0 #d9c9a6,2px 0 0 #d9c9a6,-2px 0 0 #d9c9a6;
+  transform:translateY(2px);
+  font-weight:700;
+}
+/* 안내 줄은 메모지처럼(남는 것만) */
+#modal .modal-content :is(.notice,.quick-notice,.save-summary) {
+  border-radius:3px;
+  background:#fff3b8;
+  color:#5c4a24;
+  box-shadow:0 2px 0 #eadb92,2px 4px 8px rgb(90 70 20 / .08);
+}
+/* 카드: 붙여 둔 쪽지 */
+#modal :is(.item-card,.list-card,.map-card,.save-slot-card) {
+  border-radius:10px;
+  background:#fffdf6;
+  box-shadow:0 0 0 1px #eadfc6,0 3px 0 #e4d7b8;
+}
+#modal button:is(.primary,[data-slot-load="auto"]) {--button:#3f6b52;--under:#2c4d3a}
+
+/* 창마다 맨 위에 있던 설명 줄은 뺀다(예산·안내는 화면 위와 의뢰 창에 이미 있다).
+   하루 정산·잠자기·저장 확인처럼 그 줄이 곧 내용인 창은 남긴다. */
+#modal:not(:is([data-view="bed"],[data-view="morning"],[data-view="saveconfirm"],[data-view="leaveconfirm"],[data-view="saves"])) #modalContent > :is(.notice,.quick-notice):first-child {display:none}
+#modal #modalContent :is(.modal-footer-note,.help-note,.q-count,.em-footer,.save-screen-head > p,.save-import-row > p) {display:none}
+#modal #modalContent :is(.bz-flow,.taste-book > p) {display:none}
+#modal #modalContent .j-book > .notice {display:none}
+
+/* ---------- 수첩 차례(P) ---------- */
+#modal[data-view="panel"][data-panel="phone"] .modal-card {width:min(640px,100%)}
+.nb-index {padding:2px 2px 4px}
+.nb-index .nb-h {display:none}
+.nb-index ol {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:0 34px;counter-reset:nb}
+@media (min-width:640px){.nb-index ol{grid-template-columns:1fr 1fr}}
+.nb-index li {counter-increment:nb}
+#modal .nb-index li button {
+  all:unset;box-sizing:border-box;cursor:pointer;
+  display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;align-items:end;column-gap:8px;
+  width:100%;min-height:52px;padding:8px 4px 6px;border-bottom:1px solid var(--rule);
+  color:var(--ink);
+}
+#modal .nb-index li button::before {
+  content:counter(nb) ".";grid-row:1/3;align-self:center;
+  font:400 1.05rem/1 var(--round,sans-serif);color:#b08a5a;min-width:1.6em;text-align:right;
+}
+#modal .nb-index li button b {font:400 1.2rem/1.2 var(--round,sans-serif)}
+#modal .nb-index li button i {align-self:center;border-bottom:2px dotted #d4c39d;height:0;margin-top:8px}
+#modal .nb-index li button small {grid-column:2/4;font-size:.8rem;color:#9a8566;line-height:1.3}
+#modal .nb-index li button:is(:hover,:focus-visible) b {background:linear-gradient(transparent 55%,#ffe08a 55%)}
+#modal .nb-index li button:focus-visible {outline:2px solid #c15b40;outline-offset:2px}
+.nb-foot {display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+#modal .nb-foot button {--button:transparent;--under:transparent;--text:#8a714f;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
+
+@media (max-width:640px){
+  #modal .modal-card {padding-left:calc(var(--gutter) + 8px);box-shadow:0 0 0 6px var(--leather),0 0 0 7px var(--leather-dark),0 14px 30px rgb(20 26 18 / .3)}
+  #modal .modal-card > header {margin-left:calc(-1 * var(--gutter) - 8px);padding-left:calc(var(--gutter) + 8px)}
+  #modal .modal-card::before {left:7px}
+}
+@media (prefers-reduced-motion:reduce){#modal .modal-card{animation:none}}

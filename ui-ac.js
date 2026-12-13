@@ -9,32 +9,26 @@
   const F = window.FarmModel, G = window.GardenContent;
   if (!F || !G?.extend) return;
   const KEY = 'finny-ui-mode', hasDom = typeof document !== 'undefined' && !!document.getElementById;
-  const mode = () => { try { return localStorage.getItem(KEY) === 'classic' ? 'classic' : 'simple'; } catch (_) { return 'simple'; } };
+  const mode = () => 'simple';   // '자세히' 화면은 없앴다(예전 설정값은 무시)
   const WILD = new Set(['woods', 'camp', 'deepwoods', 'ruins', 'maze']);
-  const APPS = [
-    ['bag', '가방', '🎒', '#e8a65a', () => true],
-    ['journal:quests', '할 일', '📋', '#5fae7a', () => true],
-    ['map', '지도', '🗺️', '#5b9bd5', () => true],
-    ['journal:calendar', '달력', '📅', '#e07b7b', () => true],
-    ['journal:people', '저택 사람들', '💌', '#d98bb3', () => true],
-    ['journal:book', '도감', '📖', '#8a7bd1', () => true],
-    ['cook', '레시피', '🍳', '#e0a03a', () => true],
-    ['journal:skills', '숙련', '⭐', '#c9a23a', () => true],
-    ['journal:mail', '편지', '✉️', '#6aa0c8', () => true],
-    ['panel:ranch', '목장', '🐑', '#8fb06a', s => !!(s.content?.ranch?.coop || s.content?.ranch?.barn)],
-    ['panel:seedbook', '종자 도감', '🌱', '#5f9e4a', s => !!s.quests?.pantryDelivery],
-    ['panel:biz', '팬텀 사 장부', '📒', '#3e3a52', s => !!s.quests?.rareTrial],
-    ['panel:missions', '번견 의뢰', '⚔️', '#8a4a4a', s => (+s.stats?.enemiesDefeated || 0) >= 3],
-    ['journal:estate', '저택 정비', '🏛️', '#a0805a', () => true],
-    ['saves', '저장', '💾', '#6b8a8a', () => true],
-    ['settings', '설정', '⚙️', '#7a7a7a', () => true]
+  // 수첩 목차. [열 것, 이름, 작은 설명, 보일 조건]. 시계·날짜 줄과 화면 표시 전환은 뺐다(화면 오른쪽 위에 이미 있다).
+  const INDEX = [
+    ['bag', '가방', '짐 · 보관함', () => true],
+    ['journal:quests', '할 일', '의뢰 · 본편 · 이야기', () => true],
+    ['journal:field', '농장', '작물 · 목장 · 달력', () => true],
+    ['journal:people', '사람들', '저택 사람들과 손님', () => true],
+    ['journal:book', '기록', '도감 · 숙련 · 편지', () => true],
+    ['map', '지도', '저택과 정원', () => true],
+    ['cook', '요리책', '아는 조리법', () => true],
+    ['journal:estate', '저택 정비', '고칠 곳 · 늘릴 곳', () => true],
+    ['panel:seedbook', '종자 도감', '품종과 씨앗', s => !!s.quests?.pantryDelivery],
+    ['panel:biz', '팬텀 사 장부', '상품 · 거래처', s => !!s.quests?.rareTrial],
+    ['panel:missions', '번견 의뢰', '토벌 · 미궁', s => (+s.stats?.enemiesDefeated || 0) >= 3]
   ];
   function phone(s) {
-    const d = F.getSeason(s), hh = Math.floor(s.minutes / 60), mm = String(Math.floor(s.minutes % 60)).padStart(2, '0');
-    const apps = APPS.filter(a => { try { return a[4](s); } catch (_) { return false; } });
-    return `<div class="acp"><div class="acp-top"><b>${hh}:${mm}</b><span>${d.year > 1 ? d.year + '년째 ' : ''}${d.name} ${d.day}일</span></div>
-      <div class="acp-grid">${apps.map(([k, n, ic, col]) => `<button class="acp-app" data-open="${k}" style="--app:${col}"><i>${ic}</i><span>${n}</span></button>`).join('')}</div>
-      <div class="acp-foot"><span>화면 표시</span><button class="fe-tool${mode() === 'simple' ? ' on' : ''}" data-content="ui:mode:simple">간단히</button><button class="fe-tool${mode() === 'classic' ? ' on' : ''}" data-content="ui:mode:classic">자세히</button><small>P · 수첩 열기</small></div></div>`;
+    const rows = INDEX.filter(a => { try { return a[3](s); } catch (_) { return false; } });
+    return `<div class="nb-index"><h3 class="nb-h">차례</h3><ol>${rows.map(([k, n, d], i) => `<li><button data-open="${k}"><b>${n}</b><i></i><small>${d}</small></button></li>`).join('')}</ol>
+      <div class="nb-foot"><button data-open="saves">저장</button><button data-open="settings">설정</button></div></div>`;
   }
   const basePanel = G.panel;
   G.panel = (s, id, icon) => id === 'phone' ? { title: '피니의 수첩', html: phone(s) } : basePanel?.(s, id, icon);
@@ -79,5 +73,5 @@
       if (window.GardenScene?.state?.()) { e.preventDefault(); open(); }
     });
   }
-  window.GardenAC = { APPS, phone, apply, mode };
+  window.GardenAC = { INDEX, APPS: INDEX, phone, apply, mode };
 })();

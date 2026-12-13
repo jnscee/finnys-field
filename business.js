@@ -494,7 +494,7 @@
       <article><small>최근 7일 매출</small><b>${coin(week)}</b></article>
       <article><small>누적 순이익</small><b>${coin(profit(b))}</b></article></div>
       ${nx ? `<div class="list-card"><div class="row"><h3>다음 단계 · ${nx.name}</h3><span class="tag">투자금 ${coin(nx.cost)}</span></div><p>${nx.unlock}</p><p class="progress-copy">${why || '조건을 모두 채웠습니다.'}</p>${btn('grow', '투자하고 성장하기', !why && s.gold >= nx.cost, 'primary')}</div>` : '<div class="notice">해외 시장까지 진출했습니다. 팬텀 사의 이름이 바다 건너에서도 팔립니다.</div>'}
-      <div class="notice">흐름: 재료 확보 → <b>주방</b>에서 시제품 → 시식회 → 서재에서 도련님께 보고 → 출시 → 생산 → 거래처 납품. 사업 수익은 정원 예산으로 들어오고, 연구 및 투자로 농장에 다시 씁니다.</div>`;
+      <div class="notice bz-flow">흐름: 재료 확보 → <b>주방</b>에서 시제품 → 시식회 → 서재에서 도련님께 보고 → 출시 → 생산 → 거래처 납품. 사업 수익은 정원 예산으로 들어오고, 연구 및 투자로 농장에 다시 씁니다.</div>`;
   }
   function tabDev(s, b) {
     const mode = b.ui.mode;
