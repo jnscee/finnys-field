@@ -830,11 +830,11 @@
   window.addEventListener?.('finny-pause', ({detail}) => {
     const f = fishing;
     if (!f) return;
-    if (detail) { f.hold = false; f.pausedAt = performance.now(); }
+    if (detail) { cancelAnimationFrame(f.raf); f.hold = false; f.pausedAt = performance.now(); }
     else if (f.pausedAt != null) {
       const now = performance.now();
       for (const k of ['biteAt','biteEnd','nextDart']) if (Number.isFinite(f[k])) f[k] += now - f.pausedAt;
-      f.last = now; f.pausedAt = null;
+      f.last = now; f.pausedAt = null; f.raf = requestAnimationFrame(f.step);
     }
   });
   // 낚시: 찌가 물릴 때까지 기다렸다가(!) 낚아채고, 막대를 들어 올려 물고기를 초록 칸 안에 붙잡아 둔다.
@@ -866,7 +866,7 @@
       f.onDone(r); fishing = null; };
     const step = t => {
       const f = fishing; if (!f || f.done) return;
-      if (window.finnyPaused) { f.raf = requestAnimationFrame(step); return; }
+      if (window.finnyPaused) return;
       const dt = Math.min(.05, (t - f.last) / 1000); f.last = t;
       if (f.phase === 'wait') { if (t >= f.biteAt) { f.phase = 'bite'; f.biteEnd = t + 1500; root.classList.add('bite'); say.textContent = '입질! 지금 낚아채세요!'; } }
       else if (f.phase === 'bite') { if (t > f.biteEnd) { say.textContent = '물고기가 미끼만 먹고 달아났습니다.'; return end(false); } }
@@ -896,7 +896,7 @@
     addEventListener('keyup', keyUp); addEventListener('pointerup', release); addEventListener('blur', release);
     btn.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
     $('.fg-water').addEventListener('pointerdown', e => { e.preventDefault(); press(); });
-    fishing.press = press; fishing.cleanup = cleanup;
+    fishing.press = press; fishing.cleanup = cleanup; fishing.step = step;
     fishing.raf = requestAnimationFrame(step);
     return true;
   }

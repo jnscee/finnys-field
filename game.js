@@ -72,7 +72,7 @@
   function storeSetting(key,value){try{localStorage.setItem(key,value);}catch(_){toast('설정은 이번 플레이에만 적용됩니다. 브라우저 저장 공간에 접근할 수 없습니다.','error');}}
   const pcGraphics = window.FinnyDesktop === true;
   const PRESENTATION_KEY = pcGraphics && window.location.protocol!=='finny:' ? 'finny-pc-presentation' : 'phantomhive-garden-b-presentation';
-  const presentationDefaults = {version:3,edgeBlur:pcGraphics?'strong':'soft',perspective:false,lighting:true,quality:'standard',atmosphere:'garden',zoom:1};
+  const presentationDefaults = {version:3,fps:60,autoQuality:true,edgeBlur:pcGraphics?'strong':'soft',perspective:false,lighting:true,quality:'standard',atmosphere:'garden',zoom:1};
   // 화면 확대: 스타듀밸리처럼 75%~200%. 화면 크기에 맞춘 기본 배율에 곱한다.
   const ZOOM_MIN=.75,ZOOM_MAX=2,zoomValue=v=>{const n=Math.round((+v||1)*20)/20;return Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,n));};
   const presentation = (()=>{
@@ -86,6 +86,8 @@
     // Start the new top-down view once, including users of the old default.
     // Preserve the optional lens preference for explicit F8 switches.
     const next={...presentationDefaults,
+      fps:[0,30,60,120].includes(value.fps)?value.fps:60,
+      autoQuality:value.autoQuality!==false,
       perspective:value.version>=3 && value.perspective===true,
       edgeBlur:['off','soft','strong'].includes(value.edgeBlur)?value.edgeBlur:presentationDefaults.edgeBlur,
       lighting:value.lighting!==false,quality:value.quality==='low'?'low':'standard',
@@ -93,7 +95,7 @@
     if(raw!==JSON.stringify(next)){try{localStorage.setItem(PRESENTATION_KEY,JSON.stringify(next));}catch(_){}}
     return next;
   })();
-  let performanceStage=0, slowFrames=0;
+  let performanceStage=0, sampleMs=0, sampleFrames=0;
   function applyPresentation(){
     const active={...presentation};
     if(!presentation.perspective||performanceStage>=1)active.edgeBlur='off';
@@ -102,25 +104,40 @@
     renderer?.setPresentation?.(active);
     lastPaintKey='';
   }
+  // Use a sustained moving average. A single map load or a 30 FPS cap
+  // must never cause an automatic quality downgrade.
   function adaptToMovement(interval,moving){
-    if(!moving||interval<80||interval>=1000){slowFrames=0;return;}
-    if(performanceStage===3||++slowFrames<8)return;
-    slowFrames=0;
-    if(performanceStage===0&&presentation.perspective&&presentation.edgeBlur!=='off'&&presentation.quality!=='low')performanceStage=1;
-    else if(performanceStage<2&&presentation.quality!=='low')performanceStage=2;
-    else performanceStage=3;
+    if(!presentation.autoQuality || interval<=0 || interval>1500 || (!moving && interval<90)){
+      sampleMs=sampleFrames=0;return;
+    }
+    sampleMs+=interval;sampleFrames++;
+    if(sampleMs<1800 || sampleFrames<5)return;
+    const slow=sampleMs/sampleFrames>45;
+    sampleMs=sampleFrames=0;
+    if(!slow)return;
+    if(!performanceStage && presentation.perspective && presentation.edgeBlur!=='off' && presentation.quality!=='low')performanceStage=1;
+    else if(performanceStage<2 && presentation.quality!=='low')performanceStage=2;
+    else if(performanceStage<3 && presentation.perspective)performanceStage=3;
+    else return;
     applyPresentation();
     movementTiming.count=movementTiming.cursor=0;
-    toast(['','가장자리 흐림을 껐습니다.','이동이 느려 그림자를 줄였습니다.','경량 평면 화면으로 전환했습니다.'][performanceStage]);
+    toast(['','이동 중 가장자리 흐림을 껐습니다.','이동이 느려 그림자와 화면 효과를 줄였습니다.','경량 평면 화면으로 전환했습니다.'][performanceStage]);
   }
   function startSpringAppearance(){presentation.atmosphere='garden';applyPresentation();storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));}
   function setPresentationOption(key){
     if(key==='perspective'||key==='lighting')presentation[key]=!presentation[key];
+    else if(key==='fps'){
+      const rates=[30,60,120,0];
+      presentation.fps=rates[(rates.indexOf(presentation.fps)+1)%rates.length];
+      nextFrame=0;
+    }
+    else if(key==='autoQuality')presentation.autoQuality=!presentation.autoQuality;
     else if(key==='edgeBlur')presentation.edgeBlur={soft:'strong',strong:'off',off:'soft'}[presentation.edgeBlur];
     else if(key==='quality')presentation.quality=presentation.quality==='low'?'standard':'low';
     else if(key==='atmosphere')presentation.atmosphere=presentation.atmosphere==='frost'?'garden':'frost';
     else return;
-    performanceStage=0;slowFrames=0;movementTiming.count=movementTiming.cursor=movementTiming.last=0;
+    if(key!=='fps')performanceStage=0;
+    sampleMs=sampleFrames=0;movementTiming.count=movementTiming.cursor=movementTiming.last=0;
     applyPresentation();sfx('tab');storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));
     if(modalType==='view')openViewSettings();else if(modalType==='settings')openSettings();
     if(key==='perspective')toast(presentation.perspective?'원근 보기':'도트 탑뷰');
@@ -163,7 +180,6 @@
   function recordMovingFrame(time,cost,moving){
     const p=movementTiming,interval=time-p.last;
     if(moving&&p.last&&interval>0&&interval<1000){p.intervals[p.cursor]=interval;p.work[p.cursor]=cost;for(const key of ['floor','scene','focus'])p[key][p.cursor]=renderer?.frameTimings?.[key]||0;p.cursor=(p.cursor+1)%180;p.count=Math.min(180,p.count+1);}
-    if(!pcGraphics)adaptToMovement(p.last?interval:0,moving);
     p.last=moving?time:0;
   }
   function performanceInfo(){
@@ -662,7 +678,7 @@
     cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
     // 화단 위처럼 설 수 없는 곳에 저장됐으면 가장 가까운 자리로, 그래도 없으면 시작 위치로 옮긴다.
     if(!F.canStand(S.mapId,S.player.x,S.player.y)){const near=F.nearestStand?.(S.mapId,S.player.x,S.player.y);if(near){S.player.x=near.x;S.player.y=near.y;}else{const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}}
-    started=true;initAudio();mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
+    started=true;restartFrames();initAudio();mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
     const startTutorial=()=>{window.GardenTutorial?.start(S);S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[
       '피니. 오늘부터 뒤뜰의 밭을 맡아 주세요. 주방에서 쓸 채소를 조금 길러 볼 생각입니다.',
       '피니안|네! 아, 그럼 저기 울타리 안을 전부 갈아엎으면 될까요?',
@@ -1598,7 +1614,13 @@
       else await document.documentElement.requestFullscreen();
     }catch{toast('이 브라우저에서 전체화면으로 전환할 수 없습니다.');}
   });
-  function presentationControls(){return `<div class="view-settings"><div class="setting-line"><span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${Math.round(musicVolume*100)}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${Math.round(musicVolume*100)}%</output></span></div><div class="setting-line"><span><b>화면 확대</b><small>75~200% · 키보드 - / + 로도 조절</small></span>${zoomControl('viewZoom')}</div><div class="setting-line"><span><b>화면 시점</b><small>도트 탑뷰와 원근 보기 전환 · F8</small></span><button data-presentation="perspective">${presentation.perspective?'원근 보기':'도트 탑뷰'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>햇빛과 시간대에 따른 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${!presentation.perspective?'도트 탑뷰에서는 화면 전체가 선명합니다.':presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${!presentation.perspective||presentation.quality==='low'?'disabled':''}>${!presentation.perspective||presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
+  function frameControls(){
+    const limit=presentation.fps?presentation.fps+' FPS':'제한 없음';
+    const mode=['지속적으로 느려질 때만 효과를 줄입니다.','가장자리 흐림 꺼짐','경량 효과 적용 중','경량 평면 화면 적용 중'][performanceStage];
+    return `<div class="setting-line"><span><b>프레임 제한</b><small>30 · 60 · 120 · 제한 없음 순으로 전환합니다.</small></span><button data-presentation="fps" aria-label="프레임 제한 ${limit}">${limit}</button></div>
+    <div class="setting-line"><span><b>저사양 자동 최적화</b><small>${presentation.autoQuality?mode:'선택한 화면 품질을 유지합니다.'}</small></span><button data-presentation="autoQuality" aria-pressed="${presentation.autoQuality}">${presentation.autoQuality?'켜짐':'꺼짐'}</button></div>`;
+  }
+  function presentationControls(){return `<div class="view-settings">${frameControls()}<div class="setting-line"><span><b>배경 음악 크기</b><small>이 기기에 기억해 둡니다</small></span><span class="volume-control"><input type="range" id="musicVolume" min="0" max="100" step="5" value="${Math.round(musicVolume*100)}" aria-label="배경 음악 크기"><output id="musicVolumeValue">${Math.round(musicVolume*100)}%</output></span></div><div class="setting-line"><span><b>화면 확대</b><small>75~200% · 키보드 - / + 로도 조절</small></span>${zoomControl('viewZoom')}</div><div class="setting-line"><span><b>화면 시점</b><small>도트 탑뷰와 원근 보기 전환 · F8</small></span><button data-presentation="perspective">${presentation.perspective?'원근 보기':'도트 탑뷰'}</button></div><div class="setting-line"><span><b>방향성 그림자</b><small>햇빛과 시간대에 따른 그림자</small></span><button data-presentation="lighting" aria-pressed="${presentation.lighting}">${presentation.lighting?'켜짐':'꺼짐'}</button></div><div class="setting-line"><span><b>가장자리 블러</b><small>${!presentation.perspective?'도트 탑뷰에서는 화면 전체가 선명합니다.':presentation.quality==='low'?'가벼움에서는 자동으로 꺼집니다.':'배경 가장자리만 부드럽게 · 인물과 UI는 선명하게'}</small></span><button data-presentation="edgeBlur" ${!presentation.perspective||presentation.quality==='low'?'disabled':''}>${!presentation.perspective||presentation.quality==='low'?'꺼짐':{soft:'약하게',strong:'강하게',off:'꺼짐'}[presentation.edgeBlur]}</button></div><div class="setting-line"><span><b>화면 품질</b><small>가벼움은 표시 효과를 줄입니다.</small></span><button data-presentation="quality">${presentation.quality==='low'?'가벼움':'일반'}</button></div><div class="setting-line"><span><b>정원 색감</b><small>서리색은 외형 미리보기입니다. 날짜·작물 성장은 바뀌지 않습니다.</small></span><button data-presentation="atmosphere">${presentation.atmosphere==='frost'?'서리색 미리보기':'봄 정원'}</button></div></div>`;}
   function openViewSettings(){modalTab='';openModal('view','화면 설정',`<p class="notice">정원·외곽과 저택 1~3층의 시점과 조명을 조절합니다. 새 게임은 봄 1일의 초록 정원에서 시작합니다.</p>${webFullscreenControl()}${presentationControls()}<div class="view-footer"><kbd>F8</kbd><span>플레이 중 원근 바로 전환</span><button class="small-btn" data-command="close">게임 화면으로</button></div>`);}
   function openSettings(){modalTab='';
     const M=window.msIcon||(()=>''),on=v=>`<span class="set-pill ${v?'on':''}">${v?'켜짐':'꺼짐'}</span>`;
@@ -1611,7 +1633,7 @@
         <div class="set-grid">${tog('sound',soundOn?'volume_up':'volume_off','전체 소리','모든 소리를 켜고 끕니다',soundOn)}${tog('music','music_note','배경 음악','장소 · 계절 · 축제 음악',musicOn)}${tog('effects','graphic_eq','효과음','도구·발걸음 소리',effectsOn)}</div></section>
       <section class="set-group"><h3>${M('desktop_windows')}화면과 조작</h3>
         <div class="set-volume">${M('tune')}<span><b>화면 확대</b><small>75~200% · 키보드 - / +</small></span>${zoomControl('zoom')}</div>
-        <div class="set-grid">${go('data-open="view"','tune','화면 설정','탑뷰 · 그림자 · 품질')}${tog('clickEffects','touch_app','클릭 효과','누른 자리에 물결',clickEffects)}${tog('markers','my_location','조작 대상 표시','바라보는 칸 표시',targetMarkers)}</div></section>
+        <div class="set-grid">${go('data-open="view"','tune','화면 설정','프레임 제한 · 자동 최적화 · 시점')}${tog('clickEffects','touch_app','클릭 효과','누른 자리에 물결',clickEffects)}${tog('markers','my_location','조작 대상 표시','바라보는 칸 표시',targetMarkers)}</div></section>
       <section class="set-group"><h3>${M('save')}저장</h3>
         <div class="set-grid">${started?go('data-open="saves"','save','저장 슬롯','수동 3칸 · 자동 1칸'):''}${go('data-open="loads"','folder_open','불러오기','저장한 진행 열기')}${started?go('data-command="export"','download','내보내기','파일로 보관'):''}</div></section>
       <section class="set-group"><h3>${M('help')}그 밖에</h3>
@@ -1701,7 +1723,7 @@
     if(transition)return;
     const r=started?saved():{ok:true};
     if(!r.ok&&!force){openModal('leaveconfirm','자동 저장 실패',`<p class="notice">${esc(r.text)} 현재 진행을 파일로 내보낸 뒤 시작 화면으로 돌아갈 수 있습니다.</p><div class="big-actions"><button data-command="export">현재 진행 내보내기</button><button data-command="title-force">저장 없이 돌아가기</button><button data-command="close">게임으로 돌아가기</button></div>`);return;}
-    gameSession++;started=false;mixAudio();dialogue=null;pendingImport=null;pendingSaveAction=null;clearInput();$('dialogue').classList.add('hidden');closeModal();$('hud').classList.add('hidden');$('startScreen').classList.remove('hidden');refreshStartScreen();$('continueBtn').focus();
+    gameSession++;started=false;stopFrames();mixAudio();dialogue=null;pendingImport=null;pendingSaveAction=null;clearInput();$('dialogue').classList.add('hidden');closeModal();$('hud').classList.add('hidden');$('startScreen').classList.remove('hidden');refreshStartScreen();$('continueBtn').focus();
   }
   function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=F.allPlots(S).filter(p=>plotStatus(p)==='dry').length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${coin(shipping)}</div><button class="primary" data-command="sleep">수면</button></div>`);}
   let panelId='';
@@ -2450,12 +2472,47 @@
     }).join(''));
     hudHTML('soundBtn',icon(soundOn?'sound':'mute'));if(hudCache.soundAria!==soundOn){$('soundBtn').setAttribute('aria-label',soundOn?'소리 끄기':'소리 켜기');hudCache.soundAria=soundOn;}
   }
-  function scheduleFrame(){if(document.hidden)setTimeout(()=>requestAnimationFrame(frame),1000);else if(paused())setTimeout(()=>requestAnimationFrame(frame),67);else requestAnimationFrame(frame);}
+  let frameId=0, frameTimer=0, nextFrame=0;
+  function stopFrames(){
+    cancelAnimationFrame(frameId);clearTimeout(frameTimer);
+    frameId=frameTimer=nextFrame=0;
+  }
+  function restartFrames(){
+    stopFrames();lastFrame=performance.now();
+    lastPaintKey='';movementTiming.last=sampleMs=sampleFrames=0;
+    scheduleFrame();
+  }
+  function scheduleFrame(){
+    if(!started||window.finnyPaused||document.hidden||frameId||frameTimer)return;
+    if(paused())frameTimer=setTimeout(()=>{frameTimer=0;frameId=requestAnimationFrame(frame);},67);
+    else frameId=requestAnimationFrame(frame);
+  }
+  // Accumulate deadlines instead of rounding to a multiple of the refresh rate.
+  function frameDue(time,limit){
+    if(!limit){nextFrame=0;return true;}
+    const period=1000/limit;
+    if(time+.5<nextFrame)return false;
+    if(!nextFrame || time-nextFrame>=period)nextFrame=time;
+    nextFrame+=period;
+    return true;
+  }
   function frame(time){
-    const dt=Math.min(.1,(time-lastFrame)/1000||.016);lastFrame=time;const frameStart=performance.now();
-    if(window.finnyPaused||document.hidden||!started){scheduleFrame();return;}
+    frameId=0;
+    if(window.finnyPaused||document.hidden||!started)return;
+    if(!frameDue(time,presentation.fps)){scheduleFrame();return;}
+    const elapsed=Math.max(0,time-lastFrame);
+    const dt=Math.min(.25,elapsed/1000);
+    lastFrame=time;
+    const frameStart=performance.now();
     try{
-      update(dt,time);const isPaused=paused();
+      // Bound each movement/collision step, draw only once. Do not catch up
+      // minutes spent sleeping, paused or on a stalled device.
+      const steps=Math.max(1,Math.ceil(dt/.05)),step=dt/steps;
+      for(let n=0;n<steps;n++){
+        update(step,time-(steps-n-1)*step*1000);
+        if(paused())break;
+      }
+      const isPaused=paused();
       if(!isPaused){for(let i=effects.length-1;i>=0;i--){const ef=effects[i];if(ef.follow&&!ef.follow.gone){ef.x=ef.follow.x;ef.y=ef.follow.y-(ef.lift||0);}effects[i].age+=dt;if(effects[i].age>=effects[i].maxAge)effects.splice(i,1);}shake=Math.max(0,shake-dt*30);}
       const marks=started&&targetMarkers&&!modalType&&!dialogue&&!cutscene,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
@@ -2464,6 +2521,7 @@
       hudTick+=dt;miniTick+=dt;
       if(started&&!isPaused&&hudTick>=.3){updateHUD();hudTick=0;for(const n of window.GardenContent?.growth?.notices?.()||[])toast(n,'good');}
       if(started&&!compactHUD&&(miniDirty||(!isPaused&&miniTick>=.75))){renderer.drawMini?.($('minimap'),S);miniTick=0;miniDirty=false;}
+      if(!isPaused&&!cutscene)adaptToMovement(elapsed,S.player.moving);
       recordMovingFrame(time,performance.now()-frameStart,!isPaused&&S.player.moving);
     }catch(e){if(!window.__reportedGameError){window.__reportedGameError=true;console.error(e);toast('화면 오류가 발생했습니다. 저장 후 새로고침하세요.','error');}}
     scheduleFrame();
@@ -2790,6 +2848,7 @@
     const next=holds.size>0;
     if(next===!!window.finnyPaused)return;
     window.finnyPaused=next;
+    if(next)stopFrames();else restartFrames();
     clearInput();endJoy();lastFrame=performance.now();movementTiming.last=0;
     window.dispatchEvent(new CustomEvent('finny-pause',{detail:next}));
     if(next&&started)saved();
@@ -2845,6 +2904,10 @@
     trackDensity();
     window.addEventListener('resize',refreshDisplay);
     window.addEventListener('finny-display',refreshDisplay);
+    const recover=()=>{applyPresentation();refreshDisplay();restartFrames();};
+    $('world').addEventListener('contextrestored',recover);
+    $('world').addEventListener('pc-restore',recover);
+    window.addEventListener('pageshow',e=>{if(e.persisted)restartFrames();});
     document.fonts?.ready.then(fitHud);
   }
   async function init(){
@@ -2854,7 +2917,7 @@
     const migration=F.migrateLegacySave();
     renderer=new window.WorldRenderer($('world'),F);await renderer.ready;window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},renderer,state:()=>S,map:()=>S?.mapId,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};renderer.measurePerformance=true;watchDisplay();applyPresentation();resetRuntime();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
-    $('loading').classList.add('hidden');requestAnimationFrame(frame);
+    $('loading').classList.add('hidden');
   }
   init();
 })();

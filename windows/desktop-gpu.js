@@ -196,12 +196,13 @@
       c.restore();
     }
     edgeFocus(c,visual,player,npcs){
+      if(this.presentation.quality==='low'){this.focusCompositor?.visible(false);return;}
       if(this.pcLayer===undefined){
         try{this.pcLayer=makeLayer(this.canvas);}catch(error){console.warn('PC graphics',error);this.pcLayer=null;}
       }
       if(!this.pcLayer)return super.edgeFocus(c,visual,player,npcs);
       this.focusCompositor=this.pcLayer;
-      if(this.presentation.quality==='low'){this.pcLayer.visible(false);return;}
+
       this.pcLayer.draw(this,visual,player,npcs);
     }
   };

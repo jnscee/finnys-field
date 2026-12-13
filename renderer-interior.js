@@ -547,7 +547,7 @@
           }
         }
       }
-      this.iGroundCache.set(key, out); return out;
+      return this.cacheCanvas(this.iGroundCache,key,out,6,48);
     }
     // Long structural walls often span two or more rooms. Divide the art at
     // the partition centres, preserving the original wall and doorway geometry.

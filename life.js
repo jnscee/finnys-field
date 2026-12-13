@@ -363,6 +363,14 @@
     if (score === 3 && !c.owned[g[5]]) { c.owned[g[5]] = s.day; text += ` 기념품 ‘${DECO[g[5]][0]}’${josa(DECO[g[5]][0], '을', '를')} 받았습니다.`; }
     game.score = score; game.result = text; F.save(s); stopMini(); refreshPanel();
   }
+  window.addEventListener?.('finny-pause', ({detail}) => {
+    if (!mini?.step) return;
+    cancelAnimationFrame(mini.raf);
+    if (!detail) {
+      mini.last = performance.now();
+      mini.raf = requestAnimationFrame(mini.step);
+    }
+  });
   function stopMini() { if (mini) { cancelAnimationFrame(mini.raf); (mini.timers || []).forEach(clearTimeout); mini = null; } }
   function mountGame(box, s) {
     const g = GAMES[game.fest], stage = box.querySelector('.fest-stage'), status = box.querySelector('.fest-status'); if (!stage) return;
@@ -378,9 +386,9 @@
           if (m.pos >= m.zone[0] - 1 && m.pos <= m.zone[1] + 1) game.hits++;
           game.round++; if (game.round >= g[4]) finishGame(s, game.hits, g[4]); else round();
         } };
-        const step = t => { if (!mini) return; if (window.finnyPaused) { mini.last=t; mini.raf=requestAnimationFrame(step); return; } const dt = Math.min(.05, (t - mini.last) / 1000); mini.last = t; mini.pos += mini.dir * (80 + game.round * 18) * dt;
+        const step = t => { if (!mini) return; if (window.finnyPaused) return; const dt = Math.min(.05, (t - mini.last) / 1000); mini.last = t; mini.pos += mini.dir * (80 + game.round * 18) * dt;
           if (mini.pos > 100) { mini.pos = 100; mini.dir = -1; } if (mini.pos < 0) { mini.pos = 0; mini.dir = 1; } mark.style.left = mini.pos + '%'; mini.raf = requestAnimationFrame(step); };
-        mini.raf = requestAnimationFrame(step);
+        mini.step = step; mini.raf = requestAnimationFrame(step);
         stage.querySelector('[data-mini]').onclick = () => mini?.hit();
       };
       round();
@@ -401,15 +409,16 @@
       const cue = (run, at) => cues.push({run, at});
       seq.forEach((v, k) => { cue(() => cells[v]?.classList.add('lit'), 500 + k * 700); cue(() => cells[v]?.classList.remove('lit'), 1000 + k * 700); });
       cue(() => { if (!mini) return; mini.ready = true; cells.forEach(b => { b.disabled = false; }); status.textContent = '같은 순서로 고르세요. 숫자 키 1~4도 쓸 수 있습니다.'; cells[0].focus(); }, 700 + seq.length * 700);
-      let elapsed=0, last=performance.now();
+      let elapsed=0; owner.last=performance.now();
       const play = now => {
         if (mini !== owner) return;
-        if (!window.finnyPaused) elapsed += Math.min(100, now - last);
-        last = now;
+        if (window.finnyPaused) return;
+        elapsed += Math.min(100, Math.max(0, now - owner.last));
+        owner.last = now;
         while (cues.length && elapsed >= cues[0].at) cues.shift().run();
         if (cues.length) owner.raf=requestAnimationFrame(play);
       };
-      owner.raf=requestAnimationFrame(play);
+      owner.step=play; owner.raf=requestAnimationFrame(play);
       cells.forEach((b, i) => { b.onclick = () => mini?.pick(i); });
     }
   }
