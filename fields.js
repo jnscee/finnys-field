@@ -82,7 +82,7 @@
 
   /* ================= 물고기 ================= */
   H.add('fish', [
-    ['goldfish', '금붕어', '🐠', '#e8703a', 80, null, '봄과 여름에 뒤뜰 연못에서 잡히는 금붕어입니다.'], ['shrimp', '민물새우', '🦐', '#d98a70', 35, null, '뒤뜰 연못 돌 틈의 민물새우입니다.'],
+    ['goldfish', '금붕어', '🐠', '#e8703a', 80, null, '봄과 여름에 뒤뜰 연못에서 잡히는 금붕어입니다.'], ['shrimp', '민물새우', '🦐', '#d98a70', 35, null, '깊은 숲 개울의 돌 틈에 사는 민물새우입니다.'],
     ['sweetfish', '은어', '🐟', '#b8c8b0', 85, null, '여름에 뒷숲 연못으로 올라오는 은어입니다.'], ['salmon', '연어', '🐟', '#d9806a', 150, null, '가을에 뒷숲 연못까지 거슬러 오는 연어입니다.'],
     ['smelt', '빙어', '🐟', '#c8d4dc', 45, null, '겨울 뒷숲 연못에서 잡히는 작은 빙어입니다.'], ['crayfish', '가재', '🦞', '#b8523a', 70, null, '비 오는 날 뒷숲 연못가로 기어 나오는 가재입니다.'],
     ['char', '산천어', '🐟', '#8fa08a', 120, null, '깊은 숲 개울의 찬물에 사는 산천어입니다.'],
@@ -90,7 +90,8 @@
     ['forest_lord', '숲의 주인', '🐊', '#5a6a4a', 800, null, '깊은 숲 개울의 커다란 강꼬치입니다. 낚시 솜씨가 쌓여야 만날 수 있습니다.']
   ]);
   const caughtTotal = s => Object.values(ensure(s).fishLog).reduce((n, v) => n + num(v), 0);
-  FISH.push(['goldfish', 'garden', [0, 1], null, 22, 1], ['shrimp', 'garden', null, null, 28, 1], ['pond_lord', 'garden', null, s => s.minutes >= 1020 && caughtTotal(s) >= 15, 3, 3],
+  FISH.push(['goldfish', 'garden', [0, 1], null, 22, 1], ['shrimp', 'deep', null, null, 24, 1],   // 민물새우는 맑은 개울(깊은 숲)에서
+     ['pond_lord', 'garden', null, s => s.minutes >= 1020 && caughtTotal(s) >= 15, 3, 3],
     ['sweetfish', 'woods', [1], null, 26, 2], ['salmon', 'woods', [2], null, 22, 2], ['smelt', 'woods', [3], null, 30, 1], ['crayfish', 'woods', null, s => s.weather === 'rain', 20, 2],
     ['char', 'deep', null, null, 40, 2], ['trout', 'deep', null, null, 28, 2], ['loach', 'deep', null, null, 20, 1], ['eel', 'deep', null, s => s.minutes >= 1080, 16, 3], ['forest_lord', 'deep', null, s => caughtTotal(s) >= 25, 3, 3]);
   const SIZE = { crucian: [12, 30], carp: [35, 80], koi: [40, 90], loach: [8, 18], trout: [25, 60], perch: [15, 40], catfish: [40, 110], eel: [45, 100], goldfish: [8, 25], shrimp: [3, 9],

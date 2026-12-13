@@ -134,11 +134,12 @@
   }
   const roomName = (mapId, room) => F.MAPS[mapId].rooms?.find(r => r.id === room)?.name || F.MAPS[mapId].shortName;
   // 첫 일주일의 세바스찬: 뒤뜰에 서 있기만 하면 어색하다. 둘째 날부터 아침~저녁에 30분마다 정원 안의 다른 자리로 걸어간다.
-  const SEB_WALK = [[20.7, 12.2], [22.6, 9.9], [14.7, 19.6], [20.7, 18], [30.5, 18], [33, 11.2], [20.7, 27.5], [12, 28], [7.1, 18]];
+  const SEB_WALK = [[20.7, 12.2], [22.6, 9.9], [14.7, 19.6], [20.7, 18], [30.5, 18], [33, 11.2], [20.7, 27.5], [12, 28], [7.1, 18], [26.5, 28], [17.7, 12.3], [20.7, 22.6]];
   function sebWalk(s) {
-    if (num(s.day) < 2 || s.minutes < 420 || s.minutes >= 1200) return null;
-    const i = (Math.floor(s.minutes / 30) + num(s.day)) % SEB_WALK.length;
-    return [s.minutes, s.minutes + 30, 'garden', SEB_WALK[i], '정원을 둘러보는 중', '피니, 일은 잘 되어 갑니까? 저는 정원을 한 바퀴 둘러보는 중입니다.'];
+    if (s.minutes < 360 || s.minutes >= 1260) return null;
+    const n = SEB_WALK.length, at = k => hash(s.day, 'seb-walk', k) % n, slot = Math.floor(s.minutes / 30);
+    let i = at(slot); if (i === at(slot - 1)) i = (i + 1 + hash(s.day, slot) % (n - 1)) % n;   // 30분마다 다른 자리로(같은 자리가 이어지지 않게)
+    return [slot * 30, slot * 30 + 30, 'garden', SEB_WALK[i], '정원을 둘러보는 중', '피니, 일은 잘 되어 갑니까? 저는 정원을 한 바퀴 둘러보는 중입니다.'];
   }
   function slot(s, id) {
         if (id === 'sebastian' && !(s.content?.tale?.seen?.week7 || s.day > 14)) return sebWalk(s);

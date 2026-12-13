@@ -824,6 +824,7 @@
     for(const l of c.lines)if(!l.shown&&c.t>=l[0]){l.shown=true;addEffect('say',l[1].x,l[1].y-132,{text:l[2],maxAge:2.4,follow:l[1],lift:132});sfx('talk');}
     for(const a of c.actors){
       if(a.done||c.t<a.delay){a.e.moving=false;continue;}
+      if(a.follow&&!a.follow.done&&Math.hypot(a.e.x-a.follow.e.x,a.e.y-a.follow.e.y)<58){a.e.moving=false;continue;}   // 앞사람을 앞지르지 않는다
       const [tx,ty]=a.path[a.leg+1],dx=tx*T-a.e.x,dy=ty*T-a.e.y,dist=Math.hypot(dx,dy),step=Math.min(dist,118*dt);
       if(dist<.5){a.leg++;if(a.leg>=a.path.length-1){a.done=true;a.e.moving=false;a.e.face=a.face;}continue;}
       a.e.x+=dx/dist*step;a.e.y+=dy/dist*step;a.e.moving=true;a.e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
@@ -840,10 +841,13 @@
     const goal=F.nearestStand('garden',shop.x*T,(shop.y+1.1)*T)||{x:shop.x*T,y:(shop.y+1.1)*T};
     const sebGoal=F.nearestStand('garden',goal.x+46,goal.y)||goal;
     const route=(from,to)=>{const p=F.outdoorPath('garden',{x:from.x,y:from.y},to)||[to];return [[from.x/T,from.y/T],...p.map(q=>[q.x/T,q.y/T])];};
+    // 세바스찬이 앞장서고, 피니안은 세바스찬이 간 길을 그대로 뒤따른다(앞지르지 않게 한 걸음 뒤에서 멈춰 기다린다).
+    const sebPath=route(seb,sebGoal),toSeb=route(S.player,seb);
     const actors=[
-      {e:seb,path:route(seb,sebGoal),delay:.2,face:'left'},
-      {e:S.player,path:route(S.player,goal),delay:.7,face:'up'}
+      {e:seb,path:sebPath,delay:.2,face:'left'},
+      {e:S.player,path:[...toSeb,...sebPath.slice(1,-1),[goal.x/T,goal.y/T]],delay:1.1,face:'right'}
     ].map(a=>({...a,leg:0,done:a.path.length<2}));
+    actors[1].follow=actors[0];
     const lines=[[.3,seb,'따라오세요, 피니.'],[1.2,S.player,'네!']];
     const fade=document.createElement('div');
     document.body.classList.add('cutscene');$('hud').classList.add('hidden');
@@ -1036,7 +1040,7 @@
     if(!dialogue?.picking)return;
     const {npc,choices,done}=dialogue,choice=choices[i];if(!choice)return;
     if(choice.run){dlgEndAt=performance.now();dialogue=null;$('dialogue').classList.add('hidden');choice.run();syncMusic();return;}
-    const r=window.Household.act(S,npc,choice.action);
+    const r=window.Household.act(S,npc,choice.action,true);
     if(!r.ok){toast(r.text,'error');return;}
     updateHUD();miniDirty=true;sfx(r.sound||'talk');
     showDialogue(npc,r.dialogue||r.text,done);
@@ -1938,7 +1942,7 @@
     const M=window.msIcon||(()=>''),row=(attr,icon,name,desc,cls='')=>`<button class="pz-row ${cls}" ${attr}>${M(icon)}<span><b>${name}</b><small>${desc}</small></span></button>`;
     openModal('pause','잠깐 멈춤',`<div class="pause-menu">
       ${row('data-command="close"','play_arrow','계속하기','Esc · 게임으로 돌아갑니다','primary')}
-      ${row('data-open="panel:phone"','menu_book','수첩','P · 가방 · 할 일 · 지도')}
+      ${row('data-open="bag"','menu_book','수첩','P · 가방부터 열립니다')}
       ${row('data-open="saves"','save','저장하기','수동 3칸 · 자동 1칸')}
       ${row('data-open="settings"','settings','설정','소리 · 화면 · 조작')}
       ${row('data-command="title"','home','시작 화면으로','자동 저장한 뒤 나갑니다','leave')}
@@ -1979,7 +1983,12 @@
     const done=r=>{
       updateHUD(true);applyResult(r,{sound:r.ok?'harvest':'error'});
       if(modalType!=='fishing')return;
-      box.innerHTML=`<div class="fishing-result"><div class="fishing-catch">${r.ok?itemIcon(r.item):'〰'}</div><div><h3>${esc(r.ok?F.ITEMS[r.item].name:'놓쳤습니다')}</h3><p>${esc(r.text)}</p></div><div class="fishing-row"><button class="primary" data-fish-again="1">다시 던지기</button><button data-command="close">그만하기</button></div></div>`;
+      // 결과: 큰 그림 · 이름 · 한 줄 · 큰 버튼 둘(위쪽 초록 알림 줄은 낚시 화면에서 숨긴다: 같은 말이 두 번 나오지 않게)
+      const perfect=r.ok&&/완벽/.test(r.text),size=(r.text.match(/[\d.]+\s?cm/)||[''])[0];
+      box.innerHTML=`<div class="fishing-result fr2 ${r.ok?'ok':'miss'}"><div class="fishing-catch">${r.ok?itemIcon(r.item):'💦'}</div>
+        <div class="fr-text"><small>${r.ok?'낚았다!':'아쉬워요'}</small><h3>${esc(r.ok?F.ITEMS[r.item].name:'놓쳤습니다')}</h3>
+        <p>${r.ok?`${size?`<span class="fr-chip">📏 ${esc(size)}</span>`:''}${perfect?'<span class="fr-chip gold">⭐ 완벽하게 낚았어요</span>':''}`:esc(r.text)}</p></div>
+        <div class="fishing-row"><button class="primary" data-fish-again="1">다시 던지기</button><button data-command="close">그만하기</button></div></div>`;
       box.querySelector('[data-fish-again]').focus();
     };
     box.addEventListener('click',e=>{if(e.target.closest('[data-fish-again]'))window.GardenContent.fishingUI(box,S,obj.fishing,done);});
@@ -2002,8 +2011,15 @@
     }else if(obj.id==='wardrobe'){
       content=`<div class="list-card"><h3>정원사의 작업복</h3><p>개량 단계 ${S.upgrades.bag} / ${F.UPGRADES.bag.maxLevel} · 최대 기력 ${S.player.maxRp}</p><p>작업복과 농기구는 뒤뜰의 농기구 작업대에서 개량할 수 있습니다.</p></div><div class="list-card"><h3>장비 상태</h3><p>괭이 ${S.upgrades.hoe}단계 · 물뿌리개 ${S.upgrades.water}단계 · 작업 장갑 ${S.upgrades.fists}단계</p><p>현재 공격력 ${S.player.attack} · 최대 체력 ${S.player.maxHp}</p></div>`;
     }else if(obj.rest){
-      const rest=F.benchRestStatus(S);
-      content=`<div class="list-card"><h3>낮 휴식</h3><p>30분 동안 쉬고 기력을 최대 15 회복합니다. 같은 날 다시 쉴 수 있습니다.</p><p>현재 기력 ${Math.ceil(S.player.rp)} / ${S.player.maxRp}</p></div><div class="big-actions"><button class="primary" data-command="bench-rest" ${rest.ok?'':'disabled'}>${rest.ok?'30분 쉬기 · 기력 +'+Math.round(rest.recovered):rest.text}</button></div>`;
+      // 휴식: 작은 쉼터 카드(의자 그림 · 지금 기력 → 쉰 뒤 기력 · 큰 버튼)
+      const rest=F.benchRestStatus(S),rp=Math.ceil(S.player.rp),max=S.player.maxRp,gain=rest.ok?Math.round(rest.recovered):0,pct=v=>Math.max(0,Math.min(100,v/max*100));
+      content=`<div class="rest-card"><div class="rc-art" aria-hidden="true">🪑<span>☕</span></div>
+        <p class="rc-lead">잠깐 앉아서 숨을 돌릴까요?</p>
+        <div class="rc-bar"><i class="now" style="width:${pct(rp)}%"></i><i class="gain" style="left:${pct(rp)}%;width:${pct(gain)}%"></i></div>
+        <p class="rc-num"><b>기력 ${rp}</b>${gain?` → <b class="up">${rp+gain}</b>`:''} <small>/ ${max}</small></p>
+        <p class="rc-note">${rest.ok?'30분이 지나갑니다 · 하루에 몇 번이든 쉴 수 있어요':esc(rest.text)}</p>
+        <div class="big-actions"><button data-command="close">그냥 일어나기</button><button class="primary" data-command="bench-rest" ${rest.ok?'':'disabled'}>${rest.ok?`쉬기 · 기력 +${gain}`:'쉴 필요 없어요'}</button></div></div>`;
+      openModal('rest',obj.label.replace(' · 낮 휴식',''),content);return;
     }
     if(content)openModal('interior',obj.label,content);
   }
@@ -2061,7 +2077,7 @@
     }
   }
   async function restOnBench(){
-    if(transition||modalType!=='interior')return;
+    if(transition||!['interior','rest'].includes(modalType))return;
     const status=F.benchRestStatus(S);
     if(!status.ok){applyResult(status);return;}
     const r=await playRest(false);
@@ -2187,8 +2203,30 @@
       if(!m.objects.some(q=>q.id===id)&&F.canStand('hall3',x*T,y*T,0))m.objects.push({id,kind:'bed',x,y,label:o.label});
     }
   }
+  // 모든 벤치·소파·의자(식당 의자 제외)와 정원 찻상 옆 의자에서 앉아 쉴 수 있게: 앉는 자리 앞 바닥에 휴식 점을 둔다(한 번).
+  const SEAT_NAME=k=>/^gardenBench$/.test(k)?'정원 벤치':/bench/i.test(k)?'벤치':/sofa/i.test(k)?'소파':/chaise/i.test(k)?'긴 의자':/salonChair/.test(k)?'안락의자':'의자';
+  function addSeats(){
+    if(addSeats.done)return;addSeats.done=true;
+    for(const [mid,m] of Object.entries(F.MAPS)){
+      if(!m.objects||!m.solids)continue;
+      const spots=[];
+      for(const o of m.solids){
+        const k=o.kind||'';
+        if(k==='teaTable'){const y=o.y+o.h*.55;spots.push([o.x-.45,y,'정원 찻상 의자'],[o.x+o.w+.45,y,'정원 찻상 의자']);continue;}
+        if(!/bench|sofa|chaise|seat|chair/i.test(k)||/diningChair|workbench/i.test(k))continue;
+        spots.push([o.x+o.w/2,o.y+o.h+.35,SEAT_NAME(k)]);
+      }
+      let n=0;
+      for(const [x,y,name] of spots){
+        if(!F.canStand(mid,x*T,y*T,8))continue;
+        if(m.objects.some(q=>(q.rest||q.kind==='bed'||q.kind==='npc'||q.kind==='portal')&&Math.hypot(q.x-x,q.y-y)<1.4))continue;   // 이미 쉬는 자리·사람·문 바로 옆이면 두지 않는다
+        m.objects.push({id:`seat-${mid}-${n++}`,kind:'inspect',rest:true,x,y,label:`${name} · 낮 휴식`});
+      }
+    }
+    nearbyMap='';
+  }
   function nearby(){
-    fixBedSpot();
+    fixBedSpot();addSeats();
     if(nearbyMap!==S.mapId){nearbyMap=S.mapId;nearbyObjects=map().objects.filter(o=>o.kind!=='npc'&&!o.live).map(o=>({...o,x:o.x*T,y:o.y*T}));nearbyPortals=map().portals.map(p=>({...p,left:p.x*T,top:p.y*T,right:(p.x+p.w)*T,bottom:(p.y+p.h)*T,x:(p.x+p.w/2)*T,y:(p.y+p.h/2)*T,kind:'portal'}));}
     const d=DIR[S.player.face]||DIR.down;let best=null,bestDistance=0,bestScore=Infinity;
     const consider=(o,dist)=>{const score=dist-((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)*.35;if(score<bestScore){best=o;bestDistance=dist;bestScore=score;}};
@@ -2370,7 +2408,7 @@
     meyrin:['꺄악! 왜 때리십니까요?!','아야야, 안경 날아갈 뻔했습니다요!','저 아무것도 안 깼습니다요!'],
     tanaka:['호호호…… 아이고 허리야.','호호호. 젊은이는 힘이 넘치는군요.','호…… 차가 쏟아질 뻔했습니다.'],
     ciel:['……피니안. 지금 뭐 한 거야?','아파! 당주를 치는 정원사가 어디 있어!','세바스찬! ……아니, 됐어.'],
-    snake:['아파, 라고 에밀리가 말했어. ……나도 아파.','왜 때려, 라고 오스카가 물었어.','물어 버린다, 라고 키츠가 말했어. ……농담이야.'],
+    snake:['아파, 라고 에밀리가 말했어. ……나도 아파, 라고 와일드가 말했어.','왜 때려, 라고 오스카가 물었어.','물어 버린다, 라고 키츠가 말했어. ……농담이야, 라고 에밀리가 말했어.'],
     lizzy:['꺄! 피니, 왜 때려!','리본이 풀렸잖아!'],frances:['……좋은 주먹이다. 다시 해 보겠나?','자세가 틀렸다. 다시.'],
     soma:['아야! 왜 때려, 피니!','아그니! 피니가 때렸어!'],agni:['소마 님이 아니라 다행입니다.','좋은 힘입니다, 피니안 님.'],
     phipps:['……소년. 방금 그건 못 본 걸로 하지.','소매가 터졌다. ……꿰매 주지.'],grey:['오, 한판 하자는 거냐고~?','아프잖아~! 백작한테 이를 거야.'],

@@ -576,3 +576,39 @@ html.web-fullscreen #hud.ac .ac-phone,html.web-fullscreen #hud .quest-panel {rig
 #modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) .big-actions:has(> :nth-child(3)) {grid-template-columns:1fr}
 #modal .big-actions button.danger {--button:#c8553f;--under:#8f3626;background:#c8553f;color:#fff}
 #modal:is([data-view="saveconfirm"],[data-view="leaveconfirm"]) .notice {text-align:center;background:none;border:0;font-size:15.5px;line-height:1.55;padding:0}
+
+/* 낚시 결과: 밝은 종이 카드에 큰 글씨 */
+#modal[data-view="fishing"] #modalFeedback {display:none!important}
+#modal[data-view="fishing"] .fr2 {display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center;padding:20px 22px;border-radius:16px;background:#fbf3de;box-shadow:inset 0 0 0 3px #c9ad78}
+#modal[data-view="fishing"] .fr2 .fishing-catch {display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:radial-gradient(#d9f0f5,#9fd0dc);box-shadow:0 0 0 4px #fff,0 4px 0 4px #c9ad78;font-size:54px}
+#modal[data-view="fishing"] .fr2 .fishing-catch :is(.item-art,svg,img) {width:84px!important;height:84px!important}
+#modal[data-view="fishing"] .fr2.miss .fishing-catch {background:#e9e2d0;filter:grayscale(.3)}
+#modal[data-view="fishing"] .fr-text small {display:block;font-size:16px;color:#2f8a5f}
+.fr2.miss .fr-text small {color:#a3402f}
+#modal[data-view="fishing"] .fr2 .fr-text h3 {margin:2px 0 8px;font-size:30px;line-height:1.15;font-weight:400;color:#3a2c1c}
+.fr-text p {margin:0;display:flex;flex-wrap:wrap;gap:6px;font-size:16px;color:#4a3a28}
+.fr-chip {display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:99px;background:#fff;border:2px solid #dccba0;font-size:15px;color:#3a2c1c}
+.fr-chip.gold {background:#fff3c4;border-color:#e0a93a}
+#modal[data-view="fishing"] .fr2 .fishing-row {grid-column:1/-1;display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:4px}
+#modal[data-view="fishing"] .fr2 .fishing-row button {min-height:56px;font-size:18px;width:100%;justify-content:center}
+
+/* ================= 낮 휴식: 작은 쉼터 카드 ================= */
+#modal[data-view="rest"] .modal-card {width:min(420px,100%)!important;height:auto!important;padding-bottom:20px}
+#modal[data-view="rest"] .modal-card > header {justify-content:center;border-bottom:0;margin-bottom:0;padding-bottom:0}
+#modal[data-view="rest"] .modal-card > header::after,#modal[data-view="rest"] #modalTabs {display:none}
+#modal[data-view="rest"] .modal-card > header > div {text-align:center}
+#modal[data-view="rest"] #closeModal {position:absolute;right:14px;top:12px;transform:scale(.8)}
+.rest-card {display:grid;justify-items:center;gap:8px;text-align:center}
+.rc-art {position:relative;display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:radial-gradient(#fff6dc,#f1deb0);box-shadow:0 0 0 4px #fff,0 4px 0 4px #dcc896;font-size:48px}
+.rc-art span {position:absolute;right:-6px;bottom:4px;font-size:30px}
+.rc-lead {margin:4px 0 0;font-size:18px;color:#3a2c1c}
+.rc-bar {position:relative;width:100%;height:18px;border-radius:99px;background:#eadfc6;overflow:hidden;box-shadow:inset 0 2px 3px rgb(0 0 0 / .1)}
+.rc-bar i {position:absolute;top:0;bottom:0}
+.rc-bar .now {left:0;background:#4fae8c;border-radius:99px}
+.rc-bar .gain {background:repeating-linear-gradient(45deg,#a8e2c7 0 6px,#c9f0dc 6px 12px);animation:rcGlow 1s ease-in-out infinite alternate}
+@keyframes rcGlow {to{opacity:.55}}
+.rc-num {margin:0;font-size:20px;color:#3a2c1c}.rc-num b {font-weight:400}.rc-num .up {color:#2f8a5f}.rc-num small {font-size:14px;color:#8a714f}
+.rc-note {margin:0;font-size:13.5px;color:#8a714f}
+#modal[data-view="rest"] .big-actions {display:grid;grid-template-columns:1fr 1.4fr;gap:10px;width:100%;margin-top:8px}
+#modal[data-view="rest"] .big-actions button {min-height:54px;font-size:17px;width:100%;justify-content:center}
+@media (prefers-reduced-motion:reduce){.rc-bar .gain{animation:none}}

@@ -65,7 +65,31 @@
     const modal = document.getElementById('modal');
     if (modal && !modal.classList.contains('hidden')) return;
     if (!document.getElementById('dialogue')?.classList.contains('hidden')) return;
-    window.GardenUI?.open?.('panel:phone');
+    cur = 'bag'; window.GardenUI?.open?.('bag');   // 수첩을 열면 바로 가방. 다른 쪽은 위쪽 색인 탭으로 넘긴다.
+  }
+  // ── 색인 탭: 수첩의 모든 쪽 위에 늘 보인다 ──
+  let cur = 'bag';
+  const NOTE_VIEWS = new Set(['bag', 'journal', 'map', 'cook', 'panel']), NOTE_PANELS = new Set(['seedbook', 'biz', 'missions', 'ranch', 'phone']);
+  const TAB_COLOR = { bag: '#f2c98a', 'journal:quests': '#f4b6a6', 'journal:field': '#bfe0a8', 'journal:people': '#f3b8d0', 'journal:book': '#c9c3ee', map: '#a9d3ea', 'journal:feats': '#f6dd86', cook: '#f7c58f', 'journal:estate': '#d9c4a3' };
+  function strip() {
+    const modal = document.getElementById('modal'), card = modal?.querySelector('.modal-card'); if (!card) return;
+    const s = window.GardenScene?.state?.(), view = modal.dataset.view, show = !!s && !modal.classList.contains('hidden') && NOTE_VIEWS.has(view) && (view !== 'panel' || NOTE_PANELS.has(modal.dataset.panel));
+    let el = document.getElementById('nbStrip');
+    if (!show) { el?.remove(); return; }
+    // 다른 길(단축키·버튼)로 열린 쪽이면 거기에 맞춘다
+    if (view === 'bag') cur = 'bag'; else if (view === 'map') cur = 'map'; else if (view === 'cook') cur = 'cook';
+    else if (view === 'panel') cur = 'panel:' + modal.dataset.panel; else if (view === 'journal' && !cur.startsWith('journal:')) cur = 'journal:quests';
+    let ready = 0; try { ready = G.featsReady?.(s) || 0; } catch (_) {}
+    const rows = INDEX.filter(a => { try { return a[3](s); } catch (_) { return false; } });
+    const canEdit = ['garden', 'farmland'].includes(s.mapId) && (s.quests?.prepare || !s.tutorial?.enabled);
+    const html = rows.map(([k, n]) => `<button type="button" data-nb="${k}" class="${k === cur ? 'on' : ''}" style="--tab:${TAB_COLOR[k] || '#e6dcc0'}">${n}${k === 'journal:feats' && ready ? `<em class="nb-badge">${ready}</em>` : ''}</button>`).join('')
+      + (canEdit ? '<button type="button" data-nb="edit" style="--tab:#cfe6c4">정원 편집</button>' : '');
+    if (!el) { el = document.createElement('nav'); el.id = 'nbStrip'; el.className = 'nb-strip'; el.setAttribute('aria-label', '수첩 색인');
+      el.addEventListener('click', e => { const b = e.target.closest('[data-nb]'); if (!b) return; const k = b.dataset.nb;
+        if (k === 'edit') { document.getElementById('closeModal')?.click(); window.FarmEdit?.toggle(true); return; }
+        cur = k; window.GardenUI?.open?.(k); });
+      card.querySelector('header')?.after(el); }
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; el.querySelector('.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
   }
   if (hasDom) {
     const init = () => {
@@ -79,13 +103,15 @@
       // 의뢰 표시는 처음에 접어 둔다(한 번만)
       try { if (mode() === 'simple' && !localStorage.getItem('finny-ui-quest-folded')) { localStorage.setItem('finny-ui-quest-folded', '1'); const t = document.getElementById('questToggle'); if (t?.getAttribute('aria-expanded') === 'true') t.click(); } } catch (_) {}
       setInterval(tick, 400);
+      const modal = document.getElementById('modal');
+      if (modal) new MutationObserver(() => { try { strip(); } catch (e) { console.warn('nb-strip', e); } }).observe(modal, { attributes: true, attributeFilter: ['data-view', 'data-panel', 'class'] });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
     document.addEventListener('keydown', e => {
       if (e.code !== 'KeyP' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       const modal = document.getElementById('modal');
-      if (modal && !modal.classList.contains('hidden') && modal.dataset.panel === 'phone') { document.getElementById('closeModal')?.click(); e.preventDefault(); return; }
+      if (modal && !modal.classList.contains('hidden') && document.getElementById('nbStrip')) { /* 수첩이 열려 있으면 P로 닫는다 */ document.getElementById('closeModal')?.click(); e.preventDefault(); return; }
       if (window.GardenScene?.state?.() && document.getElementById('startScreen')?.classList.contains('hidden') && !window.GardenScene.busy()) { e.preventDefault(); open(); }
     });
   }

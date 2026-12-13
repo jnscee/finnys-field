@@ -225,7 +225,7 @@
   /* ================= 4. 여왕의 번견 의뢰 ================= */
   const week = s => Math.floor((s.day - 1) / 7);
   const MISSION_TEXT = {
-    hunt: (m) => `${{ woods: '뒷숲', deepwoods: '깊은 숲', maze: '검은 숲 미궁' }[m.map]}의 침입자 ${m.n}명 제압`,
+    hunt: (m) => `${{ woods: '뒷숲(야영지 포함)', deepwoods: '깊은 숲(폐허 포함)', maze: '검은 숲 미궁' }[m.map]}의 침입자 ${m.n}명 제압`,
     depth: m => `검은 숲 미궁 ${m.n}층까지 내려가기`,
     boss: m => `${BOSSES[m.n].name} 쓰러뜨리기 (미궁 ${m.n}층)`,
     defend: m => `${m.dayName} 밤 8시 이후 뒤뜰에 숨어드는 침입자 ${m.n}명 막기`
@@ -246,10 +246,11 @@
   }
   const missionsOpen = s => num(s.stats?.enemiesDefeated) >= 3;
   function missions(s) { const b = st(s); if (missionsOpen(s) && b.missions.week !== week(s)) makeMissions(s); return b.missions.list; }
+  const HUNT_AREA = { woods: ['woods', 'camp'], deepwoods: ['deepwoods', 'ruins'], maze: ['maze'] };
   function progress(s, e) {
     for (const m of missions(s)) {
       if (m.done) continue;
-      if (m.kind === 'hunt' && s.mapId === m.map) m.got++;
+      if (m.kind === 'hunt' && (HUNT_AREA[m.map] || [m.map]).includes(s.mapId)) m.got++;   // 같은 지역 안쪽 맵(야영지·폐허)에서 잡은 것도 센다
       if (m.kind === 'defend' && s.mapId === 'garden' && s.day === m.day && e.defender) m.got++;
       if (m.kind === 'boss' && e.bossFlag === 'mazeBoss' + m.n) m.got = 1;
       if (m.kind === 'depth') m.got = st(s).maze.best;
