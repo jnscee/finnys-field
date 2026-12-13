@@ -1452,11 +1452,13 @@
   const cookMinutes=r=>{const m=Math.min(60,10+10*Object.values(r.ingredients||{}).reduce((a,b)=>a+b,0));return window.GardenContent?.growth?.cookMinutes(S,m)??m;};
   const clockText=m=>{m=Math.max(0,Math.min(1440,m));const h=Math.floor(m/60),mm=String(m%60).padStart(2,'0');return `${h}:${mm}`;};
   let cookSel='';
+  // 가방 + 근처 보관 상자(chest-pull.js). 요리·작업대 화면의 재료 수.
+  const owned=k=>(S.inventory[k]||0)+(window.GardenContent?.chestPull?.nearCount(S,k)||0);
   function openCook(){
     const tab=COOK_TABS.some(t=>t[0]===modalTab)?modalTab:'all';
     const all=Object.values(F.RECIPES),known=all.filter(r=>F.recipeVisible(S,r)),locked=all.filter(r=>!F.recipeVisible(S,r)&&r.learn).sort((a,b)=>(a.learn.heart||0)-(b.learn.heart||0));
     const lateFor=r=>S.minutes+cookMinutes(r)>=1440;
-    const has=r=>Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n);
+    const has=r=>Object.entries(r.ingredients).every(([k,n])=>owned(k)>=n);
     const can=r=>has(r)&&S.player.rp>=r.rp&&!lateFor(r);
     const inTab=r=>tab==='all'||(tab==='can'?can(r):COOK_KIND(r)===tab);
     const list=tab==='locked'?[]:known.filter(inTab).sort((a,b)=>can(b)-can(a)||a.name.localeCompare(b.name,'ko'));
@@ -1472,7 +1474,7 @@
     let detail='<div class="cw-empty">왼쪽에서 조리법을 고르세요.</div>';
     if(r&&F.recipeVisible(S,r)){
       const it=F.ITEMS[r.id]||{},mins=cookMinutes(r),late=lateFor(r);
-      const rows=Object.entries(r.ingredients).map(([k,n])=>{const have=S.inventory[k]||0,ok=have>=n;return `<li class="${ok?'ok':'no'}">${itemIcon(k)}<span>${esc(F.ITEMS[k]?.name||k)}</span><b>${Math.min(have,99)} / ${n}</b><i>${px(ok?'ui_check':'ui_cross')}</i></li>`;}).join('');
+      const rows=Object.entries(r.ingredients).map(([k,n])=>{const have=owned(k),ok=have>=n;return `<li class="${ok?'ok':'no'}">${itemIcon(k)}<span>${esc(F.ITEMS[k]?.name||k)}</span><b>${Math.min(have,99)} / ${n}</b><i>${px(ok?'ui_check':'ui_cross')}</i></li>`;}).join('');
       const why=!has(r)?'재료가 모자랍니다':S.player.rp<r.rp?'기력이 모자랍니다':late?'오늘은 너무 늦었습니다':'';
       detail=`<div class="cw-hero">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><p>${esc((it.description||'').replace(/^체력 \d+ · 기력 \d+ 회복\.\s*/,''))}</p></div></div>
         <div class="cw-stats">${it.hp?`<span class="hp">${px('ui_heart')}체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">${px('ui_energy')}기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">${px('ui_energy')}기력 −${r.rp}</span><span class="time">${px('ui_clock')}${mins}분</span></div>
@@ -1495,7 +1497,7 @@
   let cooking=false;
   function cookingFx(id){
     const r=F.RECIPES[id];if(cooking||!r)return;
-    const can=Object.entries(r.ingredients).every(([k,n])=>(S.inventory[k]||0)>=n)&&S.player.rp>=r.rp;
+    const can=Object.entries(r.ingredients).every(([k,n])=>owned(k)>=n)&&S.player.rp>=r.rp;
     if(S.minutes+cookMinutes(r)>=1440){toast('오늘은 너무 늦었습니다. 내일 요리하세요.','error');return;}
     if(!can){applyResult(F.craft(S,id),{sound:'cook'});openCook();return;}
     cooking=true;const box=document.querySelector('#modal .modal-card')||$('modal');
@@ -1530,7 +1532,7 @@
   function upgradeCard(u){
     const lv=S.upgrades[u.id]||0;
     const cost=u.cost*(lv+1),materials=Object.fromEntries(Object.entries(u.materials).map(([k,n])=>[k,n*(lv+1)]));
-    const can=lv<u.maxLevel&&(u.id==='satchel'||S.gold>=cost&&Object.entries(materials).every(([k,n])=>(S.inventory[k]||0)>=n));   // 가방은 모자라도 눌러서 메이린에게 필요한 재료를 듣는다
+    const can=lv<u.maxLevel&&(u.id==='satchel'||S.gold>=cost&&Object.entries(materials).every(([k,n])=>owned(k)>=n));   // 가방은 모자라도 눌러서 메이린에게 필요한 재료를 듣는다
     return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${u.description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${coin(cost)} · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
   }
   function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${coin(S.gold)}</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${window.GardenContent?.chestBench?.(S,itemIcon)||''}${window.GardenContent?.weaponBench?.(S,itemIcon)||''}${window.GardenContent?.trapBench?.(S,itemIcon)||''}${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
