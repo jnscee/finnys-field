@@ -78,7 +78,7 @@
     { id: 'bard_soup', from: '바르도', title: '남은 빵', when: s => rel(s, 'bard') >= 20, gift: { bread: 2 },
       body: '피니, 네 채소로 끓인 수프가 인기였어. 빵은 네 몫으로 두 개 남겨 뒀어. 굳기 전에 먹어.' },
     { id: 'meyrin_seed', from: '메이린', title: '린넨실에서 찾은 것', when: s => rel(s, 'meyrin') >= 20, gift: { rose_seed: 2 },
-      body: '피니 씨! 지난번에 도와주신 덕분에 린넨을 한 장도 안 떨어뜨렸습니다요. 서랍에서 장미 씨앗을 찾아서 넣어 둡니다요!' },
+      body: '피니! 지난번에 도와주신 덕분에 린넨을 한 장도 안 떨어뜨렸습니다요. 서랍에서 장미 씨앗을 찾아서 넣어 둡니다요!' },
     { id: 'tanaka_tea', from: '타나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 20, gift: { tea: 2 },
       body: '호호호. 좋은 찻잎이 들어와서 조금 나눕니다. 일하다가 쉴 때 드시지요.' },
     { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 20, gold: 144,

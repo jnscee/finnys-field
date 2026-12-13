@@ -30,9 +30,18 @@ assert(said('ciel').every(t => /고모님/.test(t) || !/습니다|세요/.test(t
 
 const voiceTest = require('node:test');
 const snakeTail = /, 라고 (?:(?:오스카|에밀리|워즈워스|와일드|괴테|키츠|브론테)가|단이) (?:말했어|물었어)\.$/;
+const wrongAddress = {
+  sebastian: /타나카(?! 씨)|피니(?:안| 씨| 군)|(?:바르도|메이린|스네이크) 씨/,
+  tanaka: /(?:세바스찬|바르도|스네이크|피니)(?! 군)|메이린(?! 양)|(?:군 군|양 양)/,
+  bard: /할아버지|타나카(?! 씨)|피니(?:안| 씨| 군)|(?:세바스찬|메이린|스네이크) 씨/,
+  meyrin: /(?:세바스찬|바르도|스네이크|타나카)(?! 씨)|피니(?:안| 씨| 군)/,
+  finnian: /(?:세바스찬|바르도|스네이크|타나카|메이린)(?! 씨)/,
+  snake: /타나카(?! 씨)|피니(?:안| 씨| 군)|(?:세바스찬|바르도|메이린) 씨/
+};
 function verifyVoice(id,raw){
   const text=String(raw).replace(/^\[[^\]]+\]\s*/,'');
   assert.doesNotMatch(text,/캄파니아|침몰|서커스|잭 더 리퍼|여장|살인 사건/);
+  if (wrongAddress[id]) assert.doesNotMatch(text,wrongAddress[id],id+' 호칭 · '+text);
   if (id==='tanaka') {
     assert.match(text,/^호호호/);
     assert.doesNotMatch(text,/피니안|피니 군[는가를와]|피니(?! 군)/);
@@ -219,4 +228,44 @@ voiceTest('직접 말을 걸기 전의 전령 이벤트에서만 첫 서신을 �
   } finally {
     S = saved; window.GardenUI = ui;
   }
+});
+
+voiceTest('비와 폭풍에는 전 시간대에 우천 인사만 선택하고 다시 걸면 유지', () => {
+  for (const [weather, sky] of [['rain','rain'],['rain','storm'],['sunny','storm']]) {
+    const s=F.newGame(); s.day=3; G.ensure(s).sky=sky; s.weather=weather;
+    for (const [id,d] of Object.entries(G.CHATTER)) {
+      for (const [slot,t] of Object.entries({m:540,a:840,e:1140,n:1320})) {
+        s.minutes=t;
+        const timed=G.CHATTER_RAIN[id][slot];
+        assert.ok(timed.length,id+' '+slot);
+        for(let i=0;i<8;i++){
+          if(s.content.chatter?.slot) delete s.content.chatter.slot[id];
+          const line=G.chatterLine(s,id);
+          assert.ok([...d.r,...timed].includes(line),id+' '+slot+' '+line);
+          assert.equal(G.chatterLine(s,id),line);
+        }
+      }
+    }
+  }
+});
+
+voiceTest('비 오는 날 예전 세이브의 맑은 날 인사만 다시 뽑고 저장 후에도 유지', () => {
+  const s=F.newGame(); s.day=3; s.minutes=540; s.weather='rain'; s.quests.prepare=true;
+  const c=G.ensure(s); c.sky='rain';
+  const i=G.CHATTER.sebastian.t[0].findIndex(t=>t.includes('오늘 날씨가 좋아서'));
+  assert.ok(i>=0);
+  c.chatter={slot:{sebastian:{day:3,slot:'m',rain:true,key:'t.0.'+i}}};
+  const h=window.Household.hello(s,'sebastian');
+  assert.ok([...G.CHATTER.sebastian.r,...G.CHATTER_RAIN.sebastian.m].includes(h),h);
+  assert.equal(window.Household.hello(JSON.parse(JSON.stringify(s)),'sebastian'),h);
+  s.weather='sunny'; c.sky='clear';
+  assert.notEqual(window.Household.hello(s,'sebastian'),h);
+});
+
+voiceTest('3일 차 바르도의 도구 개량 수업은 뒤뜰 작업대를 안내', () => {
+  const s=F.newGame(); s.day=3; s.tutorial={enabled:true,seen:{}}; s.quests.prepare=true;
+  const lesson=window.GardenTutorial.lessonFor(s,'bard');
+  assert.equal(lesson.id,'tools');
+  assert.match(lesson.lines.join(' '),/뒤뜰 정원.*농기구 작업대.*도구 개량/);
+  assert.doesNotMatch(lesson.lines.join(' '),/3층/);
 });

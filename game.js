@@ -197,7 +197,7 @@
   function hudHTML(id,value){if(hudCache[id]!==value){$(id).innerHTML=value;hudCache[id]=value;}}
   function hudWidth(id,value){const key=id+':width';if(hudCache[key]!==value){$(id).style.width=value;hudCache[key]=value;}}
   function focusWorld(){$('world').focus({preventScroll:true});}
-  function clearInput(){field?.reset();keys={};moveOrder=[];joystick={x:0,y:0};mouseHeld=false;interactHeld=false;pendingTool=null;pendingInteraction=null;lastToolTarget='';lastInteractionTarget='';interactionCooldown=0;wheelAmount=0;}
+  function clearInput(){stopFootsteps();field?.reset();keys={};moveOrder=[];joystick={x:0,y:0};mouseHeld=false;interactHeld=false;pendingTool=null;pendingInteraction=null;lastToolTarget='';lastInteractionTarget='';interactionCooldown=0;wheelAmount=0;}
   const DIR = {down:{x:0,y:1},up:{x:0,y:-1},left:{x:-1,y:0},right:{x:1,y:0}};
   const MOVE_KEYS = {KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
   const paused = () => window.finnyPaused || !started || !!modalType || !!dialogue || transition || !!$('endingCard') || document.hidden;
@@ -498,13 +498,13 @@
     envelope(osc,bus,start,duration,volume,.005);
     osc.start(start);osc.stop(start+duration+.006);
   }
-  function rustle(cutoff,duration,volume,delay=0){
+  function rustle(cutoff,duration,volume,delay=0,bus=effectBus){
     const source=audioContext.createBufferSource(), filter=audioContext.createBiquadFilter();
     const start=audioContext.currentTime+delay;
     source.buffer=rustleBuffer;
     filter.type='lowpass';filter.frequency.setValueAtTime(cutoff,start);
     filter.frequency.exponentialRampToValueAtTime(cutoff*.34,start+duration);
-    source.connect(filter);envelope(filter,effectBus,start,duration,volume,.009);
+    source.connect(filter);envelope(filter,bus,start,duration,volume,.009);
     source.start(start);source.stop(start+duration);
   }
   /* ===== 환경음 · 발소리 =====
@@ -539,17 +539,27 @@
     }catch(_){}
     if(amb.surf.size>4000)amb.surf.clear();amb.surf.set(key,kind);return kind;
   }
+  // 대화와 메뉴에서는 update() 자체가 쉬므로 입력을 비울 때 발소리도 즉시 끊는다.
+  // 이미 예약된 합성음과 빗물 튀는 소리까지 보행 전용 출력에서만 분리한다.
+  function stopFootsteps(){
+    if(!amb.stepBus)return;
+    amb.stepBus.disconnect();
+    if(amb.step){amb.step.src.stop();amb.step=null;}
+    amb.stepBus=null;amb.stepT=0;amb.surfT=0;
+  }
   function footstep(kind,wet){
+    const thud=(freq,dur,vol,delay,end,type)=>note(freq,dur,vol,delay,end,type,amb.stepBus);
+    const scuff=(freq,dur,vol,delay)=>rustle(freq,dur,vol,delay,amb.stepBus);
     const v=.9+Math.random()*.2;
     switch(kind){
-      case 'grass':rustle(2600*v,.09,.034);rustle(5200*v,.05,.012,.02);break;
-      case 'stone':note(190*v,.035,.035,0,150,'triangle');rustle(4800*v,.03,.02);break;
-      case 'dirt':note(105*v,.05,.04,0,80,'sine');rustle(1100*v,.07,.03);break;
-      case 'wood':note(150*v,.06,.05,0,110,'triangle');note(330*v,.02,.012,.01);break;
-      case 'carpet':rustle(700*v,.06,.025);note(90*v,.04,.02);break;
-      case 'tile':note(240*v,.03,.032,0,200,'triangle');note(820*v,.015,.01,.005);break;
+      case 'grass':scuff(2600*v,.09,.034);scuff(5200*v,.05,.012,.02);break;
+      case 'stone':thud(190*v,.035,.035,0,150,'triangle');scuff(4800*v,.03,.02);break;
+      case 'dirt':thud(105*v,.05,.04,0,80,'sine');scuff(1100*v,.07,.03);break;
+      case 'wood':thud(150*v,.06,.05,0,110,'triangle');thud(330*v,.02,.012,.01);break;
+      case 'carpet':scuff(700*v,.06,.025);thud(90*v,.04,.02);break;
+      case 'tile':thud(240*v,.03,.032,0,200,'triangle');thud(820*v,.015,.01,.005);break;
     }
-    if(wet&&kind!=='wood'&&kind!=='carpet'&&kind!=='tile')rustle(4200*v,.07,.016,.01);
+    if(wet&&kind!=='wood'&&kind!=='carpet'&&kind!=='tile')scuff(4200*v,.07,.016,.01);
   }
   // 빗소리: 아미가 준 녹음(rain-sound.js)을 아주 작게 반복한다. 비가 처음 올 때 한 번만 불러온다.
   // 발소리 녹음(step-sounds.js): 걷는 동안 바닥에 맞는 소리를 은은하게 반복한다. 불러오기 전에는 합성 발소리를 쓴다.
@@ -562,14 +572,17 @@
   }
   const STEP_GAIN={dirt:.09,grass:.07,shoe:.055,stone:.065,rug:.08};
   function stepSurface(kind,inside){return kind==='dirt'?'dirt':kind==='carpet'?'rug':inside||kind==='wood'||kind==='tile'?'shoe':kind==='stone'?'stone':'grass';}   // 바깥 돌길은 돌길 소리
-  function stepLoop(kind,moving,run,soft){
+  function stepLoop(kind,run){
     const bank=stepBank();if(!bank)return false;
     const t=audioContext.currentTime,cur=amb.step;
-    if(cur&&(cur.kind!==kind||!moving)){cur.g.gain.setTargetAtTime(.0001,t,moving?.12:.06);if(cur.kind!==kind||!moving){const old=cur;setTimeout(()=>{try{old.src.stop();}catch(_){}},600);amb.step=null;}}
-    if(!moving||!bank[kind])return true;
-    if(!amb.step){const src=audioContext.createBufferSource(),lp=audioContext.createBiquadFilter(),g=audioContext.createGain();src.buffer=bank[kind];src.loop=true;lp.type='lowpass';lp.frequency.value=soft?1500:14000;g.gain.value=.0001;src.connect(lp);lp.connect(g);g.connect(effectBus);src.start(0,Math.random()*bank[kind].duration);amb.step={kind,src,g,lp};}
+    if(cur&&cur.kind!==kind){
+      cur.g.gain.setTargetAtTime(.0001,t,.025);
+      cur.src.stop(t+.12);
+      amb.step=null;
+    }
+    if(!bank[kind])return false;
+    if(!amb.step){const src=audioContext.createBufferSource(),lp=audioContext.createBiquadFilter(),g=audioContext.createGain();src.buffer=bank[kind];src.loop=true;lp.type='lowpass';lp.frequency.value=14000;g.gain.value=.0001;src.connect(lp);lp.connect(g);g.connect(amb.stepBus);src.start(0,Math.random()*bank[kind].duration);amb.step={kind,src,g,lp};}
     amb.step.src.playbackRate.setTargetAtTime(run?1.08:.86,t,.1);
-    amb.step.lp.frequency.setTargetAtTime(soft?1500:14000,t,.1);
     amb.step.g.gain.setTargetAtTime((STEP_GAIN[kind]||.22)*(run?1:.8),t,.08);
     return true;
   }
@@ -590,16 +603,31 @@
   function chirp(){const base=2300+Math.random()*1300,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)note(base*(1+i*.04),.07,.007,i*.11,base*(1.25+Math.random()*.2),'sine');}
   function crickets(){const f=4100+Math.random()*500;for(let i=0;i<3;i++)note(f,.03,.0035,i*.06,f,'sine');}
   window.GardenAudio={surface:()=>{amb.surf.clear();return surfaceAt();},samples:()=>amb.last};
+  function updateFootsteps(dt,inside,wet){
+    if(!S.player.moving||paused()||cutscene){stopFootsteps();return;}
+    if(!amb.stepBus){amb.stepBus=audioContext.createGain();amb.stepBus.connect(effectBus);}
+    const run=!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR);
+    amb.surfT=(amb.surfT||0)-dt;
+    if(amb.surfT<=0){
+      amb.raw=surfaceAt();amb.surfKind=stepSurface(amb.raw,inside);amb.surfT=.15;
+    }
+    const recorded=stepLoop(amb.surfKind,run);
+    amb.stepT-=dt;
+    if(amb.stepT<=0){
+      if(!recorded)footstep(amb.raw,wet);
+      else if(wet)rustle(4200,.07,.01,.01,amb.stepBus);
+      amb.stepT=run?.3:.42;
+    }
+  }
   function ambience(dt){
-    if(!started)return;
-    if(!ambOK()){if(amb.rain&&audioContext)amb.rain.g.gain.setTargetAtTime(.0001,audioContext.currentTime,.2);if(amb.step&&audioContext)amb.step.g.gain.setTargetAtTime(.0001,audioContext.currentTime,.05);return;}
+    if(!started||!ambOK()){
+      stopFootsteps();
+      if(amb.rain&&audioContext)amb.rain.g.gain.setTargetAtTime(.0001,audioContext.currentTime,.2);
+      return;
+    }
     const map=F.MAPS[S.mapId]||{},inside=!!map.interior,rain=S.weather==='rain',m=S.minutes,night=m>=1140||m<300;
     rainLoop(rain,inside);
-    // 발소리: 달리면 빠르게, 걸으면 느리게
-    {const moving=S.player.moving&&!modalType&&!dialogue,run=!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR);
-      if(moving){amb.surfT=(amb.surfT||0)-dt;if(amb.surfT<=0||!amb.surfKind){const raw=surfaceAt();amb.surfKind=stepSurface(raw,inside);amb.surfSoft=false;amb.surfT=.15;}}
-      if(!stepLoop(amb.surfKind||'grass',moving,run,amb.surfSoft)){if(moving){amb.stepT-=dt;if(amb.stepT<=0){footstep(surfaceAt(),rain&&!inside);amb.stepT=run?.3:.42;}}else amb.stepT=.08;}
-      else if(moving&&rain&&!inside){amb.stepT-=dt;if(amb.stepT<=0){rustle(4200,.07,.01,.01);amb.stepT=run?.3:.42;}}}
+    updateFootsteps(dt,inside,rain&&!inside);
     if(!inside&&!rain){
       if(!night&&m>=330){amb.birdT-=dt;if(amb.birdT<=0){chirp();amb.birdT=3+Math.random()*8;}}
       if(night){amb.bugT-=dt;if(amb.bugT<=0){crickets();amb.bugT=.7+Math.random()*1.2;}}
@@ -1259,7 +1287,7 @@
     };
     choices.push(...actions.filter(b=>!gifts.includes(b)).map(asChoice));
     // 첫 메뉴는 세 가지로 줄인다: 이야기 나누기 / 의뢰(나머지 전부) / 대화 마치기.
-    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기','저택 정비','여왕의 번견 의뢰'].includes(c.text)),social=choices.filter(c=>c.social),events=choices.filter(c=>c.event),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)&&!c.social&&!c.event),top=[...events];   // 이야기 이벤트(낚싯대 빌리기 같은 것)는 첫 메뉴에 바로 보인다
+    const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기','저택 정비'].includes(c.text)),social=choices.filter(c=>c.social),events=choices.filter(c=>c.event),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)&&!c.social&&!c.event),top=[...events];   // 이야기 이벤트(낚싯대 빌리기 같은 것)는 첫 메뉴에 바로 보인다
     if(talk)top.push(talk);
     if(social.length)top.push({text:'함께하기',run:()=>{showDialogue(npc,hello,null,[...social,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
@@ -3141,6 +3169,7 @@
         if(paused())break;
       }
       const isPaused=paused();
+      if(isPaused||cutscene)stopFootsteps();
       if(!isPaused){for(let i=effects.length-1;i>=0;i--){const ef=effects[i];if(ef.follow&&!ef.follow.gone){ef.x=ef.follow.x;ef.y=ef.follow.y-(ef.lift||0);}effects[i].age+=dt;if(effects[i].age>=effects[i].maxAge)effects.splice(i,1);}shake=Math.max(0,shake-dt*30);}
       const marks=started&&targetMarkers&&!modalType&&!dialogue&&!cutscene,aim=marks?field?.aim():null;
       const target=marks?(field?.pointing?aim:activePlot()):null;
@@ -3409,7 +3438,7 @@
       if(d.upgrade==='satchel'){
         if(modalType!=='npc'||modalTab!=='meyrin')return;
         {const u=F.UPGRADES.satchel,lv=S.upgrades.satchel||0,need=Object.entries(u.materials).filter(([,n])=>n>0).map(([k,n])=>[k,n*(lv+1)]);
-          if(lv<u.maxLevel&&(need.some(([k,n])=>(S.inventory[k]||0)<n)||S.gold<u.cost*(lv+1))){sfx('error');closeModal();showDialogue('meyrin',['피니 씨, 안주머니를 덧대려면 재료가 있어야 합니다요! '+need.map(([k,n])=>`${F.ITEMS[k].name} ${n}개`).join(', ')+'에 수선비 '+coin(u.cost*(lv+1))+'입니다요.','……지금 가진 걸로는 부족합니다요. 다 모아 오시면 바로 꿰매 드리겠습니다요!'],()=>openNPC('meyrin'));return;}}
+          if(lv<u.maxLevel&&(need.some(([k,n])=>(S.inventory[k]||0)<n)||S.gold<u.cost*(lv+1))){sfx('error');closeModal();showDialogue('meyrin',['피니, 안주머니를 덧대려면 재료가 있어야 합니다요! '+need.map(([k,n])=>`${F.ITEMS[k].name} ${n}개`).join(', ')+'에 수선비 '+coin(u.cost*(lv+1))+'입니다요.','……지금 가진 걸로는 부족합니다요. 다 모아 오시면 바로 꿰매 드리겠습니다요!'],()=>openNPC('meyrin'));return;}}
         if(applyResult(F.upgrade(S,'satchel'),{sound:'quest'})){
           closeModal();
           showDialogue('meyrin',['자, 피니! 안주머니를 하나 더 달았습니다요. 이제 '+F.bagCapacity(S)+'칸입니다요!'],()=>openNPC('meyrin'));
