@@ -472,3 +472,79 @@ html.web-fullscreen #hud.ac .ac-phone,html.web-fullscreen #hud .quest-panel {rig
 #modal .fg2 .fg-gauge {width:18px}
 /* 낚시의 초록 칸: 힘 겨루기 미니게임(.fg-power .fg-bar)의 스타일이 같은 이름에 덮어쓰던 것을 되돌린다 */
 #modal .fg2 .fg-meter .fg-bar {position:absolute;width:auto;left:5px;right:5px;border:0;border-radius:10px;overflow:visible}
+
+/* ================= 낚시 전용 화면: 수첩이 아니라 연못가 나무 데크 ================= */
+#modal[data-view="fishing"] .modal-shade {background:radial-gradient(ellipse at 50% 60%,rgb(20 60 75 / .35),rgb(8 24 32 / .72))}
+#modal[data-view="fishing"] .modal-card {width:min(760px,100%)!important;height:auto!important;padding:0 18px 18px!important;border-radius:22px;
+  background:repeating-linear-gradient(90deg,#8a5f3a 0 58px,#7d5532 58px 60px),#8a5f3a;
+  box-shadow:0 0 0 4px #4f3420,0 10px 0 4px #3a2616,0 26px 50px rgb(0 0 0 / .45);animation:fishIn .25s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes fishIn {from{transform:translateY(30px);opacity:0}}
+#modal[data-view="fishing"] .modal-card::before {display:none}
+#modal[data-view="fishing"] .modal-card > header {margin:0 -18px 12px;padding:12px 18px 8px;border-bottom:0;background:none}
+#modal[data-view="fishing"] .modal-card > header::after {display:none}
+#modal[data-view="fishing"] #modalEyebrow {display:none}
+#modal[data-view="fishing"] .modal-card h2 {display:inline-block;padding:4px 16px 5px 40px;border-radius:10px;background:#f6e7c4;color:#4f3420;font-size:19px;box-shadow:0 3px 0 #c9ad78;position:relative}
+#modal[data-view="fishing"] .modal-card h2::before {content:"🎣";position:absolute;left:12px;top:3px;font-size:18px}
+#modal[data-view="fishing"] #closeModal {--button:#f6e7c4;--under:#c9ad78;--text:#4f3420}
+#modal[data-view="fishing"] #modalContent {padding:0;overflow:visible}
+#modal[data-view="fishing"] .fg2 {grid-template-columns:minmax(0,1fr) 250px!important;gap:14px!important;align-items:stretch}
+/* 연못 */
+#modal[data-view="fishing"] .fg2 .fg-water {min-height:330px;border-radius:16px;box-shadow:inset 0 0 0 4px #4f3420,inset 0 10px 24px rgb(0 0 0 / .25);
+  background:
+    radial-gradient(ellipse 46px 14px at 18% 78%,#2f7a4a 0 60%,transparent 62%),radial-gradient(ellipse 34px 11px at 84% 22%,#3a8a56 0 60%,transparent 62%),
+    radial-gradient(ellipse 60px 60px at 50% 46%,rgb(255 255 255 / .22) 0 40%,transparent 60%),
+    linear-gradient(#7cc3d2,#3f8fa6 40%,#1f5d74)}
+#modal[data-view="fishing"] .fg2 .fg-water::before,#modal[data-view="fishing"] .fg2 .fg-water::after {content:"";position:absolute;width:44px;height:14px;border-radius:50%;background:rgb(10 40 55 / .35);filter:blur(1px);animation:fishSwim 9s linear infinite}
+#modal[data-view="fishing"] .fg2 .fg-water::before {left:-50px;top:68%}
+#modal[data-view="fishing"] .fg2 .fg-water::after {left:-50px;top:30%;width:30px;height:10px;animation-duration:13s;animation-delay:-5s}
+@keyframes fishSwim {to{transform:translateX(620px)}}
+#modal[data-view="fishing"] .fg2.reeling .fg-water::before,#modal[data-view="fishing"] .fg2.reeling .fg-water::after {display:none}
+#modal[data-view="fishing"] .fg2 .fg-water {align-items:center;gap:14px}
+#modal[data-view="fishing"] .fg2.reeling .fg-meter {width:92px;height:296px}
+#modal[data-view="fishing"] .fg2.reeling .fg-gauge {width:26px;height:296px;border-radius:13px}
+#modal[data-view="fishing"] .fg2 .fg-fish {width:54px;height:54px;margin:0 0 -27px -27px}
+#modal[data-view="fishing"] .fg2 .fg-fish :is(.item-art,svg,img) {width:50px!important;height:50px!important}
+.fg-glabel {display:none}
+#modal[data-view="fishing"] .fg2.reeling .fg-glabel {display:block;position:absolute;right:calc(50% - 118px);top:8px;font-size:12px;color:#eafaff;text-shadow:0 1px 0 #123a47;writing-mode:vertical-rl;letter-spacing:.1em}
+/* 오른쪽 안내판 */
+#modal[data-view="fishing"] .fg2 .fg-side {align-content:start;gap:10px;padding:14px;border-radius:16px;background:#fbf3de;box-shadow:inset 0 0 0 3px #c9ad78}
+.fg-steps {list-style:none;margin:0;padding:0;display:grid;gap:5px;counter-reset:fs}
+.fg-steps li {counter-increment:fs;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:15px;color:#a08a66;background:#f1e6c8}
+.fg-steps li::before {content:counter(fs);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#d9c9a6;color:#fff;font-size:13px}
+#modal .fg2:not(.bite):not(.reeling) .fg-steps li:nth-child(1),#modal .fg2.bite .fg-steps li:nth-child(2),#modal .fg2.reeling .fg-steps li:nth-child(3) {background:#2f8a5f;color:#fff;font-size:17px}
+#modal .fg2:not(.bite):not(.reeling) .fg-steps li:nth-child(1)::before,#modal .fg2.bite .fg-steps li:nth-child(2)::before,#modal .fg2.reeling .fg-steps li:nth-child(3)::before {background:#fff;color:#2f8a5f}
+#modal .fg2.bite .fg-steps li:nth-child(2) {background:#e2553f;animation:fgPulse .4s ease-in-out infinite alternate}
+#modal .fg2.bite .fg-steps li:nth-child(2)::before {color:#e2553f}
+#modal[data-view="fishing"] .fg2 .fg-say {font-size:16px;padding:10px 12px;min-height:3.2em;border-radius:12px}
+#modal[data-view="fishing"] .fg2 .fg-say::before {display:none}
+#modal[data-view="fishing"] .fg2 .fg-btn {min-height:68px;font-size:21px}
+#modal[data-view="fishing"] .fg2.bite .fg-btn {--button:#e2553f;--under:#a83a28}
+#modal[data-view="fishing"] .fg2 .fg-keys {font-size:13px}
+#modal[data-view="fishing"] #modalFeedback {background:#f6e7c4;color:#4f3420}
+@media (max-width:640px),(max-height:520px){
+  #modal[data-view="fishing"] .fg2 {grid-template-columns:minmax(0,1fr) 200px!important}
+  #modal[data-view="fishing"] .fg2 .fg-water {min-height:210px}
+  #modal[data-view="fishing"] .fg2.reeling :is(.fg-meter,.fg-gauge) {height:190px}
+  .fg-steps li {padding:3px 8px;font-size:13px}
+  #modal[data-view="fishing"] .fg2 .fg-keys {display:none}
+  #modal[data-view="fishing"] .fg2 .fg-btn {min-height:52px}
+}
+@media (max-width:480px){#modal[data-view="fishing"] .fg2 {grid-template-columns:1fr!important}}
+@media (prefers-reduced-motion:reduce){#modal[data-view="fishing"] .fg2 .fg-water::before,#modal[data-view="fishing"] .fg2 .fg-water::after{animation:none}}
+#modal[data-view="fishing"] .fg2.reeling .fg-glabel {writing-mode:horizontal-tb;right:auto;left:calc(50% + 34px);top:auto;bottom:1px;letter-spacing:0;white-space:nowrap}
+#modal[data-view="fishing"] .fg2.bite .fg-btn {background:#e2553f!important;box-shadow:0 5px 0 #a83a28!important;color:#fff}
+#modal[data-view="fishing"] .modal-card {margin-bottom:0!important;max-height:calc(100dvh - 12px)}
+@media (max-height:520px){
+  #modal[data-view="fishing"] .modal-card {padding:0 12px 10px!important}
+  #modal[data-view="fishing"] .modal-card > header {margin:0 -12px 4px;padding:6px 12px 2px}
+  #modal[data-view="fishing"] .modal-card h2 {font-size:15px;padding:2px 12px 3px 34px}
+  #modal[data-view="fishing"] .fg2 .fg-water {min-height:min(230px,calc(100dvh - 120px))}
+  #modal[data-view="fishing"] .fg2.reeling :is(.fg-meter,.fg-gauge) {height:min(196px,calc(100dvh - 156px))}
+  #modal[data-view="fishing"] .fg2 .fg-side {padding:8px;gap:6px}
+  .fg-steps {grid-template-columns:repeat(3,1fr);gap:4px}
+  .fg-steps li {padding:3px 4px;font-size:11.5px!important;gap:4px;justify-content:center}
+  .fg-steps li::before {width:16px;height:16px;font-size:11px}
+  #modal[data-view="fishing"] .fg2 .fg-say {font-size:14px;padding:7px 9px;min-height:2.9em}
+  #modal[data-view="fishing"] .fg2 .progress-copy {font-size:11.5px}
+}
+@media (max-height:520px){.fg-steps li {white-space:nowrap}.fg-steps li::before {display:none}}

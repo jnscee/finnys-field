@@ -856,9 +856,9 @@
       <div class="fg-water">
         <div class="fg-scene"><div class="fg-float"></div><div class="fg-ripple"></div><b class="fg-bang">!</b></div>
         <div class="fg-meter" aria-hidden="true"><div class="fg-bar"></div><div class="fg-fish">${window.itemIcon ? window.itemIcon(c.fish) : (I[c.fish]?.icon || '🐟')}</div></div>
-        <div class="fg-gauge" aria-hidden="true"><i></i></div>
+        <div class="fg-gauge" aria-hidden="true"><i></i></div><span class="fg-glabel" aria-hidden="true">잡는 힘</span>
       </div>
-      <div class="fg-side"><p class="fishing-hint fg-say">찌를 던졌습니다. 입질을 기다리세요…</p>
+      <div class="fg-side"><ol class="fg-steps" aria-hidden="true"><li>기다리기</li><li>낚아채기</li><li>버티기</li></ol><p class="fishing-hint fg-say">찌를 던졌습니다. 입질을 기다리세요…</p>
         <div class="fg-keys"><kbd>Space</kbd><kbd>X</kbd><span class="fg-keytext">찌에 <b>!</b>가 뜨면 누르세요</span></div>
         <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −${(window.GardenContent?.growth?.fishRp(s) ?? 4)} · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
     const $ = q => box.querySelector(q), say = $('.fg-say'), barEl = $('.fg-bar'), fishEl = $('.fg-fish'), gauge = $('.fg-gauge i'), root = $('.fg2'), btn = $('.fg-btn');

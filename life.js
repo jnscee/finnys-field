@@ -142,7 +142,7 @@
   }
   function slot(s, id) {
         if (id === 'sebastian' && !(s.content?.tale?.seen?.week7 || s.day > 14)) return sebWalk(s);
-        if (id !== 'sebastian' && !(F.opened(s) || num(s.day) >= 2)) return null;   // 다른 사람들은 둘째 날부터 일과대로 움직인다   // 다른 사람들은 둘째 날부터 일과대로 움직인다   // 세바스찬은 첫 일주일 동안 뒤뜰에서 지켜보다가, 「첫 일주일」 뒤부터 제 일을 하러 간다
+        // 메이린·바르도·타나카·시엘은 첫날부터 일과대로 움직인다(세바스찬만 첫 주 특별 일정).
     const table = s.weather === 'rain' && RAIN[id] ? RAIN[id] : SCHED[id] || [];   // 비 오는 날은 비 오는 날의 일과표
     return table.find(e => s.minutes >= e[0] && s.minutes < e[1] && !(e[6] === 'sunny' && s.weather === 'rain')) || null; // 'sunny' 표시는 비 오는 날 건너뛴다
   }

@@ -14,12 +14,14 @@ const visitors={
   frances:[[2],600,900,'grandFoyer','garden','dining'],
   soma:[[4,11],600,1080,'kitchen','garden','musicRoom'],
   agni:[[4,11],600,1080,'kitchen','dining','kitchen'],
-  phipps:[[6,13],780,960,'grandFoyer','garden'],
-  grey:[[6,13],780,960,'dining','kitchen'],
-  nina:[[8],660,960,'reception','linenRoom','privateLounge'],
-  lau:[[1,7],840,1080,'reception','study','reception']
+  phipps:[[6,13],720,1020,'grandFoyer','reception'],
+  grey:[[6,13],720,1020,'dining','kitchen'],
+  nina:[[8],600,960,'reception','privateLounge','musicRoom'],
+  lau:[[1,7],780,1080,'reception','study','reception']
 };
-const rain={edward:'dining',lizzy:'musicRoom',frances:'musicRoom',soma:'dining',phipps:'reception'};
+const rain={edward:'dining',lizzy:'musicRoom',frances:'musicRoom',soma:'dining'};
+// 비 오는 날 동선이 통째로 다른 손님
+const rainStops={phipps:['grandFoyer','musicRoom'],grey:['dining','reception'],nina:['reception','privateLounge','dining'],lau:['reception','study','musicRoom']};
 const s=F.newGame(); G.ensure(s);
 let checks=0, crossings=0;
 function actor(id) {
@@ -106,7 +108,7 @@ for (const [id,[days,start,end,...stops]] of Object.entries(visitors)) {
   for(const weather of ['clear','rain']) {
     s.weather=weather;s.minutes=start-1;G.schedule(s);assert(!actor(id));assert(G.coachAt(s).x<14);
     s.minutes=start;assert(G.coachAt(s).open);G.schedule(s);
-    const order=stops.map(t=>weather==='rain' && t==='garden'?rain[id]:t);
+    const order=weather==='rain'&&rainStops[id]?[...rainStops[id]]:stops.map(t=>weather==='rain' && t==='garden'?rain[id]:t);
     if(id==='lizzy')order.unshift('roseGuestRoom');
     checkTrail(id,start,end,order);
     if(id==='lizzy') {

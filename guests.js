@@ -90,7 +90,7 @@
       bonds: [{ rel: 40, title: '한 잔의 짜이', reward: { recipe: 'chai' }, memory: '아그니 씨에게 짜이 끓이는 법을 배웠다. 우유를 먼저 끓이고, 찻잎은 불을 줄인 뒤에 넣는다.', lines: [
         'agni|피니안 님, 우유와 찻잎이 있으시다면 짜이를 끓여 드리겠습니다.', '피니안|짜이요? 달콤하고 매운 냄새가 나요!',
         'agni|우유를 먼저 끓이고, 찻잎은 불을 줄인 뒤에 넣습니다. 서두르면 쓴맛이 납니다.', 'agni|밭일로 지친 날에 드십시오. 만드는 법은 여기에 적어 두었습니다.'] }] },
-    phipps: { name: '찰스 핍스', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['grandHall', 'grandFoyer'], rain: ['grandHall', 'grandFoyer'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
+    phipps: { name: '찰스 핍스', role: '여왕의 집사', when: [6, 13], hours: [720, 1020], at: ['grandHall', 'grandFoyer'], rain: ['grandHall', 'grandFoyer'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
       style: { skin: '#ead6c6', hair: '#e9e9e4', hairLight: '#f7f7f3', coat: '#f1f1ec', coatLight: '#ffffff', pants: '#e2e2dc', height: 54 },
       hello: ['……여왕 폐하의 집사, 찰스 핍스다.', '울타리 못이 하나 헐거웠다. 고쳐 두었다.', '……실례한다.'],
       chat: ['그레이가 주방을 비웠다면 미리 사과해 두지.', '폐하께서는 정원 산책을 즐기신다. 꽃 이름을 모두 외우고 계시지.', '작업복 소매가 터졌더군. ……꿰매 두었다. 병아리 자수는 덤이다.'],
@@ -99,7 +99,7 @@
       bonds: [{ rel: 40, title: '병아리 자수', reward: { gold: 300 }, memory: '핍스 씨가 해진 장갑에 가죽을 덧대 주셨다. 손등에는 병아리 자수가 있다.', lines: [
         'phipps|소년. 장갑을 내놓아라.', '피니안|네? 아, 손가락 끝이 다 해졌어요. 힘 조절을 못 해서…….',
         'phipps|……가죽을 덧대고 두 번 박았다. 네 힘으로도 한 철은 버틸 것이다.', '피니안|[기쁨] 와, 손등에 병아리가 있어요! 감사합니다, 핍스 씨!', 'phipps|……병아리는 눈에 잘 띄어서 잃어버리기는 힘들 거다.'] }] },
-    grey: { name: '찰스 그레이', role: '여왕의 집사', when: [6, 13], hours: [780, 960], at: ['grandHall', 'dining'], rain: ['grandHall', 'dining'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
+    grey: { name: '찰스 그레이', role: '여왕의 집사', when: [6, 13], hours: [720, 1020], at: ['grandHall', 'dining'], rain: ['grandHall', 'dining'], gate: s => (s.content?.saga ?? saga(s)).stage >= 3,
       style: { skin: '#edd8c8', hair: '#dcdcd6', hairLight: '#f2f2ee', coat: '#ececE6', coatLight: '#ffffff', pants: '#dedede', height: 44 },
       hello: ['아~ 배고파. 정원사 군, 뭐 먹을 거 없어?', '여기 밭에서 난 건 다 맛있단 말이지. 오늘은 뭐가 익었어?', '[화남] 핍스가 또 뭘 고치고 있어. 지루해 죽겠네~.'],
       chat: ['여왕 폐하의 집사는 배가 든든해야 검이 잘 나가는 법이라고.', '이 저택 주방은 가끔 폭발하던데, 맛은 괜찮단 말이지.', '백딸기? 그거 맛있더라. 한 바구니 더 없어?'],
@@ -108,14 +108,14 @@
       bonds: [{ rel: 40, title: '검과 포크', reward: { gold: 400 }, memory: '그레이 씨가 내가 던진 장작을 검으로 두 동강 냈다. 여왕 폐하의 호위로 오라고 했지만, 나는 여기 밭이 좋다.', lines: [
         'grey|정원사 군, 저 장작 좀 던져 봐. 세게.', '피니안|세게요? 진짜 세게 던지면 위험한데…… 에잇!',
         'grey|[놀람] ……오, 두 동강. 검이 안 밀렸으면 저택 벽에 구멍이 났겠는걸.', 'grey|[기쁨] 너, 정원사 그만두면 폐하 호위로 와도 되겠는데? 밥은 잘 나온단 말이지~.', '피니안|[기쁨] 저는 여기 밭이 좋아요! 밥도 여기가 제일 맛있고요!', 'grey|하하, 그건 인정. 그러면 내가 계속 먹으러 올게.'] }] },
-    nina: { name: '니나 홉킨스', role: '재단사', when: [8], hours: [660, 960], at: ['grandHall', 'reception'], rain: ['grandHall', 'reception'],
+    nina: { name: '니나 홉킨스', role: '재단사', when: [8], hours: [600, 960], at: ['grandHall', 'reception'], rain: ['grandHall', 'reception'],
       style: { skin: '#f0d4c0', hair: '#8a4a2a', hairLight: '#b06a40', coat: '#7a3f6a', coatLight: '#a8628f', pants: '#3a2a3a', height: 47 },
       hello: ['어머나, 정원사 소년! 그 반바지, 아주 훌륭한 선택이야!', '새 옷감이 들어왔어! 계절은 옷으로 맞이하는 거라고!', '미스터 딱딱이는 어디 갔지? 뭐, 없는 편이 일하기 좋지만!'],
       chat: ['백작님의 옷은 계절마다 새로 지어야 해. 성장기 소년의 치수는 매달 달라지거든!', '작업복도 옷이야. 주머니 위치 하나로 하루가 달라진다고!', '레이스와 리본은 정의야. 미스터 딱딱이는 그걸 몰라!'],
       love: ['rose', 'violet', 'rosewater'], like: ['yarn', 'wool', 'strawberry'], thanks: '어머, 영감이 솟는걸! 고마워!',
       requests: [{ title: '겨울 옷감', want: { yarn: 6 }, reward: { gold: 400 }, ask: '백작님 겨울 외투에 넣을 털실이 필요해. 이 저택 양털로 자은 것으로 여섯 타래!', done: '촉감이 훌륭해! 이건 걸작이 될 거야!' }],
       bonds: [] },
-    lau: { name: '라우', role: '곤륜 상회 지사장', when: [1, 7], hours: [840, 1080], at: ['grandHall', 'reception'], rain: ['grandHall', 'reception'],
+    lau: { name: '라우', role: '곤륜 상회 지사장', when: [1, 7], hours: [780, 1080], at: ['grandHall', 'reception'], rain: ['grandHall', 'reception'],
       style: { skin: '#ecd3b8', hair: '#2a2a33', hairLight: '#4a4a57', coat: '#2f6a66', coatLight: '#4f8f8a', pants: '#263c44', height: 50 },
       hello: ['이런, 정원사 군~. 오늘은 좋은 물건 있어?', '백작네 밭이 소문이 자자하던데. ……근데 무슨 소문이었더라?', '차 한 잔 얻어 마시러 왔단 말야~.'],
       chat: ['장사는 흐름을 읽는 거야. ……근데 방금 무슨 얘기 하고 있었지?', '동쪽에선 이런 흰 열매를 약으로 쓰기도 해. ……아마도 말야.', '란마오도 이 집 과자를 좋아하거든. 다음엔 같이 와야겠다~.'],
@@ -168,11 +168,12 @@
     lizzy: [[['grandHall', 'reception'], ['garden', 23.07, 20.38], ['hall2', 'privateLounge']], [['grandHall', 'reception'], ['grandHall', 'musicRoom'], ['hall2', 'privateLounge']]],
     frances: [[['grandHall', 'grandFoyer'], ['garden', 20.6, 15.3], ['grandHall', 'dining']], [['grandHall', 'grandFoyer'], ['grandHall', 'musicRoom'], ['grandHall', 'dining']]],
     soma: [[['hall', 'kitchen'], ['garden', 24.4, 16.7], ['grandHall', 'musicRoom']], [['hall', 'kitchen'], ['grandHall', 'dining'], ['grandHall', 'musicRoom']]],
-    agni: [[['hall', 'kitchen'], ['grandHall', 'dining'], ['hall', 'kitchen']], [['hall', 'kitchen'], ['grandHall', 'dining'], ['hall', 'kitchen']]],
-    phipps: [[['grandHall', 'grandFoyer'], ['garden', 20.6, 15.3]], [['grandHall', 'grandFoyer'], ['grandHall', 'reception']]],
-    grey: [[['grandHall', 'dining'], ['hall', 'kitchen']], [['grandHall', 'dining'], ['hall', 'kitchen']]],
-    nina: [[['grandHall', 'reception'], ['hall3', 'linenRoom'], ['hall2', 'privateLounge']], [['grandHall', 'reception'], ['hall3', 'linenRoom'], ['hall2', 'privateLounge']]],
-    lau: [[['grandHall', 'reception'], ['hall2', 'study'], ['grandHall', 'reception']], [['grandHall', 'reception'], ['hall2', 'study'], ['grandHall', 'reception']]],
+    agni: [[['hall', 'kitchen'], ['grandHall', 'dining'], ['hall', 'kitchen']], [['hall', 'kitchen'], ['grandHall', 'dining'], ['hall', 'kitchen']]],   // 아그니는 날씨와 상관없이 주방·식당 일(소마와 겹치지 않게 맞춘 동선)
+    // 여왕의 집사 둘은 현관 가까운 방을 걸어서 오간다.
+    phipps: [[['grandHall', 'grandFoyer'], ['grandHall', 'reception']], [['grandHall', 'grandFoyer'], ['grandHall', 'musicRoom']]],
+    grey: [[['grandHall', 'dining'], ['hall', 'kitchen']], [['grandHall', 'dining'], ['grandHall', 'reception']]],
+    nina: [[['grandHall', 'reception'], ['hall2', 'privateLounge'], ['grandHall', 'musicRoom']], [['grandHall', 'reception'], ['hall2', 'privateLounge'], ['grandHall', 'dining']]],
+    lau: [[['grandHall', 'reception'], ['hall2', 'study'], ['grandHall', 'reception']], [['grandHall', 'reception'], ['hall2', 'study'], ['grandHall', 'musicRoom']]],
   };
   // 지도에 얼굴로 표시할 그림 조각: [그림, 전체 폭, 전체 높이, 머리 중심 x, y, 한 변].
   const HEADS = { finnian: [0, 0, .50, .245, .43], sebastian: [1, 0, .486, .277, .337], ciel: [2, 0, .454, .269, .329], meyrin: [0, 1, .483, .275, .42], bard: [1, 1, .466, .309, .30], tanaka: [2, 1, .455, .265, .37] };
@@ -236,6 +237,21 @@
     if (room==='dining' && id==='agni') return [...paths.dining,north(469,752),north(373,752),north(373,723)];
     return paths[room];
   }
+  // 손님이 머무는 곳마다 하는 일(지도·사람들 화면에 보인다). 손님별로 따로 적은 것이 먼저.
+  const DOING = { reception: '응접실에서 차를 마시는 중', grandFoyer: '현관 홀을 둘러보는 중', kitchen: '주방을 구경하는 중', dining: '식당에 앉아 있는 중', musicRoom: '연주실에서 쉬는 중',
+    privateLounge: '작은 응접실에서 시엘과 이야기하는 중', study: '서재에서 시엘과 이야기하는 중', garden: '정원을 산책하는 중' };
+  const DOING_OF = {
+    edward: { grandFoyer: '현관에서 검을 점검하는 중', garden: '정원에서 검술을 연습하는 중', dining: '식당에서 검 손질을 하는 중', study: '서재에서 시엘과 체스를 두는 중' },
+    lizzy: { reception: '응접실을 귀엽게 꾸미는 중', garden: '꽃을 구경하는 중', musicRoom: '연주실에서 춤 연습을 하는 중', privateLounge: '시엘과 차를 마시는 중' },
+    frances: { grandFoyer: '현관의 먼지를 검사하는 중', garden: '정원을 검사하는 중', musicRoom: '연주실에서 자세를 바로잡는 중', dining: '식탁을 검사하는 중' },
+    soma: { kitchen: '주방에서 커리를 조르는 중', garden: '정원에서 뛰어노는 중', dining: '식당에서 커리를 기다리는 중', musicRoom: '연주실에서 노래하는 중' },
+    agni: { kitchen: '주방에서 커리를 끓이는 중', dining: '식탁을 차리는 중', grandFoyer: '현관에서 마차 편을 살피는 중' },
+    phipps: { grandFoyer: '현관에서 서신을 전하는 중', reception: '응접실 장식을 반듯하게 고치는 중', musicRoom: '연주실 의자 줄을 맞추는 중' },
+    grey: { dining: '식당에서 간식을 먹는 중', kitchen: '주방에서 먹을 것을 찾는 중', reception: '응접실 소파에서 빈둥거리는 중' },
+    nina: { reception: '응접실에 옷감을 펼치는 중', privateLounge: '시엘의 옷을 가봉하는 중', musicRoom: '연주실에서 옷본을 그리는 중', dining: '식당에서 옷본을 그리는 중' },
+    lau: { reception: '응접실에서 차를 마시는 중', study: '서재에서 시엘과 거래 이야기를 하는 중', musicRoom: '연주실에서 빗소리를 듣는 중' }
+  };
+  const doingAt = (id, v) => { const k = v[0] === 'garden' ? 'garden' : v[1]; return DOING_OF[id]?.[k] || DOING[k] || ''; };
   const walkSpeed=1.42, messengerSpeed=1.84; // tiles per game minute
   function leg(from,to) {
     let shared=0;
@@ -295,18 +311,19 @@
     // Agni sets the table ahead of Soma. Keep them apart at the kitchen
     // door and give each a separate place at dinner on rainy days.
     const offsets=id==='agni' ? [-15,8,7] : [];
-    walks.forEach((walk,i)=>steps.push(...walk,wait(activities[i].at(-1),stay+(offsets[i]||0))));
+    walks.forEach((walk,i)=>steps.push(...walk,{...wait(activities[i].at(-1),stay+(offsets[i]||0)),doing:doingAt(id,route[i])}));
     steps.push(...last);
+    steps.pace=pace; steps.stay=stay;
     return steps;
   }
   const visits = Object.fromEntries(Object.entries(ROUTES).map(([id,routes])=>
     [id,routes.map(route=>itinerary(id,route))]));
   function sample(steps,elapsed,departing=false) {
-    for (const {a,b,duration,face,lane=0} of steps) {
+    for (const {a,b,duration,face,lane=0,doing} of steps) {
       if (elapsed<duration) {
         const t=elapsed/duration;
         const side=lane*Math.min(1,Math.min(t,1-t)*Math.abs(b.y-a.y)/1.85);
-        return [a.map,a.x+(b.x-a.x)*t+side,a.y+(b.y-a.y)*t,{face,moving:a!==b,departing}];
+        return [a.map,a.x+(b.x-a.x)*t+side,a.y+(b.y-a.y)*t,{face,moving:a!==b,departing,doing:doing||''}];
       }
       elapsed-=duration;
     }
@@ -335,12 +352,18 @@
   }
   const baseWhereNow = G.whereNow;
   G.whereNow = (s, id) => {
+    if (id !== 'snake' && GUESTS[id]) {   // 방문 손님: 지금 있는 곳 · 하는 일
+      const w = presentBase(s, id, s.minutes, true); if (!w) return '';
+      const m = F.MAPS[w[0]], r = m.rooms?.find(r => w[1] >= r.x && w[1] <= r.x + r.w && w[2] >= r.y && w[2] <= r.y + r.h);
+      const where = (m.floor ? m.floor + '층 ' : '') + (r?.name || m.shortName || '');
+      return `${where} · ${w[3]?.doing || (w[3]?.moving ? '걸어가는 중' : w[0] === 'upperGallery' ? '손님방에서 쉬는 중' : w[0] === 'forecourt' ? '마차에서 내리는 중' : '잠깐 서 있는 중')}`;
+    }
     if (id !== 'snake') return baseWhereNow ? baseWhereNow(s, id) : '';
     const e = snakeSlot(s), [mapId, room] = e[2], map = F.MAPS[mapId];
     const name = typeof room === 'string' ? (map.floor ? map.floor + '층 ' : '') + (map.rooms?.find(r => r.id === room)?.name || '') : map.shortName;
     return `${name} · ${e[3]}`;
   };
-  G.SNAKE_DAY = SNAKE_DAY;
+  G.SNAKE_DAY = SNAKE_DAY; G.VISITS = visits;
   G.snakeMap = s => snakeSlot(s)[2][0];
   // 4단계: NPC 일상 이벤트(npc-life.js)가 같은 맵 안에서 손님을 이벤트 자리로 걸어오게 할 수 있다.
   function present(s,id,minute=s.minutes,includeExit=false) {

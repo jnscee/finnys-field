@@ -2179,6 +2179,11 @@
     const beds=(m.solids||[]).filter(b=>/^bed$/i.test(b.kind||''));if(!beds.length)return;
     const b=beds.reduce((a,c)=>Math.hypot(c.x+c.w/2-o.x,c.y-o.y)<Math.hypot(a.x+a.w/2-o.x,a.y-o.y)?c:a);
     o.x=b.x+b.w/2;o.y=b.y+b.h+.2;o.fixed=true;
+    // 침대 양옆에서도 잘 수 있게: 설 수 있는 바닥이면 옆에도 상호작용 점을 둔다.
+    for(const [id,x] of [['bedLeft',b.x-.32],['bedRight',b.x+b.w+.32]]){
+      const y=b.y+b.h*.5;
+      if(!m.objects.some(q=>q.id===id)&&F.canStand('hall3',x*T,y*T,0))m.objects.push({id,kind:'bed',x,y,label:o.label});
+    }
   }
   function nearby(){
     fixBedSpot();
