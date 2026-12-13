@@ -242,8 +242,18 @@
   function play(s, e) {
     const UI = window.GardenUI; if (!UI?.say) return false;
     const L = st(s), key = `${s.day}:${e.k}:${e.id}`;
+    // 직접 말을 걸기 전에 일상 이벤트를 먼저 보는 경우에도 용건부터 전한다.
+    const who = condOf(e).who, first = who[0], lines = toLines(linesOf(e));
+    const couriers = ['phipps', 'grey'].filter(id => who.includes(id) && !s.content.guests?.[id]?.met && !L.letters?.[id]);
+    if (couriers.length) {
+      const speaker = couriers[0];
+      const text = speaker === 'grey' ? '여왕 폐하의 서신을 가져왔어~.' :
+        who.includes('ciel') ? '백작님, 여왕 폐하의 서신을 가지고 왔습니다.' : '여왕 폐하의 서신을 가지고 왔다.';
+      lines.unshift({ speaker, text });
+      if (!rec(L.letters)) L.letters = {};
+      for (const id of couriers) L.letters[id] = true;
+    }
     L.heard[key] = 1; L.log.unshift({ d: s.day, t: titleOf(e) }); L.log.length = Math.min(L.log.length, 40); F.save(s);
-    const who = condOf(e).who, first = who[0];
     const say = (lines, choices) => UI.say(first, lines, null, choices || [], { sceneTitle: titleOf(e) });
     let choices = [];
     if (joinOf(e) && !L.joined[key]) {
@@ -253,7 +263,7 @@
         { text: '그냥 지나가기', run: () => {} }
       ];
     }
-    say(toLines(linesOf(e)), choices);
+    say(lines, choices);
     return true;
   }
   // 이벤트 공간(참가자 둘레 3.5칸) 안으로 들어가면 저절로 대화창이 뜬다. 창·대화가 열려 있거나 편집 중이면 기다린다.

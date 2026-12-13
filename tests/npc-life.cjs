@@ -24,13 +24,79 @@ for (const [id, c, lines, join] of all) {
   if (!String(c.at).startsWith('anchor:')) { const loc = D.LOC[c.at]; assert(loc, id + ' 장소'); if (loc.length === 2) assert(F.MAPS[loc[0]].rooms.some(r => r.id === loc[1]), id + ' 방'); }
   for (const [, t] of [...lines, ...(join?.lines || []), ...(join?.choices || []).flatMap(c2 => c2[2])]) assert(t && t.length < 120, id);
 }
-// 말투 규칙(4-5): 세바스찬은 피니를 '피니', 메이린은 ~요, 타나카는 존댓말, 스네이크는 '…라고 ○○가 말했어'를 자주
-const said = who => all.flatMap(([, , l, j]) => [...l, ...(j?.lines || []), ...(j?.choices || []).flatMap(c2 => c2[2])]).filter(l => l[0] === who).map(l => l[1]);
-assert(said('sebastian').every(t => !/피니안/.test(t)), '세바스찬은 피니라고 부른다');
-assert(said('meyrin').every(t => /요[!?.…~]*$|요[!?.…]*\s*$|요……$|요!$/.test(t.trim()) || /요/.test(t)), '메이린은 ~요');
-assert(said('snake').filter(t => /라고 .+가? 말했어/.test(t)).length >= said('snake').length * .4, '스네이크 말버릇');
-{ const bad = said('bard').filter(t => /다[.!]?$|냐\?$/.test(t.trim())); assert.deepEqual(bad, [], '바르도는 ~다/~냐로 끝내지 않는다'); }
-assert(said('ciel').every(t => /고모님/.test(t) || !/습니다|세요/.test(t)), '시엘은 반말(고모님께만 존댓말)');
+const said = who => all.flatMap(([, , l, j]) => [...l, ...(j?.lines || []), ...(j?.choices || []).flatMap(c => c[2])]).filter(l => l[0] === who).map(l => l[1]);
+assert(said('meyrin').every(t => /요/.test(t)), '메이린은 ~요');
+assert(said('ciel').every(t => /고모님/.test(t) || !/습니다|세요/.test(t)), '시엘의 평소 반말과 고모님께 드리는 존댓말');
+
+const voiceTest = require('node:test');
+const snakeTail = /, 라고 (?:(?:오스카|에밀리|워즈워스|와일드|괴테|키츠|브론테)가|단이) (?:말했어|물었어)\.$/;
+function verifyVoice(id,raw){
+  const text=String(raw).replace(/^\[[^\]]+\]\s*/,'');
+  assert.doesNotMatch(text,/캄파니아|침몰|서커스|잭 더 리퍼|여장|살인 사건/);
+  if (id==='tanaka') {
+    assert.match(text,/^호호호/);
+    assert.doesNotMatch(text,/피니안|피니 군[는가를와]|피니(?! 군)/);
+  }
+  if (id==='snake') {
+    assert.match(text,snakeTail);
+    assert.doesNotMatch(text.replace(snakeTail,''),/말했어\.|물었어\.|내가 하는 말/);
+  }
+  if (id==='bard') assert.doesNotMatch(text,/[다냐](?=[.!?…~]|$)/);
+  if (id==='meyrin') assert.doesNotMatch(text,/(?:지요|예요)(?=[.!?…~]|$)/);
+  if (id==='ciel') assert.doesNotMatch(text,/오스카|에밀리|워즈워스|와일드|괴테|키츠|브론테|단이 말/);
+  if (id==='sebastian') assert.doesNotMatch(text,/피니안/);
+  if (id==='finnian') assert.doesNotMatch(text,/시엘|세바스찬(?! 씨)/);
+}
+
+voiceTest('일상, 축제, 계절, 비 오는 날, 시간대별 말투', () => {
+  const visit = (id, value) => {
+    if (typeof value==='string') verifyVoice(id,value);
+    else if(value && typeof value==='object') for (const item of Object.values(value)) visit(id,item);
+  };
+  for(const collection of [G.CHATTER,G.CHATTER_TIME,G.CHATTER_RAIN,...Object.values(G.FEST_LINES)]) {
+    for(const [id,lines] of Object.entries(collection)) visit(id,lines);
+  }
+  for (const [, , lines, join] of all) {
+    for(const [id,t] of [...lines,...(join?.lines||[]),...(join?.choices||[]).flatMap(c=>c[2])]) verifyVoice(id,t);
+  }
+  for (const [id,g] of Object.entries(G.GUESTS)) visit(id,[g.hello,g.chat,g.thanks,...g.requests.flatMap(q=>[q.ask,q.done])]);
+});
+
+voiceTest('그레이와 핍스의 첫 용건 및 백작에게 쓰는 말투', () => {
+  const s=F.newGame(); s.day=18;
+  for(const id of ['grey','phipps']){
+    const first=G.guest(s,id).hello;
+    assert.match(first,/여왕 폐하의 서신/);
+    assert.match(first,id==='grey'?/^정원사 군.+왔어\.$/:/^소년.+왔다\.$/);
+    assert.equal(G.guest(s,id).hello,first);
+  }
+  const grey=D.EVENTS.find(e=>e[0]==='ciel_grey_bored')[3];
+  const phipps=D.EVENTS.find(e=>e[0]==='ciel_phipps_report')[3];
+  for(const [id,t] of grey) if(id==='grey') assert.doesNotMatch(t,/(?:요|습니다|습니까|입니다)[.!?~]/);
+  for(const [id,t] of phipps) if(id==='phipps') assert.match(t,/(?:요|습니다|입니다)[.!?]$/);
+});
+
+voiceTest('같은 날 같은 시간대의 인사, 화제별 답변과 친밀도는 다시 말해도 고정', () => {
+  const s=F.newGame(); s.day=21; s.minutes=840; s.quests.prepare=true;
+  for (const id of Object.keys(G.CHATTER)){
+    const first=G.chatterLine(s,id);
+    assert.ok(first,id);
+    assert.equal(G.chatterLine(s,id),first,id);
+  }
+  for(const id of ['grey','phipps','lizzy']){
+    const answer=()=>G.guest(s,id).choices.find(c=>c.text==='이야기 나누기').start().lines;
+    const first=answer(), points=s.content.guests[id].rel;
+    assert.deepEqual(answer(),first);
+    assert.equal(s.content.guests[id].rel,points);
+  }
+  const ask = (state,key) => G.npcScenes(state,'tanaka').find(c=>c.title==='물어보기').start().choices.find(c=>c.title===key).start().lines;
+  for(const key of ['오늘은 어때요?','이런저런 이야기']){
+    const first=ask(s,key),points=s.relationships.tanaka;
+    assert.deepEqual(ask(s,key),first);
+    assert.deepEqual(ask(JSON.parse(JSON.stringify(s)),key),first);
+    assert.equal(s.relationships.tanaka,points);
+  }
+});
 
 // --- 하루 계획 ---
 S = F.newGame(); F.normalize(S); G.ensure(S); S.quests.firstHarvest = true; S.quests.prepare = true; S.weather = 'sunny';
@@ -123,3 +189,34 @@ console.log(`npc-life: ok · 일상 이벤트 ${D.EVENTS.length}종, 정기 모�
   if (p.who.ciel.seat) assert(!F.canStand(p.map, p.who.ciel.x * F.TILE, (p.who.ciel.y - .45) * F.TILE, 0), '의자 바로 앞 자리');
   console.log('npc-life 앉기: ' + (p.who.ciel.seat ? '의자' : '자리 없음'));
 }
+
+voiceTest('직접 말을 걸기 전의 전령 이벤트에서만 첫 서신을 전한다', () => {
+  const saved = S, ui = window.GardenUI;
+  try {
+    for (const [id, event] of [['grey', 'ciel_grey_bored'], ['phipps', 'ciel_phipps_report']]) {
+      S = F.newGame();
+      S.quests.firstHarvest = true; S.quests.prepare = true; G.ensure(S).saga.stage = G.SAGA.length;
+      S.weather = 'sunny';
+      S.minutes = 874;
+      S.day = Array.from({length: 28}, (_,i)=>400+i).find(d=>G.guestBasePose({...S,day:d},id,870));
+      assert.ok(S.day);
+      const lines = [];
+      window.GardenUI = { say: (_, rows) => lines.push(rows) };
+      for (const start of [870, 900]) {
+        const e = {k: 'e', id: event, start, len: 30};
+        S.minutes = start+4;
+        const life = N.st(S);
+        life.plan = {day:S.day, list:[e]};
+        life.heard = {};
+        S.mapId = N.place(S,e).map;
+        assert.ok(N.talk(id));
+      }
+      assert.equal(lines[0][0].speaker,id);
+      assert.match(lines[0][0].text, /여왕 폐하의 서신/);
+      assert.deepEqual(lines[0].slice(1),lines[1]);
+      assert.doesNotMatch(G.guest(S,id).hello,/여왕 폐하의 서신/);
+    }
+  } finally {
+    S = saved; window.GardenUI = ui;
+  }
+});

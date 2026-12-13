@@ -7,7 +7,10 @@ assert.strictEqual(E.pick('ciel','뭐?!').emo,'shock');
 assert.strictEqual(E.pick('finnian','진짜 하나도 안 터지더라고요!!').emo,'happy');
 assert.strictEqual(E.pick('sebastian','……다 들립니다, 두 분.').emo,'panic');
 assert.strictEqual(E.pick('sebastian','좋은 아침입니다.').emo,'');
-assert.strictEqual(E.pick('bard','x','angry').emo,'');   // 남자 캐릭터는 화난 그림을 쓰지 않는다
+for (const id of ['finnian','sebastian','ciel','bard','tanaka','soma','grey','snake']) {
+  assert.strictEqual(E.pick(id,'x','angry').emo,'');
+  assert.deepStrictEqual(E.pick(id,'[화남] 그만해!'),{emo:'',text:'그만해!'});
+}
 assert.strictEqual(E.pick('meyrin','x','angry').emo,'angry');
 assert.strictEqual(E.pick('bard','[기본] 아!!').emo,'');
 assert.strictEqual(E.pick('sebastian','잡은 것은 출하하거나 주방으로').emo,'');

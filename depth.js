@@ -44,7 +44,7 @@
   }
 
   /* ================= 2. 오늘의 운 (타나카의 찻잎 점) ================= */
-  const LUCK = [[-.04, '찻잎이 가라앉았습니다. 오늘은 욕심내지 않는 편이 좋겠습니다.'], [-.02, '찻잎이 조금 흩어졌습니다. 차분히 일하면 됩니다.'], [0, '찻잎이 고르게 떴습니다. 평소 같은 하루입니다.'], [.03, '찻잎이 한쪽으로 모였습니다. 좋은 일이 있을 듯합니다.'], [.06, '찻잎이 똑바로 섰습니다. 호호호, 오늘은 운이 아주 좋습니다.']];
+  const LUCK = [[-.04, '호호호. 찻잎이 가라앉았습니다. 오늘은 욕심내지 않는 편이 좋겠습니다.'], [-.02, '호호호. 찻잎이 조금 흩어졌습니다. 차분히 일하면 됩니다.'], [0, '호호호. 찻잎이 고르게 떴습니다. 평소 같은 하루입니다.'], [.03, '호호호. 찻잎이 한쪽으로 모였습니다. 좋은 일이 있을 듯합니다.'], [.06, '호호호. 찻잎이 똑바로 섰습니다. 오늘은 운이 아주 좋습니다.']];
   const luckToday = s => s?.content?.luckStar === s.day ? LUCK[4] : LUCK[[0, 1, 1, 2, 2, 2, 2, 3, 3, 4][hash(s.day, 'tea-leaf') % 10]]; // 별똥별이 떨어진 다음 날은 운이 가장 좋다
   const roll = (s, key, chance) => (hash(s.day, s.minutes, key, s.stats?.harvested, s.stats?.gathered, s.stats?.cooked) % 1000) / 1000 < chance + luckToday(s)[0] + buffValue(s, 'luck');
 
@@ -76,7 +76,7 @@
     { id: 'seb_first', from: '세바스찬', title: '첫 납품 장부', when: s => !!s.quests?.firstHarvest, gift: { turnip_seed: 5 },
       body: '피니, 첫 납품 장부를 정리했습니다. 수고한 몫으로 순무 씨앗을 조금 넣어 둡니다. 물은 해가 높아지기 전에 주는 편이 좋습니다.' },
     { id: 'bard_soup', from: '바르도', title: '남은 빵', when: s => rel(s, 'bard') >= 20, gift: { bread: 2 },
-      body: '피니, 네 밭에서 온 걸로 끓인 수프가 반응이 좋았다. 남은 빵을 넣어 둔다. 굳기 전에 먹어라.' },
+      body: '피니, 네 채소로 끓인 수프가 인기였어. 빵은 네 몫으로 두 개 남겨 뒀어. 굳기 전에 먹어.' },
     { id: 'meyrin_seed', from: '메이린', title: '린넨실에서 찾은 것', when: s => rel(s, 'meyrin') >= 20, gift: { rose_seed: 2 },
       body: '피니 씨! 지난번에 도와주신 덕분에 린넨을 한 장도 안 떨어뜨렸습니다요. 서랍에서 장미 씨앗을 찾아서 넣어 둡니다요!' },
     { id: 'tanaka_tea', from: '타나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 20, gift: { tea: 2 },
@@ -88,7 +88,7 @@
     { id: 'soma_bun', from: '소마', title: '왕자의 하사품', when: s => grel(s, 'soma') >= 12, gift: { curry_bun: 1 },
       body: '피니! 벵골 향신료로 만든 카레빵이야! 맛있게 먹어! ……사실 아그니가 만들었어.' },
     { id: 'tanaka_book', from: '타나카', title: '두꺼워진 도감', when: s => count(s) >= 20, gift: { fertilizer: 3 },
-      body: '도감이 꽤 두꺼워졌더군요. 호호호. 옛 정원사가 쓰던 퇴비를 조금 드리지요.' },
+      body: '호호호. 피니 군의 도감이 꽤 두꺼워졌군요. 옛 정원사가 쓰던 퇴비를 조금 드리지요.' },
     { id: 'ciel_ending', from: '시엘', title: '가든파티 건', when: s => !!ensure(s).saga?.ended, gold: 480,
       body: '가든파티 건은 끝났어. 인증서는 서재에 걸어 뒀다. ……상여금이다. 밭에 써.' },
   ];
