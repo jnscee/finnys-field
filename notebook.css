@@ -167,17 +167,29 @@
   background:var(--paper)!important;box-shadow:0 -2px 0 #d9c9a6,0 2px 0 #d9c9a6,-2px 0 0 #d9c9a6!important;font-weight:700;transform:translateX(2px);
 }
 
-/* ---------- 가방: 칸을 가로로 길게(스타듀밸리처럼) ---------- */
-#modal[data-view="bag"] .modal-card {width:min(1060px,100%)}
-#modal[data-view="bag"] .satchel {grid-template-columns:1fr!important;gap:12px}
+/* ---------- 가방: 8칸 × 5줄, 설명은 오른쪽 ---------- */
+#modal[data-view="bag"] .satchel {grid-template-columns:minmax(0,1.55fr) minmax(220px,1fr)!important;gap:18px;align-items:start}
 #modal[data-view="bag"] .pockets {
-  --size:clamp(40px,6.2dvh,60px);
-  grid-template-columns:repeat(10,minmax(0,1fr))!important;
-  max-height:none;gap:7px 6px;padding:8px;
-  background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgb(190 165 120 / .18) calc(10% - 1px) 10%);
-  border-radius:6px;box-shadow:inset 0 0 0 2px #e3d6b8;
+  --size:clamp(34px,5.4dvh,52px);
+  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  max-height:none;gap:6px 5px;padding:7px;
+  border-radius:6px;box-shadow:inset 0 0 0 2px #e3d6b8;background:#fffcf2;
 }
-#modal[data-view="bag"] .pack-right {position:static}
-#modal[data-view="bag"] .pack-right > * {max-width:none}
-@media (max-width:760px){#modal[data-view="bag"] .pockets{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
-@media (max-width:480px){#modal[data-view="bag"] .pockets{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+.locked-pocket {display:block;width:min(100%,var(--size));aspect-ratio:1;justify-self:center;border-radius:50%;
+  background:repeating-linear-gradient(45deg,#eadfc6 0 4px,#f3ead6 4px 8px);opacity:.75}
+#modal[data-view="bag"] .pack-right {position:sticky;top:0}
+@media (max-width:620px){#modal[data-view="bag"] .satchel{grid-template-columns:1fr!important}#modal[data-view="bag"] .pack-right{position:static}}
+
+/* ---------- 모든 창 크기를 하나로 ---------- */
+#modal .modal-card,
+#modal:is([data-view],[data-panel]) .modal-card {
+  width:min(960px,100%)!important;
+  height:min(640px,calc(100dvh - 40px));
+  max-height:none!important;
+}
+#modal .modal-content {flex:1 1 auto}
+/* 짧은 확인 창(저장 확인·나가기·잠자기·아침 정산)만 작게 둔다 */
+#modal:is([data-view="saveconfirm"],[data-view="leaveconfirm"],[data-view="bed"]) .modal-card {width:min(560px,100%)!important;height:auto}
+@media (max-width:760px), (max-height:520px){
+  #modal .modal-card,#modal:is([data-view],[data-panel]) .modal-card {height:calc(100dvh - 22px)}
+}

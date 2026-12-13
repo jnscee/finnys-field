@@ -1284,7 +1284,8 @@
       const it=F.ITEMS[id],slot=stored?null:assigned(id)[0];
       return `<button class="pocket" draggable="${!stored&&holdable(id)}" data-index="${i}" data-pocket="${id}" aria-pressed="${bagPos===i}" aria-label="${it.name} ${qty}개${slot!=null?' · '+slot+'번':''}" title="${it.name} ×${qty}"><span class="pocket-piece">${itemIcon(id)}${slot!=null?`<i>${slot}</i>`:''}<b>${qty}</b></span><span>${it.name.replace(' 씨앗','').replace('정원사의 ','')}</span></button>`;
     }).join('');
-    const extras=tab==='all'?'<span class="free-pocket" aria-hidden="true"></span>'.repeat(Math.max(0,cap-used)):'';
+    // 8칸 × 5줄(최대 40칸). 아직 안 늘린 칸은 잠긴 칸으로 보여 준다.
+    const extras=tab==='all'?'<span class="free-pocket" aria-hidden="true"></span>'.repeat(Math.max(0,cap-used))+'<span class="locked-pocket" aria-hidden="true" title="메이린에게 가방 확장을 부탁하면 열립니다"></span>'.repeat(Math.max(0,40-Math.max(cap,used))):'';
     const html=`<div class="satchel"><section><div class="pocket-top"><span class="${used===cap?'packed':''}">${stored?`보관 중 ${total}개`:`가방 ${used} / ${cap}칸`} · ${coin(S.gold)}</span><button data-reorder="next" title="종류순, 많은 순, 출하 단가순으로 전환">${sortNames[bagOrder]} <span aria-hidden="true">↕</span></button></div>
     <div class="pockets">${pockets}${extras}${!extras&&!pockets?'<span class="pack-none">'+(stored?'보관 중인 물건이 없습니다.':itemGroups[tab]+' 없음')+'</span>':''}</div>
     ${stored?'<p class="modal-footer-note">보관한 물건은 가방으로 꺼낸 뒤 사용할 수 있습니다.</p>':pocketRack()}</section>
