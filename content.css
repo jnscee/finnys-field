@@ -800,3 +800,9 @@ body.ui-simple #modal[data-view="bag"] .pocket-rack>div:first-child>span,body.ui
 body.ui-simple .j-sub{margin-bottom:6px}
 body.ui-simple #modal[data-view="journal"] .modal-card{grid-template-columns:minmax(0,1fr)!important;width:min(760px,100%)}
 body.ui-simple #modal[data-view="journal"] #modalContent{grid-column:1/-1!important}
+
+/* 간단히 모드: 상점·작업대 창 정리. 예산은 화면 오른쪽 위에 늘 보이니 창 안의 예산 줄은 숨기고, 아직 못 만드는 기계는 감춘다. */
+body.ui-simple #modal[data-view=shop] .sh-top{display:none}
+body.ui-simple #modal[data-view=workbench] #modalContent>.notice:first-child{display:none}
+body.ui-simple #modal[data-view=workbench] .mc-locked{display:none}
+body.ui-simple #modal[data-view=shop] .sh-tile .sh-when{opacity:.85}
