@@ -1,6 +1,6 @@
 /* 1-5 꽃밭과 화단 직접 조성.
  * - 편집 모드(B)에서 '화단'을 골라 테두리(흙·나무·벽돌·석재)와 크기를 정하고 뒤뜰·남쪽 개간지 원하는 곳에 만든다.
- *   화단은 지나갈 수 없고, 옮길 수 없다(비운 뒤 철거하면 재료 절반을 돌려받는다).
+ *   화단은 안으로 들어갈 수 있고, 옮길 수 없다(비운 뒤 철거하면 재료 절반을 돌려받는다).
  * - 화단 앞에서 X: 꽃 씨앗(장미·튤립·해바라기)을 칸에 심는다. 화단 꽃은 물을 주지 않아도 밤마다 자란다.
  * - 다년생: 피어난 꽃을 따도 포기는 남아 며칠 뒤 다시 핀다. '장식으로 두기'를 한 꽃은 따지 않고 늘 피어 있다.
  * - 겨울에는 쉬었다가 봄에 다시 자란다.
@@ -207,11 +207,8 @@
       o.x = fx; o.y = fy;
     }
   }
-  const rect = x => [x.x, x.y, x.w, x.h];
-  F.registerBeds?.(mapId => {
-    const s = window.GardenScene?.state?.(); if (!s?.content?.beds?.list) return [];
-    return s.content.beds.list.filter(x => x.map === mapId).map(x => [x.x + .05, x.y + .05, x.w - .1, x.h - .1]);
-  });
+    const rect = x => [x.x, x.y, x.w, x.h];
+  // 화단 안으로 들어가 꽃을 돌볼 수 있다(막힘 구역으로 등록하지 않는다).
   window.GardenLand?.blockers?.push((s, tx, ty) => st(s).list.some(x => x.map === 'farmland' && tx >= x.x - 1 && tx <= x.x + x.w && ty >= x.y - 1 && ty <= x.y + x.h + 1));
 
   const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };

@@ -22,8 +22,8 @@ E.act(S, spot);
 const b = FL.st(S).list[0];
 assert(b && b.w === 3 && b.h === 2 && b.border === 'stone');
 assert.equal(S.inventory.stone, 16);
-// 지나갈 수 없고, 앞에는 설 수 있다
-assert(!F.canStand('garden', (b.x + 1.5) * T, (b.y + 1) * T, 8));
+// 안으로 들어갈 수 있고, 앞에도 설 수 있다
+assert(F.canStand('garden', (b.x + 1.5) * T, (b.y + 1) * T, 8));
 assert(F.canStand('garden', (b.x + 1.5) * T, (b.y + 2.4) * T, 8));
 // 겹쳐 만들 수 없음, 옮길 수 없음
 assert(!E.evaluate(S, { tx: b.x + 1, ty: b.y, x: b.x + 1.5, y: b.y + .6, wx: b.x + 1.5, wy: b.y + .5 }).ok);

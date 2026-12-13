@@ -35,7 +35,7 @@ test('All 24 rose tiles can be tended from the rim, including after loading an o
   const flowers=s.plots.filter(p=>p.zone==='flowers');
   assert.equal(flowers.length,24);
   for(const p of flowers){
-    assert(!stand(p.x+.5,p.y+.5));
+    assert(stand(p.x+.5,p.y+.5));  // 꽃을 심는 화단이라 들어갈 수 있다
     place(s,p.x+.5,10.2);
     assert(stand(p.x+.5,10.2));
     assert(F.canReachPlot(s,p));
@@ -86,7 +86,7 @@ test('Lot weeds are saved per slot, give fibre once, and disappear on completion
 });
 
 test('Rose edging, terrace planters and the former lamp site are protected',()=>{
-  for(const [x,y] of [[27.5,10.91],[19.1,21.34],[15.77,8.14],[25.63,8.14],[29.6,15.7],[31,23.8]])
+  for(const [x,y] of [[19.1,21.34],[15.77,8.14],[25.63,8.14],[29.6,15.7],[31,23.8]])
     assert(!F.canStand('garden',x*T,y*T,0));
   assert(stand(32.7,23.8));
   assert(stand(20.7,21.34));

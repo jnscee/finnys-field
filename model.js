@@ -194,9 +194,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       // Meadow grass and the orchard lanes remain walkable. The pond's
       // fern and reed borders, like the lavender beds, are planted strips.
       ...GARDEN_PLANTINGS.filter(p=>p[4]!=='pasture' && p[4]!=='orchard'),
-      // Include the raised rim painted around the rose plots.
-      [GARDEN_BEDS.flowers[0]-.22, GARDEN_BEDS.flowers[1]-.18,
-       GARDEN_BEDS.flowers[2]+.44, GARDEN_BEDS.flowers[3]+.36],
+      // 장미 화단(GARDEN_BEDS.flowers)은 꽃을 심는 밭이라 들어갈 수 있다.
       ...[-1,1].flatMap(side=>[4.93,8.05,11.85].map(d=>{
         const w=(d===8.05?115:128)/TILE;
         return [HOUSE_AXIS+side*d-w/2,7.82,w,.47];
