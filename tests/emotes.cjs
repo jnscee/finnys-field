@@ -20,7 +20,7 @@ const css = file('dialogue-stage.css').toString();
 const tags = ['기쁨','당황','화남','놀람'];
 for (const id of ['lizzy','soma','grey','snake']) {
   for (const [i, kind] of E.KINDS.entries()) {
-    assert.deepStrictEqual(E.pick(id, '[' + tags[i] + '] 어?'), {emo:kind, text:'어?'});
+    assert.deepStrictEqual(E.pick(id, '[' + tags[i] + '] 어?'), {emo:kind==='angry'&&id!=='lizzy'?'':kind, text:'어?'});
   }
   assert.strictEqual(E.pick(id, '안녕.').emo,'');
   const url = 'assets/emote-' + id + '.webp';

@@ -1351,7 +1351,7 @@
         const p=S.player;
         note=`체력 +${it.hp} · 기력 +${it.rp} 회복<br>현재 체력 ${Math.ceil(p.hp)}/${p.maxHp} · 기력 ${Math.floor(p.rp)}/${p.maxRp}`;
         actions=`<button class="primary" data-food-select="${id}">${keyOf(4)}번에 들기</button><button data-eat="${id}" ${p.hp>=p.maxHp&&p.rp>=p.maxRp?'disabled':''}>먹기</button>`;
-      }else if(id==='turnip'&&!S.quests.firstHarvest)note='첫 납품에 순무 3개가 필요합니다. 출하할 때 자동으로 남겨 둡니다.';
+      }else if(id==='turnip'&&!S.quests.firstHarvest)note='첫 납품에 순무 3개가 필요합니다.';
     }
     return `<div class="pocket-head"><div class="pocket-art">${itemIcon(id)}</div><div><span>${itemGroups[it.type]}${slots.length?' · '+slots.join(' / ')+'번':''}</span><h3>${esc(it.name)} <small>×${qty}</small></h3></div></div>
     <ul class="pocket-facts">${facts}</ul><p>${note}</p>
@@ -1625,7 +1625,7 @@
         <div class="sb-info"><small>내일 아침 받을 대금</small><b class="balance">${coin(income)}</b>
           <div class="sb-today">${shipped.length?shipped.map(([k,v])=>`<span>${itemIcon(k)}<em>${v}</em></span>`).join(''):'<i>아직 넣은 물건이 없습니다</i>'}</div></div>
       </div>
-      <div class="sb-help">${touchUI()?`<div class="sb-mode" aria-label="출하 수량"><button data-ship-mode="one" aria-pressed="${shipSingle}">한 개씩</button><button data-ship-mode="stack" aria-pressed="${!shipSingle}">한 칸 전부</button></div>`:'<span><kbd>좌클릭</kbd> 한 칸 통째로</span><span><kbd>우클릭</kbd> 1개만</span>'}<span class="sb-warn">넣은 물건은 되돌릴 수 없습니다${S.quests.firstHarvest?'':' · 납품할 순무 3개는 남겨 둡니다'}</span></div>
+      <div class="sb-help">${touchUI()?`<div class="sb-mode" aria-label="출하 수량"><button data-ship-mode="one" aria-pressed="${shipSingle}">한 개씩</button><button data-ship-mode="stack" aria-pressed="${!shipSingle}">한 칸 전부</button></div>`:'<span><kbd>좌클릭</kbd> 한 칸 통째로</span><span><kbd>우클릭</kbd> 1개만</span>'}<span class="sb-warn">넣은 물건은 되돌릴 수 없습니다</span></div>
       <div class="sb-grid">${cells.join('')}</div>`);
     const grid=document.querySelector('#modal .sb-grid');
     grid?.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-ship-one]');e.preventDefault();if(touchUI())return;if(!b)return;const id=b.dataset.shipOne;if(availableToShip(id)<1)return;lastShipped=id;applyResult(F.ship(S,id,1),{sound:'coin'});openShipping();});
