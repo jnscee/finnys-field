@@ -14,8 +14,12 @@
   const seals = s => num(ensure(s).royal?.seals);
   const WHO = { sebastian: '세바스찬', bard: '바르도', meyrin: '메이린', tanaka: '타나카', ciel: '도련님' }, josaW = id => G._.josa(WHO[id], '이', '가').slice(WHO[id].length);
   const MAPS = { garden: '뒤뜰 정원', hall: '저택 1층', hall2: '저택 2층', woods: '뒷숲', camp: '침입자의 야영지' };
-  // 그림이 없는 인물들. 이 팬게임에서 만든 사람들이다.
-  const FOES = { scout: { name: '회색 모자' }, maddock: { name: '매덕' }, wren: { name: '렌' } };
+  // 숲의 손님들. 1024px 초상에서 머리 중심과 자르기 크기.
+  const FOES = {
+    scout: { name: '회색 모자', head: [512, 205, 420] },
+    maddock: { name: '매덕', head: [466, 230, 460] },
+    wren: { name: '렌', head: [506, 228, 456] }
+  };
   const sc = t => L('scout', t), ma = t => L('maddock', t), wr = t => L('wren', t);
 
   const ARCS = [
