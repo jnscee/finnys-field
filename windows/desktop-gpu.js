@@ -32,9 +32,9 @@
     vec2 player=subjects[0].xy/size;
     float depth=pos.y/size.y-player.y;
     // Top-down mode uses exact texel colours, with no simulated focal plane.
-    float nearField=smoothstep(.16,.51,depth);
-    float farField=smoothstep(.13,.49,-depth);
-    float band=max(nearField,farField*.82);
+    float nearField=smoothstep(.10,.42,depth);
+    float farField=smoothstep(.08,.38,-depth);
+    float band=max(nearField,farField);   // 위·아래를 넓고 깊게 흐린다(틸트시프트)
     float focus=strength>0.?1.:0.;
     for(int i=0;i<16;i++){
       if(i>=count||strength==0.)break;
@@ -49,7 +49,7 @@
         vec2 offset=vec2(cos(angle),sin(angle))*sqrt(n/20.)*radius/size;
         sum+=texture(scene,uv+offset).rgb;
       }
-      color=mix(raw,sum/22.,.84);
+      color=mix(raw,sum/22.,.95);
     }
     if(light>0.){
       const vec3 luma=vec3(.2126,.7152,.0722);
@@ -143,7 +143,7 @@
         const state=renderer.lastState,settings=renderer.presentation;
         gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,world);
         gl.uniform2f(u.size,width,height);gl.uniform1i(u.count,n);gl.uniform4fv(u['subjects[0]'],points);
-        gl.uniform1f(u.strength,!settings.perspective?0:settings.edgeBlur==='strong'?5.4:settings.edgeBlur==='soft'?2.6:0);
+        gl.uniform1f(u.strength,!settings.perspective?0:settings.edgeBlur==='strong'?9.5:settings.edgeBlur==='soft'?5:0);
         gl.uniform1f(u.light,settings.lighting?1:0);
         const phase=Math.max(0,Math.min(1,(state.minutes-345)/825));
         const elevation=renderer.iActive?0:Math.sin(Math.PI*phase);
