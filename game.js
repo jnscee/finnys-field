@@ -560,7 +560,7 @@
     if(window.STEP_SOUNDS)decode();else{const sc=document.createElement('script');sc.src='step-sounds.js?v=3';sc.onload=decode;document.head.append(sc);}
     return null;
   }
-  const STEP_GAIN={dirt:.16,grass:.13,shoe:.1,stone:.12,rug:.14};
+  const STEP_GAIN={dirt:.09,grass:.07,shoe:.055,stone:.065,rug:.08};
   function stepSurface(kind,inside){return kind==='dirt'?'dirt':kind==='carpet'?'rug':inside||kind==='wood'||kind==='tile'?'shoe':kind==='stone'?'stone':'grass';}   // 바깥 돌길은 돌길 소리
   function stepLoop(kind,moving,run,soft){
     const bank=stepBank();if(!bank)return false;
@@ -573,7 +573,7 @@
     amb.step.g.gain.setTargetAtTime((STEP_GAIN[kind]||.22)*(run?1:.8),t,.08);
     return true;
   }
-  function stairSound(){const b=stepBank()?.stairs;if(!b)return;const src=audioContext.createBufferSource(),g=audioContext.createGain();src.buffer=b;g.gain.value=.06;src.connect(g);g.connect(effectBus);src.start();}
+  function stairSound(){const b=stepBank()?.stairs;if(!b)return;const src=audioContext.createBufferSource(),g=audioContext.createGain();src.buffer=b;g.gain.value=.035;src.connect(g);g.connect(effectBus);src.start();}
   function rainLoop(on,inside){
     if(!amb.rain&&on&&!amb.rainLoading){
       amb.rainLoading=true;
@@ -584,11 +584,11 @@
     }
     if(!amb.rain)return;
     const t=audioContext.currentTime;
-    amb.rain.g.gain.setTargetAtTime(on?(inside?.06:.13):.0001,t,.8);
+    amb.rain.g.gain.setTargetAtTime(on?(inside?.035:.075):.0001,t,.8);
     amb.rain.lp.frequency.setTargetAtTime(inside?900:12000,t,.4);   // 안에서는 창 너머로 먹먹하게
   }
-  function chirp(){const base=2300+Math.random()*1300,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)note(base*(1+i*.04),.07,.012,i*.11,base*(1.25+Math.random()*.2),'sine');}
-  function crickets(){const f=4100+Math.random()*500;for(let i=0;i<3;i++)note(f,.03,.006,i*.06,f,'sine');}
+  function chirp(){const base=2300+Math.random()*1300,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)note(base*(1+i*.04),.07,.007,i*.11,base*(1.25+Math.random()*.2),'sine');}
+  function crickets(){const f=4100+Math.random()*500;for(let i=0;i<3;i++)note(f,.03,.0035,i*.06,f,'sine');}
   window.GardenAudio={surface:()=>{amb.surf.clear();return surfaceAt();},samples:()=>amb.last};
   function ambience(dt){
     if(!started)return;
@@ -604,8 +604,8 @@
       if(!night&&m>=330){amb.birdT-=dt;if(amb.birdT<=0){chirp();amb.birdT=3+Math.random()*8;}}
       if(night){amb.bugT-=dt;if(amb.bugT<=0){crickets();amb.bugT=.7+Math.random()*1.2;}}
     }
-    if(!inside&&(S.mapId==='woods'||S.mapId==='camp'||map.wild)){amb.windT-=dt;if(amb.windT<=0){rustle(700+Math.random()*400,1.4,rain?.016:.011);amb.windT=5+Math.random()*7;}}
-    if(inside&&m>=1050){amb.fireT-=dt;if(amb.fireT<=0){rustle(2400+Math.random()*2000,.025,.007);amb.fireT=.25+Math.random()*.9;}}
+    if(!inside&&(S.mapId==='woods'||S.mapId==='camp'||map.wild)){amb.windT-=dt;if(amb.windT<=0){rustle(700+Math.random()*400,1.4,rain?.009:.0065);amb.windT=5+Math.random()*7;}}
+    if(inside&&m>=1050){amb.fireT-=dt;if(amb.fireT<=0){rustle(2400+Math.random()*2000,.025,.004);amb.fireT=.25+Math.random()*.9;}}
   }
   const toolPitch=[392,440,523.25,587.33,659.25,784,880,1046.5,1174.66,1318.5];
   function playCue(type){
