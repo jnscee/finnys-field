@@ -9,7 +9,7 @@
 | 3 | `life-<인물>-<동작>.webp` (생활 동작) | 24 | 보통 |
 | 4 | `<동물>-baby.webp` (아기 동물) | 8 | 낮음(선택) |
 
-> **추가: 숲의 인물 3명 초상화 + 손님(리지·소마·그레이) 표정 12장** — [ASSETS_PORTRAITS_EXTRA.md](ASSETS_PORTRAITS_EXTRA.md)
+> **추가: 숲의 인물 3명 초상화 + 손님(리지·소마·그레이·스네이크) 표정 16장** — [ASSETS_PORTRAITS_EXTRA.md](ASSETS_PORTRAITS_EXTRA.md)
 >
 > **추가: 대화 표정 스탠딩 24장** — 프롬프트는 [ASSETS_EMOTES.md](ASSETS_EMOTES.md)에 따로 있습니다.
 
