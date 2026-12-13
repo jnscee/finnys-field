@@ -128,7 +128,7 @@
     const s = state();
     if (!E.on || !s) { box?.remove(); return; }
     if (!box) { box = document.createElement('div'); box.id = 'farmEdit'; box.className = 'farm-edit'; document.body.append(box); box.addEventListener('pointerdown', e => e.stopPropagation()); box.addEventListener('click', onPanel); }
-    const pal = Object.entries(types).map(([id, d]) => { const n = d.available(s); return `<button class="fe-type${E.type === id && E.tool === 'place' ? ' on' : ''}" data-fe-type="${id}" ${n > 0 ? '' : 'aria-disabled="true"'}>${d.icon?.() || ''}<span>${d.name}</span><em>${n}</em></button>`; }).join('');
+    const pal = Object.entries(types).filter(([id, d]) => !d.hideEmpty || d.available(s) > 0 || E.type === id).map(([id, d]) => { const n = d.available(s); return `<button class="fe-type${E.type === id && E.tool === 'place' ? ' on' : ''}" data-fe-type="${id}" ${n > 0 ? '' : 'aria-disabled="true"'}>${d.icon?.() || ''}<span>${d.name}</span><em>${n}</em></button>`; }).join('');
     const tool = (id, t, k) => `<button class="fe-tool${E.tool === id ? ' on' : ''}" data-fe-tool="${id}">${t}${k ? ` <kbd>${k}</kbd>` : ''}</button>`;
     box.innerHTML = `<div class="fe-head"><b>편집 모드</b><small>시간이 멈춰 있습니다 · 좌클릭 놓기 · 우클릭 취소</small></div>
       <div class="fe-types">${pal || '<span class="fe-none">놓을 시설이 없습니다. 작업대에서 만들어 보세요.</span>'}</div>
