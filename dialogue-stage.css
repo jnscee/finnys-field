@@ -337,6 +337,12 @@
 #dialogue .stage-cast .nina      {--fit:1.01; --crop:19%}
 #dialogue .stage-cast .lau       {--fit:1.085; --crop:24.7%}
 
+/* 피니의 수첩 · 숲의 손님들. 한 장짜리 초상은 기본 스탠딩 시트의 칸 위치를 쓰지 않는다. */
+#dialogue .stage-cast .portrait:is(.maddock,.wren,.scout) {background-size:contain; background-position:center bottom}
+#dialogue .stage-cast .portrait.maddock {background-image:url("assets/npc-maddock-portrait.webp?v=1"); --fit:.91; --crop:1%}
+#dialogue .stage-cast .portrait.wren {background-image:url("assets/npc-wren-portrait.webp?v=1"); --fit:.76; --crop:0%}
+#dialogue .stage-cast .portrait.scout {background-image:url("assets/npc-scout-portrait.webp?v=1"); --fit:.90; --crop:5%}
+
 /* Each seasonal outfit has its own framing, including the hat. */
 body[data-ciel-outfit="spring_coat"]   #dialogue .stage-cast .ciel {--fit:.98; --crop:18%}
 body[data-ciel-outfit="summer_sailor"] #dialogue .stage-cast .ciel {--fit:1; --crop:19.2%}
@@ -366,6 +372,21 @@ body[data-ciel-outfit="winter_cape"]   #dialogue .stage-cast .ciel {--fit:1;   -
   #dialogue #dialogueMeta {letter-spacing:0;font-size:12px}
   #dialogue #dialogueNext {font-size:14px;padding-inline:.55em;white-space:nowrap}
   #dialogue #dialogueNext kbd {display:none}
+}
+
+/* 손님·스네이크의 기본 초상(content.css)은 지도와 메뉴에서도 쓴다. 대화 중에만 시트로 바꾼다. */
+#dialogue .stage-cast .lizzy {--emote-sheet:url("assets/emote-lizzy.webp?v=1")}
+#dialogue .stage-cast .soma  {--emote-sheet:url("assets/emote-soma.webp?v=1")}
+#dialogue .stage-cast .grey  {--emote-sheet:url("assets/emote-grey.webp?v=1")}
+#dialogue .stage-cast .snake {--emote-sheet:url("assets/emote-snake.webp?v=1")}
+#dialogue .stage-cast .emo-happy {--emote-x:0%}
+#dialogue .stage-cast .emo-panic {--emote-x:33.333333%}
+#dialogue .stage-cast .emo-angry {--emote-x:66.666667%}
+#dialogue .stage-cast .emo-shock {--emote-x:100%}
+#dialogue .stage-cast .portrait:is(.lizzy,.soma,.grey,.snake):is(.emo-happy,.emo-panic,.emo-angry,.emo-shock) {
+  background-image:var(--emote-sheet)!important;
+  background-size:400% 100%!important;
+  background-position:var(--emote-x) 0!important;
 }
 
 /* 표정 스탠딩 (emotes.js). 기본 그림과 같은 768칸 구도라 배율·자르기는 그대로. 시엘은 계절 옷을 입지 않았을 때만. */

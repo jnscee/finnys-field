@@ -22,8 +22,8 @@
   }
   for (const m of [coarse, portrait]) m.addEventListener?.('change', update);
   window.addEventListener('resize', update);
-  // 설정의 전체 화면 버튼으로 들어갔을 때도 가로로 고정해 본다.
-  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement && coarse.matches) screen.orientation?.lock?.('landscape').catch(() => {}); update(); });
+  // 가로 고정은 안내에서 직접 요청할 때만 한다. 설정의 전체 화면은 현재 방향을 유지한다.
+  document.addEventListener('fullscreenchange', update);
   if (document.body) update(); else document.addEventListener('DOMContentLoaded', update);
   window.GardenOrient = { landscape, update };
 })();

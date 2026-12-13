@@ -624,7 +624,29 @@
       playCue(cue);
     });
   }
-  function toast(text,kind=''){if(!text)return;if(kind==='error'&&(started||audioContext||modalType))sfx('error');const el=document.createElement('div');el.className='toast '+kind;el.textContent=text;$('toastStack').append(el);while($('toastStack').children.length>4)$('toastStack').firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),300);},3400);}
+  const smallScreen=matchMedia('(max-width:690px), (max-height:550px)');
+  const pendingToasts=[];
+  function toast(text,kind=''){
+    if(!text)return;
+    if(kind==='error'&&(started||audioContext||modalType))sfx('error');
+    const stack=$('toastStack');
+    if(smallScreen.matches&&stack.childElementCount&&kind!=='error'){
+      if(pendingToasts.length===3)pendingToasts.shift();
+      pendingToasts.push([text,kind]);
+      return;
+    }
+    const el=document.createElement('div');
+    el.className='toast '+kind;el.textContent=text;
+    stack.append(el);
+    while(stack.childElementCount>4)stack.firstChild.remove();
+    setTimeout(()=>{
+      el.classList.add('out');
+      setTimeout(()=>{
+        el.remove();
+        if(!stack.childElementCount&&pendingToasts.length)toast(...pendingToasts.shift());
+      },200);
+    },smallScreen.matches?2600:3400);
+  }
   // 시스템 안내: 대사와 구분되는 색의 띠로, 의뢰를 받았을 때 등에 잠깐 띄운다.
   let noticeTimer=0;
   function systemNotice(head,title,detail='',sound='accept'){
@@ -680,6 +702,8 @@
   }
   function beginGame(state){
     if(!state)return;
+    pendingToasts.length=0;
+    $('toastStack').replaceChildren();
     if(cutscene){window.removeEventListener('keydown',cutscene.skip,true);window.removeEventListener('pointerdown',cutscene.skip,true);cutscene.fade.classList.add('out');cutscene=null;document.body.classList.remove('cutscene');}
     unavailableScenes.clear();
     initMusicSeed(state);
@@ -900,11 +924,11 @@
       shown.appendData(letter);
       rest.textContent=text.slice(shown.length);
       // 좁은 화면에서 대화창보다 긴 대사만 새로 나타난 줄까지 스크롤한다.
-      if(i===1&&box.scrollHeight>box.clientHeight)visibleRange=document.createRange();
+      if(!visibleRange&&box.scrollHeight>box.clientHeight)visibleRange=document.createRange();
       if(visibleRange){
         visibleRange.selectNodeContents(shown);
         const overflow=visibleRange.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom;
-        if(overflow>0)box.scrollTop+=Math.ceil(overflow)+3;
+        if(overflow>0)box.scrollTop+=Math.ceil(overflow/(renderer.displayScale||1))+3;
       }
       const delay=/[.!?…。！？\n]/.test(letter)?180:/[,，]/.test(letter)?100:/\s/.test(letter)?16:36;
       typing.timer=setTimeout(reveal,delay);
@@ -2919,7 +2943,8 @@
     const hud=$('hud'), w=hud.clientWidth;
     if(!w)return;
     const clock=$('farmClock'), player=hud.querySelector('.player-panel');
-    const rail=hud.querySelector('.menu-rail'), extra=hud.querySelector('.extra-info');
+    const phone=$('acPhone'), rail=phone?.offsetHeight?phone:hud.querySelector('.menu-rail');
+    const extra=hud.querySelector('.extra-info');
     const narrow=w<670, compact=hud.classList.contains('compact');
     const maxCorner=narrow?w*.45:Math.min(w*.31,360);
     const fit=(el,limit,below,key)=>{
@@ -2932,6 +2957,7 @@
     };
     fit(player,Math.min(w*.47,maxCorner+32),extra,'--player-offset');
     fit(clock,maxCorner,rail,'--clock-offset');
+    if(rail===phone)hud.style.setProperty('--quest-top',(rail.offsetTop+rail.offsetHeight+10)+'px');
     const quest=hud.querySelector('.quest-panel');
     if(quest.offsetHeight)quest.style.scale=String(Math.min(1,hud.clientHeight*.32/quest.offsetHeight));
     const toast=$('toastStack');
@@ -2939,16 +2965,15 @@
     toast.style.translate='0 '+Math.max(0,Math.ceil(playerBottom)+8-toast.offsetTop)+'px';
   }
   function refreshDisplay(){
+    if(renderer){renderer.resize();lastPaintKey='';miniDirty=true;}
     fitHud();
-    if(!renderer)return;
-    renderer.resize();lastPaintKey='';miniDirty=true;
   }
   function watchDisplay(){
     const boxes=new ResizeObserver(entries=>{
       if(entries.some(e=>e.target===$('world')))refreshDisplay();
       else fitHud();
     });
-    for(const node of [$('world'),$('farmClock'),$('hud').querySelector('.player-panel'),$('hud').querySelector('.quest-panel')])boxes.observe(node);
+    for(const node of [$('world'),$('farmClock'),$('hud').querySelector('.player-panel'),$('hud').querySelector('.quest-panel'),$('acPhone')])if(node)boxes.observe(node);
     function trackDensity(){
       matchMedia('(resolution: '+window.devicePixelRatio+'dppx)').addEventListener('change',trackDensity,{once:true});
       refreshDisplay();

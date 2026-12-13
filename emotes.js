@@ -1,8 +1,10 @@
-/* 대화 표정 스탠딩. 주연 6명만 표정 그림(assets/emote-<id>.webp, 768칸 4장: happy panic angry shock)이 있다.
+/* 대화 표정 스탠딩. assets/emote-<id>.webp 한 줄에 기쁨·당황·화남·놀람 순서. 주연은 768px, 추가 인물은 1024px.
  * 대사 앞에 [기쁨] [당황] [화남] [놀람] (또는 [happy] 등)을 붙이면 그 표정, 없으면 대사 모양으로 짐작한다.
  * 짐작은 조심스럽게: 확실한 기호가 없으면 기본 그림 그대로. */
 (() => {
-  const CAST = ['finnian', 'sebastian', 'ciel', 'meyrin', 'bard', 'tanaka'];
+  const LEADS = ['finnian', 'sebastian', 'ciel', 'meyrin', 'bard', 'tanaka'];
+  const EXTRA = ['lizzy', 'soma', 'grey', 'snake'];
+  const CAST = [...LEADS, ...EXTRA];
   const KINDS = ['happy', 'panic', 'angry', 'shock'];
   const TAG = { 기쁨: 'happy', 웃음: 'happy', 당황: 'panic', 질림: 'panic', 화남: 'angry', 짜증: 'angry', 놀람: 'shock', 기본: '' };
   for (const k of KINDS) TAG[k] = k;
@@ -32,16 +34,40 @@
     return { emo: e, text: t };
   }
 
+  // 큰 손님 시트는 첫 등장 때 요청한다. 로딩 중에는 기본 초상을 유지하고
+  // 그 사이 화자나 표정이 바뀐 경우 이전 요청이 새 대사를 덮지 않게 한다.
+  const cache = new Map();
+  const pending = new WeakMap();
+  function load(id) {
+    if (!cache.has(id)) {
+      const img = new Image();
+      img.src = 'assets/emote-' + id + '.webp?v=1';
+      cache.set(id, img);
+    }
+    return cache.get(id);
+  }
+  function preload() {
+    if (typeof Image !== 'undefined') LEADS.forEach(load);
+  }
   function apply(el, emo) {
     if (!el) return;
-    for (const k of KINDS) el.classList.toggle('emo-' + k, k === emo);
-  }
-
-  // 처음 대화가 열리기 전에 미리 받아 두어 표정이 바뀔 때 깜빡이지 않게 한다.
-  const cache = [];
-  function preload() {
-    if (cache.length || typeof Image === 'undefined') return;
-    for (const id of CAST) { const img = new Image(); img.src = 'assets/emote-' + id + '.webp?v=1'; cache.push(img); }
+    const prev = pending.get(el);
+    if (prev) {
+      prev.img.removeEventListener('load', prev.show);
+      pending.delete(el);
+    }
+    const id = EXTRA.find(k => el.classList.contains(k));
+    const img = id && load(id);
+    const ready = !img || img.naturalWidth > 0;
+    for (const k of KINDS) el.classList.toggle('emo-' + k, ready && k === emo);
+    if (!ready && emo && !img.complete) {
+      const show = () => {
+        pending.delete(el);
+        if (el.classList.contains(id)) el.classList.add('emo-' + emo);
+      };
+      pending.set(el, { img, show });
+      img.addEventListener('load', show, { once: true });
+    }
   }
   if (typeof window !== 'undefined') {
     if (typeof setTimeout === 'function') setTimeout(preload, 4000);
