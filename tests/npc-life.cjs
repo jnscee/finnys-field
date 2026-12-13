@@ -120,6 +120,6 @@ console.log(`npc-life: ok · 일상 이벤트 ${D.EVENTS.length}종, 정기 모�
 // 앉는 동작은 근처 의자에 앉힌다(없으면 서 있는 그림)
 {
   const p = N.place(S, { k: 'e', id: 'morning_brief', start: 390, len: 60 });
-  if (p.who.ciel.seat) assert(!F.canStand(p.map, p.who.ciel.x * F.TILE, (p.who.ciel.y - .2) * F.TILE, 0), '의자 자리');
+  if (p.who.ciel.seat) assert(!F.canStand(p.map, p.who.ciel.x * F.TILE, (p.who.ciel.y - .45) * F.TILE, 0), '의자 바로 앞 자리');
   console.log('npc-life 앉기: ' + (p.who.ciel.seat ? '의자' : '자리 없음'));
 }
