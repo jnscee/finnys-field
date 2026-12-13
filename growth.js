@@ -143,11 +143,32 @@
   };
 })();
 
+/* ================= 작업대 제작비 ================= */
+(() => {
+  const G = window.GardenContent; if (!G) return;
+  const { I, num } = G._;
+  G._.benchCost = (s, price, materials) => {
+    const parts = [`<b class="${num(s.gold) >= price ? 'ok' : 'no'}">${coin(price)}</b>`];
+    for (const [key, need] of Object.entries(materials)) {
+      const have = num(s.inventory[key]);
+      parts.push(`${I[key]?.name || key} <b class="${have >= need ? 'ok' : 'no'}">${have}/${need}</b>`);
+    }
+    return parts.join(' · ');
+  };
+  G._.benchShortage = (s, price, materials) => {
+    if (num(s.gold) < price) return { label: '예산 부족', text: '예산이 모자랍니다.' };
+    const short = Object.entries(materials).filter(([key, need]) => num(s.inventory[key]) < need);
+    if (!short.length) return null;
+    const details = short.map(([key, need]) => `${I[key]?.name || key} ${num(s.inventory[key])}/${need}`);
+    return { label: '재료 부족', text: '재료가 모자랍니다: ' + details.join(', ') };
+  };
+})();
+
 /* ================= 무기 ================= */
 // 피니안의 무기는 정원 도구와 둔기. 가방 칸을 차지하지 않고, 작업대에서 만들고 하나를 손에 든다.
 (() => {
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G || !G.growth) return;
-  const { I, num, ok, fail, ensure, josa, esc } = G._;
+  const { ok, fail, ensure, josa, esc, benchCost, benchShortage } = G._;
   // [id, 이름, 공격력, 필요 전투 숙련, 비용(£), 재료, 설명, 특수]
   const WEAPONS = [
     ['w_rake', '정원 갈퀴', 4, 1, 350, { timber: 6 }, '낙엽을 긁던 갈퀴입니다. 맨손보다는 낫습니다.', ''],
@@ -159,14 +180,17 @@
   const W = Object.fromEntries(WEAPONS.map(w => [w[0], w]));
   const st = s => { const c = ensure(s); if (!c.weapons || typeof c.weapons !== 'object') c.weapons = {}; if (c.weapon && !c.weapons[c.weapon]) c.weapon = null; return c; };
   const held = s => W[st(s).weapon] || null;
-  const lvC = s => G.growth.lv(s, 'combat');
+  function weaponBlock(s, c, w) {
+    if (c.weapons[w[0]]) return { owned: true, text: '이미 가지고 있습니다.' };
+    if (G.growth.lv(s, 'combat') < w[3]) {
+      return { locked: true, label: `전투 ${w[3]} 필요`, text: `전투 숙련 ${w[3]}이 필요합니다.` };
+    }
+    return benchShortage(s, w[4], w[5]);
+  }
   function make(s, id) {
-    const w = W[id]; if (!w) return fail('없는 무기입니다.');
-    const c = st(s); if (c.weapons[id]) return fail('이미 가지고 있습니다.');
-    if (lvC(s) < w[3]) return fail(`전투 숙련 ${w[3]}이 필요합니다.`);
-    if (num(s.gold) < w[4]) return fail('예산이 모자랍니다.');
-    const short = Object.entries(w[5]).filter(([k, n]) => num(s.inventory[k]) < n);
-    if (short.length) return fail(`재료가 모자랍니다: ${short.map(([k, n]) => `${I[k]?.name || k} ${num(s.inventory[k])}/${n}`).join(', ')}`);
+    if (!Object.hasOwn(W, id)) return fail('없는 무기입니다.');
+    const w = W[id], c = st(s), block = weaponBlock(s, c, w);
+    if (block) return fail(block.text);
     for (const [k, n] of Object.entries(w[5])) F.removeItem(s, k, n);
     s.gold -= w[4]; c.weapons[id] = s.day; c.weapon = id; F.save(s);
     return ok(`${w[1]}${josa(w[1], '을', '를')} 만들어 손에 들었습니다. 공격력 +${w[2]}`);
@@ -187,13 +211,13 @@
   const onDefeat = G.growth.onDefeat;
   G.growth.onDefeat = s => { onDefeat(s); if (held(s)?.[7] === 'loot') F.addItem(s, 'fiber', 1); };
   G.weaponBench = (s, icon) => {
-    const c = st(s), cur = c.weapon, afford = w => num(s.gold) >= w[4] && Object.entries(w[5]).every(([k, n]) => num(s.inventory[k]) >= n);
+    const c = st(s), cur = c.weapon;
     return `<section class="weapon-bench"><h3>무기 <small>지금 손에 든 것 · ${esc(held(s)?.[1] || '맨손')}</small></h3><div class="wb-list">${WEAPONS.map(w => {
-      const own = !!c.weapons[w[0]], on = cur === w[0], lock = lvC(s) < w[3];
-      const cost = `${w[4] ? '£' + w[4].toLocaleString() : ''}${Object.entries(w[5]).map(([k, n]) => ` · ${I[k]?.name || k} <b class="${num(s.inventory[k]) >= n ? 'ok' : 'no'}">${num(s.inventory[k])}/${n}</b>`).join('')}`;
+      const block = weaponBlock(s, c, w), own = block?.owned, on = cur === w[0];
+      const cost = own ? '' : `<small>${benchCost(s, w[4], w[5])}</small>`;
       const btn = own ? (on ? `<button data-content="weapon:equip:none">내려놓기</button>` : `<button class="primary" data-content="weapon:equip:${w[0]}">손에 들기</button>`)
-        : `<button class="primary" data-content="weapon:make:${w[0]}" ${lock || !afford(w) ? 'disabled' : ''}>${lock ? `전투 ${w[3]} 필요` : afford(w) ? '만들기' : '재료 부족'}</button>`;
-      return `<article class="${on ? 'on' : own ? 'own' : lock ? 'locked' : ''}">${icon(w[0])}<div><h4>${w[1]} <em>공격력 +${w[2]}</em></h4><p>${w[6]}</p>${own ? '' : `<small>${cost}</small>`}</div>${btn}</article>`;
+        : `<button class="primary" data-content="weapon:make:${w[0]}" ${block ? 'disabled' : ''}>${block?.label || '만들기'}</button>`;
+      return `<article class="${on ? 'on' : own ? 'own' : block?.locked ? 'locked' : ''}">${icon(w[0])}<div><h4>${w[1]} <em>공격력 +${w[2]}</em></h4><p>${w[6]}</p>${cost}</div>${btn}</article>`;
     }).join('')}</div></section>`;
   };
   G.WEAPONS = WEAPONS;
@@ -298,7 +322,7 @@
 /* ================= 낚시: 새 물고기 · 통발 ================= */
 (() => {
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G || !G._.FISH) return;
-  const { I, num, ok, fail, ensure, josa, add, hash } = G._;
+  const { I, num, ok, fail, ensure, add, hash, benchCost, benchShortage } = G._;
   const FISH = G._.FISH, sky = s => F.hooks.sky?.(s.day, s);
   add('fish', [
     ['tench', '텐치', '🐟', '#5e7a3a', 90, null, '여름 연못 바닥 진흙 속에 사는 초록빛 물고기입니다.'],
@@ -323,29 +347,44 @@
   // 통발: 낚시터마다 하나. 매일 아침 보관함으로 하나둘씩 들어온다(가방이 차면 보관함으로).
   const SPOTS = { garden: ['뒤뜰 연못', ['minnow', 'shrimp', 'snail', 'mussel', 'crucian']], woods: ['뒷숲 연못', ['crayfish', 'snail', 'mussel', 'minnow', 'loach']], deep: ['깊은 숲 개울', ['crayfish', 'snail', 'loach', 'mussel', 'char']] };
   const COST = { timber: 10, iron: 2 }, PRICE = 400;
-  const traps = s => { const c = ensure(s); if (!c.traps || typeof c.traps !== 'object') c.traps = {}; return c.traps; };
-  const open = (s, id) => id !== 'deep' || !!s.flags?.deepOpen;   // 깊은 숲은 덤불을 치운 뒤(deepOpen)
+  function trapState(s) {
+    const c = ensure(s); // fields.js에서 누적 제압 수에 따라 deepOpen을 갱신한다.
+    if (!c.traps || typeof c.traps !== 'object') c.traps = {};
+    return c;
+  }
+  function trapBlock(s, c, id) {
+    if (c.traps[id]) return { installed: true, label: '설치함', text: '이미 통발을 놓았습니다.' };
+    if (id === 'deep' && !s.flags?.deepOpen) {
+      return { locked: true, label: '깊은 숲 잠김', text: '아직 갈 수 없는 곳입니다.' };
+    }
+    if (!c.rod) return { locked: true, label: '낚싯대 필요', text: '먼저 타나카 씨에게 낚싯대를 받아 오세요.' };
+    return benchShortage(s, PRICE, COST);
+  }
   function build(s, id) {
-    if (!SPOTS[id]) return fail('알 수 없는 곳입니다.');
-    const t = traps(s); if (t[id]) return fail('이미 통발을 놓았습니다.');
-    if (!open(s, id)) return fail('아직 갈 수 없는 곳입니다.');
-    if (!ensure(s).rod) return fail('먼저 타나카 씨에게 낚싯대를 받아 오세요.');
-    if (num(s.gold) < PRICE) return fail('예산이 모자랍니다.');
-    const short = Object.entries(COST).filter(([k, n]) => num(s.inventory[k]) < n); if (short.length) return fail(`재료가 모자랍니다: ${short.map(([k, n]) => `${I[k].name} ${num(s.inventory[k])}/${n}`).join(', ')}`);
+    if (!Object.hasOwn(SPOTS, id)) return fail('알 수 없는 곳입니다.');
+    const c = trapState(s), block = trapBlock(s, c, id);
+    if (block) return fail(block.text);
     for (const [k, n] of Object.entries(COST)) F.removeItem(s, k, n);
-    s.gold -= PRICE; t[id] = s.day; F.save(s); return ok(`${SPOTS[id][0]}에 통발을 놓았습니다. 내일 아침부터 걸린 것을 거둡니다.`);
+    s.gold -= PRICE; c.traps[id] = s.day; F.save(s); return ok(`${SPOTS[id][0]}에 통발을 놓았습니다. 내일 아침부터 걸린 것을 거둡니다.`);
   }
   G.extend({ actions: { trap: (s, a, id) => a === 'build' ? build(s, id) : fail('알 수 없는 동작입니다.') } });
   G.extend({ sleep(s, notes) {
     const got = {};
-    for (const id of Object.keys(traps(s))) { const list = SPOTS[id]?.[1]; if (!list) continue; const n = 1 + (hash('trap', id, s.day) % 3 === 0 ? 1 : 0);
+    for (const id of Object.keys(trapState(s).traps)) { const list = SPOTS[id]?.[1]; if (!list) continue; const n = 1 + (hash('trap', id, s.day) % 3 === 0 ? 1 : 0);
       for (let k = 0; k < n; k++) { const pick = list[hash('trap', id, s.day, k) % list.length]; if (I[pick]) got[pick] = num(got[pick]) + 1; } }
     if (Object.keys(got).length) { const d = F.receiveItems(s, got); notes.push(`통발을 걷었습니다 · ${F.inventoryText(got)}.${d.text ? ' ' + d.text : ''}`); }
   } });
-  G.trapBench = (s, icon) => `<section class="weapon-bench trap-bench"><h3>통발 <small>낚시터마다 하나 · 매일 아침 걸린 것을 거둡니다</small></h3><div class="wb-list">${Object.entries(SPOTS).map(([id, [name, list]]) => {
-    const has = !!traps(s)[id], can = open(s, id), afford = num(s.gold) >= PRICE && Object.entries(COST).every(([k, n]) => num(s.inventory[k]) >= n);
-    return `<article class="${has ? 'on' : can ? '' : 'locked'}">${icon('fish_trap')}<div><h4>${name}</h4><p>${list.map(k => I[k]?.name).filter(Boolean).join(' · ')}</p>${has ? '' : `<small>£${PRICE} · 목재 <b class="${num(s.inventory.timber) >= 10 ? 'ok' : 'no'}">${num(s.inventory.timber)}/10</b> · 철 <b class="${num(s.inventory.iron) >= 2 ? 'ok' : 'no'}">${num(s.inventory.iron)}/2</b></small>`}</div>${has ? '<button disabled>설치함</button>' : `<button class="primary" data-content="trap:build:${id}" ${!can || !afford ? 'disabled' : ''}>${!can ? '아직 못 감' : afford ? '놓기' : '재료 부족'}</button>`}</article>`;
-  }).join('')}</div></section>`;
+  G.trapBench = (s, icon) => {
+    const c = trapState(s);
+    const hint = c.rod ? '낚시터마다 하나 · 매일 아침 걸린 것을 거둡니다' : '타나카 씨에게 낚싯대를 받아 오세요.';
+    return `<section class="weapon-bench trap-bench"><h3>통발 <small>${hint}</small></h3><div class="wb-list">${Object.entries(SPOTS).map(([id, [name, list]]) => {
+      const block = trapBlock(s, c, id);
+      const cost = block?.installed ? '' : `<small>${benchCost(s, PRICE, COST)}</small>`;
+      const btn = block?.installed ? `<button disabled>${block.label}</button>`
+        : `<button class="primary" data-content="trap:build:${id}" ${block ? 'disabled' : ''}>${block?.label || '놓기'}</button>`;
+      return `<article class="${block?.installed ? 'on' : block?.locked ? 'locked' : ''}">${icon('fish_trap')}<div><h4>${name}</h4><p>${list.map(k => I[k]?.name).filter(Boolean).join(' · ')}</p>${cost}</div>${btn}</article>`;
+    }).join('')}</div></section>`;
+  };
 })();
 
 /* ================= 친밀도 단계 이야기: 20·100 ================= */

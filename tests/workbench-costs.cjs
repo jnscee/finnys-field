@@ -1,0 +1,186 @@
+'use strict';
+// node --test tests/workbench-costs.cjs
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+
+function boot() {
+  const data = new Map();
+  const localStorage = {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, String(value)),
+    removeItem: key => data.delete(key)
+  };
+  const ctx = vm.createContext({ console, localStorage, performance, Image: class {} });
+  ctx.window = ctx;
+  for (const file of ['model.js', 'content.js', 'life.js', 'fields.js', 'balance.js', 'depth.js', 'growth.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), ctx, { filename: file });
+  }
+  return { F: ctx.FarmModel, G: ctx.GardenContent, ctx, data };
+}
+
+// Independent expectations: never derive a test price or ingredient count from the implementation.
+const recipes = [
+  ['w_rake', 1, 350, '£350', { timber: 6 }],
+  ['w_club', 2, 600, '£600', { timber: 15, iron: 3 }],
+  ['w_spade', 4, 1200, '£1,200', { iron: 8, timber: 6, stone: 10 }],
+  ['w_pestle', 6, 2400, '£2,400', { stone: 30, iron: 12 }],
+  ['w_cane', 8, 4800, '£4,800', { iron: 20, old_coin: 3, amber: 2 }],
+  ...['garden', 'woods', 'deep'].map(id => [id, null, 400, '£400', { timber: 10, iron: 2 }])
+];
+const icon = () => '';
+const snapshot = s => JSON.stringify([s.gold, s.inventory, s.content.weapons, s.content.weapon, s.content.traps, s.content.rod]);
+
+for (const [id, level, price, display, materials] of recipes) {
+  const trap = level === null;
+  const action = trap ? ['trap', 'build', id] : ['weapon', 'make', id];
+  const cmd = action.join(':');
+  function check(name, mutate, disabledLabel, reason) {
+    test(cmd + ' / ' + name, () => {
+      const { F, G, data } = boot(), s = F.newGame();
+      s.day = 7;
+      s.gold = price;
+      s.inventory = { ...materials, bread: 1 };
+      s.skills.combat = level || 1;
+      s.stats.enemiesDefeated = id === 'deep' ? 3 : 0;
+      if (trap) G.ensure(s).rod = 1;
+      mutate(s);
+      const render = () => (trap ? G.trapBench : G.weaponBench)(s, icon);
+      const row = render().split('</article>').find(row => row.includes('data-content="' + cmd + '"'));
+      const cost = row?.match(/<small><b class="(ok|no)">([^<]+)<\/b> · /);
+      assert.equal(cost?.[2], display, row);
+      assert.equal(cost[1], s.gold >= price ? 'ok' : 'no');
+      assert.doesNotMatch(row, /게임 내|옛 화폐|[0-9¼½¾][sd]\b/);
+      const button = row.match(/<button\b([^>]*)>([^<]+)<\/button>/);
+      assert.equal(/\bdisabled\b/.test(button[1]), !!disabledLabel);
+      assert.equal(button[2], disabledLabel || (trap ? '놓기' : '만들기'));
+      const before = snapshot(s), gold = s.gold, inventory = { ...s.inventory };
+      const result = G.action(s, ...action);
+      assert.equal(result.ok, !disabledLabel, result.text);
+      if (disabledLabel) {
+        assert.match(result.text, reason);
+        assert.equal(snapshot(s), before);
+        assert.equal(data.size, 0);
+        return;
+      }
+      assert.equal(s.gold, gold - price);
+      for (const [key, n] of Object.entries(materials)) {
+        inventory[key] -= n;
+        if (!inventory[key]) delete inventory[key];
+      }
+      assert.deepEqual({ ...s.inventory }, inventory);
+      assert.equal((trap ? s.content.traps : s.content.weapons)[id], s.day);
+      if (!trap) assert.equal(s.content.weapon, id);
+      assert.equal(snapshot(F.loadSlot('auto')), snapshot(s));
+      assert.ok(!render().includes('data-content="' + cmd + '"'));
+      assert.ok(render().includes(trap ? '설치함' : '내려놓기'));
+      const after = snapshot(s);
+      const again = G.action(s, ...action);
+      assert.equal(again.ok, false);
+      assert.match(again.text, /이미/);
+      assert.equal(snapshot(s), after);
+    });
+  }
+  check('exact', () => {});
+  check('budget -1', s => s.gold--, '예산 부족', /예산/);
+  check('budget +1', s => s.gold++);
+  for (const key of Object.keys(materials)) {
+    check(key + ' -1', s => s.inventory[key]--, '재료 부족', /재료/);
+    check(key + ' +1', s => s.inventory[key]++);
+  }
+  check('budget and materials missing', s => { s.gold = 0; s.inventory = {}; }, '예산 부족', /예산/);
+  if (!trap) {
+    if (level === 1) check('legacy missing level defaults to 1', s => delete s.skills.combat);
+    else check('level -1', s => s.skills.combat--, '전투 ' + level + ' 필요', /전투 숙련/);
+    check('level +1', s => s.skills.combat++);
+  } else {
+    check('no rod', s => delete s.content.rod, '낚싯대 필요', /낚싯대/);
+    check('no rod or budget', s => { s.content.rod = 0; s.gold = 0; }, '낚싯대 필요', /낚싯대/);
+    if (id === 'deep') {
+      check('2 defeats, stale true', s => { s.stats.enemiesDefeated = 2; s.flags.deepOpen = true; }, '깊은 숲 잠김', /갈 수 없는/);
+      check('3 defeats, stale false', s => { s.flags.deepOpen = false; });
+      check('4 defeats', s => s.stats.enemiesDefeated++);
+      check('locked and no rod', s => { s.stats.enemiesDefeated = 2; delete s.content.rod; }, '깊은 숲 잠김', /갈 수 없는/);
+    }
+  }
+}
+
+test('all eight prices use the same coin formatter as the budget', () => {
+  const { F, G, ctx } = boot(), s = F.newGame();
+  const prices = [];
+  ctx.coin = value => { prices.push(value); return 'budget-' + value; };
+  const html = G.weaponBench(s, icon) + G.trapBench(s, icon);
+  assert.deepEqual(prices, recipes.map(r => r[2]));
+  assert.equal((html.match(/budget-400</g) || []).length, 3);
+  assert.ok(html.includes('budget-4800<'));
+  assert.doesNotMatch(html, /£/);
+});
+
+test('recheck resources and unlocks after rendering', () => {
+  const { G, F } = boot(), s = F.newGame();
+  s.stats.enemiesDefeated = 3;
+  s.inventory = { timber: 10, iron: 2 };
+  s.skills.combat = 1;
+  G.ensure(s).rod = 1;
+  G.trapBench(s, icon);
+  G.weaponBench(s, icon);
+  s.stats.enemiesDefeated = 2;
+  assert.match(G.action(s, 'trap', 'build', 'deep').text, /갈 수 없는/);
+  delete s.content.rod;
+  assert.match(G.action(s, 'trap', 'build', 'garden').text, /낚싯대/);
+  s.gold = 349;
+  assert.match(G.action(s, 'weapon', 'make', 'w_rake').text, /예산/);
+  s.gold = 350;
+  s.inventory.timber = 5;
+  assert.match(G.action(s, 'weapon', 'make', 'w_rake').text, /재료/);
+  assert.equal(s.gold, 350);
+  assert.equal(s.inventory.timber, 5);
+});
+
+test('v2 manual and automatic saves with and without crafting data', () => {
+  const { F, G } = boot(), s = F.newGame();
+  assert.equal(s.version, 2);
+  s.day = 8;
+  s.gold = 1201;
+  s.inventory = { timber: 26, iron: 4 };
+  s.content = { rod: 2, collection: { turnip: 4 } };
+  assert.ok(F.saveSlot(s, 1).ok);
+  const loaded = F.loadSlot(1);
+  assert.ok(G.action(loaded, 'weapon', 'make', 'w_rake').ok);
+  assert.ok(G.action(loaded, 'trap', 'build', 'garden').ok);
+  assert.equal(loaded.gold, 451);
+  assert.ok(F.saveSlot(loaded, 2).ok);
+  for (const id of ['auto', 2]) {
+    const restored = F.loadSlot(id);
+    assert.equal(snapshot(restored), snapshot(loaded));
+    assert.equal(restored.content.collection.turnip, 4);
+    assert.equal(restored.content.rod, 2);
+    assert.ok(G.action(restored, 'weapon', 'equip', 'none').ok);
+    assert.ok(G.action(restored, 'weapon', 'equip', 'w_rake').ok);
+    assert.ok(G.action(restored, 'trap', 'build', 'woods').ok);
+    assert.equal(restored.gold, 51);
+    assert.deepEqual({ ...restored.content.traps }, { garden: 8, woods: 8 });
+  }
+  assert.equal(F.loadSlot(1).gold, 1201);
+  assert.equal(F.loadSlot(1).content.weapons, undefined);
+});
+
+test('borrow a rod, place a trap, reload and collect the next morning', () => {
+  const { F, G } = boot(), s = F.newGame();
+  s.day = 4;
+  s.gold = 400;
+  s.inventory = { timber: 10, iron: 2 };
+  assert.match(G.trapBench(s, icon), /타나카/);
+  const scene = G.npcScenes(s, 'tanaka').find(x => x.title === '낚싯대 빌리기');
+  assert.ok(scene.start().ok);
+  assert.equal(s.content.rod, 4);
+  assert.doesNotMatch(G.trapBench(s, icon), /낚싯대 필요/);
+  assert.ok(G.action(s, 'trap', 'build', 'garden').ok);
+  const t = F.loadSlot('auto');
+  const day = F.sleep(t);
+  assert.ok(day.ok && day.notes.some(note => note.includes('통발을 걷었습니다')));
+  assert.equal(t.day, 5);
+  assert.equal(t.gold, 0);
+  assert.equal(t.content.rod, 4);
+  assert.equal(t.content.traps.garden, 4);
+});
