@@ -674,7 +674,7 @@
     window.GardenContent?.schedule?.(S);schedulePhase=Math.floor(S.minutes/30);
     const m=map();
     npcs=m.objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)).map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
-    enemies=[...(m.spawns||[]),...(window.GardenContent?.extraSpawns?.(S,S.mapId)||[])].filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&S.flags.campCleared)).map((e,i)=>({...e,poacher:['deepwoods','ruins'].includes(S.mapId),kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
+    enemies=[...(m.spawns||[]),...(window.GardenContent?.extraSpawns?.(S,S.mapId)||[])].filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&(e.bossFlag?S.flags[e.bossFlag]:S.flags.campCleared))).map((e,i)=>({...e,poacher:['deepwoods','ruins'].includes(S.mapId),kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
     enemies.forEach(e=>window.GardenContent?.spawnTweak?.(S,e));
     updateHUD(true);
   }
@@ -842,7 +842,8 @@
     banner.classList.remove('hidden');banner.style.animation='none';void banner.offsetWidth;banner.style.animation='';mapBannerTimer=setTimeout(()=>banner.classList.add('hidden'),2600);
   }
   async function switchMap(id,spawn){
-    if(transition || (id==='greenhouse' && !S.flags.greenhouseRestored))return;sfx('door');const session=gameSession;transition=true;clearInput();$('fade').classList.add('show');await new Promise(r=>setTimeout(r,380));if(session!==gameSession)return;
+    if(transition || (id==='greenhouse' && !S.flags.greenhouseRestored))return;
+    {const pre=window.GardenContent?.beforeMap?.(S,id,spawn);if(pre?.spawn)spawn=pre.spawn;}/* 검은 숲 미궁: 층을 만들고 들어갈 자리 */sfx('door');const session=gameSession;transition=true;clearInput();$('fade').classList.add('show');await new Promise(r=>setTimeout(r,380));if(session!==gameSession)return;
     const firstVisit=!S.visited?.[id];
     S.mapId=id;syncMusic();S.player.x=spawn.x;S.player.y=spawn.y;S.player.face=spawn.face||(map().interior?'up':'right');S.visited=S.visited||{};S.visited[id]=true;resetRuntime();saved();$('fade').classList.remove('show');transition=false;showArea();
     if(firstVisit&&id==='greenhouse'){
@@ -1602,7 +1603,7 @@
         ['B','편집 모드(뒤뜰·개간지) · 상자·기계·화단 놓기'],['1 · 2 · 3','편집: 놓기 · 옮기기 · 거두기'],['Ctrl+Z','편집 되돌리기'],['- / +','화면 축소 · 확대']
       ]],
       ['순찰','#96614b',[
-        ['J','공격'],['K','괴력 충격'],['Space','회피']
+        ['J','공격'],['K','괴력 충격'],['U','돌 던지기(전투 숙련 3)'],['Space','회피']
       ]]
     ];
     openModal('help','조작 안내',`<div class="help-page hp2"><div class="hk-grid">${groups.map(([name,color,rows])=>
@@ -2064,7 +2065,7 @@
     if(paused()||cooldown>0||(heavy&&heavyCooldown>0))return;
     const heavyRp=window.GardenContent?.growth?.heavyCost(S)??10;
     if(heavy&&S.player.rp<heavyRp){toast(`괴력 충격에는 기력 ${heavyRp}이 필요합니다.`,'error');return;}
-    cooldown=heavy?.85:.34;hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=heavyRp;heavyCooldown=window.GardenContent?.growth?.heavyWait(S)??4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
+    cooldown=heavy?.85:.34*(window.GardenContent?.weaponQuick?.(S)||1);hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;if(heavy){S.player.rp-=heavyRp;heavyCooldown=window.GardenContent?.growth?.heavyWait(S)??4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
     const d=DIR[S.player.face];let hits=0;
     enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0))*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
     if(hits)shake=heavy?8:3;
@@ -2095,8 +2096,18 @@
     {const more=window.GardenContent?.defeated?.(S,e);if(more)toast(more,'good');}
     while(S.player.xp>=S.player.level*160){S.player.xp-=S.player.level*160;S.player.level++;S.player.maxHp+=8;S.player.hp=Math.min(S.player.maxHp,S.player.hp+35);S.player.attack+=2;toast(`피니안 Lv. ${S.player.level} · 최대 체력과 공격력이 올랐습니다.`,'good');sfx('quest');}
     addEffect('sparkle',e.x,e.y,{maxAge:.8});toast(`${e.name} 제압 · ${coin(money)}`,'good');
-    if(e.boss){S.flags.campCleared=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started&&!dialogue&&!modalType)showDialogue('finnian',['이제 저택으로 가는 길은 조용해졌네. 저 상자도 살펴보고 돌아가자.','세바스찬 씨에게 보고하고… 오늘 밭에 물을 줬던가?']);},600);sfx('quest');}
+    if(e.bossFlag)S.flags[e.bossFlag]=true;
+    if(e.boss&&!e.bossFlag){S.flags.campCleared=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started&&!dialogue&&!modalType)showDialogue('finnian',['이제 저택으로 가는 길은 조용해졌네. 저 상자도 살펴보고 돌아가자.','세바스찬 씨에게 보고하고… 오늘 밭에 물을 줬던가?']);},600);sfx('quest');}
     saved();checkQuestNotice();
+  }
+  // 기술: 돌 던지기(U) — 바라보는 쪽 가장 가까운 침입자에게 돌을 던진다(combat.js가 조건과 피해를 정한다)
+  let throwAt=0;
+  function throwStone(){
+    if(paused()||performance.now()-throwAt<1000)return;const r=window.GardenContent?.throwSkill?.(S);if(!r)return;if(!r.ok){toast(r.text,'error');return;}throwAt=performance.now();
+    const d=DIR[S.player.face];let best=null,bd=1e9;for(const e of enemies){if(e.dead)continue;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<r.range&&dot>.85&&dist<bd){bd=dist;best=e;}}
+    hopFinny(.6);addEffect('dust',S.player.x+d.x*40,S.player.y+d.y*40-20,{maxAge:.3});sfx('hit');
+    if(best){best.hp-=r.damage;best.hitT=.16;addEffect('text',best.x,best.y-30,{text:String(r.damage),color:'#ffe9a8'});addEffect('dust',best.x,best.y-20);foeSay(best,'hurt');if(best.hp<=0&&!best.dead)defeatEnemy(best);}
+    updateHUD();
   }
   function dodge(){if(paused()||dodgeCooldown>0)return;dodgeTime=.22;dodgeCooldown=.8;invincible=.32;sfx('dodge');addEffect('dust',S.player.x,S.player.y,{maxAge:.35});}
   function damagePlayer(amount,from){
@@ -2123,8 +2134,9 @@
     for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const aim=enemyTarget(e),dx=aim.x-e.x,dy=aim.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
       if(e.phase===1){if(e.attackT<=0){if(Math.hypot(S.player.x-e.x,S.player.y-e.y)<(e.boss?110:70))damagePlayer(e.attack,e);for(const m of [...buddies])if(Math.hypot(m.x-e.x,m.y-e.y)<(e.boss?110:70))hurtBuddy(m,e.attack);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
       if(e.hitT>0)continue;
+      if(e.pattern&&window.GardenContent?.bossAI?.(e,{S,dt,damagePlayer,addEffect,moveEntity,foeSay,spawn:x=>enemies.push({...x,kind:x.type,homeX:x.x,homeY:x.y,maxHp:x.hp,hitT:0,attackT:0,attackCooldown:1,phase:0,face:'down',dead:false})}))continue;/* 보스 패턴(combat.js) */
       if(dist<(e.boss?330:265)){
-        if(!e.spotted){e.spotted=true;foeSay(e,'spot');}
+        if(!e.spotted){e.spotted=true;foeSay(e,'spot');if(e.bossFlag){const L=window.GardenContent?.bossIntro?.(S,e);if(L)L.forEach((l,i)=>setTimeout(()=>{const me=l.who==='finnian',who=me?S.player:e;addEffect('say',who.x,who.y-(me?128:150),{text:l.text,maxAge:2.6,follow:who,lift:me?128:150});},i*2300));}}
         e.moving=dist>48;
         if(dist>(e.boss?64:44)){let speed=e.speed;if(e.boss&&e.hp<e.maxHp*.5)speed*=1.5;moveEntity(e,dx/(dist||1)*speed*dt,dy/(dist||1)*speed*dt);}
         if(dist<(e.boss?99:65)&&e.attackCooldown<=0){if(Math.random()<.4)foeSay(e,'attack');e.phase=1;e.attackT=e.boss?.7:.55;e.attackCooldown=2;addEffect('warning',e.x,e.y,{maxAge:e.attackT,radius:e.boss?105:65,color:'#f1a16e'});}
@@ -2865,7 +2877,7 @@
     if(e.code==='KeyH'){$('hudMode').onclick();return;}
     if(e.code==='KeyI')openBag();if(e.code==='KeyF'||e.code==='KeyL')openJournal();if(e.code==='KeyM')openMap();
     if(e.code==='KeyC'){field?.reset();lastToolTarget='';useTool();}if(e.code==='KeyX'){field?.reset();lastInteractionTarget='';interact();}
-    if(e.code==='KeyJ')attack();if(e.code==='KeyK')attack(true);if(e.code==='Space')dodge();
+    if(e.code==='KeyJ')attack();if(e.code==='KeyK')attack(true);if(e.code==='KeyU')throwStone();if(e.code==='Space')dodge();
     if(e.code==='Tab'){const ids=Object.keys(F.CROPS).map(k=>k+'_seed').filter(k=>S.inventory[k]>0);if(ids.length){S.selectedSeed=ids[(ids.indexOf(S.selectedSeed)+1)%ids.length];selectTool('seed');}}
   });
   document.addEventListener('keyup',e=>{delete keys[e.code];if(MOVE_KEYS[e.code]){moveOrder=moveOrder.filter(k=>k!==e.code);if(started&&!paused()&&dodgeTime<=0){faceMovement();field?.updateFacing?.();}}if(e.code==='KeyC')lastToolTarget='';if(e.code==='KeyX')lastInteractionTarget='';});

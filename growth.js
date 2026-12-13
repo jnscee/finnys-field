@@ -197,6 +197,7 @@
     }).join('')}</div></section>`;
   };
   G.WEAPONS = WEAPONS;
+  G.addWeapon = w => { if (W[w[0]]) return; WEAPONS.push(w); W[w[0]] = w; };   // combat.js의 새 무기
 })();
 
 /* ================= 목장: 새 동물 · 애정도 ================= */
