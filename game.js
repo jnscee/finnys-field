@@ -2751,7 +2751,7 @@
     if((keys.KeyX||interactHeld)&&interactionCooldown===0)interact(true);
     if(paused())return;
     updateEnemies(dt);updateNPCs(dt,time);buddyStep(dt);
-    if(!window.FarmEdit?.on){tick+=dt;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}}/* 편집 모드 중에는 시간이 멈춘다 *//* 실제 1초에 게임 속 1분 */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
+    if(!window.FarmEdit?.on){tick+=dt/.7;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}}/* 편집 모드 중에는 시간이 멈춘다 *//* 스타듀밸리와 같은 빠르기: 실제 7초에 게임 속 10분(0.7초에 1분). 시계는 10분 단위로 넘어간다. */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
     if(!window.FarmEdit?.on){
       tutorialStep(dt);
       storyStep(dt);
@@ -2770,7 +2770,7 @@
     hudText('date',`${season.name} ${season.day}일`);hudHTML('weather',(()=>{const k=F.hooks.sky?.(S.day,S)||(S.weather==='rain'?'rain':'clear');const RAIN='<svg viewBox="0 0 28 28"><path d="M6 17C-2 13 4 6 8 8C11-1 24 3 22 10Q31 14 24 17Z" fill="#88bcce"/><path d="M10 20l-2 4m9-4-2 4m9-4-2 4" fill="none" stroke="#57a8c4" stroke-width="2.5" stroke-linecap="round"/></svg>',SUN='<svg viewBox="0 0 28 28"><circle fill="#ffc147" cx="14" cy="14" r="7"/><path d="M14 1v3m0 20v3M1 14h3m20 0h3M5 5l2 2m14 14 2 2M5 23l2-2M21 7l2-2" stroke="#f3a537" stroke-linecap="round" stroke-width="2.8"/></svg>';
       const ic={rain:[RAIN,'비'],storm:[RAIN.replace('#88bcce','#6a7f96'),'폭풍'],snow:['<svg viewBox="0 0 28 28"><path d="M14 3v22M4.5 8.5l19 11M4.5 19.5l19-11" stroke="#9cc8e0" stroke-width="2.6" stroke-linecap="round"/></svg>','눈'],
         wind:['<svg viewBox="0 0 28 28"><path d="M3 10h15a4 4 0 1 0-4-4M3 16h20a4 4 0 1 1-4 4M3 22h9" fill="none" stroke="#8fb35a" stroke-width="2.6" stroke-linecap="round"/></svg>','바람'],
-        fog:['<svg viewBox="0 0 28 28"><path d="M4 9h20M2 14h24M5 19h18M8 24h12" stroke="#b8bcc4" stroke-width="2.6" stroke-linecap="round"/></svg>','안개']}[k]||[SUN,'맑음'];return ic[0]+ic[1];})());hudText('time',`${String(Math.floor(S.minutes/60)%24).padStart(2,'0')}:${String(Math.floor(S.minutes%60)).padStart(2,'0')}`);
+        fog:['<svg viewBox="0 0 28 28"><path d="M4 9h20M2 14h24M5 19h18M8 24h12" stroke="#b8bcc4" stroke-width="2.6" stroke-linecap="round"/></svg>','안개']}[k]||[SUN,'맑음'];return ic[0]+ic[1];})());hudText('time',`${String(Math.floor(S.minutes/60)%24).padStart(2,'0')}:${String(Math.floor(S.minutes%60/10)*10).padStart(2,'0')}`);
     hudText('gold',coin(S.gold));modalCoin();hudText('placeName',F.getRoom(S)?.name||map().shortName);hudText('placeSub',map().floor?`${map().floor}층`:'');hudText('slotBadge',S.saveSlotId?`저장 슬롯 ${S.saveSlotId}`:'자동 저장에서 플레이');
     const activeQuests=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).active&&!S.quests[q]);
     const qid=activeQuests.includes(S.trackedQuest)?S.trackedQuest:activeQuests.find(q=>F.getQuestStatus(S,q).ready)||activeQuests[0];
