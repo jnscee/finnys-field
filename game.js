@@ -1769,6 +1769,7 @@
     }else if(obj.id==='studyLedger'){
       const active=Object.keys(F.QUESTS).map(id=>F.getQuestStatus(S,id)).filter(q=>q.active&&!q.claimed);
       content=`<p class="notice">진행 중인 저택 업무입니다. 의뢰를 마치면 담당 인물에게 직접 보고하세요.</p>${active.length?active.map(q=>`<div class="list-card"><div class="row"><h3>${esc(q.title)}</h3><span class="tag">${q.ready?'보고 가능':'진행 중'}</span></div><p>${esc(q.description)}</p><p class="progress-copy">${esc(q.progress)}</p></div>`).join(''):'<div class="empty-state">진행 중인 의뢰가 없습니다.</div>'}<div class="big-actions"><button data-open="journal">전체 일지</button></div>`;
+      if(S.quests?.rareTrial)content=`<div class="big-actions"><button class="primary" data-open="panel:biz">팬텀 사 사업 장부 열기</button></div>`+content;/* 5단계 */
     }else if(obj.id==='diningTable'){
       const food=Object.keys(S.inventory).filter(id=>S.inventory[id]>0&&F.ITEMS[id]?.type==='food');
       content=`<p class="notice">가지고 있는 음식을 먹습니다. 음식마다 회복하는 체력과 기력이 다릅니다.</p>${food.length?`<div class="inventory-grid">${food.map(id=>itemCard(id,S.inventory[id],`<button class="small-btn" data-eat="${id}">먹기</button>`)).join('')}</div>`:'<div class="empty-state">가지고 있는 음식이 없습니다. 주방에서 요리하거나 뒤뜰에서 빵을 구입하세요.</div>'}`;
@@ -2650,6 +2651,7 @@
     if(d.content&&['journal','ranch','panel','workbench'].includes(modalType)){
       const [key,a,c,x]=d.content.split(':'),r=window.GardenContent.action(S,key,a,c,x);if(r.improved){for(let k=0;k<4;k++)setTimeout(()=>burst(innerWidth/2+(Math.random()-.5)*360,innerHeight/2+(Math.random()-.5)*200,'golden'),k*140);sfx('quest');}/* 2-2 품종 개량 성공 연출 */
       if(r.text)applyResult(r,{sound:key==='ranch'&&a==='pet'?S.content.ranch.animals[c]?.kind:key==='cat'?'cat':'quest'});updateHUD(true);miniDirty=true;
+      if(key==='biz'&&r.lines?.length){closeModal();showDialogue(r.speaker||'finnian',r.lines,r.panel?()=>openPanel(r.panel):null,[],{sceneTitle:r.sceneTitle});return;}/* 5단계 시식회·보고 대사 */
       if(r.close)closeModal();else if(r.panel)openPanel(r.panel);else if(modalType==='panel')openPanel(panelId);else if(modalType==='ranch')openRanch();else if(modalType==='workbench')openWorkbench();else openJournal(r.tab||modalTab);return;
     }
     if(d.jtab&&modalType==='journal'){sfx('tab');openJournal(d.jtab);return;}

@@ -313,5 +313,5 @@
     return `<div class="vb-detail"><b>품종</b>${parts || '<span class="vb-chip">없음</span>'}${c ? `<button class="small-btn" data-open="panel:seedbook">종자 도감</button>` : ''}</div>`;
   }
 
-  window.GardenVariety = { MAX, EFF, V, dist, setDist, use, takeAt, giveAt, transfer, levelOf, detail, bk, improved, reachLevel, avg, cropOf, seedCrop, RARE_NAMES, regPrice, seedOf };
+  window.GardenVariety = { SELF, MAX, EFF, V, dist, setDist, use, takeAt, giveAt, transfer, levelOf, detail, bk, improved, reachLevel, avg, cropOf, seedCrop, RARE_NAMES, regPrice, seedOf };
 })();

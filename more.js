@@ -78,7 +78,7 @@
     const last = c.yearMark, earned = num(s.stats.earned) - num(last.earned), harvested = num(s.stats.harvested) - num(last.harvested), guard = num(s.stats.enemiesDefeated) - num(last.guard);
     const bonus = Math.max(96, Math.min(1920, Math.round(earned * .05 / 12) * 12));   // 2s~£2, 3d 단위
     const sent = G.sendLetter?.(s, { id: `ciel_year_${last.year}`, from: '시엘', title: `${last.year}년째 결산`, gold: bonus,
-      body: `${last.year}년째 장부를 닫았어. 출하 수익 ${earned.toLocaleString()} G, 수확 ${harvested.toLocaleString()}개, 제압한 침입자 ${guard}명. ……숫자로는 합격이야. 상여금을 넣어 둔다. 올해의 주력 작물을 정하러 서재로 와.` });
+      body: `${last.year}년째 장부를 닫았어. 출하 수익 ${coin(earned)}, 수확 ${harvested.toLocaleString()}개, 제압한 침입자 ${guard}명.${G.bizYearLine?.(s, last.year) || ''} ……숫자로는 합격이야. 상여금을 넣어 둔다. 올해의 주력 작물을 정하러 서재로 와.` });
     c.yearMark = { year: d.year, earned: num(s.stats.earned), harvested: num(s.stats.harvested), guard: num(s.stats.enemiesDefeated) };
     if (sent) notes.push(`${last.year}년째 결산 편지가 왔습니다. 시엘에게 가면 올해의 주력 작물을 정할 수 있습니다.`);
   }

@@ -261,6 +261,7 @@
     const bonds = Object.values(c.bonds).reduce((n, v) => n + num(v), 0) + Object.keys(c.keepsake).length;
     const parts = [['출하 수입', Math.min(30, Math.floor(earned / 200)), 30], ['도감 기록', Math.min(25, Math.floor(count(s) * .4)), 25], ['납품 목록', bundleDone(s) * 3, 21],
       ['축제 참가', fests * 3, 12], ['저택 사람들', Math.min(8, Math.floor(bonds / 2)), 8], ['스네이크와 방문객', Math.min(4, Object.values(c.guests || {}).filter(g => num(g.rel) >= 20).length), 4]];
+    const biz = G.bizAuditPart?.(s, year); if (biz) parts.push(biz);   // 5단계 팬텀 사 사업(business.js)
     const total = parts.reduce((n, p) => n + p[1], 0);
     return { parts, total, grade: total >= 80 ? 'S' : total >= 60 ? 'A' : total >= 35 ? 'B' : 'C' };
   }
