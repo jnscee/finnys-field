@@ -295,7 +295,7 @@
     }).join('')}</div></div>`;
   }
   const basePanel = G.panel;
-  G.panel = (s, id, icon) => id === 'missions' ? { title: '여왕의 번견 · 의뢰', html: missionPanel(s) } : basePanel?.(s, id, icon);
+  G.panel = (s, id, icon) => { if (id !== 'missions') return basePanel?.(s, id, icon); if (missionsOpen(s)) { missions(s); st(s).missions.seen = st(s).missions.week; } return { title: '여왕의 번견 · 의뢰', html: missionPanel(s) }; };
   G.extend({
     ensure(c, s) { if (s) { st(s); if (s.mapId === 'maze' && F.MAPS.maze?.mazeFloor !== c.combat.maze.floor) setFloor(s, c.combat.maze.floor); } },
     actions: { weapon2: (s, a, id) => a === 'up' ? upgrade(s, id) : fail('알 수 없는 동작입니다.'), missions: (s, a, i) => a === 'claim' ? claim(s, Math.floor(num(i))) : fail('알 수 없는 동작입니다.') },
@@ -303,7 +303,12 @@
       if (!s.flags.mazeOpen && s.flags.deepOpen && (G.growth?.lv?.(s, 'combat') || 1) >= 3) { s.flags.mazeOpen = true; notes.push('깊은 숲 동쪽 끝의 가시덤불을 치울 수 있게 되었습니다 · 검은 숲 미궁이 열렸습니다.'); }
       if (missionsOpen(s)) { const before = st(s).missions.week; missions(s); if (before !== st(s).missions.week) notes.push('시엘이 이번 주 「여왕의 번견」 의뢰를 맡겼습니다(시엘에게 말을 거세요).'); const d = missions(s).find(m => m.kind === 'defend' && !m.done && m.day === s.day); if (d) notes.push('오늘 밤 8시 이후 뒤뜰에 침입자가 숨어든다는 첩보가 있습니다.'); }
     },
-    scenes(s, npc) { return npc === 'ciel' && missionsOpen(s) ? [{ title: '여왕의 번견 · 이번 주 의뢰', start: () => ok('', { panel: 'missions' }) }] : []; }
+    // 시엘 머리 위 표시: 이번 주 의뢰를 아직 안 봤으면 '?', 보고할 것이 있으면 '!', 확인했고 진행 중이면 표시 없음.
+    scenes(s, npc) {
+      if (npc !== 'ciel' || !missionsOpen(s)) return [];
+      const list = missions(s), b = st(s), fresh = b.missions.seen !== b.missions.week, report = list.some(m => m.done && !m.claimed);
+      return [{ title: '여왕의 번견 · 이번 주 의뢰', mark: report ? '!' : fresh ? '?' : '', start: () => { b.missions.seen = b.missions.week; F.save(s); return ok('', { panel: 'missions' }); } }];
+    }
   });
   window.GardenCombat = { BOSSES, MAX, buildFloor, setFloor, gateFloor, st, missions, makeMissions, progress, claim, upgrade, upCost, wl, MISSION_TEXT, missionPanel };
 })();

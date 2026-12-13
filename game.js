@@ -1153,7 +1153,7 @@
         if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
         updateHUD(true);showDialogue(npc,row[2],()=>openNPC(npc),[],{sceneTitle:'흰 열매의 쓰임새'});
       }});
-    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,social:!!ev.social,event:!ev.social&&!REPEAT.test(ev.title),ready:ev.ready??(!ev.social&&!REPEAT.test(ev.title)),run:()=>{
+    for(const ev of window.GardenContent?.npcScenes(S,npc)||[])choices.push({text:ev.title,social:!!ev.social,event:!ev.social&&!REPEAT.test(ev.title)&&ev.mark===undefined,ready:ev.ready??(ev.mark!==undefined?!!ev.mark:(!ev.social&&!REPEAT.test(ev.title))),run:()=>{
       const r=ev.start();
       if(!r.ok){toast(r.text,'error');openNPC(npc);return;}
       updateHUD(true);miniDirty=true;sfx('quest');playScene(npc,r);
@@ -2612,7 +2612,10 @@
     const f=H?.favor?.(S,id);
     if(f?.ready)return '!';
     if(f&&!f.active&&!f.done)return '?';
-    if((G?.npcScenes?.(S,id)||[]).some(x=>!x.social&&!REPEAT.test(x.title)))return '?';
+    // 장면이 mark를 정해 두면 그걸 따른다('' = 표시 없음, '!' = 보고할 것 있음, '?' = 새 소식). 없으면 예전처럼 '?'.
+    const sc=(G?.npcScenes?.(S,id)||[]).filter(x=>!x.social&&!REPEAT.test(x.title));
+    if(sc.some(x=>x.mark==='!'))return '!';
+    if(sc.some(x=>x.mark===undefined||x.mark==='?'))return '?';
     return '';
   }
   function updateMarks(time){
