@@ -15,10 +15,10 @@
   }
   // 상자에 든 수(근처 상자 합계)
   function nearCount(s, id) { return boxes(s).reduce((n, b) => n + num(C.itemsOf(s, b)[id]), 0); }
-  // 상자 → 가방(칸 수 제한 없이 잠깐 넣는다). 레벨 장부도 함께.
+  // 상자 → 가방(칸 수 제한 없이 잠깐 넣는다). 레벨 장부도 함께. 잠깐 빌리는 것이라 퀵슬롯에는 등록하지 않는다.
   function take(s, b, id, k) {
     const items = C.itemsOf(s, b); k = Math.min(k, num(items[id])); if (k <= 0) return 0;
-    const go = () => { items[id] -= k; if (!items[id]) delete items[id]; const fresh = !num(s.inventory[id]); s.inventory[id] = num(s.inventory[id]) + k; if (fresh) F.autoQuick?.(s, id); return k; };
+    const go = () => { items[id] -= k; if (!items[id]) delete items[id]; s.inventory[id] = num(s.inventory[id]) + k; return k; };
     return V() ? V().transfer(s, b.id, 'bag', id, go) : go();
   }
   function give(s, b, id, k) {
@@ -73,7 +73,7 @@
     for (const b of boxes(s)) for (const [id, n] of Object.entries(C.itemsOf(s, b))) if (num(n) > 0) add[id] = num(add[id]) + num(n);
     const keys = Object.keys(add); if (!keys.length) return fn();
     const before = Object.fromEntries(keys.map(id => [id, s.inventory[id]]));
-    for (const id of keys) { const fresh = !num(s.inventory[id]); s.inventory[id] = num(s.inventory[id]) + add[id]; if (fresh) F.autoQuick?.(s, id); }
+    for (const id of keys) s.inventory[id] = num(s.inventory[id]) + add[id];
     try { return fn(); } finally { for (const id of keys) { if (before[id] === undefined) delete s.inventory[id]; else s.inventory[id] = before[id]; } }
   }
   for (const k of ['chestBench', 'weaponBench', 'trapBench']) { const base = G[k]; if (typeof base === 'function') G[k] = (s, ...a) => peek(s, () => base(s, ...a)); }
