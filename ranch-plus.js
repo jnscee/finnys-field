@@ -206,18 +206,24 @@
   }
 
   // ---------- 그리기(3-2 크기, 3-5 털색) ----------
-  const tinted = {};
+  const tinted = new WeakMap();
   function sheet(kind, coat, baby) {
     // 6단계: assets/<동물>-baby.webp(아기 전용 그림)·assets/horse.webp가 있으면 그것을 쓴다
     const A = window.GardenAssets, babyArt = baby && A?.img(kind + '-baby'), im = babyArt || (kind === 'horse' ? A?.img('horse') : G.RANCH.img(kind + '.webp')); if (!im) return null;
     const col = baby && !babyArt && (kind === 'hen' || kind === 'duck') ? '#f3d64e' : COATS[coat]?.[1];
     if (!col) return im;
-    const key = kind + ':' + col; if (tinted[key]) return tinted[key];
+    let colors = tinted.get(im);
+    if (!colors) {
+      colors = new Map();
+      tinted.set(im, colors);
+    }
+    if (colors.has(col)) return colors.get(col);
     const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d');
     g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
     if (['#f3d64e', '#ecc65a', '#f2dfb0', '#c4ccd6', '#f2efe8'].includes(col)) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .35; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); }
-    return (tinted[key] = c);
+    colors.set(col, c);
+    return c;
   }
   function cellOf(g, im, frame, x, y, height) {
     const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, cw = W / 4, ch = H / 3, sc = height / ch;
