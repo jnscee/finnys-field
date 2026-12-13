@@ -183,14 +183,14 @@
     if (line) out.push(line); return out;
   }
   function bubble(g, x, y, text, full, name) {
-    g.save(); g.font = `${full ? 13 : 12}px 'Pretendard','Noto Sans KR',sans-serif`;
+    g.save(); g.font = `${full ? 13 : 12}px 'Garden Round','Apple SD Gothic Neo','Malgun Gothic',sans-serif`;
     const lines = full ? wrap(g, text, 190) : [text], lh = full ? 17 : 15, w = Math.min(214, Math.max(...lines.map(l => g.measureText(l).width)) + 18), h = lines.length * lh + 12 + (full ? 14 : 0);
     const bx = x - w / 2, by = y - h - 10;
     g.fillStyle = 'rgba(255,249,232,.96)'; g.strokeStyle = '#6d5430'; g.lineWidth = 2;
     g.beginPath(); g.roundRect ? g.roundRect(bx, by, w, h, 9) : g.rect(bx, by, w, h); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(x - 6, by + h - 1); g.lineTo(x, by + h + 8); g.lineTo(x + 6, by + h - 1); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#3b2a1c'; g.textAlign = 'left'; g.textBaseline = 'top';
-    let ty = by + 6; if (full) { g.fillStyle = '#8a5a30'; g.font = `bold 11px 'Pretendard','Noto Sans KR',sans-serif`; g.fillText(name, bx + 9, ty); ty += 14; g.fillStyle = '#3b2a1c'; g.font = `13px 'Pretendard','Noto Sans KR',sans-serif`; }
+    let ty = by + 6; if (full) { g.fillStyle = '#8a5a30'; g.font = `11px 'Garden Round','Apple SD Gothic Neo','Malgun Gothic',sans-serif`; g.fillText(name, bx + 9, ty); ty += 14; g.fillStyle = '#3b2a1c'; g.font = `13px 'Garden Round','Apple SD Gothic Neo','Malgun Gothic',sans-serif`; }
     for (const l of lines) { g.fillText(l, bx + 9, ty); ty += lh; }
     g.restore();
   }
@@ -225,19 +225,27 @@
     const p = place(s, e); if (!p || p.map !== s.mapId) return false;
     return Object.values(p.who).some(q => Math.hypot(s.player.x / T - q.x, s.player.y / T - q.y) <= 4.5);
   }
+  // 근처(4.5칸)에 가면 일반 대화처럼 대화창 + 스탠딩으로 한 번 보여 준다. 끼어들 수 있는 이벤트는 마지막에 선택지.
   function overhear() {
-    const s = window.GardenScene?.state?.(); let box = document.getElementById('npcLifeLog');
+    const s = window.GardenScene?.state?.(), UI = window.GardenUI;
     const modal = document.getElementById('modal'), dlg = document.getElementById('dialogue');
-    const blocked = !s?.content?.npcLife || (modal && !modal.classList.contains('hidden')) || (dlg && !dlg.classList.contains('hidden'));
-    const e = blocked ? null : activeAt(s, s.minutes).find(x => near(s, x) && lineIndex(x, s.minutes) >= 0);
-    if (!e) { box?.classList.add('hidden'); return; }
-    if (!box) { box = document.createElement('aside'); box.id = 'npcLifeLog'; box.className = 'npc-life-log hidden'; box.setAttribute('aria-live', 'polite'); document.body.append(box); }
-    const i = Math.min(lineIndex(e, s.minutes), linesOf(e).length - 1), lines = linesOf(e).slice(Math.max(0, i - 3), i + 1);
-    const key = `${s.day}:${e.k}:${e.id}`, L = st(s);
-    if (!L.heard[key]) { L.heard[key] = 1; L.log.unshift({ d: s.day, t: titleOf(e) }); L.log.length = Math.min(L.log.length, 40); }
-    const join = joinOf(e) && !L.joined[key] ? `<small class="npc-life-join">참가자에게 말을 걸면 끼어들 수 있습니다</small>` : '';
-    box.innerHTML = `<b>엿듣는 중 · ${titleOf(e)}</b>${lines.map(([id, t]) => `<p><em>${NAME(id)}</em>${t.replace(/</g, '&lt;')}</p>`).join('')}${join}`;
-    box.classList.remove('hidden');
+    if (!s?.content?.npcLife || !UI?.say || (modal && !modal.classList.contains('hidden')) || (dlg && !dlg.classList.contains('hidden')) || window.GardenScene?.busy?.()) return;
+    const L = st(s);
+    const e = activeAt(s, s.minutes).find(x => near(s, x) && lineIndex(x, s.minutes) >= 0 && !L.heard[`${s.day}:${x.k}:${x.id}`]);
+    if (!e) return;
+    const key = `${s.day}:${e.k}:${e.id}`;
+    L.heard[key] = 1; L.log.unshift({ d: s.day, t: titleOf(e) }); L.log.length = Math.min(L.log.length, 40); F.save(s);
+    const who = condOf(e).who, first = who[0];
+    const say = (lines, choices) => UI.say(first, lines, null, choices || [], { sceneTitle: titleOf(e) });
+    let choices = [];
+    if (joinOf(e) && !L.joined[key]) {
+      const sc = G.npcScenes(s, who.find(id => STAFF.has(id)) || first).find(x => x.title === `끼어들기 · ${titleOf(e)}`);
+      if (sc) choices = [
+        { text: '끼어들기', run: () => { const r = sc.start(); if (!r?.ok) return; say(r.lines, (r.choices || []).map(c => ({ text: c.title, run: () => { const r2 = c.start(); if (r2?.lines?.length) say(r2.lines); if (r2?.text) window.GardenScene?.toast?.(r2.text, 'good'); } }))); } },
+        { text: '그냥 지나가기', run: () => {} }
+      ];
+    }
+    say(toLines(linesOf(e)), choices);
   }
   if (typeof document !== 'undefined' && document.body && typeof setInterval === 'function') setInterval(() => { try { overhear(); } catch (_) {} }, 400);
 

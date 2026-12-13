@@ -60,7 +60,7 @@
           const img = new Image();
           img.onload = () => { this.art[key]=img; this.cache.delete(key); resolve(true); };
           img.onerror = () => resolve(false);
-          img.src = 'assets/'+file+'?v=7';
+          img.src = 'assets/'+file+'?v=8';
         });
       }
       this.ready = Promise.all(Object.values(this.artLoads)).then(() => {
@@ -447,7 +447,7 @@
       c.fillStyle=ready?'#ffd35a':'#e8f5df';c.strokeStyle=ready?'#8a5a12':'#2f6650';c.lineWidth=2.5;
       c.beginPath();c.roundRect(-12,-15,24,24,9);c.fill();c.stroke();
       c.beginPath();c.moveTo(-5,8);c.lineTo(0,15);c.lineTo(5,8);c.closePath();c.fill();c.beginPath();c.moveTo(-5,9);c.lineTo(0,15);c.lineTo(5,9);c.stroke();
-      c.fillStyle=ready?'#6b3d06':'#1f5a3a';c.font='bold 18px "Noto Sans KR", sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(mark,0,-2);
+      c.fillStyle=ready?'#6b3d06':'#1f5a3a';c.font='18px "Garden Round","Noto Sans KR",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(mark,0,-2);
       c.restore();
     }
     illustratedActor(c,p,time,state) {
@@ -1015,7 +1015,7 @@
     }
     label(c,x,y,text,color) {
       if(!text)return;const k=1/this.scale,key=text+':'+color;let img=this.labelCache.get(key);
-      if(!img){const tc=document.createElement('canvas'),t=tc.getContext('2d');t.font='600 14px sans-serif';tc.width=Math.ceil(t.measureText(text).width)+18;tc.height=25;t.font='600 14px sans-serif';roundRect(t,0,0,tc.width,25,4,'#233d35','#8d9a68');t.fillStyle=color;t.textAlign='center';t.textBaseline='middle';t.fillText(text,tc.width/2,13);this.cacheCanvas(this.labelCache,key,tc,192,4);img=tc;}
+      if(!img){const tc=document.createElement('canvas'),t=tc.getContext('2d');t.font='14px "Garden Round",sans-serif';tc.width=Math.ceil(t.measureText(text).width)+18;tc.height=25;t.font='14px "Garden Round",sans-serif';roundRect(t,0,0,tc.width,25,4,'#233d35','#8d9a68');t.fillStyle=color;t.textAlign='center';t.textBaseline='middle';t.fillText(text,tc.width/2,13);this.cacheCanvas(this.labelCache,key,tc,192,4);img=tc;}
       const player=this.lastState?.player,halfWidth=img.width*k/2;
       if(player&&x+halfWidth>player.x-24&&x-halfWidth<player.x+24&&y+10*k>player.y-82&&y-15*k<player.y+6)y=player.y-84-10*k;
       c.drawImage(img,Math.round(x-img.width*k/2),Math.round(y-15*k),img.width*k,25*k);
@@ -1041,7 +1041,7 @@
       }else if(e.kind==='say'){
         // 말풍선: 처음에 톡 튀어나오고, 끝에 흐려진다.
         const pop=Math.min(1,e.age/.12),fade=Math.min(1,(e.maxAge-e.age)/.35),s=.7+.3*Math.sin(pop*Math.PI/2)+(pop<1?0:0);
-        c.font='bold 15px "Noto Sans KR", sans-serif';c.textAlign='center';c.textBaseline='middle';
+        c.font='15px "Garden Round","Noto Sans KR",sans-serif';c.textAlign='center';c.textBaseline='middle';
         // 넉넉한 안쪽 여백, 길면 두 줄 이상으로 접는다.
         const PX=20,PY=12,LH=20,MAXW=260,lines=[];let cur='';
         for(const ch of String(e.text||'')){const t2=cur+ch;if(c.measureText(t2).width>MAXW&&cur){lines.push(cur);cur=ch.trim()?ch:'';}else cur=t2;}if(cur)lines.push(cur);
@@ -1051,7 +1051,7 @@
         c.fillStyle='#fffaf0';c.strokeStyle='#5b4a35';c.lineWidth=2;c.beginPath();c.roundRect(-w/2,-h/2,w,h,16);c.fill();c.stroke();
         c.beginPath();c.moveTo(-7,h/2-1);c.lineTo(0,h/2+9);c.lineTo(7,h/2-1);c.closePath();c.fill();c.beginPath();c.moveTo(-7,h/2);c.lineTo(0,h/2+9);c.lineTo(7,h/2);c.stroke();
         c.fillStyle='#3d2f22';lines.forEach((l,i)=>c.fillText(l,0,1+(i-(lines.length-1)/2)*LH));
-      }else if(e.kind==='text'||e.text){c.font='bold '+(e.big?22:16)+'px "Noto Sans KR", sans-serif';c.textAlign='center';c.strokeStyle='#22382fe0';c.lineWidth=4;c.strokeText(e.text||'',x,y-t*35);c.fillStyle=e.color||'#fff0b1';c.fillText(e.text||'',x,y-t*35);}
+      }else if(e.kind==='text'||e.text){c.font=(e.big?22:16)+'px "Garden Round","Noto Sans KR",sans-serif';c.textAlign='center';c.strokeStyle='#22382fe0';c.lineWidth=4;c.strokeText(e.text||'',x,y-t*35);c.fillStyle=e.color||'#fff0b1';c.fillText(e.text||'',x,y-t*35);}
       else if(e.kind==='slash'||e.kind==='attack'){
         const r=24+t*25,ang=e.angle??({right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[e.face]||0);c.translate(x,y-18);c.rotate(ang);c.strokeStyle=e.color||'#f5e5b8';c.lineWidth=7*(1-t)+1;c.beginPath();c.arc(0,0,r,-1.1,.9);c.stroke();c.strokeStyle='#fffbe3';c.lineWidth=2;c.beginPath();c.arc(0,0,r+5,-.8,.6);c.stroke();
       }else if(e.kind==='sprout'){
