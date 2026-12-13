@@ -2948,7 +2948,7 @@
   $('startViewBtn').onclick=openSettings;
   $('quitGameBtn').onclick=()=>{
     if(started||transition)return;
-    openModal('quit','게임을 종료할까요?',`<div class="big-actions"><button data-command="close">취소</button><button class="primary" data-command="quit">종료하기</button></div>`);
+    openModal('quit','게임을 종료할까요?',`<div class="confirm-box"><div class="cf-icon" aria-hidden="true">🚪</div><p class="cf-text">게임 창을 닫습니다.<br>저장한 진행은 그대로 남아 있어요.</p><div class="big-actions"><button data-command="close">계속 하기</button><button class="primary danger" data-command="quit">종료하기</button></div></div>`);
   };
   $('toolbar').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)selectTool(b.dataset.tool);};
   $('modalTabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;sfx('tab');const tab=t.dataset.tab;if(modalType==='bag')openBag(tab);else if(modalType==='journal')openJournal(tab);else if(modalType==='shop')openShop(tab);};

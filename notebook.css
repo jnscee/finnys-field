@@ -559,3 +559,20 @@ html.web-fullscreen #hud.ac .ac-phone,html.web-fullscreen #hud .quest-panel {rig
 .feat-grid article.done {opacity:.8}
 .feat-grid small {font-size:13px;color:#6a5136}
 .nb-badge {display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:8px;padding:0 6px;border-radius:10px;background:#e2553f;color:#fff;font-style:normal;font-size:12px;vertical-align:middle}
+
+/* ================= 확인 창(종료·덮어쓰기·나가기): 어디서나 보던 작은 확인 상자 ================= */
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) .modal-card {width:min(460px,100%)!important;height:auto!important;padding-bottom:22px}
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) .modal-card > header {justify-content:center;border-bottom:0;margin-bottom:4px;padding-bottom:0}
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) .modal-card > header::after {display:none}
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) .modal-card > header > div {text-align:center}
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) #closeModal {position:absolute;right:14px;top:12px;transform:scale(.8)}
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) .modal-card h2 {font-size:22px}
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) #modalTabs {display:none}
+.confirm-box {display:grid;justify-items:center;gap:10px;text-align:center}
+.cf-icon {font-size:44px;line-height:1}
+.cf-text {margin:0;font-size:16px;line-height:1.55;color:#4a3a28}
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) .big-actions {display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:12px}
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) .big-actions button {min-height:52px;font-size:17px;width:100%;justify-content:center}
+#modal:is([data-view="quit"],[data-view="saveconfirm"],[data-view="leaveconfirm"]) .big-actions:has(> :nth-child(3)) {grid-template-columns:1fr}
+#modal .big-actions button.danger {--button:#c8553f;--under:#8f3626;background:#c8553f;color:#fff}
+#modal:is([data-view="saveconfirm"],[data-view="leaveconfirm"]) .notice {text-align:center;background:none;border:0;font-size:15.5px;line-height:1.55;padding:0}
