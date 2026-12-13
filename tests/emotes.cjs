@@ -1,0 +1,12 @@
+const assert=require('assert');const E=require('../emotes.js');
+assert.deepStrictEqual(E.pick('bard','[당황] 어?'),{emo:'panic',text:'어?'});
+assert.deepStrictEqual(E.pick('snake','[당황] 어?'),{emo:'',text:'어?'});
+assert.strictEqual(E.pick('meyrin','(와장창) ……엎었습니다요.').emo,'panic');
+assert.strictEqual(E.pick('tanaka','호호호.').emo,'happy');
+assert.strictEqual(E.pick('ciel','뭐?!').emo,'shock');
+assert.strictEqual(E.pick('finnian','진짜 하나도 안 터지더라고요!!').emo,'happy');
+assert.strictEqual(E.pick('sebastian','……다 들립니다, 두 분.').emo,'panic');
+assert.strictEqual(E.pick('sebastian','좋은 아침입니다.').emo,'');
+assert.strictEqual(E.pick('bard','x','angry').emo,'angry');
+assert.strictEqual(E.pick('bard','[기본] 아!!').emo,'');
+console.log('emotes ok');

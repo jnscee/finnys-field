@@ -196,7 +196,7 @@
           const slot = p.who[id]; if (Math.hypot(n.x / T - slot.x, n.y / T - slot.y) > 1.2) continue;   // 아직 오는 중
           const speaking = i >= 0 && i < lines.length && lines[i][0] === id;
           if (speaking) {
-            const d = Math.hypot(s.player.x - n.x, s.player.y - n.y) / T, text = lines[i][1];
+            const d = Math.hypot(s.player.x - n.x, s.player.y - n.y) / T, text = String(lines[i][1]).replace(/^\s*\[[^\]\s]{1,6}\]\s*/, '');
             out.push({ x: n.x, y: n.y + 400, draw: g => bubble(g, n.x, n.y - HEAD, d <= 4 ? text : short(text), d <= 4, NAME(id)) });
           } else if (c.act?.[id] && D.ACTS[c.act[id]] && !window.GardenAssets?.img('life-' + id + '-' + c.act[id])) {   // 동작 그림이 있으면 표시는 쓰지 않는다
             const icon = D.ACTS[c.act[id]][0];

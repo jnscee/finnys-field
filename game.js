@@ -924,7 +924,10 @@
     $('dialogueMeta').textContent=dialogue.npc in (S.relationships||{})?`♥ ${Math.floor(+S.relationships[dialogue.npc]||0)} / 100`:'';
     $('dialogueChoices').innerHTML='';
     $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'계속':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
-    typeDialogueLine(text.replace(/^피니안\|/,''));
+    const emote=window.GardenEmote?.pick(speaker,text.replace(/^피니안\|/,''),typeof raw==='object'?raw.emo:undefined)||{emo:'',text:text.replace(/^피니안\|/,'')};
+    window.GardenEmote?.apply($('stageFinnian'),left?emote.emo:'');
+    window.GardenEmote?.apply($('dialoguePortrait'),left?'':emote.emo);
+    typeDialogueLine(emote.text);
     sfx('talk');
   }
   function presentChoices(){
@@ -2625,7 +2628,7 @@
     if(modalType==='settings')openSettings();
   }
   function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));}
-  window.GardenUI={open:k=>routeOpen(k)};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
+  window.GardenUI={open:k=>routeOpen(k),say:(npc,lines)=>showDialogue(npc,lines)};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
   $('newGameBtn').onclick=()=>openSaveMenu('new');
   // The first visit uses the available screen space. An explicit choice wins.
   const questKey='phantomhive-garden-quest-details';
