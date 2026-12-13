@@ -1142,7 +1142,7 @@
       c.save();c.setTransform(1,0,0,1,0,0);
       if(this.rainSky?.w!==W||this.rainSky?.h!==H){
         const g=c.createLinearGradient(0,0,0,H);
-        g.addColorStop(0,'rgba(64,86,112,.26)');g.addColorStop(.5,'rgba(66,88,114,.16)');g.addColorStop(1,'rgba(56,76,100,.24)');
+        g.addColorStop(0,'rgba(64,86,112,.15)');g.addColorStop(.5,'rgba(66,88,114,.07)');g.addColorStop(1,'rgba(56,76,100,.13)');   // 더 투명하게
         this.rainSky={w:W,h:H,g};
       }
       c.fillStyle=this.rainSky.g;c.fillRect(0,0,W,H);
@@ -1150,9 +1150,9 @@
       if(!this.rainDrop){
         const mk=(w,h,a)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const d=cv.getContext('2d'),g=d.createLinearGradient(0,0,0,h);
           g.addColorStop(0,'rgba(220,235,250,0)');g.addColorStop(.7,`rgba(225,238,250,${a*.6})`);g.addColorStop(1,`rgba(240,248,255,${a})`);d.fillStyle=g;d.fillRect(0,0,w,h);return cv;};
-        this.rainDrop=[mk(1,26,.62),mk(2,40,.78)];
+        this.rainDrop=[mk(1,30,.42),mk(2,46,.52),mk(2,64,.34)];
       }
-      const slant=.16;   // 바람에 살짝 비스듬히
+      const slant=.22;   // 바람에 비스듬히
       const layer=(n,seed,speed,img,scale)=>{
         const h=img.height*scale,span=H+h+40;
         for(let i=0;i<n;i++){
@@ -1163,13 +1163,22 @@
         c.setTransform(1,0,0,1,0,0);
       };
       if(!calm){
-        layer(Math.min(220,Math.floor(W*H/4800)),2,.62,this.rainDrop[0],1);    // 먼 빗줄기: 가늘고 옅게
-        layer(Math.min(90,Math.floor(W*H/11000)),7,.95,this.rainDrop[1],1.1); // 가까운 빗줄기
+        layer(Math.min(200,Math.floor(W*H/5200)),2,1.05,this.rainDrop[0],1);    // 먼 빗줄기: 가늘고 옅게, 빠르게
+        layer(Math.min(80,Math.floor(W*H/12000)),7,1.6,this.rainDrop[1],1.1);  // 가까운 빗줄기: 더 빠르게 내리꽂힌다
+        layer(Math.min(16,Math.floor(W*H/60000)),11,2.3,this.rainDrop[2],1.2); // 눈앞을 스치는 굵은 빗줄기 몇 개
+        // 땅에 부딪혀 튀는 물방울: 짧게 솟았다 떨어지는 두 점(가볍게, 수가 적다)
+        c.fillStyle='rgba(236,246,255,.5)';
+        for(let i=0;i<Math.min(36,Math.floor(W*H/26000));i++){
+          const t=time*.0032+noise(i,41)*9,cyc=t%1,k=Math.floor(t);if(cyc>.45)continue;
+          const u=cyc/.45,x=noise(i,43+k)*W,y=H*.2+noise(i,47+k)*H*.78,hgt=Math.sin(u*Math.PI)*6,spread=2+u*6;
+          c.globalAlpha=1-u;c.fillRect(x-spread,y-hgt,1.5,1.5);c.fillRect(x+spread,y-hgt*.8,1.5,1.5);c.fillRect(x-1,y-hgt*1.4,1.5,1.5);
+        }
+        c.globalAlpha=1;
         // 땅에 퍼지는 작은 물결(옅게)
         c.lineWidth=1;
         for(let i=0;i<Math.min(28,Math.floor(W*H/36000));i++){
           const t=time*.0014+noise(i,31)*7,cyc=t%1,k=Math.floor(t),x=noise(i,33+k)*W,y=H*.25+noise(i,37+k)*H*.72;
-          c.strokeStyle=`rgba(230,242,252,${.28*(1-cyc)})`;c.beginPath();c.ellipse(x,y,2+cyc*11,1+cyc*3.4,0,0,Math.PI*2);c.stroke();
+          c.strokeStyle=`rgba(230,242,252,${.2*(1-cyc)})`;c.beginPath();c.ellipse(x,y,2+cyc*11,1+cyc*3.4,0,0,Math.PI*2);c.stroke();
         }
       }else layer(Math.min(70,Math.floor(W*H/14000)),2,0,this.rainDrop[1],1);
       c.restore();
