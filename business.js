@@ -510,7 +510,7 @@
   }
   function tabProto(s, b) {
     const list = Object.entries(b.dev).filter(([, d]) => ['proto', 'tasted', 'failed', 'approved', 'renew'].includes(d.st));
-    if (!list.length) return '<div class="empty-state">시제품이 없습니다. 아래 '상품 개발'에서, 주방에 있을 때 만들 수 있습니다.</div>';
+    if (!list.length) return '<div class="empty-state">시제품이 없습니다. 아래 「상품 개발」에서, 주방에 있을 때 만들 수 있습니다.</div>';
     return `<div class="bz-list">${list.map(([id, d]) => {
       const p = PR[id], sc = d.score;
       const judges = sc ? `<div class="bz-judges">${Object.entries(sc.judges).map(([j, v]) => `<span title="${JUDGES[j][1]}"><b>${JUDGES[j][0]}</b><i style="width:${v}%"></i><em>${v}</em></span>`).join('')}</div>` : '';
