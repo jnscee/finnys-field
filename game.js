@@ -1163,6 +1163,7 @@
   }
   window.addEventListener('pointerdown',e=>{if(e.button!==2||!started)return;
     if(modalType==='bag'&&e.target.closest('.quick-row [data-pos]'))return; // 단축칸 우클릭은 등록 해제
+    if(!dialogue&&modalType==='shipping'&&e.target.closest('.sb-grid [data-ship-one]'))return; // 한 개 출하는 contextmenu에서만 처리
     if((dialogue&&$('dialogue').dataset.phase==='choices')||(!dialogue&&modalType)){e.preventDefault();e.stopPropagation();goBack();}},true);
   window.addEventListener('contextmenu',e=>{if(started&&(dialogue||modalType))e.preventDefault();},true);
   $('dialogueChoices').onclick=e=>{
@@ -1687,6 +1688,21 @@
   // 출하 상자: 스타듀밸리처럼 위에는 상자와 오늘 넣은 물건, 아래에는 가방 칸.
   // 좌클릭 = 그 칸을 통째로 넣기, 우클릭 = 1개만 넣기.
   let lastShipped=null, shipSingle=false;
+  function shipFromCell(button,qty){
+    if(modalType!=='shipping'||dialogue||button.disabled||!pocketHost.contains(button))return;
+    const id=button.dataset.shipOne;
+    if(!id||!Number.isSafeInteger(qty)||qty<1||qty>availableToShip(id))return;
+    if(applyResult(F.ship(S,id,qty),{sound:'coin'}))lastShipped=id;
+    openShipping();
+  }
+  // 칸을 다시 그린 뒤 이전 칸에서 발생한 이벤트가 출하를 반복하지 않도록 상위 요소에 한 번만 연결한다.
+  pocketHost.addEventListener('contextmenu',e=>{
+    if(modalType!=='shipping')return;
+    const button=e.target.closest('.sb-grid [data-ship-one]');
+    if(!button)return;
+    e.preventDefault();
+    if(!touchUI()&&e.pointerType!=='touch'&&e.button===2)shipFromCell(button,1);
+  });
   function openShipping(){
     if(teach('shipping',openShipping))return;
     if(modalType!=='shipping')shipSingle=touchUI();
@@ -1709,8 +1725,6 @@
       </div>
       <div class="sb-help">${touchUI()?`<div class="sb-mode" aria-label="출하 수량"><button data-ship-mode="one" aria-pressed="${shipSingle}">한 개씩</button><button data-ship-mode="stack" aria-pressed="${!shipSingle}">한 칸 전부</button></div>`:'<span><kbd>좌클릭</kbd> 한 칸 통째로</span><span><kbd>우클릭</kbd> 1개만</span>'}<span class="sb-warn">넣은 물건은 되돌릴 수 없습니다</span></div>
       <div class="sb-grid">${cells.join('')}</div>`);
-    const grid=document.querySelector('#modal .sb-grid');
-    grid?.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-ship-one]');e.preventDefault();if(touchUI())return;if(!b)return;const id=b.dataset.shipOne;if(availableToShip(id)<1)return;lastShipped=id;applyResult(F.ship(S,id,1),{sound:'coin'});openShipping();});
   }
   function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
   // 요리: 제작창처럼 왼쪽 분류 · 가운데 그림 칸 · 오른쪽 자세히 보기.
@@ -3433,7 +3447,7 @@
     if(d.shoptab&&modalType==='shop'){sfx('tab');openShop(d.shoptab);return;}
     if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}
     if(d.shipMode&&modalType==='shipping'){shipSingle=d.shipMode==='one';openShipping();return;}
-    if(d.ship){const[id,n]=d.ship.split(':');if(+n<=0||+n>availableToShip(id))return;lastShipped=id;applyResult(F.ship(S,id,+n),{sound:'coin'});openShipping();return;}
+    if(d.ship){if(e.button===0)shipFromCell(b,Number(d.ship.split(':')[1]));return;}
     if(d.cooktab){modalTab=d.cooktab;sfx('tab');openCook();return;}
     if(d.cooksel){cookSel=d.cooksel;sfx('tab');openCook();return;}
     if(d.craft){cookingFx(d.craft,Number(d.servings||1));return;}
