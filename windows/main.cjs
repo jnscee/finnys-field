@@ -23,7 +23,11 @@ const banner = `(() => {
   const text = document.createElement('span'); text.textContent = '새 버전을 받았습니다. 다시 시작하면 적용됩니다.';
   const button = (label, primary) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit;border:1.5px solid #2f6650;background:' + (primary ? '#2f6650' : '#fffaf0') + ';color:' + (primary ? '#fffdf2' : '#2f6650'); return b; };
   const now = button('지금 다시 시작', true), later = button('나중에', false);
-  now.onclick = () => { window.dispatchEvent(new Event('beforeunload')); location.href = 'finny://garden/__restart'; };
+  now.onclick = () => { if (!window.dispatchEvent(new Event('finny-save-before-update', {cancelable:true}))) {
+    text.textContent = '저장에 실패했습니다. 진행을 내보낸 뒤 다시 시도해 주세요.';
+    return;
+  }
+  location.href = 'finny://garden/__restart'; };
   later.onclick = () => box.remove();
   box.append(text, now, later); document.body.append(box);
 })()`;

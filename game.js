@@ -336,7 +336,7 @@
     return track;
   }
   function musicFailed(request){
-    if(request!==musicRequest)return;
+    if(request!==musicRequest || window.navigator?.onLine===false)return;
     const {scene,theme,cooking}=request, context=conversationMusic||dialogue;
     if(cooking)cookingMusicFailed=true;
     else if(theme && context)context.failedTheme=theme;
@@ -355,6 +355,11 @@
       musicRequest=playingMusic=null;
       for(const track of musicTracks.values())track.pause();
       musicStatus('');return;
+    }
+    // The game and local effects stay available without the remote soundtrack.
+    if(window.navigator?.onLine===false){
+      musicStatus('');
+      return;
     }
     const speaker=conversationMusic?.npc??dialogue?.cast;
     const quietTutorial=dialogue?.tutorialMusic || (speaker==='sebastian' && S.day<=7);
@@ -397,6 +402,14 @@
       else musicFailed(request);
     });
   }
+  window.addEventListener?.('offline',()=>musicStatus(''));
+  window.addEventListener?.('online',event=>{
+    unavailableScenes.clear();cookingMusicFailed=false;
+    const context=conversationMusic||dialogue;
+    if(context){delete context.failedTheme;delete context.retriedTheme;}
+    if(musicRequest?.track.error)musicRequest=null;
+    syncMusic(event);
+  });
   document.addEventListener('garden-ending-changed', syncMusic);
   document.addEventListener('click', syncMusic, true);
   document.addEventListener('keydown', syncMusic, true);
@@ -2529,7 +2542,16 @@
   function exportSave(id){
     const state=id===undefined?(started?S:null):F.loadSlot(id==='auto'?'auto':Number(id));
     if(!state){toast('내보낼 저장 내용이 없습니다.','error');return;}
-    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=url;a.download=`phantomhive-garden-${id==='auto'?'auto':`slot${state.saveSlotId||'current'}`}-day${state.day}.json`;a.click();sfx('confirm');setTimeout(()=>URL.revokeObjectURL(url),1000);toast('저장 파일을 내보냈습니다.','good');
+    try{
+      const snapshot=F.saveSnapshot(state);
+      if(!snapshot)throw Error('invalid save');
+      const blob=new Blob([JSON.stringify(snapshot)],{type:'application/json'});
+      if(blob.size>F.IMPORT_BYTES){toast('가져오기 한도인 4MB를 넘어 파일을 만들 수 없습니다.','error');return;}
+      const a=document.createElement('a'),url=URL.createObjectURL(blob);
+      a.href=url;a.download=`phantomhive-garden-${id==='auto'?'auto':`slot${state.saveSlotId||'current'}`}-day${state.day}.json`;
+      try{a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),60000);}
+      sfx('confirm');toast('저장 파일을 요청했습니다. 다운로드 완료를 확인해 주세요.');
+    }catch{toast('저장 파일을 만들지 못했습니다. 기존 슬롯은 유지됩니다.','error');}
   }
   // Short click effects live above menus and never catch input. At most three overlap.
   const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -2858,6 +2880,11 @@
   window.addEventListener('focus',()=>setHold('blur',false));
   document.addEventListener('visibilitychange',()=>setHold('hidden',document.hidden));
   window.addEventListener('finny-power',e=>setHold('power',e.detail===true));
+  window.addEventListener('finny-save-before-update',event=>{
+    if(!started)return;
+    try { if(!saved().ok)event.preventDefault(); }
+    catch { event.preventDefault(); }
+  });
   window.addEventListener('beforeunload',()=>{if(started&&!window.finnyPaused)saved();});
   const joystickEl=$('joystick');let joyId=null;
   function updateJoy(e){const r=joystickEl.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy),max=31;if(d>max){dx=dx/d*max;dy=dy/d*max;}joystick={x:dx/max,y:dy/max};$('joystickKnob').style.transform=`translate(${dx}px,${dy}px)`;}

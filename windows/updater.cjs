@@ -40,6 +40,22 @@ const readJson = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')
 const validManifest = m => !!m && typeof m.commit === 'string' && /^[0-9a-f]{40}$/.test(m.commit) && typeof m.date === 'string' && !Number.isNaN(Date.parse(m.date)) && m.files && typeof m.files === 'object';
 const safeName = name => typeof name === 'string' && /^(assets\/)?[A-Za-z0-9_.-]+$/.test(name) && !name.includes('..');
 
+// The packaged index differs from the repository file. New updates store
+// its installed hash separately. Older updates still need all referenced scripts.
+function complete(dir, manifest) {
+  try {
+    const html = fs.readFileSync(path.join(dir, 'index.html'));
+    if (manifest.indexHash && gitBlobSha(html) !== manifest.indexHash) return false;
+    const names = new Set(['game.js']);
+    for (const match of html.toString('utf8').matchAll(/(?:src|href)="([A-Za-z0-9_.-]+\.(?:js|css))(?:\?[^"]*)?"/g)) names.add(match[1]);
+    for (const name of names) {
+      if (!safeName(name) || !manifest.files[name] ||
+          gitBlobSha(fs.readFileSync(path.join(dir, name))) !== manifest.files[name]) return false;
+    }
+    return true;
+  } catch { return false; }
+}
+
 // 지금 어떤 폴더의 게임을 쓸지 정한다. 내려받은 것이 설치된 것보다 새로울 때만 내려받은 것을 쓴다.
 function resolve({ bundleDir, bundleManifest, dataDir }) {
   const bundle = validManifest(bundleManifest) ? bundleManifest : null;
@@ -47,7 +63,7 @@ function resolve({ bundleDir, bundleManifest, dataDir }) {
   if (validManifest(current) && typeof current.dir === 'string' && /^v-[0-9a-f]{12}$/.test(current.dir)) {
     const dir = path.join(dataDir, current.dir);
     const newer = !bundle || Date.parse(current.date) > Date.parse(bundle.date);
-    if (newer && fs.existsSync(path.join(dir, 'index.html'))) return { root: dir, manifest: current, source: 'update' };
+    if (newer && complete(dir, current)) return { root: dir, manifest: current, source: 'update' };
   }
   return { root: bundleDir, manifest: bundle, source: 'bundle' };
 }
@@ -60,7 +76,15 @@ async function request(fetchImpl, url, headers = {}, timeout = 30000) {
 
 // 새 버전을 확인하고, 있으면 내려받아 다음 실행에 쓰도록 준비한다.
 // 돌려주는 값: { status: 'current' | 'updated' | 'skipped', commit?, changed?, reason? }
-async function check({ bundleDir, bundleManifest, dataDir, fetchImpl = globalThis.fetch, log = () => {} }) {
+async function check(options) {
+  try { return await prepare(options); }
+  catch (error) {
+    const reason = String(error.message || error);
+    options.log?.(reason);
+    return { status: 'skipped', reason };
+  }
+}
+async function prepare({ bundleDir, bundleManifest, dataDir, fetchImpl = globalThis.fetch, log = () => {} }) {
   const active = resolve({ bundleDir, bundleManifest, dataDir });
   if (!active.manifest) return { status: 'skipped', reason: '설치 정보(bundle.json)가 없습니다' };
   await fsp.mkdir(dataDir, { recursive: true });
@@ -96,12 +120,22 @@ async function check({ bundleDir, bundleManifest, dataDir, fetchImpl = globalThi
   await fsp.rm(tmp, { recursive: true, force: true });
   await fsp.mkdir(path.join(tmp, 'assets'), { recursive: true });
   const files = {};
-  let changed = 0;
+  let changed = 0, downloaded = 0;
   async function one(file) {
     const target = path.join(tmp, file.name);
-    if (active.manifest.files[file.name] === file.sha) {
-      try { await fsp.copyFile(path.join(active.root, file.name), target); files[file.name] = file.sha; return; } catch { /* 없으면 새로 받는다 */ }
+    const expected = file.name === 'index.html' ? active.manifest.indexHash : file.sha;
+    if (expected && active.manifest.files[file.name] === file.sha) {
+      try {
+        const local = await fsp.readFile(path.join(active.root, file.name));
+        if (gitBlobSha(local) === expected) {
+          await fsp.writeFile(target, local);
+          files[file.name] = file.sha;
+          return;
+        }
+      } catch { /* unavailable local copy: fetch verified data */ }
     }
+    downloaded += file.size;
+    if (file.size > MAX_FILE || downloaded > MAX_TOTAL) throw new Error('받을 파일이 너무 큽니다');
     const response = await request(fetchImpl, `${RAW}/${commit}/${file.repoPath.split('/').map(encodeURIComponent).join('/')}`, {}, 120000);
     if (!response.ok) throw new Error(`${file.repoPath}: 내려받기 실패 (${response.status})`);
     const body = Buffer.from(await response.arrayBuffer());
@@ -109,9 +143,19 @@ async function check({ bundleDir, bundleManifest, dataDir, fetchImpl = globalThi
     await fsp.writeFile(target, file.name === 'index.html' ? transformIndex(body) : body);
     files[file.name] = file.sha; changed++;
   }
+  let indexHash;
   try {
     const queue = wanted.slice();
-    await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await one(queue.shift()); }));
+    // Drain in-flight writes before deleting the staging directory.
+    let failure;
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      while (!failure && queue.length) {
+        try { await one(queue.shift()); } catch (error) { failure = error; }
+      }
+    }));
+    if (failure) throw failure;
+    indexHash = gitBlobSha(await fsp.readFile(path.join(tmp, 'index.html')));
+    if (!complete(tmp, { files, indexHash })) throw new Error('게임 시작 파일이 누락되거나 손상됐습니다.');
   } catch (error) {
     await fsp.rm(tmp, { recursive: true, force: true });
     log(String(error.message || error));
@@ -122,7 +166,7 @@ async function check({ bundleDir, bundleManifest, dataDir, fetchImpl = globalThi
   await fsp.rm(final, { recursive: true, force: true });
   await fsp.rename(tmp, final);
   const pointer = path.join(dataDir, 'current.json');
-  await fsp.writeFile(pointer + '.tmp', JSON.stringify({ commit, date, dir: dirName, files }));
+  await fsp.writeFile(pointer + '.tmp', JSON.stringify({ commit, date, dir: dirName, files, indexHash }));
   await fsp.rename(pointer + '.tmp', pointer);
   await fsp.rm(etagFile, { force: true });
   return { status: 'updated', commit, changed, total: wanted.length };
