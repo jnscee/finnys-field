@@ -130,3 +130,54 @@
 /* '지금 할 일'은 초록 띠 대신 수첩에 붙인 노란 쪽지 */
 #modal .q-next {background:#fff1a8!important;color:#4f4020!important;border-radius:3px!important;transform:rotate(-.6deg);box-shadow:0 2px 0 #e6d47f,3px 6px 10px rgb(90 70 20 / .12)!important}
 #modal .q-next :is(span,p,small) {color:#4f4020!important}
+
+/* ---------- 창 안의 작은 버튼 줄도 색인 탭으로 ---------- */
+#modal :is(.j-sub,.ck-tabs,.bz-tabs,.em-nav,[data-view="map"] nav:not(.em-links)) {
+  display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end;
+  margin:0 0 12px;padding:0;border-bottom:2px solid #d9c9a6;background:none;border-radius:0;
+}
+#modal :is(.j-sub,.ck-tabs,.bz-tabs,[data-view="map"] nav:not(.em-links)) button {
+  --button:#f1e6c8;--under:transparent;--text:#6d5a3d;
+  border-radius:9px 9px 0 0!important;
+  padding:6px 13px 5px;margin:0;
+  box-shadow:inset 0 -3px 0 rgb(0 0 0 / .06)!important;
+  font-size:.9rem;
+}
+#modal :is(.j-sub,.ck-tabs,.bz-tabs,[data-view="map"] nav:not(.em-links)) button:nth-child(5n+1){--button:#f6dc98}
+#modal :is(.j-sub,.ck-tabs,.bz-tabs,[data-view="map"] nav:not(.em-links)) button:nth-child(5n+2){--button:#c7e2c4}
+#modal :is(.j-sub,.ck-tabs,.bz-tabs,[data-view="map"] nav:not(.em-links)) button:nth-child(5n+3){--button:#f5c6b3}
+#modal :is(.j-sub,.ck-tabs,.bz-tabs,[data-view="map"] nav:not(.em-links)) button:nth-child(5n+4){--button:#c6d8ec}
+#modal :is(.j-sub,.ck-tabs,.bz-tabs,[data-view="map"] nav:not(.em-links)) button:nth-child(5n+5){--button:#e0cfee}
+#modal :is(.j-sub,.ck-tabs,.bz-tabs,[data-view="map"] nav:not(.em-links)) button:is(.active,.on,[aria-pressed="true"],[aria-selected="true"]) {
+  --button:var(--paper);--text:var(--ink);
+  background:var(--paper)!important;color:var(--ink)!important;
+  box-shadow:0 -2px 0 #d9c9a6,2px 0 0 #d9c9a6,-2px 0 0 #d9c9a6!important;
+  transform:translateY(2px);font-weight:700;
+}
+#modal :is(.j-sub,.ck-tabs,.bz-tabs) button :is(b,i,span,small) {background:none!important;color:inherit!important;box-shadow:none!important}
+/* 요리 분류: 왼쪽 세로 색인 */
+#modal .cw-cats {gap:3px!important;padding:0!important;border-right:2px solid #d9c9a6;background:none!important}
+#modal .cw-cats button {
+  --under:transparent;background:var(--button)!important;border-radius:9px 0 0 9px!important;box-shadow:inset -3px 0 0 rgb(0 0 0 / .05)!important;
+  margin-right:-2px;
+}
+#modal .cw-cats button:nth-child(5n+1){--button:#f6dc98}#modal .cw-cats button:nth-child(5n+2){--button:#c7e2c4}
+#modal .cw-cats button:nth-child(5n+3){--button:#f5c6b3}#modal .cw-cats button:nth-child(5n+4){--button:#c6d8ec}#modal .cw-cats button:nth-child(5n+5){--button:#e0cfee}
+#modal .cw-cats button:is(.active,.on,[aria-pressed="true"]) {
+  background:var(--paper)!important;box-shadow:0 -2px 0 #d9c9a6,0 2px 0 #d9c9a6,-2px 0 0 #d9c9a6!important;font-weight:700;transform:translateX(2px);
+}
+
+/* ---------- 가방: 칸을 가로로 길게(스타듀밸리처럼) ---------- */
+#modal[data-view="bag"] .modal-card {width:min(1060px,100%)}
+#modal[data-view="bag"] .satchel {grid-template-columns:1fr!important;gap:12px}
+#modal[data-view="bag"] .pockets {
+  --size:clamp(40px,6.2dvh,60px);
+  grid-template-columns:repeat(10,minmax(0,1fr))!important;
+  max-height:none;gap:7px 6px;padding:8px;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgb(190 165 120 / .18) calc(10% - 1px) 10%);
+  border-radius:6px;box-shadow:inset 0 0 0 2px #e3d6b8;
+}
+#modal[data-view="bag"] .pack-right {position:static}
+#modal[data-view="bag"] .pack-right > * {max-width:none}
+@media (max-width:760px){#modal[data-view="bag"] .pockets{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
+@media (max-width:480px){#modal[data-view="bag"] .pockets{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
