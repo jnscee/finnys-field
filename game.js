@@ -2220,8 +2220,15 @@
     const items=Object.entries(S.inventory).filter(([k,q])=>q>0&&giftable(k)).sort((a,b)=>((rank[known[a[0]]]??1.5)-(rank[known[b[0]]]??1.5))||F.ITEMS[a[0]].name.localeCompare(F.ITEMS[b[0]].name,'ko'));
     giftTarget=npc;
     const done=giftedToday(npc);
-    const body=items.length?`<div class="gift-grid">${items.map(([k,q])=>`<button data-gift-pick="${esc(k)}" ${done?'disabled':''}>${itemIcon(k)}<b>${esc(F.ITEMS[k].name)}</b><small>${q}개${known[k]?` · <em class="t-${known[k]}">${TN[known[k]]}</em>`:''}</small></button>`).join('')}</div>`:'<p class="gift-empty">건넬 수 있는 물건이 없습니다. 작물이나 음식, 꽃을 가방에 넣어 오세요.</p>';
-    openModal('gift',`${name}에게 선물하기`,`<p class="gift-note">${done?'오늘은 이미 선물했습니다. 내일 다시 건네 보세요.':'한 사람에게 하루 한 번, 일주일에 두 번까지 건넬 수 있습니다. 생일에는 제한이 없습니다.'}</p>${body}`);
+    const score=S.relationships?.[npc]??S.content?.guests?.[npc]?.rel;
+    const f=window.GardenContent?.mapFace?.(npc),D=76;
+    let face=`<i class="gift-face blank">${esc((name||'?').slice(0,1))}</i>`;
+    if(f){const [src,w,h,cx,cy,size]=f,k=D/size;face=`<i class="gift-face" style="background-image:url('${src}');background-size:${(w*k).toFixed(1)}px ${(h*k).toFixed(1)}px;background-position:${(D/2-cx*k).toFixed(1)}px ${(D/2-cy*k).toFixed(1)}px"></i>`;}
+    const TAG={love:'♥♥ 아주 좋아함',like:'♥ 좋아함',neutral:'보통',dislike:'싫어함'};
+    const card=([k,q])=>`<button class="gift-card ${known[k]?'t-'+known[k]:''}" data-gift-pick="${esc(k)}" ${done?'disabled':''}><span class="gift-bow" aria-hidden="true"></span><span class="gift-art">${itemIcon(k)}</span><b>${esc(F.ITEMS[k].name)}</b><small>${q}개 있음</small>${known[k]?`<em>${TAG[known[k]]||TN[known[k]]}</em>`:''}</button>`;
+    const body=items.length?`<div class="gift-grid">${items.map(card).join('')}</div>`:'<p class="gift-empty">건넬 수 있는 물건이 없습니다. 작물이나 음식, 꽃을 가방에 넣어 오세요.</p>';
+    const head=`<div class="gift-head">${face}<div class="gift-who"><b>${esc(name)}</b>${score!=null&&window.heartRow?window.heartRow(score):''}</div><span class="gift-status ${done?'done':''}">${done?'오늘은 선물했어요':'오늘 선물할 수 있어요'}</span></div>`;
+    openModal('gift',`${name}에게 선물하기`,`${head}<p class="gift-note">${done?'내일 다시 건네 보세요.':'건넬 물건을 고르세요. 하루 한 번, 일주일에 두 번까지 · 생일에는 제한이 없습니다.'}${likes.length?' 좋아하는 물건이 앞에 있습니다.':''}</p>${body}`);
   }
   // 오른쪽 패널: 추적 중인 의뢰 말고도 맡은 부탁과 필요한 양을 함께 보여 준다.
   function questExtra(qid){
@@ -2235,7 +2242,7 @@
   }
   function giveHeld(npc,id){
     const guest=guestOnly(npc);
-    const r=guest?window.GardenContent.guestGift(S,npc,id):window.Household.act(S,npc,'gift:'+id);
+    const r=guest?window.GardenContent.guestGift(S,npc,id):window.Household.act(S,npc,'gift:'+id,true);
     if(!r.ok){if(r.refuse){sfx('error');showDialogue(npc,[r.refuse],null,[]);return true;}if(/이미 선물/.test(r.text))return false;sfx('error');toast(r.text,'error');return true;}
     syncSelectedTool();updateHUD(true);miniDirty=true;sfx('gift');toast(r.text,'good');
     showDialogue(npc,r.dialogue||[],null,[]);
@@ -2380,7 +2387,10 @@
     // 줍기는 좌클릭(C): 앞에 주울 것·다 익은 열매·다 자란 작물이 있으면 먼저 줍는다(가까이 적이 있으면 공격이 먼저).
     if(tool==='hand'){if(!repeat&&!enemies.some(e=>!e.dead&&distance(S.player,e)<120)&&frontWork())return true;attack();return true;}
     if(repeat&&(tool==='food'||tool==='empty'||tool==='gift'||lastToolTarget===targetKey))return false;
-    if(tool==='gift'){if(!repeat)toast('선물은 인물에게 말을 걸어 「선물하기」에서 건넵니다.');return false;}
+    if(tool==='gift'){   // 선물할 물건을 들고 사람 앞에서 좌클릭하면 바로 건넨다(스타듀밸리처럼). 앞에 사람이 없으면 아무 일도 없다.
+      if(repeat)return false;const front=interactionTarget(),item=slotInfo(selectedSlot).item;
+      if(front?.kind==='npc'&&item){faceToward(front.x-S.player.x,front.y-S.player.y);if(!giveHeld(front.id,item)){sfx('error');toast('오늘은 이미 선물했습니다.','error');}return true;}
+      return false;}
     lastToolTarget=targetKey;
     if(tool==='empty'){if(!repeat){sfx('error');toast('빈 퀵슬롯입니다. 가방에서 씨앗, 음식, 선물할 물건을 등록하세요.');}return false;}
     if(tool==='food'){const food=slotInfo(selectedSlot).item,r=F.consume(S,food);if(r.ok){hopFinny(.8);actionCooldown=.5;applyResult(r,{sound:'food'});}else if(!repeat)toast(r.text,'error');return r.ok;}
@@ -3124,7 +3134,7 @@
     mixAudio();sfx('click');updateHUD();
     if(modalType==='settings')openSettings();
   }
-  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook(false);else if(kind==='workbench')openWorkbench();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));}
+  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook(false);else if(kind==='workbench')openWorkbench();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));else if(String(kind).startsWith('gift:'))openGiftPicker(kind.slice(5));}
   window.GardenUI={open:k=>routeOpen(k),say:(npc,lines,done,choices,extra)=>showDialogue(npc,lines,done||undefined,choices||[],extra||{})};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
   $('newGameBtn').onclick=()=>openSaveMenu('new');
   // The first visit uses the available screen space. An explicit choice wins.
