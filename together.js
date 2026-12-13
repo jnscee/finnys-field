@@ -330,7 +330,18 @@
     return { social: true, title: '물어보기', start: () => {
       // 말을 걸 때마다 다른 이야기: 같은 화제에서 방금 들은 것은 피해서 무작위로 고른다.
       const relNow = num(s.relationships?.[npc]);
-      const pickNew = (key, list) => { const last = lastAsk[npc + key]; let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === last) i = (i + 1) % list.length; lastAsk[npc + key] = i; return list[i]; };
+      // 화제마다 하루에 한 가지 이야기만: 같은 날 다시 누르면 같은 이야기가 나온다(대사를 아껴 듣게).
+      // 날이 바뀌면 아직 안 들은 것 가운데 무작위로 고르고, 다 들으면 처음부터 다시 돈다.
+      const pickNew = (key, list) => {
+        const so = social(s); if (!rec(so.ask)) so.ask = {};
+        const k = npc + ':' + key, st = rec(so.ask[k]) ? so.ask[k] : (so.ask[k] = { day: 0, i: 0, used: [] });
+        if (st.day === s.day && list[st.i]) return list[st.i];
+        if (!Array.isArray(st.used)) st.used = [];
+        let fresh = list.map((_, i) => i).filter(i => !st.used.includes(i));
+        if (!fresh.length) { st.used = list.length > 1 ? [st.i] : []; fresh = list.map((_, i) => i).filter(i => !st.used.includes(i)); }
+        st.i = fresh[Math.floor(Math.random() * fresh.length)] ?? 0; st.day = s.day; st.used.push(st.i); F.save(s);
+        return list[st.i];
+      };
       const M = window.AskMore || {};   // ask-more.js의 추가 대사
       const selfPool = [...SELF[npc].filter((_, i) => relNow >= i * 20), ...[...(SELF_MORE[npc] || []), ...(M.self?.[npc] || [])].filter(([need]) => relNow >= need).map(([, l]) => l)];
       const talkPool = [...selfPool.map(l => [l, `${NAME[npc]} 이야기`]),

@@ -932,9 +932,11 @@
   const memo = {};
   function line(s, id) {
     const d = L[id]; if (!d) return null;
-    const st = state(s), slot = SLOT(s), now = Date.now();
-    const m = memo[id];
-    if (m && m.day === s.day && m.slot === slot && now - m.at < 20000 && textOf(id, m.key)) return textOf(id, m.key);
+    const st = state(s), slot = SLOT(s);
+    // 인사는 사람마다 시간대(아침·낮·저녁·밤)에 한 마디: 같은 시간대에 다시 말을 걸면 같은 인사가 나온다.
+    if (!rec(st.slot)) st.slot = {};
+    const kept = st.slot[id];
+    if (kept && kept.day === s.day && kept.slot === slot && kept.rain === (s.weather === 'rain') && textOf(id, kept.key)) return textOf(id, kept.key);
     const tier = tierOf(s, id), season = F.getSeason(s).index, rain = s.weather === 'rain';
     // 비 오는 날 아침·낮·저녁은 비 오는 날 인사를 쓴다(맑은 날 인사에는 볕·노을 이야기가 많다).
     const wet = rain && RAIN_TIME[id]?.[slot];
@@ -948,7 +950,7 @@
     if (!pick.length) return null;
     const key = pick[Math.floor(Math.random() * pick.length)];
     if (!rec(st.recent)) st.recent = {}; st.recent[id] = [...recent, key].slice(-8);
-    memo[id] = { day: s.day, slot, at: now, key };
+    st.slot[id] = { day: s.day, slot, rain, key };
     return textOf(id, key);
   }
 
