@@ -938,6 +938,7 @@
   const MATE = { sebastian: 'ciel', ciel: 'sebastian' };
   const together = (s, id) => { const m = MATE[id]; if (!m) return false; const here = (F.MAPS[s.mapId]?.objects || []); const a = here.find(o => o.kind === 'npc' && o.id === id), b = here.find(o => o.kind === 'npc' && o.id === m); return !!(a && b && Math.hypot(a.x - b.x, a.y - b.y) < 9); };
   function line(s, id) {
+    { const fl = G.festLine?.(s, id); if (fl) return fl; }   // 축제 날에는 그날 축제 이야기가 먼저
     const d = L[id]; if (!d) return null;
     const st = state(s), slot = SLOT(s);
     if (together(s, id)) {
