@@ -532,7 +532,8 @@
       if(lifeArt){
         const slow=lifeAct==='sleep'||lifeAct==='window',col=Math.floor(performance.now()/(slow?600:300))%4,h=fit[0];
         ground(17,6);
-        this.anchoredPose(c,lifeArt,4,4,dir*4+col,p.x,p.y,h/224,128,241);
+        const lift=lifeAct==='sit'?(window.GardenNpcLife?.liftNow?.(id)||0):0;   // 의자 위에 앉힌 그림(npc-life.js)
+        this.anchoredPose(c,lifeArt,4,4,dir*4+col,p.x,p.y-lift,h/224,128,241);
         if(this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,p.x,p.y-h-20,'X · '+(p.name||p.label||this.model.NPC_NAMES[id]),'#fff0c7');
         if(p.mark)this.questMark(c,p.x,p.y-h-(this.interactionTarget?.id===p.id?52:26),p.mark,time);
         return true;

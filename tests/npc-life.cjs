@@ -117,3 +117,9 @@ assert.equal(N.lineIndex(ev, 601), -1); assert.equal(N.lineIndex(ev, 603), 0); a
 // 저장
 { const raw = JSON.parse(JSON.stringify(S)); assert.deepEqual(raw.content.npcLife.plan, S.content.npcLife.plan); }
 console.log(`npc-life: ok · 일상 이벤트 ${D.EVENTS.length}종, 정기 모임 ${D.GATHER.length}종 · 에피소드 ${D.GATHER.reduce((n, g) => n + g[3].length, 0)}개`);
+// 앉는 동작은 근처 의자에 앉힌다(없으면 서 있는 그림)
+{
+  const p = N.place(S, { k: 'e', id: 'morning_brief', start: 390, len: 60 });
+  if (p.who.ciel.seat) assert(!F.canStand(p.map, p.who.ciel.x * F.TILE, (p.who.ciel.y - .2) * F.TILE, 0), '의자 자리');
+  console.log('npc-life 앉기: ' + (p.who.ciel.seat ? '의자' : '자리 없음'));
+}
