@@ -90,5 +90,20 @@
 
   // 첫 주가 지나면 열린다. 튜토리얼 없이 시작한 예전 저장도 같은 기준.
   const G = window.GardenContent;
-  G?.extend?.({ ensure(c, s) { if (s?.flags && !s.flags.fieldOpen && (+s.day || 1) >= 8) s.flags.fieldOpen = true; if (!Array.isArray(s?.landPlots) || s.landPlots.some(p => !p?.land)) normalize(s); } });
+  // 비워 둔 밭은 사흘 밤이 지나면 잔디로 돌아간다. 퇴비를 준 칸·스프링클러 칸은 그대로 둔다.
+  const IDLE_NIGHTS = 3;
+  function overgrow(s, notes) {
+    const c = window.GardenContent?.ensure?.(s) || {}, list = plots(s);
+    let back = 0;
+    list.forEach((p, i) => {
+      if (!p.tilled || p.crop || c.fert?.['ld:' + i] || c.sprinklers?.['ld:' + i]) { p.idle = 0; return; }
+      p.idle = (+p.idle || 0) + 1;
+      if (p.idle >= IDLE_NIGHTS) { Object.assign(p, { tilled: false, watered: false, growth: 0, quality: 1, idle: 0 }); back++; }
+    });
+    if (back && Array.isArray(notes)) notes.push(`남쪽 개간지에 비워 둔 밭 ${back}칸이 잔디로 돌아갔습니다.`);
+    return back;
+  }
+  window.GardenLand.overgrow = overgrow;
+  window.GardenLand.IDLE_NIGHTS = IDLE_NIGHTS;
+  G?.extend?.({ sleep(s, notes) { overgrow(s, notes); }, ensure(c, s) { if (s?.flags && !s.flags.fieldOpen && (+s.day || 1) >= 8) s.flags.fieldOpen = true; if (!Array.isArray(s?.landPlots) || s.landPlots.some(p => !p?.land)) normalize(s); } });
 })();

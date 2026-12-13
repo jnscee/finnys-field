@@ -69,6 +69,24 @@ s.landPlots[c3.index].x = 14; content.sprinklers['ld:' + c3.index] = 1;
 const c4 = L.claim(s, 15, 15);
 assert.notEqual(c4.index, c3.index);
 
+// 비워 둔 밭은 사흘 밤 뒤 잔디로, 퇴비 칸·작물 칸은 그대로
+{
+  const t = F.newGame(); F.normalize(t); t.mapId = 'farmland'; t.player.rp = 999; t.content = { debris: { list: [] } };
+  for (const k in content.fert) delete content.fert[k]; for (const k in content.sprinklers) delete content.sprinklers[k];
+  const a = L.claim(t, 5, 8); F.farmAction(t, a.index, 'hoe');
+  const b = L.claim(t, 6, 8); F.farmAction(t, b.index, 'hoe'); content.fert['ld:' + b.index] = 1;
+  const c = L.claim(t, 7, 8); F.farmAction(t, c.index, 'hoe'); t.inventory.turnip_seed = 1; F.farmAction(t, c.index, 'seed', 'turnip_seed');
+  const notes = [];
+  L.overgrow(t, notes); L.overgrow(t, notes);
+  assert.equal(t.landPlots[a.index].tilled, true, '이틀 밤까지는 그대로');
+  L.overgrow(t, notes);
+  assert.equal(t.landPlots[a.index].tilled, false, '사흘 밤이 지나면 잔디');
+  assert.equal(t.landPlots[b.index].tilled, true, '퇴비 준 칸은 그대로');
+  assert.equal(t.landPlots[c.index].tilled, true, '작물 칸은 그대로');
+  assert(notes.some(n => n.includes('잔디로 돌아갔습니다')));
+  delete content.fert['ld:' + b.index];
+}
+
 // 예전 저장(landPlots 없음)도 안전하게
 const old = F.newGame(); delete old.landPlots; F.normalize(old); L.normalize(old);
 assert.deepEqual(old.landPlots, []);
