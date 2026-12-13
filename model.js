@@ -1861,7 +1861,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const point=k=>({x:k%W*step,y:Math.floor(k/W)*step});
     // 사람(NPC)은 집 벽과 화분 사이 좁은 띠를 지나다니지 않는다(창문에서 나오는 것처럼 보인다). 출발·도착 근처는 예외.
     const avoid=opts?.avoid&&m.npcAvoid||null,nearEnds=(x,y)=>Math.hypot(x-from.x,y-from.y)<TILE*1.6||Math.hypot(x-to.x,y-to.y)<TILE*1.6;
-    const banned=(x,y)=>!!avoid&&!nearEnds(x,y)&&avoid.some(r=>x>=r.x*TILE&&x<=(r.x+r.w)*TILE&&y>=r.y*TILE&&y<=(r.y+r.h)*TILE);
+    const block=opts?.block;
+    const banned=(x,y)=>(!!block&&!nearEnds(x,y)&&block(x,y))||(!!avoid&&!nearEnds(x,y)&&avoid.some(r=>x>=r.x*TILE&&x<=(r.x+r.w)*TILE&&y>=r.y*TILE&&y<=(r.y+r.h)*TILE));
     const clear=(a,b)=>{
       const dx=b.x-a.x,dy=b.y-a.y,n=Math.ceil(Math.hypot(dx,dy)/4);
       for(let i=1;i<=n;i++){const x=a.x+i*dx/n,y=a.y+i*dy/n;if(!canStand(mapId,x,y,10)||banned(x,y))return false;}
@@ -1887,7 +1888,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         prev[next]=k;queue.push(next);
       }
     }
-    if(!found&&avoid)return outdoorPath(mapId,from,to);   // 띠를 피해서는 갈 수 없는 곳이면 원래 길로
+    if(!found&&opts&&(avoid||block))return opts.block&&avoid?outdoorPath(mapId,from,to,{block}):outdoorPath(mapId,from,to);   // 띠를 피해서는 갈 수 없는 곳이면 원래 길로
     const path=found?[end]:[];
     for(let k=best;k>=0;k=prev[k]){
       const p=point(k),a=path[0],b=path[1];

@@ -782,7 +782,7 @@
     selectedSlot=Math.max(0,Math.min(tools.length-1,S.activeSlot||0));syncSelectedTool();
     window.GardenContent?.schedule?.(S);schedulePhase=Math.floor(S.minutes/10);
     const m=map();
-    npcs=m.objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)).map(o=>({...o,type:'npc',name:o.label,x:o.x*T,y:o.y*T,homeX:o.x*T,homeY:o.y*T,face:'down',walkTime:0,moving:false}));
+    npcs=m.objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)).map(o=>{const p=o.arrival?{x:o.x*T,y:o.y*T}:offPlot({x:o.x*T,y:o.y*T});return {...o,type:'npc',name:o.label,x:p.x,y:p.y,homeX:p.x,homeY:p.y,face:'down',walkTime:0,moving:false};});
     enemies=[...(m.spawns||[]),...(window.GardenContent?.extraSpawns?.(S,S.mapId)||[])].filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&(e.bossFlag?S.flags[e.bossFlag]:S.flags.campCleared))).map((e,i)=>({...e,poacher:['deepwoods','ruins'].includes(S.mapId),kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
     enemies.forEach(e=>window.GardenContent?.spawnTweak?.(S,e));
     updateHUD(true);
@@ -2645,6 +2645,20 @@
       {text:'이제 돌아가도 돼요',run:()=>{leaveParty(id,'');showDialogue(id,k.leave,focusWorld);}}
     ]);
   }
+  // 사람(NPC)은 밭 칸에 들어가지 않는다(농사에 방해되지 않게). 벽·가구는 canStand가 막는다.
+  let plotCells=null,plotKey='';
+  function npcPlotBlocked(x,y){
+    const list=F.activePlots?.(S)||[],key=S.mapId+':'+list.length;
+    if(plotKey!==key){plotKey=key;plotCells=new Set(list.filter(p=>Number.isFinite(p?.x)).map(p=>p.x+','+p.y));}
+    return plotCells.size>0&&plotCells.has(Math.floor(x/T)+','+Math.floor(y/T));
+  }
+  const npcOK=(x,y)=>F.canStand(S.mapId,x,y,10)&&!npcPlotBlocked(x,y);
+  // 밭 칸 위에 자리가 잡히면 가장 가까운 밭 밖 자리로 옮긴다.
+  function offPlot(p){
+    if(!npcPlotBlocked(p.x,p.y))return p;
+    for(let r=T*.5;r<T*6;r+=T*.5)for(let a=0;a<16;a++){const x=p.x+Math.cos(a*Math.PI/8)*r,y=p.y+Math.sin(a*Math.PI/8)*r;if(npcOK(x,y))return {x,y};}
+    return p;
+  }
   function localWalk(n,leaving){
     // Search short, unobstructed strides near the scheduled work station.
     // A neighbour already inside the clearance radius can always step away.
@@ -2662,7 +2676,7 @@
         const count=Math.ceil(length/5);
         for(let j=1;j<=count;j++){
           const px=n.x+dx*length*j/count,py=n.y+dy*length*j/count;
-          if(Math.hypot(px-S.player.x,py-S.player.y)<gap||!F.canStand(S.mapId,px,py,10)){clear=false;break;}
+          if(Math.hypot(px-S.player.x,py-S.player.y)<gap||!npcOK(px,py)){clear=false;break;}
         }
         if(clear)return {x,y};
       }
@@ -2674,10 +2688,10 @@
   // 타일 격자에서 너비 우선으로 길을 찾는다. 길이 없으면 곧장 가는 한 구간만 돌려준다.
   function npcTravel(from,to,retry=false){
     if(S.mapId==='garden'||S.mapId==='forecourt')
-      return {path:F.outdoorPath(S.mapId,from,to,{avoid:true}),i:0,stuck:0,outdoors:true,end:{x:to.x,y:to.y}};
+      {to=offPlot(to);return {path:F.outdoorPath(S.mapId,from,to,{avoid:true,block:npcPlotBlocked}),i:0,stuck:0,outdoors:true,end:{x:to.x,y:to.y}};}
     // 반 칸(24px) 단위로 찾는다: 저택의 좁은 문(한 칸보다 좁거나 칸 경계에 걸친 문)도 지나갈 수 있게.
     const m=map(),S2=T/2,W=m.w*2,H=m.h*2,key=(x,y)=>y*W+x,cx=v=>Math.max(0,Math.min(W-1,Math.floor(v/S2))),cy=v=>Math.max(0,Math.min(H-1,Math.floor(v/S2)));
-    const sx=cx(from.x),sy=cy(from.y),tx=cx(to.x),ty=cy(to.y),open=(x,y)=>(x===tx&&y===ty)||(x===sx&&y===sy)||F.canStand(S.mapId,(x+.5)*S2,(y+.5)*S2,9);
+    const sx=cx(from.x),sy=cy(from.y),tx=cx(to.x),ty=cy(to.y),open=(x,y)=>(x===tx&&y===ty)||(x===sx&&y===sy)||(F.canStand(S.mapId,(x+.5)*S2,(y+.5)*S2,9)&&!npcPlotBlocked((x+.5)*S2,(y+.5)*S2));
     const prev=new Map([[key(sx,sy),-1]]),queue=[[sx,sy]];let found=false;
     for(let i=0;i<queue.length&&i<30000;i++){const [x,y]=queue[i];if(x===tx&&y===ty){found=true;break;}
       for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ax,ny=y+ay;if(nx<0||ny<0||nx>=W||ny>=H||prev.has(key(nx,ny))||!open(nx,ny))continue;prev.set(key(nx,ny),key(x,y));queue.push([nx,ny]);}}
@@ -2742,7 +2756,7 @@
       const here=map().objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)),where={};
       for(const [mid,mp] of Object.entries(F.MAPS))for(const o of mp.objects||[])if(o.kind==='npc')where[o.id]=mid;
       const before=npcs,next=here.map(o=>{
-        const old=before.find(n=>n.id===o.id),spot={x:o.x*T,y:o.y*T},base={...o,type:'npc',name:o.label,homeX:spot.x,homeY:spot.y,moving:false};
+        const old=before.find(n=>n.id===o.id),spot=offPlot({x:o.x*T,y:o.y*T}),base={...o,type:'npc',name:o.label,homeX:spot.x,homeY:spot.y,moving:false};
         if(old?.arrival && o.arrival)return old;
         if(old && !old.leaving && !!old.arrival===!!o.arrival && Math.abs(old.homeX-spot.x)<1 && Math.abs(old.homeY-spot.y)<1){old.faceTo=o.faceTo;if(o.faceTo&&!old.travel)old.face=o.faceTo;return old;}   // 4단계: 이벤트 중에는 상대를 바라본다
         if(old&&!old.arrival&&!o.arrival)return {...base,x:old.x,y:old.y,face:old.face,walkTime:old.walkTime||0,travel:npcTravel(old,spot)};
@@ -2774,6 +2788,10 @@
         const tr=n.travel,goal=tr.path[tr.i],dx=goal.x-n.x,dy=goal.y-n.y,d=Math.hypot(dx,dy),ox=n.x,oy=n.y;
         if(d<=(tr.outdoors ? .05 : 4)){tr.i++;tr.stuck=0;if(tr.i>=tr.path.length){n.x=goal.x;n.y=goal.y;n.travel=null;n.destination=null;n.restTime=8;if(n.faceTo)n.face=n.faceTo;if(n.leaving)n.gone=true;}}
         else{
+          // 앞을 막은 사람이 있으면 잠깐 기다린다(최대 1.5초). 그래도 비키지 않으면 그대로 지나간다.
+          const ahead=[...npcs,S.player].some(o=>o!==n&&!o.gone&&Math.hypot(o.x-n.x,o.y-n.y)<26&&((o.x-n.x)*dx+(o.y-n.y)*dy)/d>8);
+          if(ahead&&(tr.wait=(tr.wait||0)+dt)<1.5){n.moving=false;n.walkTime=0;continue;}
+          if(!ahead)tr.wait=0;
           const st=Math.min(d,(PACE[n.id]||72)*dt);
           // 실내: 찾아 둔 길을 그대로 따라 걷는다. (예전에는 벽 판정에 걸리면 다음 꺾이는 곳으로 순간이동했다.)
           if(tr.jump){n.x=goal.x;n.y=goal.y;}   // 갈 길이 없을 때만: 벽을 통과해 걷는 대신 바로 그 자리에

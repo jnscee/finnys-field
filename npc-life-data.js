@@ -16,7 +16,7 @@
     staffHall: ['staffGallery', 'staffGallery1'], sewing: ['staffGallery', 'staffGallery2'], press: ['staffGallery', 'linenPressRoom'],
     dining: ['grandHall', 'dining'], salon: ['grandHall', 'winterSalon'], music: ['grandHall', 'musicRoom'], reception: ['grandHall', 'reception'], gfoyer: ['grandHall', 'grandFoyer'],
     gallery: ['upperGallery', 'pictureGallery'],
-    teaGarden: ['garden', 14.7, 21.4], roseWalk: ['garden', 20.6, 15.3], pond: ['garden', 31.2, 23.9], ranch: ['garden', 30.4, 32.6], glasshouse: ['garden', 7.2, 17.4], shed: ['garden', 17.6, 30], gate: ['garden', 21, 36.6]
+    teaGarden: ['garden', 25.4, 20.2], roseWalk: ['garden', 20.6, 15.3], pond: ['garden', 31.2, 23.9], ranch: ['garden', 30.4, 32.6], glasshouse: ['garden', 7.2, 17.4], shed: ['garden', 17.6, 30], gate: ['garden', 21, 36.6]
   };
   // 진행 조건
   const NEED = {
