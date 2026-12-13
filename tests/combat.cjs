@@ -68,3 +68,24 @@ const s2 = F.newGame(); F.normalize(s2); G.ensure(s2); s2.flags.deepOpen = true;
 // --- 저장: 미궁 안에서 저장하고 불러와도 그 층 ---
 S.mapId = 'maze'; G.beforeMap(S, 'maze', { mazeFloor: 9 }); F.save(S); F.MAPS.maze = C.buildFloor(1); S = F.load(); G.ensure(S); assert.equal(F.MAPS.maze.mazeFloor, 9, '불러오면 그 층');
 console.log('combat: ok · 미궁 20층(보스 4), 보스 패턴 3가지, 무기 강화, 의뢰 4종');
+
+// 예고된 위치 고정, 안전 지역, 한 번만 피해, 전리품과 적의 위치가 겹치지 않는지 확인.
+for (let floor=1;floor<=C.MAX;floor++){
+  const m=C.buildFloor(floor);
+  const points=[...m.spawns,...m.objects.filter(x=>x.kind==='chest'||x.kind==='gather')];
+  assert.equal(new Set(points.map(p=>p.x+','+p.y)).size,points.length);
+}
+for (const [floor,pattern,goal,hit] of [[2,'mark',100,true],[2,'mark',180,false],[3,'ring',100,true],[3,'ring',35,false],[3,'ring',185,false]]){
+  const e={...C.buildFloor(floor).spawns[0],x:0,y:0,pt:4},hits=[],effects=[];
+  const sim={...ctx(e,hits),addEffect:(...args)=>effects.push(args)};
+  assert.equal(e.pattern,pattern);
+  S.player.x=100;S.player.y=0;
+  assert(G.bossAI(e,sim));assert.equal(effects[0][0],'warning');
+  assert.equal(effects[0][1],pattern==='mark'?100:0);
+  S.player.x=goal;
+  for(let i=0;i<10;i++)G.bossAI(e,sim);
+  assert.equal(hits.length,0);
+  for(let i=0;i<6;i++)G.bossAI(e,sim);
+  assert.deepEqual(hits,hit?[e.attack]:[]);
+  assert.equal(effects.at(-1)[0],'shockwave');
+}

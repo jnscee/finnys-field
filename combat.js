@@ -63,13 +63,24 @@
       if (blocked && !(tx <= 1 && Math.abs(ty - start.y) <= 2)) solids.push({ x: tx + .35 + R(f, tx * 31 + ty) * .3, y: ty + .2 + R(f, ty * 17 + tx) * .3, w: 1.3, h: 1.3, kind: 'tree' });
     }
     const cells = [...open].map(s0 => s0.split(',').map(Number)).filter(([cx, cy]) => cx > 5 && cx < W - 2 && cy > 1 && cy < H - 2);
-    const pick = i => cells[Math.floor(R(f, 500 + i) * cells.length)] || [W / 2, H / 2];
+    // Keep seeded locations stable unless another object already occupies the tile.
+    const used = new Set();
+    const pick = i => {
+      let at = Math.floor(R(f, 500 + i) * cells.length);
+      for (let tries = 0; tries < cells.length && used.has(at); tries++) at = (at + 1) % cells.length;
+      used.add(at);
+      return cells[at] || [W / 2, H / 2];
+    };
     const boss = BOSSES[f];
     const n = boss ? 2 : Math.min(9, 3 + Math.floor(f / 2));
     const hpK = 1 + f * .22, atk = 9 + f * 1.7;
     const spawns = Array.from({ length: n }, (_, i) => {
       const [sx, sy] = pick(i), r = R(f, 600 + i), type = r < .45 ? 'scout' : 'raider';
       const e = { id: `mz${f}e${i}`, x: sx + .5, y: sy + .5, type, hp: Math.round((type === 'scout' ? 70 : 100) * hpK), attack: Math.round(atk * (type === 'scout' ? .9 : 1.1)), speed: type === 'scout' ? 70 : 56, name: type === 'scout' ? '미궁의 망꾼' : '미궁의 약탈꾼' };
+      if (!boss && f >= 2 && (i === 0 || (f >= 8 && i === 2))) {
+        e.pattern = (f + i / 2) % 2 ? 'ring' : 'mark';
+        e.name = e.pattern === 'mark' ? '미궁의 추적자' : '미궁의 파수꾼';
+      }
       if (f >= 4 && R(f, 700 + i) < .25) e.elite = ['tough', 'swift', 'fierce'][i % 3];
       return e;
     });
@@ -121,6 +132,29 @@
     if (!e.pattern) return false;
     const P = ctx.S.player, dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy) || 1, all = e.pattern === 'all';
     e.pt = (e.pt || 0) + ctx.dt;
+    // 발밑 표식은 이동해서, 고리는 안으로 파고들거나 밖으로 물러나 피한다.
+    // 예고가 시작되면 중심과 범위를 고정하고, 같은 도형으로 판정한다.
+    if (e.pattern === 'mark' || e.pattern === 'ring') {
+      if (e.wind) {
+        const w = e.wind;
+        if ((w.t -= ctx.dt) > 0) return true;
+        const d = Math.hypot(P.x - w.x, P.y - w.y);
+        e.wind = null; e.attackCooldown = 1;
+        if (d >= w.inner && d < w.radius) ctx.damagePlayer(e.attack, e);
+        ctx.addEffect('shockwave', w.x, w.y, { maxAge: .45, radius: w.radius, inner: w.inner, color: w.color });
+        return true;
+      }
+      if (dist > 260) { e.pt = 0; return false; }
+      if (e.pt < 3.5) return false;
+      const ring = e.pattern === 'ring';
+      if (ring && dist > 160) return false;
+      e.pt = 0; e.moving = false;
+      const w = e.wind = { kind: 'zone', t: 1.25, x: ring ? e.x : P.x, y: ring ? e.y : P.y,
+        inner: ring ? 64 : 0, radius: ring ? 160 : 64, color: ring ? '#cf74fa' : '#ff8657' };
+      ctx.addEffect('warning', w.x, w.y, { maxAge: w.t, radius: w.radius, inner: w.inner, color: w.color });
+      ctx.addEffect('say', e.x, e.y - 124, { text: ring ? '고리 안쪽은 안전해!' : '발밑을 피해!', maxAge: w.t });
+      return true;
+    }
     // 돌진: 잠깐 멈춰 노려본 뒤 일직선으로 달려든다
     if (e.dash) {
       e.dash.t -= ctx.dt; ctx.moveEntity(e, e.dash.vx * ctx.dt, e.dash.vy * ctx.dt);

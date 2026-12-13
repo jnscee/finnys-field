@@ -263,6 +263,22 @@
     if (x.kind !== 'beehive' || x.job || winter(s)) return false;
     begin(s, x, EXTRA.honey, 0); return true;
   }
+  const inReach = (s, x, tiles) => x.map === s.mapId && Math.hypot(x.x - s.player.x / T, x.y - s.player.y / T) <= tiles;
+  const nearbyReady = s => st(s).list.filter(x => inReach(s, x, 6) && ready(s, x));
+  function collectOne(s, x, panel) {
+    if (!ready(s, x)) return fail('아직 완성되지 않았습니다.');
+    const j = job(x.job.p), got = outFor(s, x);
+    if (Object.entries(got).some(([i, n]) => F.roomFor(s, i) < n)) return fail('가방에 자리가 없습니다.');
+    const V = window.GardenVariety, sr = j.seed ? seedResult(x) : null, lv = sr ? sr.to : Math.max(1, Math.floor(num(x.job.lv)) || 1);
+    x.job = null; st(s).ran = num(st(s).ran) + 1;   // 기계를 돌려 본 횟수(바르도와의 두 번째 안내)
+    const d = V ? V.use(s, () => F.receiveItems(s, got), { level: () => lv }).r : F.receiveItems(s, got);
+    const again = autoStart(s, x);
+    if (sr && V) {
+      const notes = sr.up ? V.improved(s, sr.c, sr.from, sr.to, '씨앗 추출') : (V.reachLevel(s, sr.c, sr.to), []);
+      return ok(sr.up ? `✨ 품종 개량 성공! ${I[sr.seed].name} Lv.${sr.from} → Lv.${sr.to} · ${sr.n}개${notes.length ? ' · ' + notes.join(' ') : ''}` : `${I[sr.seed].name} Lv.${sr.to} ${sr.n}개를 받았습니다.`, { panel, improved: sr.up, sound: sr.up ? 'quest' : '' });
+    }
+    return ok(`${KINDS[x.kind].name}에서 꺼냈습니다 · ${F.inventoryText(got)}${d.text ? ' ' + d.text : ''}${again ? ' 벌들이 다시 꿀을 모읍니다.' : ''}`, { panel });
+  }
   function act(s, a, id, b) {
     const m = st(s);
     if (a === 'build') {
@@ -294,21 +310,17 @@
       begin(s, x, j, q); if (lv > 1) x.job.lv = lv; F.save(s); sync(s);
       return ok(`${j.name}${josa(j.name, '을', '를')} 시작했습니다. ${timeText(j.min)} 뒤에 완성됩니다.`, { panel });
     }
-    if (a === 'collect') {
-      if (!ready(s, x)) return fail('아직 완성되지 않았습니다.');
-      const j = job(x.job.p), got = outFor(s, x);
-      if (Object.entries(got).some(([i, n]) => F.roomFor(s, i) < n)) return fail('가방에 자리가 없습니다.');
-      const V = window.GardenVariety, sr = j.seed ? seedResult(x) : null, lv = sr ? sr.to : Math.max(1, Math.floor(num(x.job.lv)) || 1);
-      x.job = null; st(s).ran = num(st(s).ran) + 1;   // 기계를 돌려 본 횟수(바르도와의 두 번째 안내)
-      const d = V ? V.use(s, () => F.receiveItems(s, got), { level: () => lv }).r : F.receiveItems(s, got);
-      const again = autoStart(s, x);
-      if (sr && V) {
-        const notes = sr.up ? V.improved(s, sr.c, sr.from, sr.to, '씨앗 추출') : (V.reachLevel(s, sr.c, sr.to), []);
-        F.save(s); sync(s);
-        return ok(sr.up ? `✨ 품종 개량 성공! ${I[sr.seed].name} Lv.${sr.from} → Lv.${sr.to} · ${sr.n}개${notes.length ? ' · ' + notes.join(' ') : ''}` : `${I[sr.seed].name} Lv.${sr.to} ${sr.n}개를 받았습니다.`, { panel, improved: sr.up, sound: sr.up ? 'quest' : '' });
-      }
+    if (a === 'collect' || a === 'collectNear') {
+      if (a === 'collectNear' && !inReach(s, x, 3)) return fail('먼저 기계 앞에 서 주세요.');
+      if (a === 'collect' && !ready(s, x)) return fail('아직 완성되지 않았습니다.');
+      const batch = a === 'collectNear' ? nearbyReady(s) : [x];
+      if (!batch.length) return fail('근처에 완성된 일이 없습니다.');
+      const collected = batch.map(machine => collectOne(s, machine, panel)).filter(r => r.ok);
+      if (!collected.length) return fail('가방에 자리가 없습니다. 완성품은 기계에 남아 있습니다.');
       F.save(s); sync(s);
-      return ok(`${KINDS[x.kind].name}에서 꺼냈습니다 · ${F.inventoryText(got)}${d.text ? ' ' + d.text : ''}${again ? ' 벌들이 다시 꿀을 모읍니다.' : ''}`, { panel });
+      if (a === 'collect') return collected[0];
+      const left = batch.length - collected.length, improved = collected.filter(r => r.improved);
+      return ok(`기계 ${collected.length}대에서 꺼냈습니다.${left ? ' 가방이 부족해 ' + left + '대는 그대로 두었습니다.' : ''}${improved.length ? ' ' + improved.map(r => r.text).join(' ') : ''}`, { panel, sound: improved.length ? 'quest' : '' });
     }
     if (a === 'again') {   // 꺼내고 같은 일을 같은 등급으로 바로 다시 맡기기
       const last = x.job && `${x.job.p}.${x.job.q}.${x.job.lv || 1}`, r = act(s, 'collect', id);
@@ -373,6 +385,8 @@
         : `<div class="mc-job done"><span class="cl-ico">${icon(out)}</span><div><b>${j.name} 완성!</b><small>${F.inventoryText(got)}</small></div>
            <button class="primary" data-content="machine:collect:${x.id}">꺼내기</button>${!j.auto && canPay(s, j, x.job.q) ? `<button class="small-btn" data-content="machine:again:${x.id}">꺼내고 다시 맡기기</button>` : ''}</div>`;
     }
+    const nearby = inReach(s, x, 3) ? nearbyReady(s).length : 0;
+    if (nearby > 1) head += `<button class="small-btn" data-content="machine:collectNear:${x.id}">주변 완성품 모으기 · 6칸 이내 ${nearby}대</button>`;
     const list = jobsOf(s, x);
     const tiles = list.length ? list.map(j => tile(s, icon, x, j)).join('') : '<p class="mc-state">씨앗을 받을 작물이 가방에 없습니다.</p>';
     const note = k.jobs === 'seeds' ? '레벨은 내려가지 않으며 최대 Lv.10입니다. 개량된 품종은 종자 도감에 등록됩니다.' : x.kind === 'cask' ? '보통 → 특상, 특상 → 최상으로 한 단계씩 숙성합니다.' : '특상·최상 재료로 맡기면 완성품도 같은 등급이 됩니다.';

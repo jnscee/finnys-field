@@ -241,7 +241,7 @@
       if (r.rod) { c.rodLevel = 1; got.push('낚싯대 손질'); }
       if (r.slot) { c.cellar.slots = Math.min(6, c.cellar.slots + 1); got.push('저장실 선반 +1칸'); }
       if (r.decor) { c.owned[r.decor] = s.day; got.push(`기념품 ‘${DECO[r.decor][0]}’`); }
-      s.relationships.sebastian = num(s.relationships.sebastian) + 5;
+      F.AFFINITY.award(s, 'sebastian', 5);
       say(s, `${b[1]} 납품 완료`, `${b[2]}${josa(b[2], '이', '가')} 내 밭에서 난 것들로 채워졌다.`);
       text = `${b[1]} 완료! ${b[2]}${josa(b[2], '이', '가')} 채워졌습니다 · ${got.filter(Boolean).join(' · ')}`;
       if (bundleDone(s) === BUNDLES.length && !c.bundles.all) {
@@ -587,14 +587,17 @@
         return ok(`일화 · ${b4[0]} · 기념품 ‘${DECO[b4[1]][0]}’`, { lines: b4[2], sceneTitle: b4[0] });
       } });
       if (num(c.bonds[npc]) >= 3 && s.day - num(c.hang[npc]?.day) >= 7) out.push({ title: '함께 시간 보내기 (30분)', start: () => {
-        const h = HANG[npc], n = num(c.hang[npc]?.n); c.hang[npc] = { day: s.day, n: n + 1 };
-        s.relationships[npc] = Math.round(((+s.relationships[npc] || 0) + .5) * 100) / 100; F.advanceMinutes(s, 30); const got = grant(s, h[0]); F.save(s);
-        return ok(`${N[npc]}${josa(N[npc], '과', '와')} 시간을 보냈습니다 · 친밀도 +3 · ${got}`, { lines: h[1 + n % 2], sceneTitle: '함께 보내는 시간' });
+        const h = HANG[npc], n = num(c.hang[npc]?.n);
+        if (s.day - num(c.hang[npc]?.day) < 7) return fail('이미 함께 시간을 보냈습니다.');
+        c.hang[npc] = { day: s.day, n: n + 1 };
+        const gain = F.AFFINITY.award(s, npc, .5); F.advanceMinutes(s, 30); const got = grant(s, h[0]); F.save(s);
+        return ok(`${N[npc]}${josa(N[npc], '과', '와')} 시간을 보냈습니다 · ${F.AFFINITY.text(gain)} · ${got}`, { lines: h[1 + n % 2], sceneTitle: '함께 보내는 시간' });
       } });
       if (npc === 'sebastian' && c.cat.adopted && !c.cat.told) out.push({ title: '일화 · 정원의 고양이', start: () => {
-        c.cat.told = s.day; s.relationships.sebastian = num(s.relationships.sebastian) + 5; const n = c.cat.name;
+        if (c.cat.told) return fail('이미 들은 일화입니다.');
+        c.cat.told = s.day; const gain = F.AFFINITY.award(s, 'sebastian', 5), n = c.cat.name;
         say(s, '세바스찬 · 정원의 고양이', `세바스찬 씨가 ${n}${josa(n, '을', '를')} 한참 쓰다듬으셨다. 도련님께는 비밀이다.`); F.save(s);
-        return ok('일화 · 정원의 고양이 · 친밀도 +5', { sceneTitle: '정원의 고양이', lines: ['피니, 그 고양이는…… 정원에 자리를 잡았습니까.', `피니안|네! 생선을 줬더니 안 가요. 이름은 ${n}${josa(n, '이에요', '예요')}.`,
+        return ok('일화 · 정원의 고양이 · ' + F.AFFINITY.text(gain), { sceneTitle: '정원의 고양이', lines: ['피니, 그 고양이는…… 정원에 자리를 잡았습니까.', `피니안|네! 생선을 줬더니 안 가요. 이름은 ${n}${josa(n, '이에요', '예요')}.`,
           '……훌륭한 이름입니다. 이 부드러운 발바닥, 유연한 꼬리. 완벽한 생물이군요.', '도련님께서는 고양이 털에 재채기를 하십니다. 저택 안으로는 들이지 말고, 이 일은 우리 둘만 아는 것으로 하지요.'] });
       } });
       const f = G.festivalToday(s), key = f && H.festivalKey(s, f);

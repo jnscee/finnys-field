@@ -21,7 +21,7 @@
     ['cook', '레시피', '🍳', '#e0a03a', () => true],
     ['journal:skills', '숙련', '⭐', '#c9a23a', () => true],
     ['journal:mail', '편지', '✉️', '#6aa0c8', () => true],
-    ['panel:ranch', '목장', '🐑', '#8fb06a', s => !!(s.content?.ranch?.coop || s.content?.ranch?.barn)],
+    ['panel:ranch', '목장', '🐑', '#8fb06a', s => !!(s.tutorial?.seen?.ranch || s.content?.ranch?.coop || s.content?.ranch?.barn)],
     ['panel:seedbook', '종자 도감', '🌱', '#5f9e4a', s => !!s.quests?.pantryDelivery],
     ['panel:biz', '팬텀 사 장부', '📒', '#3e3a52', s => !!s.quests?.rareTrial],
     ['panel:missions', '번견 의뢰', '⚔️', '#8a4a4a', s => (+s.stats?.enemiesDefeated || 0) >= 3],
@@ -32,9 +32,20 @@
   function phone(s) {
     const d = F.getSeason(s), hh = Math.floor(s.minutes / 60), mm = String(Math.floor(s.minutes % 60)).padStart(2, '0');
     const apps = APPS.filter(a => { try { return a[4](s); } catch (_) { return false; } });
+    const guide=window.GardenTutorial?.firstWeek(s);
+    let dry=0, ripe=0;
+    if(!guide) for(const p of F.allPlots(s)){
+      if(!F.CROPS[p.crop])continue;
+      if(p.growth>=F.CROPS[p.crop].days)ripe++;
+      else if(!F.plotWet(s,p))dry++;
+    }
+    const canEdit=['garden','farmland'].includes(s.mapId) && (s.quests?.prepare || !s.tutorial?.enabled);
+    const note=guide
+      ? `<button class="week-note" data-open="journal:quests"><b>${s.day}일째 · ${guide.title}</b><span>${guide.detail}</span></button>`
+      : `<button class="week-note" data-open="journal:field"><b>밭 살피기</b><span>수확 ${ripe}칸 · 물 주기 ${dry}칸</span></button>`;
     return `<div class="acp"><div class="acp-top"><b>${hh}:${mm}</b><span>${d.year > 1 ? d.year + '년째 ' : ''}${d.name} ${d.day}일</span></div>
-      <div class="acp-grid">${apps.map(([k, n, ic, col]) => `<button class="acp-app" data-open="${k}" style="--app:${col}"><i>${ic}</i><span>${n}</span></button>`).join('')}</div>
-      <div class="acp-foot"><span>화면 표시</span><button class="fe-tool${mode() === 'simple' ? ' on' : ''}" data-content="ui:mode:simple">간단히</button><button class="fe-tool${mode() === 'classic' ? ' on' : ''}" data-content="ui:mode:classic">자세히</button><small>P · 수첩 열기</small></div></div>`;
+      ${note}<div class="acp-grid">${apps.map(([k, n, ic, col]) => `<button class="acp-app" data-open="${k}" style="--app:${col}"><i>${ic}</i><span>${n}</span></button>`).join('')}</div>
+      <div class="acp-foot">${canEdit?'<button class="fe-tool" data-edit-garden="1">정원 편집</button>':''}<span>화면 표시</span><button class="fe-tool${mode() === 'simple' ? ' on' : ''}" data-content="ui:mode:simple">간단히</button><button class="fe-tool${mode() === 'classic' ? ' on' : ''}" data-content="ui:mode:classic">자세히</button></div></div>`;
   }
   const basePanel = G.panel;
   G.panel = (s, id, icon) => id === 'phone' ? { title: '피니의 수첩', html: phone(s) } : basePanel?.(s, id, icon);
@@ -52,6 +63,7 @@
     hud.classList.toggle('ac-stats', show);
   }
   function open() {
+    if(window.FarmEdit?.on)return;
     const modal = document.getElementById('modal');
     if (modal && !modal.classList.contains('hidden')) return;
     if (!document.getElementById('dialogue')?.classList.contains('hidden')) return;
@@ -76,7 +88,7 @@
       const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       const modal = document.getElementById('modal');
       if (modal && !modal.classList.contains('hidden') && modal.dataset.panel === 'phone') { document.getElementById('closeModal')?.click(); e.preventDefault(); return; }
-      if (window.GardenScene?.state?.()) { e.preventDefault(); open(); }
+      if (window.GardenScene?.state?.() && document.getElementById('startScreen')?.classList.contains('hidden') && !window.GardenScene.busy()) { e.preventDefault(); open(); }
     });
   }
   window.GardenAC = { APPS, phone, apply, mode };

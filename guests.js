@@ -435,6 +435,13 @@
     nina: '어머, 이번 주에만 몇 번째야! 너무 많이 주는 거 아니야? 다음 주에 받을게!',
     lau: '이런, 너무 많이 받는 것 같은데. 난 빚지는 거 싫단 말야~.'
   };
+  function addAffinity(st, amount) {
+    const before = Number(st.rel) || 0;
+    const delta = F.AFFINITY.gain(before, amount);
+    st.rel = Math.round((before + delta) * 100) / 100;
+    return delta;
+  }
+  const affinityText = F.AFFINITY.text;
   function guestGift(s, id, k) {
     const g = GUESTS[id], st = G.ensure(s).guests[id];
     if (!g || !st) return fail('건넬 수 없습니다.');
@@ -442,8 +449,8 @@
     if (st.gift === s.day) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
     const wk = Math.floor((s.day - 1) / 7); if (st.giftWeek !== wk) { st.giftWeek = wk; st.giftN = 0; }
     if (num(st.giftN) >= 2) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다.', refuse: GIFT_NO[id] || '이번 주에는 충분히 받았어요. 다음 주에 받을게요.' };
-    const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; const tierName = tier === 2 ? 'love' : tier > 1 ? 'like' : 'neutral', newTaste = G.learnTaste?.(s, id, k, tierName); F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; st.rel = Math.round((st.rel + tier) * 100) / 100; F.save(s);
-    return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. 친밀도가 올랐습니다${newTaste && tierName !== 'neutral' ? ` · 취향 발견: ${G.TIER_NAME?.[tierName] || ''}` : ''}`, { dialogue: [g.thanks], liked: tier > 4 });
+    const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; const tierName = tier === 2 ? 'love' : tier > 1 ? 'like' : 'neutral', newTaste = G.learnTaste?.(s, id, k, tierName); F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; const delta = addAffinity(st, tier); F.save(s);
+    return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. ${affinityText(delta)}${newTaste && tierName !== 'neutral' ? ` · 취향 발견: ${G.TIER_NAME?.[tierName] || ''}` : ''}`, { dialogue: [g.thanks], liked: tier > 1 });
   }
   G.arrivalPose = (s,id,fraction=0) => GUESTS[id]?.resident ? null : present(s,id,s.minutes+fraction,true);
   G.advanceArrivals = (s,fraction=0) => placeGuests(s,s.minutes+fraction,true);
@@ -503,10 +510,13 @@
   // 본편은 철을 따라 열린다: 2장 여름, 3장 여름 15일, 4장 가을, 5장 가을 15일, 6장 겨울, 마지막 장은 이듬해 봄부터.
   const SAGA_FROM = [29, 43, 57, 71, 85, 113], sagaDate = d => { const x = F.getSeason({ day: d }); return `${x.year > 1 ? x.year + '년째 ' : ''}${x.name} ${x.day}일`; };
   SAGA.forEach((ch, i) => { ch.from = SAGA_FROM[i] || 0; });
-  function sagaReady(s, ch) { return (!ch.from || s.day >= ch.from) && (!ch.need || ch.need(s)) && (!ch.cost || has(s, ch.cost)) && (!ch.primes || primeCount(s) >= ch.primes); }
+  const available = (s, ch) => !ch.from || s.day >= ch.from;
+  function sagaReady(s, ch) { return available(s,ch) && (!ch.need || ch.need(s)) && (!ch.cost || has(s, ch.cost)) && (!ch.primes || primeCount(s) >= ch.primes); }
   function sagaScene(s, who) {
-    const sg = saga(s), ch = SAGA[sg.stage]; if (!ch || ch.who !== who) return null;
-    return { text: `본편 · ${ch.title}`, start: () => {
+    const sg = saga(s), ch = SAGA[sg.stage]; if (!ch || ch.who !== who || !available(s,ch)) return null;
+    return { text: `본편 · ${ch.title}`, ready: sagaReady(s,ch), start: () => {
+      if (SAGA[saga(s).stage] !== ch) return fail('본편 진행 상황이 바뀌었습니다. 다시 말을 걸어 주세요.');
+      if (!available(s,ch)) return fail(`${sagaDate(ch.from)}부터 이어집니다.`);
       if (ch.need && !ch.need(s)) return fail(`${ch.title} · 조건: ${ch.hint}`);
       if (ch.cost && !has(s, ch.cost)) return fail(`${ch.title}에는 ${costText(ch.cost)}${josa(costText(ch.cost), '이', '가')} 필요합니다.`);
       if (ch.primes && primeCount(s) < ch.primes) return fail(`특상품 작물이 ${ch.primes}개 필요합니다. (지금 ${primeCount(s)}개) 비료를 준 밭에서 잘 나옵니다.`);
@@ -561,21 +571,28 @@
     if (!st.met) { st.met = s.day; F.save(s); }
     const story = sagaScene(s, id); if (story) choices.push(story);
     choices.push({ text: '이야기 나누기', start: () => {
-      const first = st.talked !== s.day; if (first) { st.talked = s.day; st.rel = Math.round((st.rel + .5) * 100) / 100; st.chat = num(st.chat) + 1; F.save(s); }
-      return ok(first ? `${g.name} 친밀도 +2` : '', { lines: [pick(g.chat, num(st.chat))] });
+      const first = st.talked !== s.day;
+      const delta = first ? addAffinity(st, F.AFFINITY.talk) : 0;
+      if (first) { st.talked = s.day; st.chat = num(st.chat) + 1; F.save(s); }
+      return ok(first ? `${g.name} ${affinityText(delta)}` : '', { lines: [pick(g.chat, num(st.chat))] });
     } });
     const rq = g.requests[st.req];
-    if (rq && !st.asked && has(s, rq.want)) choices.push({ text: `부탁 · ${rq.title} · 바로 전달`, ready: true, start: () => {   // 물건이 다 있으면 부탁을 듣자마자 건넨다
-      spend(s, rq.want); st.req++; st.asked = false; st.rel += 3; const got = grant(s, rq.reward);
-      remember(s, `${g.name}의 부탁 · ${rq.title}`, `${costText(rq.want)}${josa(costText(rq.want), '을', '를')} 가져다주었다.`); F.save(s);
-      return ok(`부탁 완료 · ${g.name} 친밀도 +8 · ${got}`, { lines: [rq.ask, '피니안|마침 딱 가지고 있어요!', rq.done], sceneTitle: rq.title, done: true });
+    if (rq && (st.asked || has(s, rq.want))) {
+      const direct = !st.asked, ready = has(s, rq.want);
+      choices.push({ text: `부탁 · ${rq.title} ${direct ? '· 바로 전달' : '(' + costText(rq.want) + ')'}`, ready, pending: !ready, start: () => {
+        if (g.requests[st.req] !== rq) return fail('부탁 내용이 바뀌었습니다. 다시 확인해 주세요.');
+        if (!has(s, rq.want)) return ok(`필요: ${Object.entries(rq.want).map(([k, n]) => `${I[k].name} ${Math.min(n, num(s.inventory[k]))}/${n}`).join(' · ')}`, { lines: [G.SHORT?.[id] || '이걸로는 부족한데요?'], short: true });
+        spend(s, rq.want); st.req++; st.asked = false;
+        const delta = addAffinity(st, F.AFFINITY.favor), got = grant(s, rq.reward);
+        remember(s, `${g.name}의 부탁 · ${rq.title}`, `${costText(rq.want)}${josa(costText(rq.want), '을', '를')} 가져다주었다.`); F.save(s);
+        const lines = direct ? [rq.ask, '피니안|마침 딱 가지고 있어요!', rq.done] : [rq.done];
+        return ok(`부탁 완료 · ${g.name} ${affinityText(delta)} · ${got}`, { lines, sceneTitle: rq.title, done: true });
+      } });
+    } else if (rq) choices.push({ text: `부탁 듣기 · ${rq.title}`, start: () => {
+      if (g.requests[st.req] !== rq || st.asked) return fail('이미 확인한 부탁입니다.');
+      st.asked = true; F.save(s);
+      return ok(`부탁 · ${rq.title} · ${costText(rq.want)}`, { lines: [rq.ask], sceneTitle: rq.title, accepted: [`${g.name} · ${rq.title}`, `${costText(rq.want)} · 수첩에서 진행을 볼 수 있습니다`] });
     } });
-    else if (rq) choices.push(st.asked ? { text: `부탁 · ${rq.title} (${costText(rq.want)})`, ready: has(s, rq.want), pending: !has(s, rq.want), start: () => {
-      if (!has(s, rq.want)) return ok(`필요: ${Object.entries(rq.want).map(([k, n]) => `${I[k]?.name || k} ${Math.min(n, num(s.inventory[k]))}/${n}`).join(' · ')}`, { lines: [G.SHORT?.[id] || '이걸로는 부족한데요?'], short: true });
-      spend(s, rq.want); st.req++; st.asked = false; st.rel += 3; const got = grant(s, rq.reward);
-      remember(s, `${g.name}의 부탁 · ${rq.title}`, `${costText(rq.want)}${josa(costText(rq.want), '을', '를')} 가져다주었다.`); F.save(s);
-      return ok(`부탁 완료 · ${g.name} 친밀도 +8 · ${got}`, { lines: [rq.done], sceneTitle: rq.title });
-    } } : { text: `부탁 듣기 · ${rq.title}`, start: () => { st.asked = true; F.save(s); return ok(`부탁 · ${rq.title} · ${costText(rq.want)}`, { lines: [rq.ask], sceneTitle: rq.title, accepted: [`${g.name} · ${rq.title}`, `${costText(rq.want)} · 오른쪽 패널에서 진행을 볼 수 있습니다`] }); } });
     const b = g.bonds[st.bond];
     if (b && st.rel >= b.rel) choices.push({ text: `일화 · ${b.title}`, start: () => {
       if (b.need && !b.need(s)) return fail(`${b.title} · 조건: ${b.hint}`);
@@ -620,7 +637,7 @@
     },
     scenes(s, npc) {
       const out = [], c = ensure(s), story = sagaScene(s, npc);
-      if (story) out.push({ title: story.text, start: story.start });
+      if (story) out.push({ title: story.text, ready: story.ready, start: story.start });
       if (npc === 'snake') {   // 사용인 메뉴에서도 예전 일화(뱀이 지키는 밭)를 이어서 볼 수 있다
         const st = gstate(s, 'snake'), b = GUESTS.snake.bonds[num(st.bond)];
         if (b && num(st.bond) >= 1 && num(s.relationships.snake) >= b.rel) out.push({ title: `일화 · ${b.title}`, start: () => {
@@ -632,9 +649,10 @@
         } });
       }
       if (npc === 'ciel') for (const [k, o] of Object.entries(OUTFITS)) if (c.outfits[k] === 'made') out.push({ title: `옷 선물하기 · ${o[0]}`, start: () => {
-        c.outfits[k] = 'given'; c.cielOutfit = k; applyOutfit(s); s.relationships.ciel = num(s.relationships.ciel) + 10;
+        if (c.outfits[k] !== 'made') return fail('이미 선물한 옷입니다.');
+        c.outfits[k] = 'given'; c.cielOutfit = k; applyOutfit(s); const gain = F.AFFINITY.award(s, 'ciel', 10);
         remember(s, `도련님께 드린 옷 · ${o[0]}`, '니나 씨에게 맞춘 옷을 도련님께 드렸다.'); F.save(s);
-        return ok(`${o[0]}${josa(o[0], '을', '를')} 선물했습니다 · 시엘 친밀도 +10`, { lines: ['피니안|[기쁨] 도련님, 니나 씨께 부탁해서 맞췄어요! 정원 예산으로요!', o[2]], sceneTitle: '도련님의 새 옷' });
+        return ok(`${o[0]}${josa(o[0], '을', '를')} 선물했습니다 · 시엘 ${affinityText(gain)}`, { lines: ['피니안|[기쁨] 도련님, 니나 씨께 부탁해서 맞췄어요! 정원 예산으로요!', o[2]], sceneTitle: '도련님의 새 옷' });
       } });
       return out;
     },

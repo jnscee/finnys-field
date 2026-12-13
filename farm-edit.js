@@ -126,7 +126,7 @@
     E.on = next; E.moving = null; E.hover = null; if (!next) E.undo = [];
     document.body.classList.toggle('farm-editing', E.on);
     refresh();
-    if (E.on) toast('편집 모드 · 시간이 멈춥니다. B나 Esc로 끝냅니다.');
+    if (E.on) toast('편집 모드 · 시간이 멈춥니다. 끝내기를 누르면 돌아갑니다.');
   }
   function refresh() {
     let box = $('farmEdit');
@@ -135,7 +135,7 @@
     if (!box) { box = document.createElement('div'); box.id = 'farmEdit'; box.className = 'farm-edit'; document.body.append(box); box.addEventListener('pointerdown', e => e.stopPropagation()); box.addEventListener('click', onPanel); }
     const pal = Object.entries(types).filter(([id, d]) => !d.hideEmpty || d.available(s) > 0 || E.type === id).map(([id, d]) => { const n = d.available(s); return `<button class="fe-type${E.type === id && E.tool === 'place' ? ' on' : ''}" data-fe-type="${id}" ${n > 0 ? '' : 'aria-disabled="true"'}>${d.icon?.() || ''}<span>${d.name}</span><em>${n}</em></button>`; }).join('');
     const tool = (id, t, k) => `<button class="fe-tool${E.tool === id ? ' on' : ''}" data-fe-tool="${id}">${t}${k ? ` <kbd>${k}</kbd>` : ''}</button>`;
-    box.innerHTML = `<div class="fe-head"><b>편집 모드</b><small>시간이 멈춰 있습니다 · 좌클릭 놓기 · 우클릭 취소</small></div>
+    box.innerHTML = `<div class="fe-head"><b>편집 모드</b><small>${window.GardenTutorial?.touch?.()?'원하는 자리를 누르세요.':'시간이 멈춰 있습니다 · 좌클릭 놓기 · 우클릭 취소'}</small></div>
       <div class="fe-types">${pal || '<span class="fe-none">놓을 시설이 없습니다. 작업대에서 만들어 보세요.</span>'}</div>
       ${E.tool === 'place' && types[E.type]?.options ? `<div class="fe-opts">${types[E.type].options(s, E.opt)}</div>` : ''}
       <div class="fe-tools">${tool('place', '설치', '1')}${tool('move', '이동', '2')}${tool('remove', '철거', '3')}<button class="fe-tool" data-fe-act="rotate" ${types[E.type]?.rotates ? '' : 'disabled'}>회전 <kbd>R</kbd></button><button class="fe-tool" data-fe-act="undo" ${E.undo.length ? '' : 'disabled'}>실행 취소 <kbd>Ctrl+Z</kbd></button><button class="fe-tool fe-done" data-fe-act="done">끝내기 <kbd>B</kbd></button></div>
