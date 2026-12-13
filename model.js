@@ -1856,12 +1856,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   // Lamp bases can fall between two adjacent tile centres. Sample a finer
   // grid outdoors, including the first and last steps off the grid. The
   // 16px stride is narrower than a walker's 20px collision diameter.
-  function outdoorPath(mapId,from,to){
+  function outdoorPath(mapId,from,to,opts){
     const m=MAPS[mapId],step=TILE/3,W=m.w*3,H=m.h*3;
     const point=k=>({x:k%W*step,y:Math.floor(k/W)*step});
+    // 사람(NPC)은 집 벽과 화분 사이 좁은 띠를 지나다니지 않는다(창문에서 나오는 것처럼 보인다). 출발·도착 근처는 예외.
+    const avoid=opts?.avoid&&m.npcAvoid||null,nearEnds=(x,y)=>Math.hypot(x-from.x,y-from.y)<TILE*1.6||Math.hypot(x-to.x,y-to.y)<TILE*1.6;
+    const banned=(x,y)=>!!avoid&&!nearEnds(x,y)&&avoid.some(r=>x>=r.x*TILE&&x<=(r.x+r.w)*TILE&&y>=r.y*TILE&&y<=(r.y+r.h)*TILE);
     const clear=(a,b)=>{
       const dx=b.x-a.x,dy=b.y-a.y,n=Math.ceil(Math.hypot(dx,dy)/4);
-      for(let i=1;i<=n;i++)if(!canStand(mapId,a.x+i*dx/n,a.y+i*dy/n,10))return false;
+      for(let i=1;i<=n;i++){const x=a.x+i*dx/n,y=a.y+i*dy/n;if(!canStand(mapId,x,y,10)||banned(x,y))return false;}
       return true;
     };
     const end={x:to.x,y:to.y};
@@ -1880,10 +1883,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         if(prev[next]!==-2)continue;
         const q=point(next);
         // The map rim is wider than a step, so no row can wrap around.
-        if(!canStand(mapId,q.x,q.y,10)){prev[next]=-3;continue;}
+        if(!canStand(mapId,q.x,q.y,10)||banned(q.x,q.y)){prev[next]=-3;continue;}
         prev[next]=k;queue.push(next);
       }
     }
+    if(!found&&avoid)return outdoorPath(mapId,from,to);   // 띠를 피해서는 갈 수 없는 곳이면 원래 길로
     const path=found?[end]:[];
     for(let k=best;k>=0;k=prev[k]){
       const p=point(k),a=path[0],b=path[1];
@@ -1892,6 +1896,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     }
     return path.length?path:[{x:from.x,y:from.y}];
   }
+  MAPS.garden.npcAvoid=[{x:0,y:7.6,w:18.4,h:2.9},{x:21.6,y:7.6,w:24,h:2.9}];   // 저택 벽 앞 화분 뒤쪽 띠(뒷문 앞 18.4~21.6은 통로)
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
   window.FarmModel = { AFFINITY, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,

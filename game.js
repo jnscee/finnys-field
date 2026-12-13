@@ -2633,7 +2633,7 @@
   // 타일 격자에서 너비 우선으로 길을 찾는다. 길이 없으면 곧장 가는 한 구간만 돌려준다.
   function npcTravel(from,to,retry=false){
     if(S.mapId==='garden'||S.mapId==='forecourt')
-      return {path:F.outdoorPath(S.mapId,from,to),i:0,stuck:0,outdoors:true,end:{x:to.x,y:to.y}};
+      return {path:F.outdoorPath(S.mapId,from,to,{avoid:true}),i:0,stuck:0,outdoors:true,end:{x:to.x,y:to.y}};
     // 반 칸(24px) 단위로 찾는다: 저택의 좁은 문(한 칸보다 좁거나 칸 경계에 걸친 문)도 지나갈 수 있게.
     const m=map(),S2=T/2,W=m.w*2,H=m.h*2,key=(x,y)=>y*W+x,cx=v=>Math.max(0,Math.min(W-1,Math.floor(v/S2))),cy=v=>Math.max(0,Math.min(H-1,Math.floor(v/S2)));
     const sx=cx(from.x),sy=cy(from.y),tx=cx(to.x),ty=cy(to.y),open=(x,y)=>(x===tx&&y===ty)||(x===sx&&y===sy)||F.canStand(S.mapId,(x+.5)*S2,(y+.5)*S2,9);
