@@ -10,3 +10,5 @@ assert.strictEqual(E.pick('sebastian','좋은 아침입니다.').emo,'');
 assert.strictEqual(E.pick('bard','x','angry').emo,'angry');
 assert.strictEqual(E.pick('bard','[기본] 아!!').emo,'');
 console.log('emotes ok');
+assert.strictEqual(E.pick('sebastian','잡은 것은 출하하거나 주방으로').emo,'');
+assert.strictEqual(E.pick('finnian','제 걸요? 헤헤, 저도').emo,'happy');
