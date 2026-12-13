@@ -213,11 +213,11 @@
     soma: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 4 Intentions of the Imperial Family.m4a',
     agni: 'Suikoden Tierkreis OST - D1 - 18. Janamu Sorcery Empire.m4a',
     snake: 'Suikoden Tierkreis OST - D1 - 22. Village in the Mountains.m4a',
-    meyrin: 'https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cash%20Shop%20(%EC%BA%90%EC%89%AC%EC%83%B5)%20-%20Dear%2C%20HyeJin.m4a',
+    meyrin: "https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Ancient%20Forest%20(%EA%B3%A0%EB%AA%A9%EB%82%98%EB%AC%B4%20%EC%88%B2)%20-%20Girl's%20Heart%20(%E5%B0%91%E5%A5%B3%E5%BF%83)%20(%EC%86%8C%EB%85%80%EC%8B%AC).m4a",
     bard: 'Suikoden Tierkreis EXTRA OST - Disc 1 - 3 Wandering Caravan(1).m4a',
-    tanaka: 'Suikoden Tierkreis OST - D3 - 02. Peaceful Sidro.m4a',
+    tanaka: "https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cherry%20Lake%20(%EB%B2%9A%EB%82%98%EB%AC%B4%20%ED%98%B8%EC%88%AB%EA%B0%80)%20-%20AKAI%20ITO.m4a",
     sebastian: 'Suikoden Tierkreis OST - D2 - 03. One Who Watches Over the Stars.m4a',
-    ciel: 'Suikoden Tierkreis OST - D3 - 17. Shrine Maiden of Popas.m4a',
+    ciel: "https://pub-2014991631204bdcaab8d992af01f641.r2.dev/character/LaTale%20Music%20-%20Cash%20Shop%20(%EC%BA%90%EC%89%AC%EC%83%B5)%20-%20Dear%2C%20HyeJin.m4a",
     lizzy: 'Suikoden Tierkreis OST - D1 - 25. The People of the Sea.m4a',
     frances: "Suikoden Tierkreis OST - D1 - 24. Porpoise's Home.m4a",
     edward: 'Suikoden Tierkreis OST - D3 - 03. Commerce and the Merchant.m4a',
@@ -229,8 +229,15 @@
   const manorTracks = ['piano/'+manorMusicFile,'character/Suikoden Tierkreis OST - D1 - 15. The Fort Where the Stars Gather.m4a'];
   const cookingTrack = 'Sandwich Making Theme Pokemon Scarlet & Violet MusicSoundtrackOST.m4a';
   const festivalTrack = 'character/Suikoden Tierkreis OST - D2 - 02. Shining Castle of Dying Wishes.m4a';
-  let manorIndex = 0, manorDay = '';
   const unavailableScenes = new Set();
+  function dailyManorMusic({day,musicSeed}){
+    // Select once per game date without depending on when the player enters.
+    let roll=(musicSeed ^ Math.imul(day,0x9e3779b1))>>>0;
+    roll=Math.imul(roll^(roll>>>16),0x85ebca6b);
+    const preferred=manorTracks[((roll^(roll>>>13))>>>0)%manorTracks.length];
+    if(!unavailableScenes.has(preferred))return preferred;
+    return manorTracks.find(track=>!unavailableScenes.has(track))||preferred;
+  }
   function musicPath(){
     if(!started)return titleMusicFile;
     if($('endingCard'))return 'Wedding Celebration - ConcernedApe.mp3';
@@ -238,15 +245,7 @@
     const area=map();
     if(area.ground==='forest')return 'In the Deep Woods - ConcernedApe.mp3';
     if(window.GardenContent?.festivalToday?.(S) && !unavailableScenes.has(festivalTrack))return festivalTrack;
-    if(area.interior){
-      const key=S.musicSeed+':'+S.day;
-      if(manorDay!==key){
-        manorDay=key;
-        manorIndex=Math.floor(Math.random()*manorTracks.length);
-        if(unavailableScenes.has(manorTracks[manorIndex]))manorIndex=1-manorIndex;
-      }
-      return manorTracks[manorIndex];
-    }
+    if(area.interior)return dailyManorMusic(S);
     return 'piano/'+seasonalMusic(S);
   }
   // Keep recent songs ready for a round trip. Older songs need only a timestamp.
@@ -298,11 +297,6 @@
       track.addEventListener('error',()=>{
         if(track.error && track===musicRequest?.track)musicFailed(musicRequest);
       });
-      track.addEventListener('ended',()=>{
-        if(track!==musicRequest?.track || !manorTracks.includes(musicRequest.scene))return;
-        manorIndex=1-manorIndex;
-        syncMusic();
-      });
       track.src=url;
       const position=musicPositions.get(url);
       if(position)track.currentTime=position;
@@ -315,9 +309,8 @@
     const {scene,theme,cooking}=request, context=conversationMusic||dialogue;
     if(cooking)cookingMusicFailed=true;
     else if(theme && context)context.failedTheme=theme;
-    else if(scene===festivalTrack || (manorTracks.includes(scene) && !unavailableScenes.has(manorTracks[1-manorIndex]))){
+    else if(scene===festivalTrack || (manorTracks.includes(scene) && manorTracks.some(track=>track!==scene&&!unavailableScenes.has(track)))){
       unavailableScenes.add(scene);
-      if(manorTracks.includes(scene))manorIndex=1-manorIndex;
     }else{
       musicStatus('음악을 불러오지 못했습니다. 화면을 누르면 다시 시도합니다.');
       return;
@@ -352,7 +345,7 @@
     // Cancel only an unfinished handoff. A slow download must not silence the old song.
     if(previous && previous.track!==playingMusic)previous.track.pause();
     const track=trackFor(url);
-    track.loop=!manorTracks.includes(scene)||manorTracks.some(t=>unavailableScenes.has(t));
+    track.loop=true;
     const request=musicRequest={url,track,scene,theme,cooking};
     if(track.error){
       if(previous?.url===url && !event?.isTrusted)return;
@@ -644,7 +637,7 @@
   function beginGame(state){
     if(!state)return;
     if(cutscene){window.removeEventListener('keydown',cutscene.skip,true);window.removeEventListener('pointerdown',cutscene.skip,true);cutscene.fade.classList.add('out');cutscene=null;document.body.classList.remove('cutscene');}
-    unavailableScenes.clear();manorDay='';
+    unavailableScenes.clear();
     initMusicSeed(state);
     clearTimeout(nightTimer);nightPending=false;tutorialIdle=0;storyIdle=0;$('dayTransition')?.classList.remove('show');
     gameSession++;importReadToken++;pendingSaveAction=null;pendingImport=null;dialogue=null;transition=false;
