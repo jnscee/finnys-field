@@ -14,8 +14,8 @@
   // 예전 상자 자리: 작업대 문 앞 한 줄.
   const SPOT_DX = [1.75, 2.8, -1.45, -2.5, 3.85, -4.95];
   const spot = i => { const wb = F.MAPS.garden.objects.find(o => o.id === 'workbench') || { x: 33.1, y: 23.7 }; return [+(wb.x + (SPOT_DX[i] ?? (i - 2) * 1.1)).toFixed(2), +(wb.y + .95).toFixed(2)]; };
-  const stackCount = items => Object.entries(items || {}).reduce((n, [id, v]) => n + (I[id] && v > 0 ? Math.ceil(v / F.STACK_SIZE) : 0), 0);
-  const stacks = (src, limit = Infinity) => { const out = []; for (const [id, v] of Object.entries(src || {})) { if (!Object.hasOwn(I, id)) continue; for (let n = num(v); n > 0 && out.length < limit; n -= F.STACK_SIZE) out.push({ id, qty: Math.min(n, F.STACK_SIZE) }); } return out; };   // BlBl(main): 칸 수만큼만 만들고, 원형 속성 이름은 거른다
+  const stackCount = items => Object.entries(items || {}).reduce((n, [id, v]) => n + (I[id] && v > 0 ? Math.ceil(v / F.stackSize(id)) : 0), 0);
+  const stacks = (src, limit = Infinity) => { const out = []; for (const [id, v] of Object.entries(src || {})) { if (!Object.hasOwn(I, id)) continue; for (let n = num(v); n > 0 && out.length < limit; n -= F.stackSize(id)) out.push({ id, qty: Math.min(n, F.stackSize(id)) }); } return out; };   // BlBl(main): 칸 수만큼만 만들고, 원형 속성 이름은 거른다
   const catOf = id => { const t = I[id]?.type || ''; if (t === 'crop' || t === 'flower') return 'crop'; if (t === 'seed' || t === 'sapling') return 'seed'; if (t === 'fish') return 'fish'; if (t === 'food' || t === 'cooked' || t === 'goods') return 'food'; if (t === 'material') return 'material'; return 'other'; };
 
   // 저장 구조 정리 + 예전 {n} 구조에서 옮기기. 예전 공용 보관함이 넘치면 두 번째 상자부터 나눠 담는다.
@@ -33,7 +33,7 @@
       while (stackCount(s.storage) > PER && box < ch.list.length) {
         const target = ch.list[box].items;
         const id = ids.pop(); if (!id) break;
-        const need = Math.ceil(num(s.storage[id]) / F.STACK_SIZE);
+        const need = Math.ceil(num(s.storage[id]) / F.stackSize(id));
         if (stackCount(target) + need > PER) { ids.push(id); box++; continue; }
         target[id] = num(target[id]) + num(s.storage[id]); delete s.storage[id];
       }
@@ -54,7 +54,7 @@
   }
   const boxOf = (s, id) => st(s).list.find(b => b.id === id);
   const itemsOf = (s, b) => b.id === 'c0' ? s.storage : b.items;
-  const room = (s, b, id) => { const items = itemsOf(s, b), part = num(items[id]) % F.STACK_SIZE; return Math.max(0, b.cap - stackCount(items)) * F.STACK_SIZE + (part ? F.STACK_SIZE - part : 0); };
+  const room = (s, b, id) => { const items = itemsOf(s, b), part = num(items[id]) % F.stackSize(id); return Math.max(0, b.cap - stackCount(items)) * F.stackSize(id) + (part ? F.stackSize(id) - part : 0); };
   function moveIn(s, b, id, n) {   // 가방 → 상자
     const k = Math.min(n, room(s, b, id)); if (k <= 0) return 0;
     if (b.id === 'c0') return F.deposit(s, id, k).ok ? k : 0;

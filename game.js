@@ -551,18 +551,19 @@
     }
     if(wet&&kind!=='wood'&&kind!=='carpet'&&kind!=='tile')rustle(4200*v,.07,.016,.01);
   }
+  // 빗소리: 아미가 준 녹음(rain-sound.js)을 아주 작게 반복한다. 비가 처음 올 때 한 번만 불러온다.
   function rainLoop(on,inside){
-    if(!amb.rain&&on){
-      const len=audioContext.sampleRate*2,buf=audioContext.createBuffer(1,len,audioContext.sampleRate),d=buf.getChannelData(0);
-      let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=last*.6+w*.4;d[i]=last;}
-      const src=audioContext.createBufferSource(),hp=audioContext.createBiquadFilter(),lp=audioContext.createBiquadFilter(),g=audioContext.createGain();
-      src.buffer=buf;src.loop=true;hp.type='highpass';hp.frequency.value=220;lp.type='lowpass';lp.frequency.value=3200;g.gain.value=.0001;
-      src.connect(hp);hp.connect(lp);lp.connect(g);g.connect(effectBus);src.start();amb.rain={src,lp,g};
+    if(!amb.rain&&on&&!amb.rainLoading){
+      amb.rainLoading=true;
+      const start=()=>{try{const b64=String(window.RAIN_SOUND||'').split(',')[1];if(!b64)return;const bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+        audioContext.decodeAudioData(bytes.buffer).then(buf=>{const src=audioContext.createBufferSource(),lp=audioContext.createBiquadFilter(),g=audioContext.createGain();
+          src.buffer=buf;src.loop=true;lp.type='lowpass';lp.frequency.value=12000;g.gain.value=.0001;src.connect(lp);lp.connect(g);g.connect(effectBus);src.start(0,Math.random()*buf.duration);amb.rain={src,lp,g};}).catch(()=>{});}catch(_){}};
+      if(window.RAIN_SOUND)start();else{const sc=document.createElement('script');sc.src='rain-sound.js?v=1';sc.onload=start;document.head.append(sc);}
     }
     if(!amb.rain)return;
     const t=audioContext.currentTime;
-    amb.rain.g.gain.setTargetAtTime(on?(inside?.016:.03):.0001,t,.6);
-    amb.rain.lp.frequency.setTargetAtTime(inside?650:3200,t,.4);   // 안에서는 창 너머로 먹먹하게
+    amb.rain.g.gain.setTargetAtTime(on?(inside?.12:.26):.0001,t,.8);
+    amb.rain.lp.frequency.setTargetAtTime(inside?900:12000,t,.4);   // 안에서는 창 너머로 먹먹하게
   }
   function chirp(){const base=2300+Math.random()*1300,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)note(base*(1+i*.04),.07,.012,i*.11,base*(1.25+Math.random()*.2),'sine');}
   function crickets(){const f=4100+Math.random()*500;for(let i=0;i<3;i++)note(f,.03,.006,i*.06,f,'sine');}
@@ -572,11 +573,6 @@
     if(!ambOK()){if(amb.rain&&audioContext)amb.rain.g.gain.setTargetAtTime(.0001,audioContext.currentTime,.2);return;}
     const map=F.MAPS[S.mapId]||{},inside=!!map.interior,rain=S.weather==='rain',m=S.minutes,night=m>=1140||m<300;
     rainLoop(rain,inside);
-    // 빗방울이 여기저기 톡톡 떨어지는 소리, 안에서는 처마 낙숫물이 가끔 똑, 똑.
-    if(rain){
-      amb.patT-=dt;if(amb.patT<=0){const n=inside?1:1+Math.floor(Math.random()*3);for(let i=0;i<n;i++)rustle(inside?900+Math.random()*600:2600+Math.random()*3400,.018,inside?.003:.0045+Math.random()*.004,Math.random()*.05);amb.patT=inside?.18+Math.random()*.3:.05+Math.random()*.09;}
-      amb.dripT-=dt;if(amb.dripT<=0){const f=700+Math.random()*500;note(f,.09,inside?.012:.008,0,f*.55,'sine');amb.dripT=inside?1.4+Math.random()*2.6:2.5+Math.random()*4;}
-    }
     // 발소리: 달리면 빠르게, 걸으면 느리게
     if(S.player.moving&&!modalType&&!dialogue){amb.stepT-=dt;if(amb.stepT<=0){footstep(surfaceAt(),rain&&!inside);amb.stepT=(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?.42:.3;}}else amb.stepT=.08;
     if(!inside&&!rain){
@@ -1478,7 +1474,7 @@
     const html=`<div class="satchel"><section><div class="pocket-top"><span class="${used===cap?'packed':''}">${stored?`보관 중 ${total}개`:`가방 ${used} / ${cap}칸`} · ${coin(S.gold)}</span><button data-reorder="next" title="종류순, 많은 순, 출하 단가순으로 전환">${sortNames[bagOrder]} <span aria-hidden="true">↕</span></button></div>
     ${tab==='all'&&!stored?weaponStrip():''}<div class="pockets">${pockets}${extras}${!extras&&!pockets?'<span class="pack-none">'+(stored?'보관 중인 물건이 없습니다.':itemGroups[tab]+' 없음')+'</span>':''}</div>
     ${stored?'<p class="modal-footer-note">보관한 물건은 가방으로 꺼낸 뒤 사용할 수 있습니다.</p>':pocketRack()}</section>
-    <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}<div class="bag-note">${stored?`가방 ${used} / ${cap}칸`:`한 칸에 같은 물건 ${F.STACK_SIZE}개까지`}</div></section></div>`;
+    <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}<div class="bag-note">${stored?`가방 ${used} / ${cap}칸`:`한 칸에 같은 물건 ${F.STACK_SIZE}개까지 · 재료는 999개까지`}</div></section></div>`;
     openModal('bag','피니안의 가방',html,[{id:'all',name:'전체'},...Object.entries(itemGroups).map(([id,name])=>({id,name})),{id:'storage',name:`보관함${total?' · '+total:''}`}]);
     if(bagPos>0){const el=$('modalContent').querySelector(`[data-index="${bagPos}"]`),box=el?.closest('.pockets');if(el&&box)box.scrollTop=Math.max(0,el.offsetTop-box.offsetTop-8);}   // 가방 칸 목록 안에서만 스크롤
   }

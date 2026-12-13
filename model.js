@@ -8,7 +8,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const QUICK_COUNT = 4;
   // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
-  const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개(잡초·섬유·돌 등 모두)
+  const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개
+  const MATERIAL_STACK = 999;   // 목재·돌·철·식물 섬유 같은 재료는 한 칸에 999개까지
+  const stackSize = id => ITEMS[id]?.type === 'material' ? MATERIAL_STACK : STACK_SIZE;
   // 저택 식구와 방문객이 같은 척도를 쓴다. 개인 부탁 한 건은 이틀치 대화.
   const AFFINITY = Object.freeze({
     talk: .5, favor: 1,
@@ -187,10 +189,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   // The renderer and movement share the raised border footprints.
   const GARDEN_PLANTINGS = [
     [2.0, 10.1, 1.15, 5.7, 'pink'], [3.0, 15.9, 1.65, 1.1, 'white'],
-    [7.7, 15.9, 1.35, .82, 'pink'], [2.9, 18.15, 5.15, .78, 'herb'],
+    [7.7, 15.9, .62, .82, 'pink'], [2.9, 18.15, 5.15, .78, 'herb'],
     [2.9, 19.5, 5.15, .78, 'lavender'], [2.9, 22.2, 4.8, 2.65, 'nursery'],
-    [8.47, 12, .74, 4.8, 'lavender'], [8.42, 18.15, .81, 6.8, 'white'],
-    [18.73, 14.05, .72, 2.72, 'white'], [18.59, 18.92, .65, 5.83, 'lavender'],
+    [8.47, 12, .74, 3.3, 'lavender'], [8.42, 18.15, .81, 2.45, 'white'], [8.42, 22.1, .81, 2.85, 'white'],
+    [18.73, 15.5, .72, 1.27, 'white'], [18.59, 18.92, .65, 4.08, 'lavender'],
     [9.55, 10.18, 3.04, .38, 'pink'], [15.48, 10.18, 3.05, .38, 'pink'],
     [23.4, 10.95, .87, 4.16, 'lavender'], [31.7, 10.95, .85, 4.38, 'white'],
     [32.98, 11.16, 1.78, 1.29, 'pink'], [36.02, 11.16, 1.68, 1.29, 'white'],
@@ -263,8 +265,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         outdoorProp(26.4, 16.05, 1.05, .75, 'birdbath', .18, .36),
         outdoorProp(31.6, 22.16, 2.2, .55, 'gardenBench', .18, .30),
         // Two kitchen-garden beds open onto the same central crosswalk.
-        rect(9.52, 11.68, .15, 5.51, 'fence'), rect(9.52, 17.82, .15, 7.58, 'fence'), rect(18.38, 11.68, .15, 5.3, 'fence'),
-        rect(18.38, 17.86, .15, 7.5, 'fence'), rect(9.65, 11.68, 3.3, .15, 'fence'), rect(15.05, 11.68, 3.48, .15, 'fence'),
+        // 좌우에도 한 칸 반씩 드나들 틈을 둔다(위·아래 가운데 틈과 함께 네 방향으로 오갈 수 있게).
+        rect(9.52, 11.68, .15, 3.62, 'fence'), rect(9.52, 16.8, .15, .39, 'fence'),
+        rect(9.52, 17.82, .15, 2.78, 'fence'), rect(9.52, 22.1, .15, 3.3, 'fence'),
+        rect(18.38, 11.68, .15, 2.32, 'fence'), rect(18.38, 15.5, .15, 1.48, 'fence'),
+        rect(18.38, 17.86, .15, 5.14, 'fence'), rect(18.38, 24.5, .15, .86, 'fence'), rect(9.65, 11.68, 3.3, .15, 'fence'), rect(15.05, 11.68, 3.48, .15, 'fence'),
         rect(9.65, 17.04, 3.3, .15, 'fence'), rect(15.05, 17.04, 3.48, .15, 'fence'),
         rect(9.65, 17.82, 3.3, .15, 'fence'), rect(15.05, 17.82, 3.48, .15, 'fence'),
         rect(9.65, 25.25, 3.3, .15, 'fence'), rect(15.05, 25.25, 3.48, .15, 'fence'),
@@ -1301,7 +1306,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function bagUsed(s) {
     let used = 0;
     for (const [id, n] of Object.entries(s.inventory)) {
-      if (validItem(id) && n > 0) used += Math.ceil(n / STACK_SIZE);
+      if (validItem(id) && n > 0) used += Math.ceil(n / stackSize(id));
     }
     return used;
   }
@@ -1309,16 +1314,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const out = [], capacity = bagCapacity(s);
     for (const id of new Set(ids)) {
       if (!validItem(id)) continue;
-      for (let n = s.inventory[id]; n > 0 && out.length < capacity; n -= STACK_SIZE) {
-        out.push({ id, qty: Math.min(n, STACK_SIZE) });
+      for (let n = s.inventory[id], k = stackSize(id); n > 0 && out.length < capacity; n -= k) {
+        out.push({ id, qty: Math.min(n, k) });
       }
     }
     return out;
   }
   function roomFor(s, id) {
     if (!validItem(id)) return 0;
-    const partial = num(s.inventory[id]) % STACK_SIZE;
-    return Math.max(0, bagCapacity(s) - bagUsed(s)) * STACK_SIZE + (partial ? STACK_SIZE - partial : 0);
+    const k = stackSize(id), partial = num(s.inventory[id]) % k;
+    return Math.max(0, bagCapacity(s) - bagUsed(s)) * k + (partial ? k - partial : 0);
   }
   // Consider both sides of a recipe before charging ingredients, time or RP.
   function canFit(s, additions, costs = {}) {
@@ -1395,8 +1400,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const first = {}, rest = {};
     for (const id of priority) {
       if (!validItem(id) || !previous[id]) continue;
-      first[id] = Math.min(previous[id], STACK_SIZE);
-      if (previous[id] > STACK_SIZE) rest[id] = previous[id] - STACK_SIZE;
+      first[id] = Math.min(previous[id], stackSize(id));
+      if (previous[id] > stackSize(id)) rest[id] = previous[id] - stackSize(id);
     }
     receiveItems(s, first);
     receiveItems(s, rest);
@@ -1904,7 +1909,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
   window.FarmModel = { AFFINITY, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
-    opened, cookBatch, STACK_SIZE, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
+    opened, cookBatch, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();
