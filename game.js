@@ -1895,6 +1895,26 @@
       ${row('data-command="title"','home','시작 화면으로','자동 저장한 뒤 나갑니다','leave')}
       <p class="pz-time">${esc(saveSummary(S))}</p></div>`);
   }
+  // 피니안 머리 위 한마디(말풍선). 잠긴 길 앞에서: "너무 멀리 가지 말자!" + 여는 조건은 작은 알림으로.
+  let finnyLine=null;
+  function finnySay(text,ms=2600){finnyLine={text,until:performance.now()+ms};}
+  window.finnySay=finnySay;
+  function lockedPath(p){
+    finnySay('너무 멀리 가지 말자!');sfx('error');
+    if(p.lockedText)toast(p.lockedText);
+  }
+  window.GardenContent?.extend?.({layers(s){
+    if(!finnyLine||!S||s!==S)return [];
+    const left=finnyLine.until-performance.now();if(left<=0){finnyLine=null;return [];}
+    const P=S.player,text=finnyLine.text,fade=Math.min(1,left/300);
+    return [{x:P.x,y:P.y+430,draw:g=>{
+      g.save();g.globalAlpha=fade;g.font="15px 'Garden Round','Apple SD Gothic Neo',sans-serif";
+      const w=g.measureText(text).width+24,h=30,x=P.x-w/2,y=P.y-160;   // 「X · 깊은 숲」 같은 표시보다 위
+      g.fillStyle='rgba(255,252,240,.97)';g.strokeStyle='#6d5430';g.lineWidth=2;
+      g.beginPath();g.roundRect?g.roundRect(x,y,w,h,12):g.rect(x,y,w,h);g.fill();g.stroke();
+      g.beginPath();g.moveTo(P.x-6,y+h-1);g.lineTo(P.x,y+h+8);g.lineTo(P.x+6,y+h-1);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#3b2a1c';g.textAlign='center';g.textBaseline='middle';g.fillText(text,P.x,y+h/2+1);g.restore();}}];
+  }});
   function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=F.allPlots(S).filter(p=>plotStatus(p)==='dry').length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${coin(shipping)}</div><button class="primary" data-command="sleep">수면</button></div>`);}
   let panelId='';
   function openPanel(id){
@@ -2187,7 +2207,7 @@
       interactionCooldown=.16;lastInteractionTarget=targetKey;
       faceToward(obj.x-S.player.x,obj.y-S.player.y);
       if(obj.kind==='npc'){talkNPC(obj.id);return;}
-      if(obj.kind==='portal'){if(obj.requiredFlag&&!S.flags[obj.requiredFlag])toast(obj.lockedText,'error');else switchMap(obj.to,obj.spawn);return;}
+      if(obj.kind==='portal'){if(obj.requiredFlag&&!S.flags[obj.requiredFlag])lockedPath(obj);else switchMap(obj.to,obj.spawn);return;}
       if(obj.kind==='shop')return openShop();if(obj.kind==='ship')return openShipping();if(obj.kind==='workbench')return openWorkbench();if(obj.kind==='stove')return openCook();if(obj.kind==='bed')return openBed();
       if(obj.kind==='orchard'){const st=F.treeStatus(S,obj.id);if(st.ready){const r=F.harvestTree(S,obj.id);applyResult(r,{sound:'harvest'});if(r.ok){startWork('harvest');miniDirty=true;addEffect('sparkle',obj.x,obj.y-35);}return;}return openOrchard(obj.id);}
       if(obj.fishing)return openFishing(obj);
@@ -2588,7 +2608,7 @@
     if(!toward){portalPush=0;return;}
     portalPush+=dt;if(portalPush<.12)return;
     portalPush=0;portalArmed=false;
-    if(p.requiredFlag&&!S.flags[p.requiredFlag]){toast(p.lockedText,'error');return;}
+    if(p.requiredFlag&&!S.flags[p.requiredFlag]){lockedPath(p);return;}
     switchMap(p.to,p.spawn);
   }
   function update(dt,time){
