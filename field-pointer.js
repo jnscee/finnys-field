@@ -25,8 +25,16 @@
     function plotAt(point) {
       if (!point) return null;
       const x=Math.floor(point.x/T), y=Math.floor(point.y/T), s=state();
-      const plots=model.activePlots(s), index=plots.findIndex(p=>p.x===x && p.y===y);
-      return index<0 ? null : {index,plot:plots[index],x:(x+.5)*T,y:(y+.5)*T,kind:'plot',pointer:cursor};
+      const plots=model.activePlots(s), farm=!!model.MAPS[s.mapId]?.farm;
+      let index=plots.findIndex(p=>p.x===x && p.y===y);
+      // 개간지: 경작 전 칸은 잔디. 괭이를 들고 있으면 갈 수 있는 빈 땅을 가상의 칸으로 가리킨다.
+      if (farm && index>=0 && !plots[index].tilled && !plots[index].crop) index=-1;
+      if (index<0) {
+        if (farm && input().tool==='hoe' && window.GardenLand?.tillable(s,x,y).ok)
+          return {index:-1,virtual:true,tx:x,ty:y,plot:{x,y,tilled:false,crop:null,land:true},x:(x+.5)*T,y:(y+.5)*T,kind:'plot',pointer:cursor};
+        return null;
+      }
+      return {index,plot:plots[index],x:(x+.5)*T,y:(y+.5)*T,kind:'plot',pointer:cursor};
     }
     function ground(pos) {
       if (!pos) return null;
@@ -75,6 +83,13 @@
     }
     function apply(target,first=false) {
       const drag=stroke, s=state();
+      let claimed=null;
+      if (target?.virtual) {   // 빈 땅을 실제 밭 칸으로 만든 뒤 평소처럼 괭이질한다
+        if (!drag || drag.action!=='hoe' || paused() || !reachable(target,s)) return;
+        claimed=window.GardenLand?.claim(s,target.tx,target.ty);
+        if (!claimed) return;
+        target={...target,virtual:false,index:claimed.index,plot:model.activePlots(s)[claimed.index]};
+      }
       if (!target || !drag || drag.seen.has(target.index) || s.minutes>=1440 || paused() || !model.activePlots(s).length || !reachable(target,s)) return;
       if (model.activePlots(s)[target.index]!==target.plot) return;
       drag.seen.add(target.index);
@@ -88,6 +103,7 @@
         (act==='harvest' && (!p.crop||p.growth<model.CROPS[p.crop].days))
       )) return;
       const result=model.farmAction(s,target.index,act,drag.seed);
+      if (!result.ok && claimed) window.GardenLand.unclaim(s,claimed);
       if (!result.ok) {
         if (!drag.warnings.has(result.text)) {
           drag.warnings.add(result.text);

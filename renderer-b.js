@@ -214,7 +214,7 @@
       const c = out.getContext('2d', { alpha: false, willReadFrequently: true });
       c.scale(.5, .5);
       c.imageSmoothingEnabled = false;
-      const forest = map.id !== 'garden' && map.id !== 'forecourt';
+      const forest = map.id !== 'garden' && map.id !== 'forecourt' && !map.farm;
       this.turf(c, out.width, out.height, forest, frost);
       const routes = [], path = (points, width) => routes.push([points, width]);
       const pave = () => this.paths(c, routes, out.width, out.height, forest, frost, map.id === 'garden');
@@ -298,6 +298,11 @@
           fill(c,cx+dx,cy-half,2,2*half,'#425854');
         }
         fill(c,cx-3,cy-3,6,6,'#e6dbc0');
+      } else if (map.farm) {
+        // 남쪽 개간지: 뒤뜰과 같은 잔디, 문에서 내려오는 짧은 돌길, 북쪽 돌 담장.
+        for (const t of map.trails || []) path(t[0], t[1]);
+        pave();
+        for (const o of map.solids) if (o.kind === 'wall') this.retaining(c, o.x * T, o.y * T + 16, o.w * T, 4, frost);
       } else if (map.id === 'woods') {
         path([[0, 14.6], [8, 14.6], [13, 10], [21, 10], [26, 13], [40, 12.2]], 2);
         path([[14, 10], [15, 21], [29, 22]], 1.25); path([[26, 13], [29, 6], [34, 4]], 1.05);
@@ -1054,8 +1059,10 @@
       return { dx, dy:.28 + Math.abs(dx)*.2 + .40*dusk, dusk };
     }
     updatePlotGround(map, state) {
-      if (map.id !== 'garden') return this.ground(map);
-      const stamp = map.w + 'x' + map.h + ':' + this.presentation.atmosphere + ':' + (state.weather === 'rain') + ':' + (state.flags?.gardenExpanded ? 1 : 0) + ':' + (state.quests?.gardenExtension ? 1 : 0) + ':' + state.plots.map(p => `${p.x},${p.y},${p.tilled ? 1 : 0},${p.watered ? 1 : 0},${p.crop && !(p.growth > 0) ? 1 : 0}`).join(';');
+      if (map.id !== 'garden' && !map.farm) return this.ground(map);
+      // 남쪽 개간지(farm-land.js)는 자기 밭 목록을 쓰고, 경작 전 칸은 잔디로 둔다.
+      const fieldPlots = map.farm ? (state.landPlots || []) : state.plots;
+      const stamp = map.id + ':' + map.w + 'x' + map.h + ':' + this.presentation.atmosphere + ':' + (state.weather === 'rain') + ':' + (state.flags?.gardenExpanded ? 1 : 0) + ':' + (state.quests?.gardenExtension ? 1 : 0) + ':' + fieldPlots.map(p => `${p.x},${p.y},${p.tilled ? 1 : 0},${p.watered ? 1 : 0},${p.crop && !(p.growth > 0) ? 1 : 0}`).join(';');
       if (stamp === this.bPlotStamp && this.bPlotGround) return this.bPlotGround;
       const base = this.ground(map), out = this.bPlotGround || canvas(base.width, base.height);
       if(out.width!==base.width||out.height!==base.height){out.width=base.width;out.height=base.height;}
@@ -1065,15 +1072,15 @@
       c.scale(.5, .5);
       const bed=map.greenhouseBed;
       if(bed&&state.flags?.gardenExpanded)this.groundBed(c,(bed.x-.15)*T,(bed.y-.15)*T,(bed.w+.3)*T,(bed.h+.3)*T);
-      if (state.quests?.gardenExtension) {
+      if (!map.farm && state.quests?.gardenExtension) {
         const [x,y,w,h]=this.model.GARDEN_BEDS.extension;
         this.groundBed(c,(x-.22)*T,(y-.18)*T,(w+.44)*T,(h+.36)*T);
       }
-      this.plotLookup = new Map(state.plots.map(p => [p.x + ',' + p.y, p])); this.bakingGround = true;
-      for (let i = 0; i < state.plots.length; i++) {
-        const plot = state.plots[i];
+      this.plotLookup = new Map(fieldPlots.map(p => [p.x + ',' + p.y, p])); this.bakingGround = true;
+      for (let i = 0; i < fieldPlots.length; i++) {
+        const plot = fieldPlots[i];
         if (plot.tilled) super.plot(c, plot, i, state);
-        else this.fallow(c, plot, state.weather === 'rain');
+        else if (!map.farm) this.fallow(c, plot, state.weather === 'rain');
       }
       this.bakingGround = false; this.bPlotStamp = stamp; this.bPlotGround = out; return out;
     }
@@ -1913,7 +1920,8 @@
         const cursor = this.gardenPoint(target.pointer.x, target.pointer.y);
         if (!cursor) return;
         const tx = Math.floor(cursor.x / T), ty = Math.floor(cursor.y / T);
-        const plot = this.lastState.plots.find(q => q.x === tx && q.y === ty);
+        let plot = this.model.activePlots(this.lastState).find(q => q.x === tx && q.y === ty && (q.tilled || q.crop || !q.land));
+        if (!plot && this.model.MAPS[this.lastState.mapId]?.farm && window.GardenLand?.tillable(this.lastState, tx, ty).ok) plot = { x: tx, y: ty, land: true };
         if (!plot || !this.model.canReachPlot(this.lastState,plot)) return;
         target = { x: (tx + .5) * T, y: (ty + .5) * T, pointer: target.pointer, plot };
       }
@@ -1982,7 +1990,7 @@
       const ground = this.ground(map), pond = this.bPonds.get(ground);
       this.floorImage(c, ground, map);
       if(pond)this.drawPond(c,pond,time,map.id==='garden');
-      if (map.id === 'garden') this.floorImage(c, this.updatePlotGround(map, state), map);
+      if (map.id === 'garden' || map.farm) this.floorImage(c, this.updatePlotGround(map, state), map);
       this.clearingLight(c, map, state);
       if(map.id==='forecourt')this.forecourtEdges(c,map);
       this.borderCanopy(c,map);
@@ -2018,7 +2026,8 @@
         const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.interactionMarker(c, t), true);
       }
       const layers = [];
-      if (map.id === 'garden') for (const p of state.plots) if (p.crop && p.tilled && this.visible((p.x+.5)*T,(p.y+.5)*T,T)) layers.push({ y: p.y * T + this.cropBaseOffset(p), draw: () => this.drawCrop(c,p,state,visual.cropMarks) });
+      const cropPlots = map.id === 'garden' ? state.plots : map.farm ? (state.landPlots || []) : null;
+      if (cropPlots) for (const p of cropPlots) if (p.crop && p.tilled && this.visible((p.x+.5)*T,(p.y+.5)*T,T)) layers.push({ y: p.y * T + this.cropBaseOffset(p), draw: () => this.drawCrop(c,p,state,visual.cropMarks) });
       if(map.id==='garden'){
         for(const o of map.objects||[])if(o.kind==='orchard')layers.push({y:o.y*T,draw:()=>this.orchardTree(c,o,state)});
         const annex=!!state.quests?.gardenExtension;
@@ -2092,6 +2101,7 @@
       c.drawImage(ground, 0, 0, map.w * T * sc, map.h * T * sc);
       if(pond)c.drawImage(pond.image,pond.x*sc,pond.y*sc,pond.w*sc,pond.h*sc);
       for (const o of map.solids) if (['mansion', 'shed', 'greenhouse', 'tent', 'tree', 'orchardTree', 'gardenBench', 'teaTable', 'birdbath', 'ranch'].includes(o.kind)) fill(c, o.x * T * sc, o.y * T * sc, Math.max(1, o.w * T * sc), Math.max(1, o.h * T * sc), ['tree', 'orchardTree'].includes(o.kind) ? '#598d7c' : '#9c9d89');
+      if (map.farm) for (const p of state.landPlots || []) if (p.tilled || p.crop) fill(c, p.x * T * sc, p.y * T * sc, T * sc, T * sc, p.crop ? '#7fa55a' : '#95664c');
       if (map.id === 'garden'){
         for (const p of state.plots) fill(c, p.x * T * sc, p.y * T * sc, T * sc, T * sc, p.crop ? p.zone==='flowers'?'#da9bb1':'#7fa55a' : p.tilled ? '#95664c' : p.zone==='flowers'?'#cdb49d':'#c59c76');
         for(const tree of state.orchard||[]){

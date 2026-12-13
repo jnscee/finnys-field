@@ -2,8 +2,8 @@
 // including the gaps between walls and the complete footprint of each building.
 (() => {
   'use strict';
-  const order = ['garden', 'hall', 'grandHall', 'forecourt', 'hall2', 'upperGallery', 'hall3', 'staffGallery', 'woods', 'camp', 'deepwoods', 'ruins'];
-  const names = {greenhouse:'온실',forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'1층 북관', hall:'1층 본관', hall2:'2층 본관', hall3:'3층 본관', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
+  const order = ['garden', 'farmland', 'hall', 'grandHall', 'forecourt', 'hall2', 'upperGallery', 'hall3', 'staffGallery', 'woods', 'camp', 'deepwoods', 'ruins'];
+  const names = {farmland:'남쪽 개간지',greenhouse:'온실',forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'1층 북관', hall:'1층 본관', hall2:'2층 본관', hall3:'3층 본관', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
   const exits = {
     greenhouseDoor:['온실 입구',0], greenhouseExit:['뒤뜰 정원',180],
     frontDoor:['정문 · 앞마당',0], frontEntry:['정문 · 대현관',180],
@@ -420,7 +420,7 @@
       const m=maps[id],floor=m?.floor;
       const tabs=[['__people','사람 찾기'],['forecourt','앞마당'],...floors.slice(1).map((pair,i)=>[pair.includes(current)?current:pair[0],(i+1)+'층']),['garden','뒤뜰'],['woods','외곽']];
       root.querySelector('nav').innerHTML=tabs.map(([zone,t])=>{
-        const matches=k=>k===zone||(zone==='garden'&&k==='greenhouse')||(FLOOR(zone)&&F.MAPS[k]?.floor===F.MAPS[zone].floor)||(zone==='woods'&&trail.includes(k));
+        const matches=k=>k===zone||(zone==='garden'&&(k==='greenhouse'||k==='farmland'))||(FLOOR(zone)&&F.MAPS[k]?.floor===F.MAPS[zone].floor)||(zone==='woods'&&trail.includes(k));
         return `<button type="button" data-estate="${zone}" class="${matches(current)?'em-home':''}" aria-pressed="${matches(id)}">${t}</button>`;
       }).join('');
       if(id==='__people'){people();return;}

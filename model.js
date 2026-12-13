@@ -216,7 +216,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       [[[axis, 11.05], [14, 11.05]], 1.06],
       [[[6.1, 17.43], [axis, 17.43], [25.3, 17.43]], 1.1],
       [[[9.6, 29.5], [axis, 29.5]], 1.26],
-      [[[axis, 32.6], [34.1, 32.6]], 1.23]
+      [[[axis, 32.6], [34.1, 32.6]], 1.23],
+      // 남쪽 담장 문(남쪽 개간지, farm-land.js)으로 이어지는 길.
+      [[[axis, 33.75], [axis, 36.4], [20.05, 37.6], [20.05, 42]], 1.3]
     ];
     const greenhouse = map.objects.find(o => o.id === 'greenhouse');
     if (greenhouse) routes.push([[[greenhouse.x, greenhouse.y], [greenhouse.x, 17.43]], 1.0]);
@@ -875,10 +877,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function activePlots(s) {
     if (s.mapId === 'garden') return s.plots;
     if (s.mapId === 'greenhouse' && s.flags.greenhouseRestored) return s.greenhousePlots || [];
+    if (MAPS[s.mapId]?.farm) return Array.isArray(s.landPlots) ? s.landPlots : (s.landPlots = []);   // 남쪽 개간지(farm-land.js)
     return [];
   }
   function allPlots(s) {
-    return s.flags.greenhouseRestored && s.greenhousePlots ? s.plots.concat(s.greenhousePlots) : s.plots;
+    const base = s.flags.greenhouseRestored && s.greenhousePlots ? s.plots.concat(s.greenhousePlots) : s.plots;
+    return Array.isArray(s.landPlots) && s.landPlots.length ? base.concat(s.landPlots) : base;
   }
   function plotWet(s, p) { return p.watered || (!p.greenhouse && s.weather === 'rain'); }
   // Old plots stay beside the centre aisle. Their indices also identify
@@ -954,7 +958,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       player: { x: 13.5 * TILE, y: 10.5 * TILE, face: 'down', hp: 120, maxHp: 120, rp: 100, maxRp: 100, level: 1, xp: 0, attack: 25 },
       gold: 180, inventory: { turnip_seed: 12, carrot_seed: 3, herb_seed: 2, bread: 3 }, storage: {},
       quickSlots: ['carrot_seed','herb_seed',null,null], activeSlot: 0, selectedSeed: 'turnip_seed', selectedFood: 'bread',
-      greenhousePlots: [], plots: [...makePlots(...GARDEN_BEDS.starter), ...makePlots(...GARDEN_BEDS.flowers, 'flowers')], orchard: makeOrchard(),
+      greenhousePlots: [], landPlots: [], plots: [...makePlots(...GARDEN_BEDS.starter), ...makePlots(...GARDEN_BEDS.flowers, 'flowers')], orchard: makeOrchard(),
       skills: { farming: 1, combat: 1, foraging: 1, cooking: 1 }, skillXP: { farming: 0, combat: 0, foraging: 0, cooking: 0 },
       quests: { prepare: false, firstHarvest: false, gardenExtension: false, receptionFlowers: false, pantryDelivery: false, rareTrial: false, orchardStart: false, patrol: false, camp: false, greenhouse: false },
       flags: { introSeen: false, campUnlocked: false, campCleared: false, gardenExpanded: false, greenhouseRestored: false, orchardUnlocked: false, firstMealSeen: false, benchRestDay: 0 },

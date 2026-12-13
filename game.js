@@ -1840,6 +1840,8 @@
     if(!plots.length)return null;
     const p=S.player,d=DIR[p.face]||DIR.down,tx=Math.floor(p.x/T)+d.x,ty=Math.floor(p.y/T)+d.y;
     let i=plots.findIndex(q=>q.x===tx&&q.y===ty);
+    // 개간지의 경작 전 칸은 잔디로 다룬다(괭이질은 useTool에서 새로 연다).
+    if(i>=0&&F.MAPS[S.mapId]?.farm&&!plots[i].tilled&&!plots[i].crop)i=-1;
     // Keyboard and mobile controls work from the edge, nearest unfinished tile first.
     if(S.mapId==='garden' && (i<0 || plots[i].zone==='flowers')){
       const [x,y,w,h]=F.GARDEN_BEDS.flowers;
@@ -1915,9 +1917,18 @@
     // 물뿌리개를 물가(연못·물받이·세면대)에 대고 쓰면 물을 긷는다.
     if(tool==='water'&&!plot&&F.nearWater){const d=DIR[S.player.face];if(F.nearWater(S,S.player.x+d.x*34,S.player.y+d.y*34)){if(repeat)return false;const r=F.refillCan(S);if(r.ok){hopFinny(.6);actionCooldown=.4;sfx('water');addEffect('water',S.player.x+d.x*34,S.player.y+d.y*34);toast(r.text,'good');updateHUD(true);}else toast(r.text);return r.ok;}}
     if(!plot&&!repeat&&frontWork())return true;
-    if(!plot){if(!repeat){sfx('error');toast('바라보는 방향의 바로 앞 칸에 밭이 있어야 합니다.');}return false;}
-    const r=F.farmAction(S,plot.index,tool,seed);
-    if(farmFeedback(r,plot,tool)){actionCooldown=tool==='seed'?.14:.18;return true;}
+    // 남쪽 개간지: 빈 잔디에 괭이를 쓰면 그 칸이 새 밭이 된다(farm-land.js).
+    let target=plot,claimed=null;
+    if(!target&&tool==='hoe'&&window.GardenLand&&F.MAPS[S.mapId]?.farm){
+      const d=DIR[S.player.face]||DIR.down,tx=Math.floor(S.player.x/T)+d.x,ty=Math.floor(S.player.y/T)+d.y,t=window.GardenLand.tillable(S,tx,ty);
+      if(!t.ok){if(!repeat){sfx('error');toast(t.why);}return false;}
+      claimed=window.GardenLand.claim(S,tx,ty);
+      if(claimed)target={index:claimed.index,plot:F.activePlots(S)[claimed.index],x:(tx+.5)*T,y:(ty+.5)*T,kind:'plot'};
+    }
+    if(!target){if(!repeat){sfx('error');toast(F.MAPS[S.mapId]?.farm?'바라보는 앞 칸을 괭이로 먼저 갈아 주세요.':'바라보는 방향의 바로 앞 칸에 밭이 있어야 합니다.');}return false;}
+    const r=F.farmAction(S,target.index,tool,seed);
+    if(!r.ok&&claimed)window.GardenLand.unclaim(S,claimed);
+    if(farmFeedback(r,target,tool)){actionCooldown=tool==='seed'?.14:.18;return true;}
     if(!repeat)toast(r.text,'error');return false;
   }
   // 앞에 있는 잔해나 나무를 치운다(X·우클릭과 좌클릭 모두). 치웠으면 true.

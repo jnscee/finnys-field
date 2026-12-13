@@ -1080,6 +1080,7 @@
       c.clearRect(0,0,w,h);c.drawImage(base,0,0);c.save();c.scale(sc,sc);
       (map.solids||[]).forEach(o=>{c.fillStyle=o.kind==='pond'?'#70a0a0':o.kind==='mansion'?'#c6b48b':o.kind==='tree'?'#315b3e':'#8f9877';c.fillRect(o.x*T,o.y*T,o.w*T,o.h*T);});
       if(state.mapId==='garden')(state.plots||[]).forEach(p=>{c.fillStyle=p.crop?'#b7c16c':p.tilled?'#8e7452':'#b39a61';c.fillRect(p.x*T,p.y*T,T,T);});
+      if(this.model?.MAPS?.[state.mapId]?.farm)(state.landPlots||[]).forEach(p=>{if(!p.tilled&&!p.crop)return;c.fillStyle=p.crop?'#b7c16c':'#8e7452';c.fillRect(p.x*T,p.y*T,T,T);});
       c.restore();
       (map.portals||[]).forEach(p=>{rect(c,(p.x+p.w/2)*T*sc-2,(p.y+p.h/2)*T*sc-2,4,4,'#d8c495');});
       ellipse(c,state.player.x*sc,state.player.y*sc,4,4,'#fff0b6');ellipse(c,state.player.x*sc,state.player.y*sc,2,2,'#738e54');

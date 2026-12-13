@@ -16,8 +16,9 @@
   F.UPGRADES.wideHoe = { id: 'wideHoe', name: '넓은 괭이날', cost: 400, materials: { iron: 4, timber: 6 }, maxLevel: 1, description: '괭이질 한 번에 양옆 칸까지 함께 갑니다.' };
   F.UPGRADES.wideWater = { id: 'wideWater', name: '넓은 물뿌리개 주둥이', cost: 400, materials: { iron: 4, fiber: 8 }, maxLevel: 1, description: '물 주기 한 번에 양옆 칸까지 함께 줍니다.' };
   // Equipment keys retain the numeric garden IDs used by existing saves.
-  const bedKey = (p, i) => p?.greenhouse ? 'gh:' + i : i;
+  const bedKey = (p, i) => p?.greenhouse ? 'gh:' + i : p?.land ? 'ld:' + i : i;
   function equipmentPlot(s, key) {
+    if (key.startsWith('ld:')) return s.landPlots?.[key.slice(3)];   // 남쪽 개간지
     return key.startsWith('gh:') ? s.greenhousePlots?.[key.slice(3)] : s.plots[key];
   }
   const primeChance = (s, i) => { const c = ensure(s); return Math.min(.8, .06 + (c.fert[i] ? .34 : 0) + (num(s.skills?.farming) - 1) * .02 + (c.snakeGuard ? .05 : 0)); };
@@ -194,7 +195,7 @@
     sleep(s, notes) {
       const c = ensure(s); let wet = 0;
       for (const i of Object.keys(c.sprinklers)) { const p = equipmentPlot(s, i); if (!p) { delete c.sprinklers[i]; continue; }
-        for (const q of p.greenhouse ? s.greenhousePlots : s.plots) if (q !== p && Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1 && q.tilled && !q.watered) { q.watered = true; wet++; } }
+        for (const q of p.greenhouse ? s.greenhousePlots : p.land ? s.landPlots : s.plots) if (q !== p && Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1 && q.tilled && !q.watered) { q.watered = true; wet++; } }
       if (wet) notes.push(`스프링클러가 ${wet}칸에 물을 주었습니다.`);
     },
     caught(s, fish) {
@@ -222,10 +223,11 @@
         if (im) for (const [i,x,y,h] of props) out.push({x:x*T,y:y*T,draw:g=>H.cell(g,im,woods?1:4,1,i,x*T,y*T,h,.95)});
       }
       for (const [id, [mapId, x, y]] of Object.entries(FSPOTS)) if (mapId === map.id && c.foraged?.[id] !== s.day) out.push({ x: x * T, y: y * T, draw: g => drawTuft(g, x * T, y * T, id, season(s).index) });
-      if (map.id === 'garden' || map.id === 'greenhouse') {
-        const indoor = map.id === 'greenhouse';
-        for (const i of Object.keys(c.sprinklers || {})) { const p = equipmentPlot(s, i); if (p && !!p.greenhouse === indoor) out.push({ x: (p.x + .5) * T, y: (p.y + .8) * T, draw: g => drawSprinkler(g, (p.x + .5) * T, (p.y + .8) * T, now) }); }
-        for (const i of Object.keys(c.fert || {})) { const p = equipmentPlot(s, i); if (p && !!p.greenhouse === indoor) out.push({ x: (p.x + .5) * T, y: (p.y + .05) * T, draw: g => { g.fillStyle = '#4a3524'; for (let k = 0; k < 6; k++) g.fillRect((p.x + .15 + ((k * 37) % 70) / 100) * T, (p.y + .2 + ((k * 53) % 60) / 100) * T, 3, 2); } }); }
+      if (map.id === 'garden' || map.id === 'greenhouse' || map.farm) {
+        // 칸이 놓인 맵에서만 그린다: 온실(gh:), 개간지(ld:), 뒤뜰(번호만).
+        const here = (key, p) => map.farm ? String(key).startsWith('ld:') : map.id === 'greenhouse' ? !!p.greenhouse : !p.greenhouse && !String(key).startsWith('ld:');
+        for (const i of Object.keys(c.sprinklers || {})) { const p = equipmentPlot(s, i); if (p && here(i, p)) out.push({ x: (p.x + .5) * T, y: (p.y + .8) * T, draw: g => drawSprinkler(g, (p.x + .5) * T, (p.y + .8) * T, now) }); }
+        for (const i of Object.keys(c.fert || {})) { const p = equipmentPlot(s, i); if (p && here(i, p)) out.push({ x: (p.x + .5) * T, y: (p.y + .05) * T, draw: g => { g.fillStyle = '#4a3524'; for (let k = 0; k < 6; k++) g.fillRect((p.x + .15 + ((k * 37) % 70) / 100) * T, (p.y + .2 + ((k * 53) % 60) / 100) * T, 3, 2); } }); }
       }
       return out;
     }

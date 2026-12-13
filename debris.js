@@ -7,7 +7,9 @@
   // 한 지역의 채집물이 다른 지역의 생성 한도를 차지하지 않도록 분리한다.
   const AREA = { garden: { cap: CAP, start: START }, woods: { cap: 130, start: 90, ore: 6, night: [16,16,14,9] },
     deepwoods: { cap: 156, start: 108, ore: 7, night: [19,19,17,11] },
-    ruins: { cap: 78, start: 54, ore: 4, night: [9,9,8,5] } };
+    ruins: { cap: 78, start: 54, ore: 4, night: [9,9,8,5] },
+    // 남쪽 개간지(farm-land.js): 처음엔 잡초·돌·잔가지·통나무·바위가 빽빽하고, 밤마다 조금씩 다시 난다.
+    farmland: { cap: 170, start: 150, ore: 0, night: [7,7,6,2], field: true } };
   const mapOf = d => d.m || MAP;
   const KIND = {
     weed: { label: '잡초 뽑기', hits: 1, rp: 0, min: 2, drop: (r) => ({ fiber: r < 35 ? 2 : 1 }), done: '잡초를 뽑았습니다.' },
@@ -92,6 +94,11 @@
   const WOOD_KINDS = ['fern', 'branch', 'stone', 'shroom', 'berry', 'herbp', 'log', 'rock', 'ore', 'weed'];
   function pickKind(s, r, map = MAP) {
     const season = F.getSeason(s).index;
+    if (AREA[map]?.field) {
+      const fw = [[48, 20, 16, 8, 8], [52, 18, 15, 8, 7], [30, 22, 30, 10, 8], [8, 38, 36, 10, 8]][season];
+      let a = 0; for (const [i, k] of ['weed', 'stone', 'branch', 'log', 'rock'].entries()) { a += fw[i]; if (r < a) return k; }
+      return 'weed';
+    }
     if (map !== MAP) {
       // 봄엔 고사리·허브, 여름엔 열매, 가을엔 버섯·잔가지, 겨울엔 돌과 잔가지
       const ww = [[20, 14, 9, 8, 13, 13, 6, 5, 4, 8], [16, 12, 9, 8, 20, 11, 6, 5, 4, 9], [10, 20, 9, 20, 12, 6, 8, 5, 4, 6], [4, 28, 20, 5, 10, 2, 10, 10, 9, 2]][season];
@@ -108,7 +115,7 @@
     const px = s.player.x / T, py = s.player.y / T;
     for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
       const h = hash(s.day, salt, tries) >>> 0, [x, y] = all[h % all.length];
-      if (used.has(x + ',' + y) || (map === MAP && plotNear(s, x, y)) || (s.mapId === map && Math.hypot(px - x, py - y) < 2)) continue;
+      if (used.has(x + ',' + y) || (map === MAP && plotNear(s, x, y)) || (AREA[map]?.field && (s.landPlots || []).some(p => (p.tilled || p.crop) && Math.abs(p.x + .5 - x) < .9 && Math.abs(p.y + .5 - y) < .9)) || (s.mapId === map && Math.hypot(px - x, py - y) < 2)) continue;
       const kind = pickKind(s, (h >>> 8) % 100, map);
       if (map === MAP && kind === 'log' && st.list.filter(d => d.k === 'log' && mapOf(d) === MAP).length >= 3) continue;
       if (map !== MAP && kind === 'ore' && st.list.filter(d => mapOf(d)===map && d.k === 'ore').length >= AREA[map].ore) continue;
