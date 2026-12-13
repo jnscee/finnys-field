@@ -103,9 +103,9 @@
     return { map: loc[0], x, y };
   }
   const stand = (map, x, y) => F.canStand(map, x * T, y * T, 10);
-  const SEAT = /chair|sofa|bench|seat|stool/i, SEAT_LIFT = 22;
+  const SEAT = /chair|sofa|bench|seat|stool/i, SEAT_LIFT = 34;
   // 앉을 자리를 못 찾으면 허공에 앉지 않게 앉는 그림을 쓰지 않는다(서 있는 기본 그림).
-  const actFor = (c, id, slot) => { const a = c.act?.[id] || ''; return a === 'sit' && !slot?.seat ? '' : a; };
+  const actFor = (c, id, slot) => { const a = c.act?.[id] || ''; return a === 'sit' && !slot?.seat && !c.floor?.includes?.(id) ? '' : a; };   // floor: 바닥에 주저앉는 인물(넘어짐 등)
   function place(s, e) {
     const key = `${s.day}:${e.k}:${e.id}:${e.start}`; if (cache[key]) return cache[key];
     const c = condOf(e), cen = center(s, e); if (!cen) return null;
@@ -113,14 +113,14 @@
     // 앉는 동작(sit)은 근처(5칸 안) 빈 의자·소파·벤치에 앉힌다. 발밑은 자리 앞쪽 끝, 얼굴은 자리가 보는 쪽.
     const seats = (F.MAPS[cen.map]?.solids || []).filter(o => SEAT.test(o.kind || '') && !/work/i.test(o.kind || ''))
       // 넓은 자리(소파·벤치·한 쌍의 의자)는 사람 한 명 폭(0.9칸)마다 한 자리씩 나눈다. 발밑은 자리 앞 끝(의자보다 앞에 그려지게),
-      // 그림은 SEAT_LIFT만큼 들어 올려 방석 위에 앉은 것처럼 보이게 한다(liftNow).
-      .flatMap(o => { const n = Math.max(1, Math.round(o.w / .9)); return Array.from({ length: n }, (_, i) => { const x = o.x + o.w * (i + .5) / n, y = o.y + o.h + .03; return { x, y, face: { up: 'up', down: 'down', left: 'left', right: 'right' }[o.facing] || 'down', d: Math.hypot(x - cen.x, y - cen.y) }; }); })
+      // 그림은 SEAT_LIFT만큼 들어 올려 방석 위에 앉은 것처럼 보이게 한다(liftNow). 발밑은 걸어서 닿게 자리 앞 0.26칸(발 반지름보다 멀리).
+      .flatMap(o => { const n = Math.max(1, Math.round(o.w / .9)); return Array.from({ length: n }, (_, i) => { const x = o.x + o.w * (i + .5) / n, y = o.y + o.h + .26; const dx = cen.x - x, dy = cen.y - y; return { x, y, lift: /sofa/i.test(o.kind) ? SEAT_LIFT + 14 : SEAT_LIFT, face: /dining/i.test(o.kind) && Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : 'down', d: Math.hypot(dx, dy) }; }); })   // 탑뷰 의자는 아래를 보고, 식탁 의자만 식탁 쪽을 본다
       .filter(o => o.d <= 5).sort((p, q) => p.d - q.d);
     const seated = {};
     c.who.forEach(id => { if (c.act?.[id] !== 'sit') return; const k = seats.find(q => !q.taken); if (k) { k.taken = true; seated[id] = k; } });
     c.who.forEach((id, i) => {
       const [dx, dy, face] = SLOTS[i % SLOTS.length]; let best = null;
-      if (seated[id]) { const k = seated[id]; used.push({ x: k.x, y: k.y }); out.who[id] = { x: +k.x.toFixed(2), y: +k.y.toFixed(2), face: k.face, seat: true }; return; }
+      if (seated[id]) { const k = seated[id]; used.push({ x: k.x, y: k.y }); out.who[id] = { x: +k.x.toFixed(2), y: +k.y.toFixed(2), face: k.face, seat: true, lift: k.lift }; return; }
       for (let r = 0; r < 4 && !best; r += .25) for (let a = 0; a < 16 && !best; a++) {
         const x = cen.x + dx + Math.cos(a * Math.PI / 8) * r, y = cen.y + dy + Math.sin(a * Math.PI / 8) * r;
         if (stand(cen.map, x, y) && !used.some(u => Math.hypot(u.x - x, u.y - y) < .7)) best = { x, y };
@@ -271,7 +271,7 @@
     const key = s.day + ':' + Math.floor(num(s.minutes));
     if (actMemo.key !== key) {
       const m = {}, lift = {};
-      try { for (const e of activeAt(s, s.minutes)) { const c = condOf(e), p = place(s, e); for (const w of c.who) { if (c.act?.[w]) m[w] = actFor(c, w, p?.who?.[w]); if (p?.who?.[w]?.seat && m[w] === 'sit') lift[w] = SEAT_LIFT; } } } catch (_) {}
+      try { for (const e of activeAt(s, s.minutes)) { const c = condOf(e), p = place(s, e); for (const w of c.who) { if (c.act?.[w]) m[w] = actFor(c, w, p?.who?.[w]); if (p?.who?.[w]?.seat && m[w] === 'sit') lift[w] = p.who[w].lift || SEAT_LIFT; } } } catch (_) {}
       actMemo = { key, map: m, lift };
     }
     return actMemo.map[id] || '';

@@ -201,7 +201,7 @@
       ['ciel', '……이제 분수대 본체를 들었는데.'],
       ['sebastian', '분수 수리를 분수 재건으로 바꾸겠습니다.']
     ]],
-    ['ciel_meyrin_fall', '2층 복도의 낙하', { at: 'hall2way', who: ['ciel', 'meyrin', 'sebastian'], act: { ciel: 'sit', meyrin: 'carry', sebastian: 'carry' }, from: 600, to: 1080 }, [
+    ['ciel_meyrin_fall', '2층 복도의 낙하', { at: 'hall2way', who: ['ciel', 'meyrin', 'sebastian'], act: { ciel: 'sit', meyrin: 'carry', sebastian: 'carry' }, floor: ['ciel'], from: 600, to: 1080 }, [
       ['meyrin', '도, 도련님! 비켜 주십시오요! 수건이 앞을 가렸습니다요!'],
       ['ciel', '……세바스찬.'],
       ['sebastian', '네. 수건, 꽃병, 그리고 꽃병 안의 장미까지 모두 받았습니다.'],
@@ -310,7 +310,7 @@
       ['sebastian', '……책장은 잡았습니다. 책 이백 권은 바닥이 받았군요.'],
       ['meyrin', '커튼은 걸었습니다요! 거꾸로입니다요!']
     ]],
-    ['summer_ice', '얼음 창고', { at: 'packing', who: ['bard', 'tanaka'], act: { bard: 'carry', tanaka: 'sit' }, from: 720, to: 960, season: [1], cool: 8 }, [
+    ['summer_ice', '얼음 창고', { at: 'packing', who: ['bard', 'tanaka'], act: { bard: 'carry', tanaka: 'tea' }, from: 720, to: 960, season: [1], cool: 8 }, [
       ['bard', '얼음이 벌써 반이나 녹았어. 이대로면 셔벗이 물이 돼.'],
       ['tanaka', '호호호. 톱밥을 덮어 두면 사흘은 가지요.'],
       ['bard', '녹으면 다시 얼리면 되잖아. 불로.'],
@@ -388,7 +388,7 @@
       ['bard', '그렇지. 오븐도 결국 작은 대포잖아.'],
       ['meyrin', '[화남] 오븐을 대포라고 생각하시니까 빵이 날아다니는 겁니다요!']
     ]],
-    ['snake_ciel_post', '풋맨의 첫 전언', { at: 'study', who: ['snake', 'ciel', 'sebastian'], act: { snake: 'carry', ciel: 'read', sebastian: 'sit' }, from: 600, to: 960, need: 'snake', rel: { snake: 30 }, cool: 14 }, [
+    ['snake_ciel_post', '풋맨의 첫 전언', { at: 'study', who: ['snake', 'ciel', 'sebastian'], act: { snake: 'carry', ciel: 'sit', sebastian: 'read' }, from: 600, to: 960, need: 'snake', rel: { snake: 30 }, cool: 14 }, [
       ['snake', '……도련님, 손님이 왔어. 라고 오스카가 말했어.'],
       ['ciel', '손님 이름은?'],
       ['snake', '……오스카는 이름까지는 못 들었대.'],

@@ -528,7 +528,7 @@
       }
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
       // 6단계: 생활 동작 그림 assets/life-<인물>-<동작>.webp가 있으면 걷기 그림 대신 쓴다(없으면 아래 걷기 그림과 머리 위 표시)
-      const lifeAct=!isPlayer&&(p.lifeAct||window.GardenNpcLife?.actNow?.(id)),lifeArt=lifeAct&&!p.moving&&window.GardenAssets?.img('life-'+id+'-'+lifeAct);
+      const lifeAct=!isPlayer&&(p.lifeAct||window.GardenNpcLife?.actNow?.(id)),lifeArt=lifeAct&&(!p.moving||(lifeAct==='sit'&&!p.travel))&&window.GardenAssets?.img('life-'+id+'-'+lifeAct);   // 의자에 앉은 사람은 제자리 흔들림(moving)에도 앉은 그림 유지
       if(lifeArt){
         const slow=lifeAct==='sleep'||lifeAct==='window',col=Math.floor(performance.now()/(slow?600:300))%4,h=fit[0];
         ground(17,6);
