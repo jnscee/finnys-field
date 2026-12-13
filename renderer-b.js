@@ -943,6 +943,17 @@
     }
     // The only screen-space lighting pass. A small cached colour ramp avoids
     // blur and leaves the UI, prompts and markers at their designed contrast.
+    // 컬러 밸런스(빛·그림자 효과가 켜져 있을 때): 밝은 영역 블루+, 중간 영역 옐로+, 어두운 영역 블루+.
+    // 화면 전체에 색을 세 번 얹는 가벼운 합성이라 느려지지 않는다.
+    colorBalance(c) {
+      if (!this.presentation.lighting || this.presentation.quality === 'low') return;
+      const W = this.width, H = this.height;
+      c.save(); c.setTransform(1,0,0,1,0,0);
+      c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgb(0,3,14)'; c.fillRect(0,0,W,H);        // 어두운 영역: 블루를 조금 띄운다
+      c.globalCompositeOperation = 'overlay'; c.fillStyle = 'rgb(134,132,118)'; c.fillRect(0,0,W,H);  // 중간 영역: 옐로
+      c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(247,249,255)'; c.fillRect(0,0,W,H); // 밝은 영역: 빨강·초록을 살짝 눌러 블루 쪽으로
+      c.restore();
+    }
     sunlight(c, state) {
       if (!this.presentation.lighting || this.presentation.quality === 'low') return;
       const weather = state.weather === 'rain' || this.presentation.atmosphere === 'frost';
@@ -2083,6 +2094,7 @@
       this.forestApron(c,map);
       this.companionEffects(c,npcs);
       this.sunlight(c, state);
+      this.colorBalance(c);
       const focusStart=measuring?performance.now():0;
       this.edgeFocus(c,visual,player,npcs);
       c=this.focusForeground(c);
