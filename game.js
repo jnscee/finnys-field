@@ -1920,32 +1920,52 @@
   function playTimeText(ms){const m=Math.floor((+ms||0)/60000),h=Math.floor(m/60);return h?`${h}시간 ${m%60}분`:`${m}분`;}
   function savedDate(value){
     if(!value||!Number.isFinite(Date.parse(value)))return '저장 시각 없음';
-    return new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}).format(new Date(value));
+    return new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Seoul'}).format(new Date(value));
   }
-  // 저장 슬롯 정보: 날짜를 크게, 나머지는 아이콘이 붙은 작은 칸으로 나눠 한눈에 읽히게 한다.
-  function saveSlotInfo(s,record,auto){
-    const M=n=>window.msIcon?.(n)||'',season=F.getSeason(s),m=s.minutes||0,clock=`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(Math.floor(m%60)).padStart(2,'0')}`;
-    const total=Object.keys(F.QUESTS).length,pct=total?Math.round(s.questsDone/total*100):0;
-    const tile=(ic,label,value,extra='')=>`<div class="slot-stat"><span class="slot-stat-icon">${M(ic)}</span><span class="slot-stat-text"><small>${label}</small><b>${value}</b>${extra}</span></div>`;
-    return `<div class="slot-info"><div class="slot-date"><strong>${season.year}년 <em class="slot-season season-${season.index??0}">${esc(season.name)}</em> ${season.day}일</strong><span class="slot-clock">${M('schedule')}${clock}</span></div>`
-      +`<div class="slot-stats">${tile('star','레벨',`Lv. ${s.level}`)}${tile('paid','소지금',coin(s.gold))}${tile('location_on','있는 곳',esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원'))}`
-      +`${tile('schedule','플레이 시간',playTimeText(s.playMs))}${tile('task_alt','완료 의뢰',`${s.questsDone} / ${total}`,`<i class="slot-bar"><i style="width:${pct}%"></i></i>`)}${tile('potted_plant','재배 중',`${s.cropCount}칸`)}</div>`
-      +`<div class="save-slot-time">${M('save')}${record.recovered?'이전 자동 저장으로 복구 · ':'마지막 저장 '}${esc(savedDate(record.savedAt))}${auto&&s.saveSlotId?` · 슬롯 ${s.saveSlotId}에서 플레이`:''}</div></div>`;
+  const slotIcon=name=>window.msIcon?.(name)||'';
+  function saveSlotInfo(s){
+    const season=F.getSeason(s),m=s.minutes||0;
+    const clock=`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(Math.floor(m%60)).padStart(2,'0')}`;
+    const stat=(label,value)=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
+    return `<div class="slot-portrait" aria-hidden="true"><div class="portrait finnian face"></div><span>Lv. ${esc(s.level)}</span></div>
+      <div class="slot-when">
+        <strong class="slot-date">${season.year}년 차 <em class="season-${season.index}">${esc(season.name)}</em> ${season.day}일</strong>
+        <span class="slot-clock">${slotIcon('schedule')}${clock}</span>
+        <span class="slot-location">${slotIcon('location_on')}${esc(F.MAPS[s.mapId]?.shortName||'뒤뜰 정원')}</span>
+      </div>
+      <dl class="slot-stats" aria-label="진행 정보">
+        ${stat('소지금',coin(s.gold))}${stat('플레이 시간',playTimeText(s.playMs))}
+        ${stat('완료 의뢰',`${s.questsDone} / ${Object.keys(F.QUESTS).length}`)}${stat('재배 중',`${s.cropCount}칸`)}
+      </dl>`;
   }
-  function slotCard(record,mode,readonly=false){
-    const ready=record.status==='ready',empty=record.status==='empty',auto=record.id==='auto',s=record.summary;
+  function slotCard(record,mode,readonly=false,latest=false){
+    const ready=record.status==='ready',empty=record.status==='empty',auto=record.id==='auto';
     const current=started&&!auto&&S.saveSlotId===record.id;
+    const label=esc(record.label),id=record.id,kind=auto?'load':mode;
+    const action={load:'불러오기',save:'여기에 저장',new:'새 게임 시작',import:'가져오기'}[kind];
+    const glyph={load:'play_arrow',save:'save',new:'potted_plant',import:'folder_open'}[kind];
     let actions='';
-    if(!readonly){
-      if(auto){actions=`<button class="small-btn" data-slot-load="auto" aria-label="자동 저장 불러오기" ${ready?'':'disabled'}>불러오기</button>`;}
-      else if(mode==='save')actions=`<button class="primary" data-slot-save="${record.id}" ${record.status==='unavailable'?'disabled':''}>이 슬롯에 저장</button>`;
-      else if(mode==='new')actions=`<button class="primary" data-slot-new="${record.id}" ${record.status==='unavailable'?'disabled':''}>여기에 새 게임</button>`;
-      else if(mode==='import')actions=`<button class="primary" data-slot-import="${record.id}" ${record.status==='unavailable'?'disabled':''}>이 슬롯으로 가져오기</button>`;
-      else actions=`<button class="primary" data-slot-load="${record.id}" ${ready?'':'disabled'}>${ready?'불러오기':empty?'빈 슬롯':'읽을 수 없음'}</button>`;
-      if(ready)actions+=`<button class="small-btn" data-slot-export="${record.id}">파일 내보내기</button>`;
+    if(!readonly && record.status!=='unavailable' && (ready||kind!=='load')){
+      actions=`<div class="save-slot-actions">
+        <button class="primary" data-slot-${kind}="${id}" aria-label="${label} ${action}">${slotIcon(glyph)}${action}</button>
+        ${ready?`<button class="small-btn" data-slot-export="${id}" aria-label="${label} 파일 내보내기">${slotIcon('download')}파일 내보내기</button>`:''}
+      </div>`;
     }
-    const body=ready?saveSlotInfo(s,record,auto):empty?`<p class="save-slot-meta">${auto?'플레이를 시작하면 최근 진행을 자동으로 저장합니다.':'아직 저장된 진행이 없습니다.'}</p>`:`<p class="save-slot-meta">${record.status==='corrupt'?'저장 내용을 읽을 수 없습니다. 다른 슬롯은 계속 사용할 수 있습니다.':'브라우저 저장 공간에 접근할 수 없습니다.'}</p>`;
-    return `<article class="save-slot-card ${empty?'empty':''} ${current?'current':''} ${auto?'autosave':''} ${record.status==='corrupt'?'corrupt':''}"><div class="save-slot-portrait ${ready?'portrait finnian face':''}" aria-hidden="true">${ready?'':icon(auto?'save':'seed')}</div><div class="save-slot-body"><div class="save-slot-topline"><span class="save-slot-number">${auto?'AUTO':String(record.id).padStart(2,'0')}</span><h3 class="save-slot-name">${esc(record.label)}</h3>${current?'<span class="save-current-badge">현재 슬롯</span>':''}</div>${body}</div>${actions?`<div class="save-slot-actions">${actions}</div>`:''}</article>`;
+    const message=empty?(auto?'아직 자동 저장이 없습니다.':'빈 슬롯'):record.status==='corrupt'?'저장 내용을 읽을 수 없습니다.':'저장 공간에 접근할 수 없습니다.';
+    const origin=auto&&record.summary?.saveSlotId?`<span class="slot-origin">슬롯 ${record.summary.saveSlotId}</span>`:'';
+    const body=ready?saveSlotInfo(record.summary):`<p class="slot-message">${empty?slotIcon('potted_plant'):''}${message}</p>`;
+    return `<article class="save-slot-card ${ready?'filled':empty?'empty':'corrupt'} ${current?'current':''} ${auto?'autosave':''}" aria-labelledby="slot-name-${id}">
+      <div class="slot-head"><div class="slot-identity">
+        <h3 id="slot-name-${id}">${auto?label:`슬롯 ${id}`}</h3>
+        ${current?'<span class="slot-flag">현재 슬롯</span>':''}
+        ${latest?'<span class="slot-flag">최근 저장</span>':''}
+        ${ready?`<span class="slot-level">레벨 ${esc(record.summary.level)}</span>`:''}
+      </div>
+      ${ready?`<div class="slot-saved">${record.recovered?'<strong>이전 자동 저장으로 복구</strong>':''}
+        <span>저장 시각 <time datetime="${esc(record.savedAt)}">${esc(savedDate(record.savedAt))}</time></span>${origin}
+      </div>`:''}</div>
+      ${body}${actions}
+    </article>`;
   }
   function openSaveMenu(mode=started?'save':'load'){
     if(transition){toast('지역 이동이 끝난 뒤 저장 메뉴를 열어 주세요.');return;}
@@ -1955,10 +1975,19 @@
     if(mode!=='import')pendingImport=null;
     const records=F.getSaveSlots(),manual=records.filter(r=>r.type==='manual'),auto=records.find(r=>r.id==='auto');
     const title={save:'저장할 슬롯 선택',load:'저장된 게임 불러오기',new:'새 게임 · 슬롯 선택',import:'가져올 슬롯 선택'}[mode];
-    const intro=mode==='save'?'현재 진행을 남길 슬롯을 선택하세요. 수동 저장은 자동 저장과 별도로 유지됩니다.':mode==='new'?'새 게임을 시작할 슬롯을 선택하세요. 내용이 있는 슬롯은 덮어쓰기 전에 다시 확인합니다.':mode==='import'?`가져온 파일: ${pendingImport.name}. 저장할 슬롯을 선택하세요.`:'수동 저장 시점이나 가장 최근 자동 저장을 골라 이어 할 수 있습니다.';
-    const tabs=`<div class="save-menu-tabs">${started?`<button data-save-mode="save" class="${mode==='save'?'active':''}">저장</button>`:''}<button data-save-mode="load" class="${mode==='load'?'active':''}">불러오기</button>${!started?`<button data-save-mode="new" class="${mode==='new'?'active':''}">새 게임</button>`:''}</div>`;
+    const visible=auto&&mode!=='new'&&mode!=='import'?[...manual,auto]:manual;
+    const latest=visible.filter(r=>r.status==='ready').sort((a,b)=>Date.parse(b.savedAt)-Date.parse(a.savedAt))[0];
+    const tab=(id,name)=>`<button data-save-mode="${id}" aria-pressed="${mode===id}" class="${mode===id?'active':''}">${name}</button>`;
+    const tabs=`<div class="save-menu-tabs" role="group" aria-label="저장 메뉴">${started?tab('save','저장'):''}${tab('load','불러오기')}${started?'':tab('new','새 게임')}</div>`;
     const summary=started?`<div class="save-summary"><span class="save-current-badge">현재 진행</span><strong>${esc(saveSummary(S))}</strong><span>Lv. ${S.player.level} · ${coin(S.gold)} · ${esc(F.getRoom(S)?.name||map().shortName)}</span></div>`:'';
-    openModal('saves',title,`${tabs}<div class="save-screen-head"><p>${esc(intro)}</p></div>${mode==='new'?'<label class="skip-tutorial"><input id="skipTutorial" type="checkbox">튜토리얼 건너뛰고 바로 밭으로</label>':''}${summary}<div class="save-slot-list">${manual.map(r=>slotCard(r,mode)).join('')}${auto&&mode!=='new'&&mode!=='import'?slotCard(auto,mode):''}</div><div class="save-import-row"><p>이 브라우저에 저장됩니다. 다른 기기로 옮길 때는 저장 파일을 내보내고 가져오세요.</p><button class="small-btn" data-command="import">저장 파일 가져오기</button>${started?'<button class="small-btn" data-command="export">현재 진행 내보내기</button>':''}</div><input id="saveImport" class="hidden" type="file" accept="application/json,.json">`);
+    openModal('saves',title,`${tabs}
+      ${mode==='import'?`<p class="notice">가져올 파일 · ${esc(pendingImport.name)}</p>`:''}
+      ${mode==='new'?'<label class="skip-tutorial"><input id="skipTutorial" type="checkbox">튜토리얼 건너뛰고 바로 밭으로</label>':''}
+      ${summary}
+      <div class="save-slot-list">${visible.map(r=>slotCard(r,mode,false,r===latest)).join('')}</div>
+      <div class="save-import-row"><button class="small-btn" data-command="import">${slotIcon('folder_open')}저장 파일 가져오기</button>
+        ${started?`<button class="small-btn" data-command="export">${slotIcon('download')}현재 진행 내보내기</button>`:''}
+      </div><input id="saveImport" class="hidden" type="file" accept="application/json,.json">`);
   }
   function requestSlotAction(kind,id){
     if(transition)return;
@@ -3302,7 +3331,13 @@
       return;
     }
     if(d.presentation)return setPresentationOption(d.presentation);
-    if(d.saveMode){sfx('tab');return openSaveMenu(d.saveMode);}
+    if(d.saveMode){
+      if(d.saveMode!==saveMenuMode){
+        sfx('tab');openSaveMenu(d.saveMode);
+        $('modalContent').querySelector('[data-save-mode][aria-pressed="true"]')?.focus({preventScroll:true});
+      }
+      return;
+    }
     if(d.slotSave)return requestSlotAction('save',d.slotSave);
     if(d.slotLoad)return requestSlotAction('load',d.slotLoad);
     if(d.slotNew)return requestSlotAction('new',d.slotNew);

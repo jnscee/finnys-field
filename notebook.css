@@ -644,34 +644,202 @@ html.web-fullscreen #hud.ac .ac-phone,html.web-fullscreen #hud .quest-panel {rig
 #dialogueMeta .hearts i{font-size:15px}
 .hh-meter .hearts{margin-right:8px}
 
-/* 저장 슬롯: 피니안 얼굴 + 날짜를 크게 + 아이콘 정보 칸(읽기 쉬운 큰 글씨, 진한 글자색) */
-#modal .save-slot-card .save-slot-portrait.face{width:88px;height:88px;border-radius:50%;overflow:hidden;position:relative;background-color:#ffe5a3;background-image:url('assets/dialogue-portraits.webp');background-size:560% auto;background-position:10.3% 0;background-repeat:no-repeat;box-shadow:inset 0 0 0 3px #f8ce74}
-#modal .save-slot-card{grid-template-columns:88px minmax(0,1fr) 190px}
-#modal .save-confirm .save-slot-card{grid-template-columns:88px minmax(0,1fr)}
-#modal .save-slot-name{font-size:1.2rem;color:#3b2f1f}
-#modal .slot-info{display:grid;gap:10px;margin-top:4px}
-#modal .slot-date{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
-#modal .slot-date strong{font-size:1.35rem;line-height:1.2;color:#3b2f1f}
-#modal .slot-season{font-style:normal;padding:0 .3em;border-radius:6px}
-#modal .slot-season.season-0{background:#dff3cf;color:#2d6a2a}
-#modal .slot-season.season-1{background:#d4eff2;color:#1f6170}
-#modal .slot-season.season-2{background:#fde1c8;color:#8a4413}
-#modal .slot-season.season-3{background:#e3e8f6;color:#3a4c80}
-#modal .slot-clock{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#f3ead4;color:#3b2f1f;font-size:1.05rem;font-weight:700}
-#modal .slot-clock .ms-icon{width:18px;height:18px;fill:#6d5f49}
-#modal .slot-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#modal .slot-stat{display:flex;align-items:center;gap:9px;min-width:0;padding:8px 10px;border-radius:12px;background:#fbf4e2;border:1.5px solid #ecdcb6}
-#modal .slot-stat-icon{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e3efd9}
-#modal .slot-stat-icon .ms-icon{width:20px;height:20px;fill:#2f6650}
-#modal .slot-stat-text{display:grid;min-width:0;line-height:1.25}
-#modal .slot-stat-text small{font-size:.85rem;color:#6d5f49;font-weight:600;white-space:nowrap}
-#modal .slot-stat-text b{font-size:1.05rem;color:#2b2319;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#modal .slot-bar{display:block;height:6px;margin-top:4px;border-radius:999px;background:#eadfc4;overflow:hidden}
-#modal .slot-bar>i{display:block;height:100%;background:#3f8f6a;border-radius:inherit}
-#modal .slot-info .save-slot-time{display:flex;align-items:center;gap:6px;margin:0;font-size:.9rem;color:#6d5f49}
-#modal .slot-info .save-slot-time .ms-icon{width:16px;height:16px;fill:#8a7a5c}
-@media(max-width:900px){#modal .slot-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#modal .save-slot-card{grid-template-columns:72px minmax(0,1fr) 160px}#modal .save-slot-card .save-slot-portrait.face{width:72px;height:72px}}
-@media(max-width:640px){#modal .save-slot-card,#modal .save-confirm .save-slot-card{grid-template-columns:60px minmax(0,1fr)}#modal .save-slot-card .save-slot-portrait.face{width:60px;height:60px}#modal .slot-date strong{font-size:1.15rem}#modal .slot-stat{padding:6px 8px;gap:7px}#modal .slot-stat-icon{width:28px;height:28px}}
+/* 저장 수첩. 제목과 날짜는 주아, 서로 비교하는 기록은 본문용 글꼴을 쓴다. */
+#modal:is([data-view="saves"],[data-view="saveconfirm"]) {
+  --slot-type:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --slot-ink:#34291f;
+  --slot-green:#28573f;
+  --slot-line:#e0d5bc;
+}
+#modal:is([data-view="saves"],[data-view="saveconfirm"]) .modal-card {
+  padding-left:max(38px,calc(var(--gutter) + 20px));
+}
+#modal:is([data-view="saves"],[data-view="saveconfirm"]) .modal-card > header {
+  margin-bottom:10px;
+  padding-right:calc(var(--gutter) + 2px);
+}
+#modal:is([data-view="saves"],[data-view="saveconfirm"]) #closeModal {
+  width:44px;height:44px;flex:none;transform:none;
+}
+#modal[data-view="saveconfirm"] .modal-card {
+  max-height:calc(100dvh - 32px)!important;
+}
+#modal[data-view="saveconfirm"] .modal-card > header {padding-right:62px}
+#modal[data-view="saves"] .save-menu-tabs {
+  gap:6px;margin-bottom:12px;border-bottom-color:#46755b;
+}
+#modal[data-view="saves"] .save-menu-tabs button {
+  --button:#efe5cb;--text:#53412a;
+  min-height:44px;min-width:7rem;padding:7px 18px;
+  font-size:1.125rem;box-shadow:none;border:1px solid #dacaa7;border-bottom:none;
+}
+#modal[data-view="saves"] .save-menu-tabs button.active {
+  --button:var(--slot-green);--text:#fffdf3;
+  border-color:var(--slot-green);transform:none;
+}
+#modal:is([data-view="saves"],[data-view="saveconfirm"]) :focus-visible {
+  outline:3px solid #125c77;outline-offset:2px;
+}
+#modal :is(.save-slot-list,.save-confirm) {container-type:inline-size}
+#modal .save-slot-list {gap:10px;grid-template-columns:minmax(0,1fr)}
+#modal .save-slot-list .save-slot-card,#modal .save-confirm .save-slot-card {
+  --slot-accent:var(--slot-green);--slot-bg:#e3efdc;
+  display:grid;grid-template-columns:88px minmax(0,1fr) 164px;
+  grid-template-areas:"face id actions" "face when actions" "face stats actions";
+  column-gap:18px;row-gap:6px;align-items:center;min-width:0;
+  padding:13px 18px 14px;border:1px solid #d7c59e;border-radius:14px;
+  background:#fffdf6;box-shadow:0 2px 0 #e2d4b6;
+  color:var(--slot-ink);font:500 1rem/1.4 var(--slot-type);
+  font-variant-numeric:tabular-nums;
+}
+#modal .save-slot-list .save-slot-card.autosave {--slot-accent:#24556a;--slot-bg:#dbeff2}
+#modal .save-slot-list .save-slot-card.current {border-color:#427250;box-shadow:inset 0 0 0 1px #427250,0 2px 0 #d5cdb1}
+#modal .save-slot-card .ms-icon,#modal .save-import-row .ms-icon {
+  flex:none;width:1.2em;height:1.2em;fill:currentColor;pointer-events:none;
+}
+#modal .slot-head {grid-area:id;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+#modal .slot-identity {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0}
+#modal .slot-identity h3 {
+  margin:0;padding:3px 10px;border-radius:6px;background:var(--slot-bg);
+  color:var(--slot-accent);font:700 1rem/1.3 var(--slot-type);
+}
+#modal .slot-flag {font-size:.875rem;font-weight:700;color:var(--slot-accent)}
+#modal .slot-flag::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 5px 2px 0;background:currentColor}
+#modal .slot-portrait {grid-area:face;display:grid;justify-items:center;align-content:center}
+#modal .slot-portrait .face {
+  width:84px;aspect-ratio:1;height:auto;position:relative;border-radius:50%;overflow:hidden;
+  background:#ffe5a3 url('assets/dialogue-portraits.webp') 10.3% 0 / 560% auto no-repeat;
+  box-shadow:inset 0 0 0 3px #f2c567;
+}
+#modal .slot-portrait span {
+  margin-top:-7px;z-index:1;padding:2px 12px;background:var(--slot-accent);color:#fff;
+  border:2px solid #fffdf6;border-radius:16px;font-weight:700;font-size:.9375rem;
+}
+#modal .slot-level {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#modal .slot-when {
+  grid-area:when;display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;
+  color:var(--slot-ink);min-width:0;
+}
+#modal .slot-date {color:var(--slot-ink);font:400 1.55rem/1.35 var(--round)}
+#modal .slot-date em {font-style:normal;color:#2c6437}
+#modal .slot-date .season-1 {color:#156571}
+#modal .slot-date .season-2 {color:#a14615}
+#modal .slot-date .season-3 {color:#3b5492}
+#modal :is(.slot-clock,.slot-location) {display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:1.125rem}
+#modal :is(.slot-clock,.slot-location) .ms-icon {color:var(--slot-accent)}
+#modal .slot-location {border-left:1px solid #cabb9a;padding-left:14px}
+#modal .slot-saved {
+  justify-self:end;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;
+  color:#61543f;font-size:.9375rem;
+}
+#modal .slot-saved strong {font-weight:700;color:#893c1c}
+#modal .slot-saved time {margin-left:3px;color:#49402f}
+#modal .slot-origin {padding-left:8px;border-left:1px solid #cabb9a;color:var(--slot-accent);font-weight:700}
+#modal .slot-stats {
+  grid-area:stats;display:grid;grid-template-columns:1.15fr 1.2fr 1fr .82fr;
+  margin:1px 0 0;padding:9px 0 0;border-top:1px solid var(--slot-line);
+}
+#modal .slot-stats div {min-width:0}
+#modal .slot-stats div+div {border-left:1px solid var(--slot-line);padding-left:clamp(10px,2cqi,20px)}
+#modal .slot-stats dt {font-size:.9375rem;color:#66553e}
+#modal .slot-stats dd {font-weight:700;font-size:1.125rem;margin:0;line-height:1.35}
+#modal .save-slot-actions {grid-area:actions;gap:9px}
+#modal .save-slot-actions button,#modal .save-import-row button {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:6px 9px;font-size:1rem;min-width:0;
+}
+#modal .save-slot-actions button.primary {
+  --button:#346648;--under:#224a35;min-height:46px;
+  font-size:1.125rem;box-shadow:0 3px 0 var(--under);
+}
+#modal .save-slot-actions button[data-slot-export] {
+  --button:#fffdf5;--text:#56412d;box-shadow:none;border:1px solid #c6b48e;
+  font:700 .9375rem/1.3 var(--slot-type);
+}
+#modal .save-slot-list .save-slot-card:not(.filled),#modal .save-confirm .save-slot-card:not(.filled) {
+  grid-template-columns:auto minmax(0,1fr) 164px;grid-template-areas:"id message actions";
+  padding-block:9px;min-height:52px;border-style:dashed;border-color:#c8b795;
+  box-shadow:none;background:#fcf8eb;
+}
+#modal .save-slot-card.empty .slot-identity h3 {background:transparent;color:#665741}
+#modal .save-slot-card .slot-message {
+  grid-area:message;display:flex;align-items:center;gap:7px;margin:0;
+  font:500 1rem/1.4 var(--slot-type);color:#685944;
+}
+#modal .save-slot-card.corrupt .slot-message {color:#8c371f;font-weight:700}
+#modal .save-slot-list .save-slot-card.empty:not(:has(.save-slot-actions)) {
+  grid-template-columns:auto 1fr;grid-template-areas:"id message"
+}
+
+/* 카드 너비를 기준으로 확인 창과 화면 확대에도 같은 순서로 줄바꿈한다. */
+@container (max-width: 50rem) {
+  #modal .save-slot-list .save-slot-card {
+    grid-template-columns:72px minmax(0,1fr) 146px;column-gap:12px;
+    padding:12px;
+  }
+  #modal .slot-portrait .face {width:70px}
+  #modal .slot-when {column-gap:9px}
+  #modal .slot-location {padding-left:9px}
+  #modal .slot-date {font-size:1.38rem}
+  #modal :is(.slot-clock,.slot-location) {font-size:1.05rem}
+}
+@container (max-width: 40rem) {
+  #modal .save-slot-list .save-slot-card,#modal .save-confirm .save-slot-card {
+    grid-template-columns:70px minmax(0,1fr);
+    grid-template-areas:"face id" "face when" "stats stats" "actions actions";
+    column-gap:10px;row-gap:7px;padding:12px;
+  }
+  #modal .save-slot-list .save-slot-card:not(.filled),#modal .save-confirm .save-slot-card:not(.filled) {
+    grid-template-columns:auto 1fr;grid-template-areas:"id message" "actions actions";
+  }
+  #modal .save-slot-card .save-slot-actions {
+    display:flex;flex-direction:row;align-items:stretch;gap:8px;margin-block:4px 2px;
+  }
+  #modal .save-slot-card .save-slot-actions button {flex:1;width:auto;padding:6px}
+  #modal .save-slot-card .save-slot-actions button.primary {font-size:1.0625rem}
+  #modal .save-slot-list .save-slot-card.empty:not(:has(.save-slot-actions)) {min-height:46px}
+  #modal .slot-stats dd {font-size:1.0625rem}
+}
+@container (max-width: 30rem) {
+  #modal .save-slot-list .save-slot-card.filled,#modal .save-confirm .save-slot-card.filled {
+    grid-template-columns:60px minmax(0,1fr);
+    grid-template-areas:"face id" "face when" "saved saved" "stats stats" "actions actions";
+    gap:5px 10px;
+  }
+  #modal .slot-portrait .face {width:60px}
+  #modal .slot-portrait span {font-size:.875rem;padding-inline:7px;margin-top:-4px}
+  #modal .slot-date {font-size:1.25rem}
+  #modal .slot-when {column-gap:8px}
+  #modal .slot-location {width:100%;border:0;padding:0}
+  #modal .filled .slot-head {display:contents}
+  #modal .slot-identity {grid-area:id}
+  #modal .slot-saved {grid-area:saved;justify-self:start;margin-top:4px}
+  #modal .slot-stats {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 0}
+  #modal .slot-stats div:nth-child(odd) {padding-left:0;border-left:none}
+  #modal .slot-stats div {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px}
+  #modal .slot-stats dt {font-size:.875rem}
+  #modal .slot-stats dd {font-size:1rem}
+}
+@container (max-width: 21rem) {
+  #modal .slot-stats div {display:block}
+  #modal .slot-clock,#modal .slot-location {font-size:1rem;gap:3px}
+  #modal .save-slot-card .save-slot-actions button {gap:3px}
+  #modal .save-slot-actions button[data-slot-export] {font-size:.875rem}
+}
+@container (max-width: 18rem) {
+  #modal .save-slot-card .save-slot-actions {flex-direction:column}
+  #modal .save-slot-list .save-slot-card.filled,#modal .save-confirm .save-slot-card.filled {padding:10px}
+}
+@media (max-height:550px) {
+  #modal[data-view="saves"] .modal-card > header {padding-block:4px;margin-bottom:4px}
+  #modal[data-view="saves"] .save-menu-tabs {margin-bottom:8px}
+}
+@media (max-width:480px) {
+  #modal[data-view="saves"] .save-menu-tabs button {flex:1;min-width:0;padding-inline:6px}
+  #modal[data-view="saves"] .modal-card > header::after {display:none}
+  #modal:is([data-view="saves"],[data-view="saveconfirm"]) .modal-card > header {padding-left:var(--gutter)}
+  #modal[data-view="saves"] .save-import-row button {flex:1 1 auto}
+}
 
 /* 가방 위쪽 무기 줄: 만든 무기를 바로 손에 든다 */
 #modal .weapon-strip{margin:0 0 10px;padding:8px 10px;border-radius:12px;background:#f6eedb;border:1.5px solid #e4d3ab}
