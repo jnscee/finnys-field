@@ -1133,7 +1133,9 @@
   ];
   // 장면 결과를 대사로 보여 준다. 결과에 choices가 있으면 마지막 줄 뒤에 고를 수 있다.
   function playScene(npc,r){
-    const done=()=>{if(r.text)toast(r.text,'good');if(r.ending)window.GardenContent.playEnding(S);else if(r.panel)openPanel(r.panel);else openNPC(npc);};
+    const done=()=>{if(r.text)toast(r.text,'good');if(r.ending)window.GardenContent.playEnding(S);else if(r.panel)openPanel(r.panel);
+      else if(r.reopen){const ev=(window.GardenContent?.npcScenes(S,npc)||[]).find(e=>e.title===r.reopen),x=ev?.start();if(x?.ok&&x.lines?.length){playScene(npc,x);presentChoices();}else openNPC(npc);}   // 같은 목록으로 돌아간다
+      else{openNPC(npc);if(r.backTo){const c=dialogue?.choices?.find(c=>c.text===r.backTo);if(c){c.run();}}}};   // 한 단계 위 목록으로
     if(!r.lines?.length){done();return;}
     const picks=(r.choices||[]).map(c=>({text:c.title,run:()=>{const x=c.start();if(!x.ok){toast(x.text,'error');openNPC(npc);return;}updateHUD(true);miniDirty=true;playScene(npc,x);}}));
     showDialogue(npc,r.lines,picks.length?null:done,picks,{sceneTitle:r.sceneTitle});
@@ -3160,7 +3162,8 @@
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','KeyW','KeyA','KeyS','KeyD','KeyC','KeyX','KeyE','KeyF'].includes(e.code)&&started&&!modalType&&!dialogue)e.preventDefault();
     if(e.code==='Escape'||e.code==='KeyE'){
       e.preventDefault();if(e.repeat)return;
-      if(dialogue){if(e.code==='Escape'){const done=dialogue.cancel||dialogue.done;dlgEndAt=performance.now();dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();syncMusic();if(!modalType)focusWorld();}return;}
+      if(dialogue){if(e.code==='Escape'){if($('dialogue').dataset.phase==='choices'){goBack();return;}   // 선택지에서는 한 단계씩 뒤로
+        const done=dialogue.cancel||dialogue.done;dlgEndAt=performance.now();dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();syncMusic();if(!modalType)focusWorld();}return;}
       if(modalType)closeModal();else if(started)(e.code==='Escape'?openPause():openBag());return;
     }
     if(dialogue){

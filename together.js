@@ -323,7 +323,7 @@
   function answer(s, npc, lines, title) {
     const so = social(s); let text = '';
     if (so.asked[npc] !== s.day) { so.asked[npc] = s.day; if (rel(s, npc)) text = `${NAME[npc]}${josa(NAME[npc], '과', '와')} 이야기했습니다 · 친밀도가 올랐습니다`; F.save(s); }
-    return ok(text, { lines, sceneTitle: title });
+    return ok(text, { lines, sceneTitle: title, reopen: '물어보기' });   // 답을 들은 뒤 다시 물어보기 목록으로
   }
   const lastAsk = {};
   function ask(s, npc) {
@@ -333,15 +333,17 @@
       const pickNew = (key, list) => { const last = lastAsk[npc + key]; let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === last) i = (i + 1) % list.length; lastAsk[npc + key] = i; return list[i]; };
       const M = window.AskMore || {};   // ask-more.js의 추가 대사
       const selfPool = [...SELF[npc].filter((_, i) => relNow >= i * 20), ...[...(SELF_MORE[npc] || []), ...(M.self?.[npc] || [])].filter(([need]) => relNow >= need).map(([, l]) => l)];
+      const talkPool = [...selfPool.map(l => [l, `${NAME[npc]} 이야기`]),
+        ...Object.entries(OTHERS[npc]).flatMap(([who, lines]) => [lines, ...(M.others?.[npc]?.[who] || [])].map(l => [l, `${NAME[who]} 이야기`]))];
       const slot = s.minutes >= 1020 ? 2 : s.weather === 'rain' ? 1 : 0;
       const todayPool = [TODAY[npc][slot], ...(TODAY_MORE[npc]?.[slot] || []), ...(M.today?.[npc]?.[slot] || [])];
       const choices = [
         { title: '오늘은 어때요?', start: () => answer(s, npc, [P + '오늘은 어때요?', pickNew('today' + slot, todayPool)], '오늘 이야기') },
-        { title: `${CALL[npc]} 이야기`, start: () => answer(s, npc, pickNew('self', selfPool), `${NAME[npc]} 이야기`) },
+        // 「이런저런 이야기」: 자기 이야기와 저택 사람들 이야기(예전의 「○○은 어때요?」)를 한데 섞어 무작위로.
+        { title: '이런저런 이야기', start: () => { const [lines, title] = pickNew('talk', talkPool); return answer(s, npc, lines, title); } },
         ...(ABOUT_ME[npc] ? [{ title: '저는 어때요?', start: () => answer(s, npc, pickNew('me', [...ABOUT_ME[npc], ...(M.me?.[npc] || [])]), '피니안 이야기') }] : []),
         ...(WORRY[npc] ? [{ title: '요즘 고민 있어요?', start: () => answer(s, npc, pickNew('worry', [...WORRY[npc], ...(M.worry?.[npc] || [])]), '고민 이야기') }] : []),
-        ...Object.entries(OTHERS[npc]).map(([who, lines]) => ({ title: `${CALL[who]}${josa(CALL[who], '은', '는')} 어때요?`, start: () => answer(s, npc, pickNew('o-' + who, [lines, ...(M.others?.[npc]?.[who] || [])]), `${NAME[who]} 이야기`) })),
-        { title: '그만 묻기', start: () => ok('', { lines: [] }) }
+        { title: '뒤로가기', start: () => ok('', { lines: [], backTo: '함께하기' }) }
       ];
       return ok('', { lines: [PROMPT[npc]], choices });
     } };
