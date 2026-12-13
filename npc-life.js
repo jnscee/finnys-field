@@ -281,9 +281,12 @@
         return ok('', { sceneTitle: titleOf(e), lines: toLines(j.lines), choices: j.choices.map(([t, rel, reply]) => ({ title: t, start: () => {
           const got = [];
           // 친밀도는 기존 하루 상한 규칙(daily.js)을 그대로 따른다
-          for (const [k, v] of Object.entries(rel || {})) { s.relationships[k] = Math.max(0, Math.min(100, num(s.relationships[k]) + v)); got.push(NAME(k)); }
+          for (const [k, v] of Object.entries(rel || {})) { let d;
+            if (k in (s.relationships || {})) d = F.AFFINITY.award(s, k, v);
+            else if (G.GUESTS?.[k]) { const c = s.content, g = (c.guests ||= {})[k] ||= {}; const b = Number(g.rel) || 0; d = F.AFFINITY.gain(b, v); g.rel = Math.round((b + d) * 100) / 100; }
+            else continue; got.push(`${NAME(k)} ${F.AFFINITY.text(d)}`); }
           F.save(s);
-          return ok(got.length ? `친밀도가 올랐습니다 · ${got.join(' · ')}` : '', { sceneTitle: titleOf(e), lines: toLines(reply) });
+          return ok(got.length ? got.join(' · ') : '', { sceneTitle: titleOf(e), lines: toLines(reply) });
         } })) });
       } });
     }

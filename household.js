@@ -334,7 +334,7 @@
       if(!q||q.done||q.active)return fail('부탁을 다시 확인하세요.');
       d.since=s.day;d.index=q.today;const job=favorList(id)[d.index];
       d.start=num(s.stats[job[2]]);
-      return finish(`부탁 수락 · ${job[0]}`,job[1],'confirm'); // 맡을 때 그 부탁의 대사를 들려준다
+      return finish(`부탁 수락 · ${job[0]}`,job[1],'accept'); // 맡을 때 그 부탁의 대사를 들려준다
     }
     if(action==='finish'){
       if(!q)return fail('지금은 맡은 부탁이 없습니다.');

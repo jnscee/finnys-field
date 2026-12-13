@@ -96,7 +96,7 @@
       else if (h.plot != null) { const r = window.GardenLand?.restore(s, h.plot); if (r?.ok) E.undo.push({ op: 'unplot', index: h.plot }); toast(r?.text || '', r?.ok ? 'good' : 'error'); }
     } else if (E.tool === 'move' && !E.moving) {
       E.moving = { type: h.hit.type, it: h.hit.it, from: { map: h.hit.it.map, x: h.hit.it.x, y: h.hit.it.y } };
-      toast('놓을 자리를 누르세요. 우클릭·Esc로 취소합니다.');
+      toast(window.GardenTutorial?.touch?.() ? '놓을 자리를 누르세요. 그만두려면 다른 도구를 고르세요.' : '놓을 자리를 누르세요. 우클릭·Esc로 취소합니다.');
     } else if (E.moving) {
       const def = types[E.moving.type], nid = def.move(s, E.moving.it, s.mapId, h.x, h.y, E.rot);
       E.undo.push({ op: 'move', type: E.moving.type, id: nid || E.moving.it.id, from: E.moving.from });

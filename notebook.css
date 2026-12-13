@@ -216,3 +216,13 @@
   color:#5a4426;text-align:left;font-size:14px;line-height:1.4;white-space:normal;word-break:keep-all;--button:#fff3a6;--under:transparent}
 #modal .week-note b{color:#b8465a;font-weight:400}
 #modal .week-note:hover,#modal .week-note:focus-visible{background:#ffec85}
+/* 낮은 화면(가로 휴대폰): 쪽지를 위로 올리고 촘촘하게. 창·대화가 열리면 숨긴다. */
+@media (max-height:520px){
+  #tipCard{top:64px;width:min(280px,46vw);padding:10px 12px 8px 14px;background:#fffbea}
+  #tipCard .tc-title{font-size:16px}
+  #tipCard ul{margin:6px 0 2px;gap:2px}
+  #tipCard li{font-size:12.5px;min-height:18px;gap:7px}
+  #tipCard kbd{font-size:11.5px;padding:1px 6px}
+  #tipCard small{display:none}
+}
+body:has(#modal:not(.hidden)) #tipCard,body:has(#dialogue:not(.hidden)) #tipCard{visibility:hidden}

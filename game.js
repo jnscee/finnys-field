@@ -591,7 +591,9 @@
         note(411,.10,.035,0,723);note(590,.115,.028,.042,982);note(382,.098,.026,.093,574);break;
       case 'harvest': rustle(4300,.12,.07);note(322,.094,.06,0,590);chime([659.25,880,1046.5],.044,.03);break;
       case 'quest': chime([523.25,659.25,784,1046.5],.082);note(1568,.4,.012,.246);break;
-      case 'accept': chime([783.99,987.77,1174.66,1567.98],.07,.045);note(2093,.42,.014,.29);break; // 띠로링: 의뢰를 받았을 때
+      case 'accept':   // 띠리리링~: 물건이나 의뢰를 받았을 때
+        [1046.5,1318.5,1568,2093,1568,2093,2637].forEach((hz,i)=>note(hz,.13,.03,i*.052,hz,'sine'));
+        note(2637,.5,.016,.37,2637);note(1318.5,.45,.012,.37,1318.5,'triangle');break;
       case 'hoe': rustle(3600,.07,.055,.105);rustle(1250,.08,.045,.15);rustle(2400,.145,.095);note(185,.132,.094,0,69,'triangle');note(94,.112,.044,.034,63);break;
       case 'seed': note(215,.057,.035,.09,140,'triangle');rustle(2300,.062,.044);note(480,.107,.042,0,681);note(864,.121,.029,.043,1032);break;
       case 'hit': note(140,.08,.08,0,94,'triangle');note(65,.1,.08,.02);break;
@@ -602,11 +604,25 @@
   }
   // A single action may close a panel, award an item and open another.
   // Play only its most relevant cue, never a generic click on top of it.
-  const cuePriority={sizzle:7,accept:7,cow:7,hen:7,sheep:7,cat:7,cook:7,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
+  const cuePriority={sizzle:7,accept:7.5,cow:7,hen:7,sheep:7,cat:7,cook:7,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
   const cueDelay={tool:46,tab:54,error:240,talk:74,quest:500,confirm:240,harvest:126};
   const lastCue=Object.create(null);
   let queuedCue=null, lastSound=-Infinity, cueRequests=0;
+  // 물건을 받으면 띠리리링. 대화·창(보상·편지·가게 밖)에서 받은 것만. 수확·채집·구매처럼 제 소리가 있는 일은 그 소리를 둔다.
+  const OWN_CUE=new Set(['harvest','coin','cook','sizzle','food','hoe','seed','water','hit','tool','gift','accept','quest']);
+  let lastOwnCue=-1e9,dlgEndAt=-1e9,recvTimer=0;
+  function noteReceive(){
+    if(!started||!S)return;
+    const now=performance.now();
+    const ctx=modalType?!['bag','shop','cook','workbench','shipping','seeds','saves'].includes(modalType):(!!dialogue||now-dlgEndAt<700);
+    if(!ctx)return;
+    clearTimeout(recvTimer);
+    recvTimer=setTimeout(()=>{if(performance.now()-lastOwnCue>450)sfx('accept');},110);
+  }
+  window.GardenReceive=noteReceive;
+  {const add0=F.addItem;F.addItem=(s,id,n=1,...rest)=>{const ok=add0(s,id,n,...rest);if(ok&&s===S)noteReceive();return ok;};}
   function sfx(type){
+    if(OWN_CUE.has(type))lastOwnCue=performance.now();
     if(!soundOn||!effectsOn||document.hidden||!initAudio())return;
     cueRequests++;
     if(queuedCue){
@@ -621,6 +637,7 @@
       if(now-(lastCue[cue]??-Infinity)<(cueDelay[cue]??64))return;
       if(now-lastSound<35&&(cuePriority[cue]??4)<6)return;
       lastCue[cue]=lastSound=now;
+      document.body.dataset.cue=cue;   // 마지막 효과음(점검용)
       playCue(cue);
     });
   }
@@ -690,7 +707,7 @@
     return r;
   }
   function showSavedStatus(message){clearTimeout(saveStatusTimer);$('saveStatus').textContent=message;$('saveStatus').classList.add('show');saveStatusTimer=setTimeout(()=>$('saveStatus').classList.remove('show'),2000);}
-  function applyResult(r,options={}){if(!r)return;if(r.text&&!options.silent)toast(r.text,r.ok?'good':'error');if(r.ok){sfx(options.sound||'click');updateHUD();checkQuestNotice();}return r.ok;}
+  function applyResult(r,options={}){if(!r)return;if(r.text&&!options.silent)toast(r.text,r.ok?'good':'error');if(r.ok){sfx(options.sound||r.sound||'click');updateHUD();checkQuestNotice();}return r.ok;}
   function addEffect(kind,x,y,extra={}){if(effects.length>=32){const i=effects.findIndex(e=>e.kind!=='warning');if(i>=0)effects.splice(i,1);else return;}effects.push({kind,x,y,age:0,maxAge:kind==='text'?1.05:.6,...extra});}
   function faceToward(dx,dy){if(Math.abs(dx)>Math.abs(dy))S.player.face=dx>0?'right':'left';else if(dy)S.player.face=dy>0?'down':'up';}
   function movementInput(){
@@ -907,7 +924,7 @@
   function showDialogue(npc,lines,done,choices=[],extra={}){
     dialogue={npc,cast:npc,lines:(Array.isArray(lines)?lines:[lines]).filter(Boolean),index:0,done,choices,...extra};
     $('dialogue').dataset.phase='line';
-    if(!dialogue.lines.length){dialogue=null;done?.();syncMusic();return;}
+    if(!dialogue.lines.length){dlgEndAt=performance.now();dialogue=null;done?.();syncMusic();return;}
     clearInput();S.player.moving=false;
     // The world is paused through every line, choice and nested menu.
     // Replan only when simulation resumes, even after an Escape or a gift.
@@ -993,7 +1010,7 @@
   function chooseReply(i){
     if(!dialogue?.picking)return;
     const {npc,choices,done}=dialogue,choice=choices[i];if(!choice)return;
-    if(choice.run){dialogue=null;$('dialogue').classList.add('hidden');choice.run();syncMusic();return;}
+    if(choice.run){dlgEndAt=performance.now();dialogue=null;$('dialogue').classList.add('hidden');choice.run();syncMusic();return;}
     const r=window.Household.act(S,npc,choice.action);
     if(!r.ok){toast(r.text,'error');return;}
     updateHUD();miniDirty=true;sfx(r.sound||'talk');
@@ -1005,7 +1022,7 @@
       const list=dialogue.choices;let i=list.findIndex(c=>/뒤로가기/.test(c.text||''));
       if(i<0)i=list.findIndex(c=>/대화 마치기|이제 돌아가도|그만두기|닫기/.test(c.text||''));
       if(i>=0){chooseReply(i);return true;}
-      const done=dialogue.cancel||dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();syncMusic();if(!modalType)focusWorld();return true;
+      const done=dialogue.cancel||dialogue.done;dlgEndAt=performance.now();dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();syncMusic();if(!modalType)focusWorld();return true;
     }
     if(!dialogue&&modalType){closeModal();return true;}
     return false;
@@ -1026,7 +1043,7 @@
     if(finishDialogueLine())return;
     if(dialogue.index===dialogue.lines.length-1 && dialogue.choices.length){presentChoices();return;}
     if(++dialogue.index<dialogue.lines.length){renderDialogue();return;}
-    const done=dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');done?.();syncMusic();
+    const done=dialogue.done;dlgEndAt=performance.now();dialogue=null;$('dialogue').classList.add('hidden');done?.();syncMusic();
     if(!modalType&&!dialogue)focusWorld();
   }
   function claimLines(r){
@@ -2985,7 +3002,7 @@
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','KeyW','KeyA','KeyS','KeyD','KeyC','KeyX','KeyE','KeyF'].includes(e.code)&&started&&!modalType&&!dialogue)e.preventDefault();
     if(e.code==='Escape'||e.code==='KeyE'){
       e.preventDefault();if(e.repeat)return;
-      if(dialogue){if(e.code==='Escape'){const done=dialogue.cancel||dialogue.done;dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();syncMusic();if(!modalType)focusWorld();}return;}
+      if(dialogue){if(e.code==='Escape'){const done=dialogue.cancel||dialogue.done;dlgEndAt=performance.now();dialogue=null;$('dialogue').classList.add('hidden');sfx('close');done?.();syncMusic();if(!modalType)focusWorld();}return;}
       if(modalType)closeModal();else if(started)openBag();return;
     }
     if(dialogue){

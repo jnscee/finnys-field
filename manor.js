@@ -16,7 +16,7 @@
     if (!pick) return fail('꽂을 꽃이 없습니다. 장미·튤립·제비꽃·해바라기 중 하나를 가져오세요.');
     F.removeItem(s, pick, 1); const name = F.ITEMS[pick].name, first = v.day !== s.day;
     v.flower = pick; v.day = s.day;
-    if (first) for (const n of HOUSE) s.relationships[n] = Math.round(((+s.relationships[n] || 0) + .2) * 100) / 100;
+    if (first) for (const n of HOUSE) F.AFFINITY.award(s, n, .2);
     F.save(s);
     return ok(`응접실 꽃병에 ${name}${josa(name, '을', '를')} 꽂았습니다.${first ? ' 저택 사람들이 좋아합니다.' : ''}`);
   }

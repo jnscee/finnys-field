@@ -44,7 +44,10 @@
       this.labelCache = new Map();
       this.artLoads = {};
       const files = {debris:'garden-debris.webp',kitchenGoods:'kitchen-goods.webp',poachers:'poachers.webp',intruders:'intruders.webp',tools:'tools-items.webp',goods:'estate-goods.webp',props:'props-v6.webp'};
-      for(const id of ['finnian','sebastian','meyrin','bard','tanaka','snake','ciel','lizzy','frances','soma','agni','phipps','grey','nina','lau','edward'])files['walk_'+id]='walk-'+id+'.webp';
+      for(const id of ['finnian','sebastian','meyrin','bard','tanaka','snake','ciel'])files['walk_'+id]='walk-'+id+'.webp';
+      // 손님 걷기 그림(약 2.3MB)은 처음 화면에 나타날 때 받는다(모바일 첫 접속 부담 줄이기).
+      this.lazyWalk = {};
+      for(const id of ['lizzy','frances','soma','agni','phipps','grey','nina','lau','edward'])this.lazyWalk['walk_'+id]='walk-'+id+'.webp';
       for(const id of ['sebastian','meyrin','bard','tanaka','snake'])
         for(const mode of ['attack','effect'])files[mode+'_'+id]=mode+'-'+id+'.webp';
       files.stumps='garden-stumps.webp';
@@ -63,6 +66,7 @@
           img.src = 'assets/'+file+'?v=8';
         });
       };
+      this.loadSheet = loadSheet;
       const combat = [];
       for (const entry of Object.entries(files)) {
         if (options.deferMaps && /^(intruders|poachers|attack_|effect_)/.test(entry[0])) combat.push(entry);
@@ -545,6 +549,7 @@
         return true;
       }
       const walkKey='walk_'+id;
+      if(!this.art[walkKey]&&this.lazyWalk?.[walkKey]){if(!this.artLoads[walkKey])this.loadSheet([walkKey,this.lazyWalk[walkKey]]);if(!(id==='ciel'&&guestArt))return true;}   // 받는 동안(한순간)은 그리지 않는다
       // A gifted seasonal outfit takes priority over Ciel's default uniform.
       if(this.art[walkKey]&&!(id==='ciel'&&guestArt)){
         const col=p.moving?(beat+1)%4:0,h=fit[0];

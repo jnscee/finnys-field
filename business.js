@@ -401,7 +401,7 @@
     const b = st(s), o = b.offers[i]; if (!o) return fail('없는 제안입니다.');
     if (b.contracts.length >= 4 + b.stage) return fail('동시에 맺을 수 있는 계약 수를 넘었습니다.');
     b.offers.splice(i, 1); b.contracts.push({ ...o, left: o.weeks }); F.save(s);
-    return ok(`정기 계약 · ${CHANNELS[o.chan].name}에 ${PR[o.pid].name} 매주 ${o.qty}개`, { panel: 'biz' });
+    return ok(`정기 계약 · ${CHANNELS[o.chan].name}에 ${PR[o.pid].name} 매주 ${o.qty}개`, { panel: 'biz', sound: 'accept' });
   }
 
   // ---------- 하룻밤 정산 ----------

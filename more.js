@@ -41,7 +41,7 @@
     const c = ensure(s), row = INCIDENTS[id];
     if (!row || today(s) !== id || done(s)) return fail('지금은 도울 일이 없습니다.');
     const [, , speaker, title, lines, gain] = row, got = [];
-    if (gain.rel) { s.relationships[gain.rel[0]] = num(s.relationships[gain.rel[0]]) + gain.rel[1]; got.push(`${F.NPC_NAMES[gain.rel[0]]}의 친밀도 +${gain.rel[1]}`); }
+    if (gain.rel) { const d = F.AFFINITY.award(s, gain.rel[0], gain.rel[1]); got.push(`${F.NPC_NAMES[gain.rel[0]]}의 ${F.AFFINITY.text(d)}`); }
     if (gain.guest && G.GUESTS?.[gain.guest[0]]) { if (!rec(c.guests[gain.guest[0]])) c.guests[gain.guest[0]] = { rel: 0 }; c.guests[gain.guest[0]].rel = num(c.guests[gain.guest[0]].rel) + gain.guest[1]; got.push(`${G.GUESTS[gain.guest[0]].name}의 친밀도 +${gain.guest[1]}`); }
     if (gain.item && I[gain.item[0]] && F.addItem(s, gain.item[0], gain.item[1])) got.push(`${I[gain.item[0]].name} ${gain.item[1]}개`);
     if (gain.gold) { s.gold += gain.gold; got.push(`${coin(gain.gold)}`); }
