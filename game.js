@@ -72,7 +72,7 @@
   function storeSetting(key,value){try{localStorage.setItem(key,value);}catch(_){toast('설정은 이번 플레이에만 적용됩니다. 브라우저 저장 공간에 접근할 수 없습니다.','error');}}
   const pcGraphics = window.FinnyDesktop === true;
   const PRESENTATION_KEY = pcGraphics && window.location.protocol!=='finny:' ? 'finny-pc-presentation' : 'phantomhive-garden-b-presentation';
-  const presentationDefaults = {version:3,fps:60,autoQuality:true,edgeBlur:pcGraphics?'strong':'soft',perspective:false,lighting:true,quality:'standard',atmosphere:'garden',zoom:1};
+  const presentationDefaults = {version:4,fps:60,autoQuality:true,edgeBlur:pcGraphics?'strong':'soft',perspective:true,lighting:true,quality:'standard',atmosphere:'garden',zoom:1};
   // 화면 확대: 스타듀밸리처럼 75%~200%. 화면 크기에 맞춘 기본 배율에 곱한다.
   const ZOOM_MIN=.75,ZOOM_MAX=2,zoomValue=v=>{const n=Math.round((+v||1)*20)/20;return Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,n));};
   const presentation = (()=>{
@@ -88,9 +88,10 @@
     const next={...presentationDefaults,
       fps:[0,30,60,120].includes(value.fps)?value.fps:60,
       autoQuality:value.autoQuality!==false,
-      perspective:value.version>=3 && value.perspective===true,
+      // 기본은 원근 보기(F8). 예전 설정(버전 3 이하)은 한 번 원근 보기로 올리고, 그 뒤에 고른 값은 그대로 둔다.
+      perspective:value.version>=4 ? value.perspective!==false : true,
       edgeBlur:['off','soft','strong'].includes(value.edgeBlur)?value.edgeBlur:presentationDefaults.edgeBlur,
-      lighting:value.lighting!==false,quality:value.quality==='low'?'low':'standard',
+      lighting:value.version>=4 ? value.lighting!==false : true,quality:value.version>=4&&value.quality==='low'?'low':'standard',   // 빛 효과도 기본으로 켠다
       atmosphere:value.version>=2&&value.atmosphere==='frost'?'frost':'garden',zoom:zoomValue(Number.isFinite(value.zoom)?value.zoom:1)};
     if(raw!==JSON.stringify(next)){try{localStorage.setItem(PRESENTATION_KEY,JSON.stringify(next));}catch(_){}}
     return next;
@@ -117,15 +118,15 @@
     if(!slow)return;
     if(!performanceStage && presentation.perspective && presentation.edgeBlur!=='off' && presentation.quality!=='low')performanceStage=1;
     else if(performanceStage<2 && presentation.quality!=='low')performanceStage=2;
-    else if(performanceStage<3 && presentation.perspective)performanceStage=3;
+    else if(performanceStage<3 && presentation.perspective){performanceStage=3;presentation.perspective=false;storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));}   // 느린 기기: 탑뷰로 바꾸고 기억한다(F8로 다시 켤 수 있다)
     else return;
     applyPresentation();
     movementTiming.count=movementTiming.cursor=0;
-    toast(['','이동 중 가장자리 흐림을 껐습니다.','이동이 느려 그림자와 화면 효과를 줄였습니다.','경량 평면 화면으로 전환했습니다.'][performanceStage]);
+    toast(['','이동 중 가장자리 흐림을 껐습니다.','이동이 느려 그림자와 화면 효과를 줄였습니다.','화면이 느려 도트 탑뷰로 바꿨습니다. F8로 원근 보기를 다시 켤 수 있습니다.'][performanceStage]);
   }
   function startSpringAppearance(){presentation.atmosphere='garden';applyPresentation();storeSetting(PRESENTATION_KEY,JSON.stringify(presentation));}
   function setPresentationOption(key){
-    if(key==='perspective'||key==='lighting')presentation[key]=!presentation[key];
+    if(key==='perspective'||key==='lighting'){presentation[key]=!presentation[key];if(key==='perspective'&&presentation.perspective)performanceStage=0;}   // 직접 다시 켜면 자동 낮춤을 처음부터
     else if(key==='fps'){
       const rates=[30,60,120,0];
       presentation.fps=rates[(rates.indexOf(presentation.fps)+1)%rates.length];
