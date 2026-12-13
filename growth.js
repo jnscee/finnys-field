@@ -193,7 +193,7 @@
     if (block) return fail(block.text);
     for (const [k, n] of Object.entries(w[5])) F.removeItem(s, k, n);
     s.gold -= w[4]; c.weapons[id] = s.day; c.weapon = id; F.save(s);
-    return ok(`${w[1]}${josa(w[1], '을', '를')} 만들어 손에 들었습니다. 공격력 +${w[2]}`);
+    return ok(`${w[1]}${josa(w[1], '을', '를')} 만들어 손에 들었습니다. 공격력 +${w[2]} · 가방 위쪽 「무기」에서 바꿔 들 수 있습니다.`);
   }
   function equip(s, id) {
     const c = st(s);

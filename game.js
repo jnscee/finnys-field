@@ -1445,6 +1445,19 @@
     if(modalTab==='storage')return `<div class="pocket-head"><div class="pocket-art">${itemIcon(id)}</div><div><span>보관함</span><h3>${F.ITEMS[id].name} ×${S.storage[id]}</h3></div></div><p>${F.ITEMS[id].description}</p>${window.GardenVariety?.detail?.(S,id,'c0')||''}${storageButtons(id)}`;
     return pocketDetail(id)+(window.GardenVariety?.detail?.(S,id,'bag')||'')+storageButtons(id);
   }
+  // 만든 무기는 가방 칸을 차지하지 않지만 가방 화면 위쪽에 따로 보여 주고, 여기서 바로 손에 든다.
+  function weaponStrip(){
+    const G=window.GardenContent,own=(G?.WEAPONS||[]).filter(w=>G.ensure(S).weapons?.[w[0]]);if(!own.length)return '';
+    const cur=G.weaponId(S);
+    return `<div class="weapon-strip"><h4>무기 <small>4번 칸으로 공격</small></h4><div>${own.map(w=>`<button class="weapon-chip ${cur===w[0]?'on':''}" data-wequip="${cur===w[0]?'none':w[0]}" title="${esc(w[6]||'')}">${artIcon(w[0])}<span><b>${esc(w[1])}</b><small>공격력 +${w[2]}</small></span><em>${cur===w[0]?'들고 있음':'손에 들기'}</em></button>`).join('')}</div></div>`;
+  }
+  // 무기를 들면 4번 칸(공격)으로 바꾸고 한 번 휘둘러 보인다.
+  function equipWeapon(id){
+    const r=window.GardenContent.action(S,'weapon','equip',id);applyResult(r,{sound:r.ok?'tool':'error'});if(!r.ok)return;
+    closeModal();selectTool('hand',false);
+    if(id!=='none'){const p=S.player;p.actionKind='punch';p.actionSub='';p.actionFace=p.face;p.attackT=.34;p.attackDur=.34;p.attackHeavy=false;hopFinny(.7);const d=DIR[p.face];addEffect('slash',p.x+d.x*34,p.y+d.y*34,{face:p.face,maxAge:.25});sfx('tool');}
+    updateHUD(true);
+  }
   function openBag(tab='all'){
     modalTab=tab;
     const stored=tab==='storage',inv=stored?S.storage||{}:S.inventory;
@@ -1462,7 +1475,7 @@
     // 8칸 × 5줄(최대 40칸). 아직 안 늘린 칸은 잠긴 칸으로 보여 준다.
     const extras=tab==='all'?'<span class="free-pocket" aria-hidden="true"></span>'.repeat(Math.max(0,cap-used))+'<span class="locked-pocket" aria-hidden="true" title="메이린에게 가방 확장을 부탁하면 열립니다"></span>'.repeat(Math.max(0,40-Math.max(cap,used))):'';
     const html=`<div class="satchel"><section><div class="pocket-top"><span class="${used===cap?'packed':''}">${stored?`보관 중 ${total}개`:`가방 ${used} / ${cap}칸`} · ${coin(S.gold)}</span><button data-reorder="next" title="종류순, 많은 순, 출하 단가순으로 전환">${sortNames[bagOrder]} <span aria-hidden="true">↕</span></button></div>
-    <div class="pockets">${pockets}${extras}${!extras&&!pockets?'<span class="pack-none">'+(stored?'보관 중인 물건이 없습니다.':itemGroups[tab]+' 없음')+'</span>':''}</div>
+    ${tab==='all'&&!stored?weaponStrip():''}<div class="pockets">${pockets}${extras}${!extras&&!pockets?'<span class="pack-none">'+(stored?'보관 중인 물건이 없습니다.':itemGroups[tab]+' 없음')+'</span>':''}</div>
     ${stored?'<p class="modal-footer-note">보관한 물건은 가방으로 꺼낸 뒤 사용할 수 있습니다.</p>':pocketRack()}</section>
     <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}<div class="bag-note">${stored?`가방 ${used} / ${cap}칸`:`한 칸에 같은 물건 ${F.STACK_SIZE}개까지`}</div></section></div>`;
     openModal('bag','피니안의 가방',html,[{id:'all',name:'전체'},...Object.entries(itemGroups).map(([id,name])=>({id,name})),{id:'storage',name:`보관함${total?' · '+total:''}`}]);
@@ -2191,6 +2204,7 @@
   function slotInfo(index){
     const base=tools[index],id=index>=5?S.quickSlots[index-5]:index===4?S.selectedFood:null;
     if(index>=5||index===2||index===4){const item=index===2?S.selectedSeed:id,it=(S.inventory[item]||0)>0?F.ITEMS[item]:null;return {...base,item:it?item:null,name:it?it.name:'빈 칸',iconHTML:it?itemIcon(item):'',count:it?S.inventory[item]:null,empty:!it,desc:it?(item==='fishing_rod'?'낚시터 앞에서 좌클릭 / C · 낚시':it.type==='seed'?'좌클릭 / C · 씨앗 심기':it.type==='food'?'C · 먹기 · 인물 앞에서 X · 선물':'인물 앞에서 X · 선물'):'가방에서 씨앗, 음식, 선물할 물건을 등록하세요.'};}
+    if(base.id==='hand'){const G=window.GardenContent,wid=G?.weaponId?.(S);if(wid)return {...base,item:null,name:G.weaponName(S),iconHTML:artIcon(wid),count:null,empty:false,desc:`좌클릭 / C · ${G.weaponName(S)}로 공격 (공격력 +${G.weaponPower(S)}) | 우클릭 / X · 수확`};}
     return {...base,item:null,iconHTML:artIcon(base.id),count:base.id==='water'?(S.can??0):null,empty:false};
   }
   const giftedToday=npc=>guestOnly(npc)?window.GardenContent.ensure(S).guests?.[npc]?.gift===S.day:!!S.giftsToday?.[npc];
@@ -2346,15 +2360,23 @@
     if(act==='harvest'){toast(r.text,'good');addEffect('text',plot.x,plot.y-24,{text:`+1 ${F.ITEMS[r.item]?.name||''}`,color:'#f6e6a9'});}
     startWork(act);miniDirty=true;updateHUD();checkQuestNotice();return true;
   }
+  // 스타듀밸리처럼 손에 무엇을 들었든 앞에 주울 것이 있으면 줍는다. 주웠으면 true.
+  function pickFront(){
+    if(enemies.some(e=>!e.dead&&distance(S.player,e)<120))return false;
+    const front=interactionTarget();
+    if(front&&(front.kind==='gather'||front.kind==='chest'||(front.kind==='plot'&&front.action==='harvest')||(front.kind==='orchard'&&F.treeStatus(S,front.id)?.ready))){interact();return true;}
+    return false;
+  }
   function useTool(repeat=false){
     if(paused())return false;
     field?.updateFacing?.();
     const targetKey=toolTargetKey(),wait=tool==='hand'?cooldown:actionCooldown;
     if(wait>0){if(!repeat&&wait<=.2)pendingTool={life:.22,slot:selectedSlot,targetKey};return false;}
     pendingTool=null;
+    // 줍기는 좌클릭(C): 무엇을 들고 있든 앞에 주울 것·다 익은 열매·다 자란 작물이 있으면 먼저 줍는다(가까이 적이 있으면 공격이 먼저).
+    if(!repeat&&pickFront())return true;
     if(tool==='rod'){if(repeat)return false;const front=interactionTarget();if(front?.fishing){openFishing(front);return true;}return false;}   // 낚싯대를 들고 낚시터 앞에서 좌클릭
     // 줍기는 좌클릭(C): 앞에 주울 것·다 익은 열매·다 자란 작물이 있으면 먼저 줍는다(가까이 적이 있으면 공격이 먼저).
-    if(!repeat&&!enemies.some(e=>!e.dead&&distance(S.player,e)<120)){const front=interactionTarget();if(front&&(front.kind==='gather'||front.kind==='chest'||(front.kind==='plot'&&front.action==='harvest')||(front.kind==='orchard'&&F.treeStatus(S,front.id)?.ready))){interact();return true;}}
     if(tool==='hand'){if(!repeat&&!enemies.some(e=>!e.dead&&distance(S.player,e)<120)&&frontWork())return true;attack();return true;}
     if(repeat&&(tool==='food'||tool==='empty'||tool==='gift'||lastToolTarget===targetKey))return false;
     if(tool==='gift'){if(!repeat)toast('선물은 인물에게 말을 걸어 「선물하기」에서 건넵니다.');return false;}
@@ -3143,6 +3165,7 @@
     }
     if(d.content&&['journal','ranch','panel','workbench'].includes(modalType)){
       const [key,a,c,x]=d.content.split(':'),r=window.GardenContent.action(S,key,a,c,x);if(r.improved){for(let k=0;k<4;k++)setTimeout(()=>burst(innerWidth/2+(Math.random()-.5)*360,innerHeight/2+(Math.random()-.5)*200,'golden'),k*140);sfx('quest');}/* 2-2 품종 개량 성공 연출 */
+      if(key==='weapon'&&r.ok){const t=selectedSlot;selectTool('hand',false);if(t===selectedSlot)updateHUD(true);}   // 만들거나 든 무기는 4번 칸으로 바로 쓴다
       if(r.text)applyResult(r,{sound:key==='ranch'&&a==='pet'?S.content.ranch.animals[c]?.kind:key==='cat'?'cat':'quest'});updateHUD(true);miniDirty=true;
       if(key==='biz'&&r.lines?.length){closeModal();showDialogue(r.speaker||'finnian',r.lines,r.panel?()=>openPanel(r.panel):null,[],{sceneTitle:r.sceneTitle});return;}/* 5단계 시식회·보고 대사 */
       if(r.close)closeModal();else if(r.panel)openPanel(r.panel);else if(modalType==='panel')openPanel(panelId);else if(modalType==='ranch')openRanch();else if(modalType==='workbench')openWorkbench();else openJournal(r.tab||modalTab);return;
@@ -3258,6 +3281,7 @@
     if(d.foodSelect){S.selectedFood=d.foodSelect;selectTool('food');closeModal();saved();return;}
     if(d.giftPick&&modalType==='gift'){const npc=giftTarget;closeModal();if(!giveHeld(npc,d.giftPick)){sfx('error');toast('오늘은 이미 선물했습니다.','error');}return;}
     if(d.register){openQuickSlots(d.register);return;}
+    if(d.wequip&&modalType==='bag'){equipWeapon(d.wequip);return;}
     if(d.assign){const[i,id]=d.assign.split(':');S.quickSlots[+i]=id;selectTool('quick'+i);closeModal();saved();toast(`${+i+6}번 슬롯에 ${F.ITEMS[id].name} 등록`,'good');return;}
     if(d.clearSlot){sfx('close');const[i,id]=d.clearSlot.split(':');S.quickSlots[+i]=null;syncSelectedTool();updateHUD(true);saved();openQuickSlots(id);return;}
     if(d.eat){applyResult(F.consume(S,d.eat),{sound:'food'});openBag(modalTab);return;}
@@ -3311,6 +3335,7 @@
     if(dialogue){nextDialogue();return;}if(paused())return;initAudio();
     const animal=e.button===2?animalAtPointer(e):null;   // 스타듀밸리처럼: 동물 쓰다듬기·말 걸기·열기는 우클릭, 도구·공격은 좌클릭
     if(animal){clearInput();faceToward(animal.x*T-S.player.x,animal.y*T-S.player.y);touchAnimal(animal);return;}
+    if(e.button===0&&!paused()&&actionCooldown<=0&&pickFront()){mouseHeld=false;return;}   // 괭이·물뿌리개·씨앗을 들고 있어도 앞의 물건은 줍는다
     if(field?.down(e))return;
     if(e.button===0){mouseHeld=true;lastToolTarget='';try{$('world').setPointerCapture(e.pointerId);}catch(_){}useTool();}
     else{interactHeld=true;lastInteractionTarget='';interact();}
