@@ -808,3 +808,6 @@ body.ui-simple #modal[data-view=workbench] .mc-locked{display:none}
 body.ui-simple #modal[data-view=shop] .sh-tile .sh-when{opacity:.85}
 /* 세로 휴대폰: 요리 창 윗줄이 좁아 글자가 한 자씩 세로로 쌓이던 문제 */
 @media (max-width:560px){.cw-top{flex-wrap:wrap;gap:8px}.cw-top .ck-rp{flex:1 1 100%}.cw-top .cw-now,.cw-top small{white-space:nowrap}}
+/* 겨울 바깥 풍경: 색을 빼고 밝게 + 가장자리에 서리. 눈·폭풍 효과가 있으면 그 효과를 그대로 둔다. */
+body.winter-out #world{filter:saturate(.58) brightness(1.07) contrast(.96)}
+body.winter-out #skyfx:not(.snow):not(.storm):not(.fog){display:block;background:radial-gradient(ellipse at center,transparent 52%,rgba(236,244,255,.42) 100%),linear-gradient(rgba(222,234,248,.14),rgba(222,234,248,.14))}

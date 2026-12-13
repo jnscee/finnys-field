@@ -137,6 +137,9 @@
     if (!skyEl) { const world = document.getElementById('world'); if (!world?.parentNode) return; skyEl = document.createElement('div'); skyEl.id = 'skyfx'; world.parentNode.insertBefore(skyEl, world.nextSibling); }
     const sky = ensure(s).sky, cls = map.interior ? '' : ['snow', 'storm', 'wind', 'fog'].includes(sky) ? sky : '';
     if (cls !== skyClass) { skyClass = cls; skyEl.className = cls; }
+    // 겨울 바깥: 화면 전체를 서리 낀 색으로(7단계 화면 검증에서 겨울이 봄과 똑같이 보이던 문제). 실내는 그대로.
+    const winter = !map.interior && F.getSeason(s).index === 3;
+    if (document.body.classList.contains('winter-out') !== winter) document.body.classList.toggle('winter-out', winter);
   }
 
   /* ================= 3. 저장실 가공 ================= */
