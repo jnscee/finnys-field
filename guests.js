@@ -142,12 +142,18 @@
     img.src = base + '-walk.webp?v=1';
     sprites.set(key,{img,h:ART[key][0],portrait:base+'-portrait.webp?v=1'});
   }
-  // Only seasonal outfits use the compact 4 × 2 sheet. Guests share the 4 × 4 actor system.
+  // 새 4×4 시트를 읽는 동안에는 기존 의상의 4×2 걷기를 유지한다.
+  function outfitSheet(id,action) {
+    return id==='ciel' && worn ? 'life-ciel-'+worn.replace('_','-')+'-'+action : '';
+  }
   function applyOutfit(s) {
     const k=s.content?.cielOutfit;
-    worn=Object.hasOwn(OUTFITS,k)?k:'';
-    if (worn) loadArt(worn);
-    document.body.dataset.cielOutfit=worn;
+    worn=typeof k==='string' && Object.hasOwn(OUTFITS,k) && s.content.outfits?.[k]==='given' ? k : '';
+    if (worn) {
+      loadArt(worn);
+      window.GardenAssets?.img(outfitSheet('ciel','walk'));
+    }
+    if (typeof document!=='undefined' && document.body?.dataset) document.body.dataset.cielOutfit=worn;
   }
   function guestSprite(id) {
     const a=sprites.get(id==='ciel'?worn:id);
@@ -536,12 +542,73 @@
   G.schedule = s => { const a = baseSchedule(s), b = placeGuests(s); return a || b; };
 
   /* ---------------- 시엘의 옷 ---------------- */
+  // 옷감 1장 = 방직기에서 털실 3개. 부재료는 계절마다 다른 장식과 염색용이다.
   const OUTFITS = {
-    spring_coat: ['봄 산책복', 600, '……니나가 지은 거야? 주름이 너무 많지 않네. 산책할 때 입을게.'],
-    summer_sailor: ['여름 세일러복', 600, '세일러복이라니, 엘리자베스가 보면 시끄러울 것 같아. ……시원하긴 해.'],
-    autumn_tweed: ['가을 트위드', 700, '트위드야? 사냥철에 맞췄네. 나쁘지 않아.'],
-    winter_cape: ['겨울 망토 외투', 800, '……따뜻하네. 정원사한테 외투를 받을 줄은 몰랐어. 고마워.']
+    spring_coat: ['봄 산책복', 600, '[기쁨] 장미를 여기 달았네. ……피니, 산책하러 갈까?', {cloth:1,rose:2}, '이 장미를 봐! 한 송이는 모자에 달고, 한 송이는 옷깃에 수놓을까?'],
+    summer_sailor: ['여름 세일러복', 600, '[당황] 세일러복이라니. 리지한텐 비밀이야. ……시원하긴 하네.', {cloth:1,blueberry:3,fiber:6}, '흰 세일러복엔 짙은 남색이 딱이지! 블루베리로 리본을 물들이고 섬유로 모자도 엮어 줄게.'],
+    autumn_tweed: ['가을 트위드', 700, '[놀람] 모자까지 한 벌이야? ……제법인데. 피니, 거울 좀 가져와 봐.', {cloth:2,chestnut:3}, '밤 껍질로 물들인 갈색 체크에 같은 천으로 모자까지! 아, 벌써 어울려!'],
+    winter_cape: ['겨울 망토 외투', 800, '[기쁨] ……따뜻하네. 고마워, 피니. 목깃은 이대로 두는 게 좋겠어.', {cloth:2,wool:2,holly:2}, '양털을 목깃에 풍성하게 두르고 호랑가시 열매를 본떠 붉은 자수를 놓자!']
   };
+  // 가방만 사용한다. 보통 → 특상 → 최상 순서로 계산하고 주문 전에 실제 쓸 등급을 보인다.
+  function fitting(s,k) {
+    const [,price,,recipe]=OUTFITS[k], take={}, have=[], missing=[];
+    for (const [id,need] of Object.entries(recipe)) {
+      let total=0;
+      const variants=[id,id+'_prime',id+'_gold'];
+      if (id==='wool') variants.push('large_wool');
+      for (const item of variants) {
+        if (!Object.hasOwn(I,item)) continue;
+        const n=Number.isSafeInteger(s.inventory[item]) ? Math.max(0,s.inventory[item]) : 0;
+        if (n && total<need) take[item]=Math.min(n,need-total);
+        total+=n;
+      }
+      const name=I[id]?.name || id;
+      have.push(name+' '+total+'/'+need);
+      if (total<need) missing.push(name+' '+(need-total)+'개');
+    }
+    const materialsReady=missing.length===0;
+    const cash=Number.isFinite(s.gold)?Math.max(s.gold,0):0;
+    if (cash<price) missing.push(coin(price-cash));
+    return {take,have,materialsReady,needsCash:cash<price,missing:missing.join(' · ')};
+  }
+  function orderMenu(s,k) {
+    const [name,price,,,idea]=OUTFITS[k], shown=fitting(s,k);
+    const prompt=!shown.missing ? idea : shown.materialsReady
+      ? `어머, 재료는 다 모았네! 정원사 소년, 공임만 ${shown.missing} 더 가져오면 바로 지어 줄게.`
+      : '정원사 소년, 빠진 재료를 가방에 담아 와! 옷감은 방직기에 털실 세 타래를 걸면 한 장이 나와.';
+    const payment=coin(price)+' · '+costText(shown.take);
+    const shortfall='부족한 '+(shown.materialsReady?'공임':shown.needsCash?'재료와 공임':'재료')+' · ';
+    return { text:name+' · '+coin(price), fitting:{key:k,counts:shown.have}, pending:!!shown.missing, prompt,
+      menu:[{pending:!!shown.missing,text:shown.missing?shortfall+shown.missing:'제작 의뢰 · '+payment, start() {
+        const c=ensure(s);
+        if (c.outfits[k]) return fail('이미 맞춘 옷입니다.');
+        const bill=fitting(s,k);
+        if (bill.missing) return fail('부족한 수량 · '+bill.missing);
+        if (shown.missing || Object.keys(bill.take).some(id=>bill.take[id]!==shown.take[id])) return fail('가방이 바뀌었습니다. 재료를 다시 확인해 주세요.');
+        spend(s,bill.take);
+        s.gold-=price;
+        c.outfits[k]='made';
+        remember(s, `니나의 의상실 · ${name}`, `니나 씨에게 ${name}${josa(name,'을','를')} 맞췄다. 도련님께 직접 드려야지!`);
+        F.save(s);
+        return ok(name+' 완성 · 시엘에게 선물할 수 있습니다.', {lines:['마지막 단추까지 달았어! 자, 정원사 소년. 백작님이 뭐라고 하셨는지 꼭 들려줘!']});
+      }}] };
+  }
+  function wardrobe(s,c) {
+    const options=Object.keys(OUTFITS).filter(k=>c.outfits[k]==='given');
+    if (!options.length) return null;
+    const changes=[...options,''].filter(k=>k!==(c.cielOutfit||'')).map(k=>{
+      const title=k?OUTFITS[k][0]:'평소 옷';
+      return {title,start() {
+        if (k && c.outfits[k]!=='given') return fail('아직 선물하지 않은 옷입니다.');
+        c.cielOutfit=k;
+        applyOutfit(s);
+        F.save(s);
+        return ok(title+' 착용', {lines:['그럼 오늘은 이걸로 하지.']});
+      }};
+    });
+    changes.push({title:'그대로 두기',start:()=>ok('')});
+    return {title:'오늘 입을 옷 고르기',social:true,start:()=>ok('',{lines:['어느 옷이 좋겠어?'],choices:changes})};
+  }
 
   /* ---------------- 본편 ‘로열 워런트’ ---------------- */
   const primeCount = s => Object.keys(s.inventory).filter(id => id.endsWith('_prime')).reduce((n, id) => n + num(s.inventory[id]), 0);
@@ -680,12 +747,9 @@
       } })) });
     }
     if (id === 'nina') {
-      const stock = Object.entries(OUTFITS).filter(([k]) => !c.outfits[k]);
-      if (stock.length) choices.push({ text: '도련님 옷 맞추기', prompt: '백작님께 드릴 옷이라고? 어머, 정원사 소년이 기특하기도 하지! 어느 걸로 할래?', menu: stock.map(([k, o]) => ({ text: `${o[0]} · ${coin(o[1])}`, start: () => {
-        if (s.gold < o[1]) return fail(`${coinJosa(o[1],'이','가')} 필요합니다.`);
-        s.gold -= o[1]; c.outfits[k] = 'made'; F.save(s);
-        return ok(`${o[0]}${josa(o[0], '을', '를')} 맞췄습니다. 시엘에게 가져가 보세요.`, { lines: ['치수는 내 머릿속에 다 있어! 자, 완성이야. 백작님께 잘 전해 줘!'] });
-      } })) });
+      const stock=Object.keys(OUTFITS).filter(k=>!c.outfits[k]);
+      if (stock.length) choices.push({text:'도련님 옷 맞추기', prompt:'정원사 소년, 백작님 옷을 맞추러 왔어? 먼저 옷을 골라 봐! 옷감은 방직기에서 짜 오면 돼.',
+        menu:stock.map(k=>orderMenu(s,k))});
     }
     choices.push({ text: '대화 마치기', end: true });
     return { hello: letter || pick(g.hello, s.day + id.length), letter, choices };
@@ -718,11 +782,15 @@
           return ok(`일화 · ${b.title} · ${got.filter(Boolean).join(' · ')}`, { lines: cast(b.lines), sceneTitle: b.title });
         } });
       }
+      if (npc === 'ciel') {
+        const change=wardrobe(s,c);
+        if (change) out.push(change);
+      }
       if (npc === 'ciel') for (const [k, o] of Object.entries(OUTFITS)) if (c.outfits[k] === 'made') out.push({ title: `옷 선물하기 · ${o[0]}`, start: () => {
         if (c.outfits[k] !== 'made') return fail('이미 선물한 옷입니다.');
         c.outfits[k] = 'given'; c.cielOutfit = k; applyOutfit(s); const gain = F.AFFINITY.award(s, 'ciel', 10);
         remember(s, `도련님께 드린 옷 · ${o[0]}`, '니나 씨에게 맞춘 옷을 도련님께 드렸다.'); F.save(s);
-        return ok(`${o[0]}${josa(o[0], '을', '를')} 선물했습니다 · 시엘 ${affinityText(gain)}`, { lines: ['피니안|[기쁨] 도련님, 니나 씨께 부탁해서 맞췄어요! 정원 예산으로요!', o[2]], sceneTitle: '도련님의 새 옷' });
+        return ok(`${o[0]}${josa(o[0], '을', '를')} 선물했습니다 · 시엘 ${affinityText(gain)}`, { lines: ['피니안|[기쁨] 도련님, 제가 모은 재료로 니나 씨가 지어 주셨어요!', o[2]], sceneTitle: '도련님의 새 옷' });
       } });
       return out;
     },
@@ -738,5 +806,5 @@
       if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.`);
     }
   });
-  Object.assign(G, { applyOutfit, mapFace, guestGift, guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
+  Object.assign(G, { applyOutfit, outfitSheet, mapFace, guestGift, guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });
 })();

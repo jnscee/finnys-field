@@ -19,7 +19,7 @@
       id: 'kitchen_spec', title: '주방에서 필요한 것', mapId: 'hall', location: '저택 1층 주방', npc: 'bard',
       requires: ['firstHarvest'], related: ['firstHarvest', 'pantryDelivery'],
       hint: '순무 3개를 납품하고 주방으로 가세요.',
-      summary: '바르도는 같은 요리를 반복해 비교하려고 한다. 작물은 바구니와 재배 자리별로 나누어 보내기로 했다.',
+      summary: '바르도 씨가 같은 요리를 몇 번 만들어 맛을 비교해 본다고 했다. 밭에서 난 자리에 따라 바구니를 나눠 보내기로 했다.',
       lines: facts => [
         said('bard', '피니, 네 순무 잘 받았어. 근데 상품에 쓰려면 만들 때마다 맛이 똑같아야 하거든.'),
         said('finnian', '[기쁨] 그럼 제가 전부 똑같이 키우면 되겠네요!'),
@@ -28,7 +28,7 @@
         said('bard', '[화남] 있지! ……매번 다른 색으로 타서 그렇지.'),
         said('meyrin', '[당황] 어제 수프는 초록색으로 탔습니다요……!'),
         said('finnian', '그럼 바구니를 나눠 둘게요. 어느 밭에서 거뒀는지도 적어 두고요!'),
-        said('bard', '[기쁨] 좋아. 간은 세바스찬이 맞출 거고, 넌 거둘 양을 맞춰. 나는…… 언제나처럼 있을까나..')
+        said('bard', '[기쁨] 좋아. 간은 세바스찬이 맞출 거고, 넌 거둘 양을 맞춰. 나는…… 평소처럼 옆에서 볼게.')
       ]
     },
     {
@@ -49,7 +49,7 @@
       id: 'trial_order', title: '주문서의 빈칸', mapId: 'hall2', location: '저택 2층 서재', npc: 'ciel',
       requires: ['pantryDelivery'], related: ['pantryDelivery', 'rareTrial'],
       hint: '주방 채소 납품을 마치고 시엘의 서재로 가세요.',
-      summary: '시엘이 시험 재배의 목적을 확인했다. 영지나 상회에서 바로 구하기 어려운 품종으로 식품사업의 시험품을 준비한다.',
+      summary: '도련님께서 시험 재배를 맡기신 이유를 들었다. 영지나 상회에서 바로 구하기 어려운 품종을 내가 길러 보기로 했다.',
       lines: () => [
         said('ciel', '흔한 식재료는 영지나 상회에서 들여오면 돼. 이번에는 바로 구할 수 없는 품종을 직접 시험할 거야.'),
         said('sebastian', '피니가 기른 채소는 주방에서 확인했습니다. 바르도가 한 번 태웠지만, 남은 것으로 확인했습니다.'),
@@ -82,7 +82,7 @@
       id: 'three_test_fruits', title: '세 개의 시험품', mapId: 'hall', location: '저택 1층 주방', npc: 'bard',
       requires: ['rareTrial'], related: ['rareTrial', 'receptionFlowers'],
       hint: '백딸기 3개를 납품하고 주방에서 시험품을 확인하세요.',
-      summary: '백딸기는 생과·조리·보고용으로 나뉘었다. 메이린은 시식 접시를 구분하고 바르도는 다음 수확분과 비교할 준비를 한다.',
+      summary: '메이린 씨가 백딸기 시식 접시를 나눠 놓았다. 바르도 씨는 다음에 딸기를 따면 오늘 것과 맛을 비교해 보자고 했다.',
       lines: facts => [
         said('bard', '피니, 시험용 백딸기 세 개 받았어. 하나는 그대로 먹고 하나는 세바스찬이 졸여 본대.'),
         said('finnian', '나머지 하나는요?'),
@@ -100,7 +100,7 @@
       id: 'first_trial_report', title: '첫 시험 보고', mapId: 'hall2', location: '저택 2층 서재', npc: 'ciel',
       requires: ['rareTrial'], related: ['rareTrial', 'orchardStart', 'greenhouse'],
       hint: '주방에서 시험품을 확인한 뒤 시엘에게 보고하세요.',
-      summary: '첫 시험품을 확인한 시엘은 다음 수확분과의 비교를 지시했다. 피니안은 시험 재배를 계속 맡고 상품화 여부는 시엘이 판단한다.',
+      summary: '도련님께서 첫 견본을 맛보셨다. 다음에 내가 기른 것까지 드셔 보고 상품으로 내놓을지 정하신다고 했다.',
       lines: facts => [
         said('sebastian', '피니가 기른 백딸기와 주방의 시식 기록입니다. 생과와 조리한 것을 나누어 준비했습니다.'),
         said('ciel', '색은 눈에 띄네. ……조린 쪽은 왜 반만 남았어?'),

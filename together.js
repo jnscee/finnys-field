@@ -5,7 +5,6 @@
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G) return;
   const { I, num, rec, ok, fail, josa, ensure, hash } = G._;
   const NAME = { sebastian: '세바스찬', bard: '바르도', meyrin: '메이린', tanaka: '타나카', ciel: '시엘', snake: '스네이크' };
-  const CALL = { sebastian: '세바스찬 씨', bard: '바르도 씨', meyrin: '메이린 씨', tanaka: '타나카 씨', ciel: '도련님', snake: '스네이크' };
   const P = '피니안|';
   const social = s => { const c = ensure(s); if (!rec(c.social)) c.social = {}; for (const k of ['together', 'asked']) if (!rec(c.social[k])) c.social[k] = {}; return c.social; };
   // 함께하는 일은 모두 그날의 '대화' 한 번으로 친다(스타듀밸리와 같은 하루 +20점).
@@ -384,12 +383,12 @@
         s.inventory[dish]--; if (s.inventory[dish] <= 0) delete s.inventory[dish];
         lines = [L('finnian', `${name}${josa(name, '을', '를')} 가져왔어요! 같이 먹어요!`),
           L('bard', v ? `오, ${name}${josa(name, '이야', '야')}? 마침 한 가지가 모자랐어. 이리 줘 봐.` : `${name}${josa(name, '이라', '라')}. 재료 맛이 살아 있네. 밭이 좋은 거야.`),
-          L('meyrin', v ? '맛있습니다요! 한 접시 더 먹어도 됩니까요?' : '피니는 못하는 게 없습니다요! 화분 받침 옮기기만 빼고요!'),
+          L('meyrin', v ? '맛있습니다요! 한 접시 더 먹어도 됩니까요?' : '피니는 못하는 게 없습니다요! ……화분 받침은 제가 옮기겠습니다요!'),
           L('tanaka', v ? '호호호. 잘 먹겠습니다.' : '호호호. 차와 잘 어울리는군요.'),
           L('sebastian', v ? '피니가 만든 겁니까. ……도련님 상에도 한 접시 올려 볼까요.' : '맛을 보겠습니다. ……합격입니다, 피니.')];
         for (const id of ['bard', 'meyrin', 'tanaka', 'sebastian']) rel(s, id);
       } else {
-        lines = [L('bard', '오늘은 스튜야. 세바스찬이 끓였으니까 안심하고 먹어.'), L('finnian', '잘 먹겠습니다!'), L('meyrin', v ? '저는 벌써 두 그릇째입니다요!' : '빵은 제가 잘랐습니다요! 두께가 제각각이지만요!'), L('tanaka', '호호호.')];
+        lines = [L('bard', '오늘은 스튜야. 세바스찬이 끓였으니까 안심하고 먹어.'), L('finnian', '잘 먹겠습니다!'), L('meyrin', v ? '저는 벌써 두 그릇째입니다요!' : '빵은 제가 잘랐습니다요! ……두께는 제각각입니다요!'), L('tanaka', '호호호.')];
         for (const id of ['bard', 'meyrin', 'tanaka']) rel(s, id);
       }
       const p = s.player, rp = Math.min(p.maxRp, p.rp + 20) - p.rp, hp = Math.min(p.maxHp, p.hp + 20) - p.hp; p.rp += rp; p.hp += hp;

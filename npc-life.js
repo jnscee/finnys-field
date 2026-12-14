@@ -92,7 +92,8 @@
 
   // ---------- 자리 ----------
   const SLOTS = [[-.8, 0, 'right'], [.8, 0, 'left'], [0, .8, 'up'], [0, -.8, 'down'], [-1.6, .5, 'right'], [1.6, .5, 'left']];
-  const cache = {};
+  // 같은 날 같은 이벤트라도 저장 슬롯에 따라 손님의 출발 위치와 모임 자리가 다를 수 있다.
+  let positions;
   function center(s, e) {
     const c = condOf(e);
     if (String(c.at).startsWith('anchor:')) { const g = guestAt(s, c.at.slice(7), e.start + 1); return g ? { map: g[0], x: g[1], y: g[2] } : null; }
@@ -107,7 +108,11 @@
   // 앉을 자리를 못 찾으면 허공에 앉지 않게 앉는 그림을 쓰지 않는다(서 있는 기본 그림).
   const actFor = (c, id, slot) => { const a = c.act?.[id] || ''; return a === 'sit' && !slot?.seat && !c.floor?.includes?.(id) ? '' : a; };   // floor: 바닥에 주저앉는 인물(넘어짐 등)
   function place(s, e) {
-    const key = `${s.day}:${e.k}:${e.id}:${e.start}`; if (cache[key]) return cache[key];
+    const plan = s.content?.npcLife?.plan;
+    if (positions?.state !== s || positions.day !== s.day || positions.plan !== plan)
+      positions = { state: s, day: s.day, plan, cache: new Map() };
+    const cache = positions.cache, key = `${e.k}:${e.id}:${e.start}`;
+    if (cache.has(key)) return cache.get(key);
     const c = condOf(e), cen = center(s, e); if (!cen) return null;
     const used = [], out = { map: cen.map, x: cen.x, y: cen.y, who: {} };
     // 앉는 동작(sit)은 근처(5칸 안) 빈 의자·소파·벤치에 앉힌다. 발밑은 자리 앞쪽 끝, 얼굴은 자리가 보는 쪽.
@@ -132,7 +137,8 @@
     // 바라보는 방향: 가운데(참가자 평균)를 향하게
     const mx = used.reduce((a, p) => a + p.x, 0) / used.length, my = used.reduce((a, p) => a + p.y, 0) / used.length;
     for (const p of Object.values(out.who)) { if (p.seat) continue; const dx = mx - p.x, dy = my - p.y; if (Math.hypot(dx, dy) > .1) p.face = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); }
-    return (cache[key] = out);
+    cache.set(key, out);
+    return out;
   }
 
   // ---------- 일과 덮어쓰기(사용인·스네이크) ----------
@@ -151,7 +157,9 @@
         const slot = p.who[id]; pinned.add(id);
         if (cur !== p.map) { F.MAPS[cur].objects.splice(F.MAPS[cur].objects.indexOf(o), 1); F.MAPS[p.map].objects.push(o); changed = true; }
         if (o.x !== slot.x || o.y !== slot.y) { o.x = slot.x; o.y = slot.y; changed = true; }
-        o.faceTo = slot.face; o.lifeAct = actFor(c, id, slot);
+        const act = actFor(c, id, slot);
+        if (o.faceTo !== slot.face || o.lifeAct !== act) changed = true;
+        o.faceTo = slot.face; o.lifeAct = act;
       }
     }
     for (const id of STAFF) if (!pinned.has(id)) { const [, o] = findObj(id); if (o && (o.faceTo || o.lifeAct)) { delete o.faceTo; delete o.lifeAct; changed = true; } }
@@ -221,7 +229,7 @@
           if (unheard) {
             const bob = Math.sin(now * .005 + n.x * .01) * 2.5;
             out.push({ x: n.x, y: n.y + 400, draw: g => mark(g, n.x, n.y - HEAD - 6 + bob) });
-          } else if (c.act?.[id] && D.ACTS[c.act[id]] && !window.GardenAssets?.img('life-' + id + '-' + c.act[id])) {   // 동작 그림이 있으면 표시는 쓰지 않는다
+          } else if (c.act?.[id] && D.ACTS[c.act[id]] && !window.GardenAssets?.img(window.GardenContent?.outfitSheet?.(id,c.act[id]) || 'life-' + id + '-' + c.act[id])) {   // 동작 그림이 있으면 표시는 쓰지 않는다
             const icon = D.ACTS[c.act[id]][0];
             out.push({ x: n.x, y: n.y + 390, draw: g => { g.save(); g.font = '15px sans-serif'; g.textAlign = 'center'; g.globalAlpha = .9; g.fillText(icon, n.x + 16, n.y - HEAD + 10); g.restore(); } });
           }
@@ -309,14 +317,14 @@
   function actNow(id) {
     const s = window.GardenScene?.state?.(); if (!s?.content?.npcLife) return '';
     const key = s.day + ':' + Math.floor(num(s.minutes));
-    if (actMemo.key !== key) {
+    if (actMemo.state !== s || actMemo.plan !== s.content.npcLife.plan || actMemo.key !== key) {
       const m = {}, lift = {};
       try { for (const e of activeAt(s, s.minutes)) { const c = condOf(e), p = place(s, e); for (const w of c.who) { if (c.act?.[w]) m[w] = actFor(c, w, p?.who?.[w]); if (p?.who?.[w]?.seat && m[w] === 'sit') lift[w] = p.who[w].lift || SEAT_LIFT; } } } catch (_) {}
-      actMemo = { key, map: m, lift };
+      actMemo = { key, state: s, plan: s.content.npcLife.plan, map: m, lift };
     }
     return actMemo.map[id] || '';
   }
   // 의자에 앉은 인물의 그림을 들어 올릴 높이(px). actNow를 먼저 불러야 최신이다.
-  function liftNow(id) { actNow(id); return actMemo.lift?.[id] || 0; }
+  function liftNow(id) { return actNow(id) === 'sit' ? actMemo.lift[id] || 0 : 0; }
   window.GardenNpcLife = { actNow, liftNow, talk, pending, st, plan, activeAt, place, guestPose, lineIndex, titleOf, linesOf, joinOf, okAt, EV, GA };
 })();

@@ -416,3 +416,33 @@ body[data-ciel-outfit="winter_cape"]   #dialogue .stage-cast .ciel {--fit:1;   -
 #dialogue .stage-cast .portrait.tanaka.emo-shock{background-image:url("assets/emote-tanaka.webp?v=1");background-size:400% 100%;background-position:100% 0}
 /* 그림이 없는 인물(매덕·렌·회색 모자 등)은 스탠딩 자리를 비워 둔다. 기본 배경 위치 때문에 피니가 둘 나오던 문제. */
 #dialogue .stage-cast .portrait.noart{visibility:hidden}
+
+/* 계절복의 기본 스탠딩은 content.css에서 정한다. 시트 로딩이 끝난 표정만 덮어쓴다. */
+body[data-ciel-outfit="spring_coat"] #dialogue .stage-cast .portrait.ciel{--season-emotes:url("assets/emote-ciel-spring_coat.webp?v=1")}
+body[data-ciel-outfit="summer_sailor"] #dialogue .stage-cast .portrait.ciel{--season-emotes:url("assets/emote-ciel-summer_sailor.webp?v=1")}
+body[data-ciel-outfit="autumn_tweed"] #dialogue .stage-cast .portrait.ciel{--season-emotes:url("assets/emote-ciel-autumn_tweed.webp?v=1")}
+body[data-ciel-outfit="winter_cape"] #dialogue .stage-cast .portrait.ciel{--season-emotes:url("assets/emote-ciel-winter_cape.webp?v=1")}
+
+body[data-ciel-outfit]:not([data-ciel-outfit=""]) #dialogue .stage-cast .portrait.ciel:is(.emo-happy,.emo-panic,.emo-shock) {
+  background-image:var(--season-emotes)!important;
+  background-size:300% 100%!important;
+  background-position:var(--season-x,0%) 0!important;
+}
+#dialogue .stage-cast .portrait.ciel.emo-panic {--season-x:50%}
+#dialogue .stage-cast .portrait.ciel.emo-shock {--season-x:100%}
+
+/* 니나의 주문표 · 재료 이름과 보유/필요 수량을 한 묶음으로 줄바꿈한다. */
+#dialogue[data-phase="choices"] #dialogueChoices button.tailor {
+  display:flex;align-items:center;gap:.65em;padding:.36em .65em;white-space:normal;
+}
+#dialogue[data-phase="choices"] #dialogueChoices button.tailor::before {display:none}
+#dialogueChoices .tailor img {
+  flex:none;width:2.42em;height:2.42em;object-fit:contain;border-radius:50%;
+  background:#e5e8cf;box-shadow:0 0 0 1px #a99a7e;
+}
+#dialogueChoices .tailor b {display:block;font-weight:inherit}
+#dialogueChoices .tailor small {
+  display:flex;flex-wrap:wrap;gap:0 .75em;font-size:max(14px,.8em);line-height:1.35
+}
+#dialogueChoices .tailor small span {white-space:nowrap}
+#dialogue[data-phase="choices"] #dialogueChoices button.tailor.pending:not(:hover,:focus-visible){color:#66523e}
