@@ -86,6 +86,12 @@
     [840, 1080, '헛간 동물을 살피는 중', '……양들이 비를 싫어해. 우리도 싫어, 라고 와일드가 말했어.'],
     [1080, 1380, '젖은 뱀들을 말리는 중', '……오스카가 웅덩이에 들어갔다 왔어. 수건 줘, 라고 에밀리가 말했어.']
   ];
+  // 손님 대화(openGuest)용 메뉴: 질문 목록을 고르고, 답을 들은 뒤 다시 손님 메뉴로.
+  G.guestAskMenu = (s, id) => {
+    if (!TODAY[id]) return null;
+    const a = askGuest(s, id).start(), items = (a.choices || []).filter(c => c.title !== '뒤로가기');
+    return { text: '물어보기', prompt: PROMPT[id], menu: items.map(c => ({ text: c.title, start: c.start })) };
+  };
   const base = G.npcScenes;
   G.npcScenes = (s, npc) => {
     const out = base(s, npc) || [];

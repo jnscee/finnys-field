@@ -1289,6 +1289,11 @@
       }
       const r=c.start();
       if(!r.ok){toast(r.text,'error');openGuest(id,true);return;}
+      if(r.choices?.length){   // 질문 뒤에 대답을 고른다(이야기 나누기 · 물어보기)
+        if(r.text)toast(r.text,'good');updateHUD(true);
+        showDialogue(id,r.lines,null,[...r.choices.map(x=>wrap({text:x.title,start:x.start},parentMenu)),...(c.back?[{text:'뒤로가기',run:()=>openGuest(id,true)}]:[])]);
+        return;
+      }
       updateHUD(true);miniDirty=true;sfx(r.short?'error':'quest');
       if(c.invite && partyIds().includes(id)){
         showDialogue(id,r.lines,()=>{focusWorld();if(r.text)toast(r.text);},[],{sceneTitle:r.sceneTitle});
@@ -1304,6 +1309,7 @@
       const invite=window.GardenContent.inviteCompanion(S,id);
       top.push({text:invite.title,start:invite.start,invite:true});
     }
+    const ask=window.GardenContent.guestAskMenu?.(S,id);if(ask)top.push(ask);   // 손님에게도 물어보기
     if(tasks.length)top.push({text:'의뢰',prompt:last,menu:tasks});
     top.push({text:'선물하기',gift:true});
     if(end)top.push(end);

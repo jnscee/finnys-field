@@ -709,6 +709,19 @@
     const story = sagaScene(s, id); if (story) choices.push(story);
     if (!F.talkedToday(s, id)) choices.push({ text: '이야기 나누기', start: () => {
       if (F.talkedToday(s, id)) return fail('오늘은 이미 이야기를 나눴습니다.');
+      // 사용인처럼 질문 하나에 대답 둘(guest-topics.js). 화제가 없는 손님은 예전처럼 한마디.
+      const topics = window.GuestTopics?.[id];
+      if (topics?.length) {
+        // 질문을 듣는 순간 그날의 대화로 친다(친밀도 기본분). 잘 통하는 대답을 고르면 조금 더 오른다.
+        const [question, ...answers] = topics[F.dailyTopic(s, 'guestTopic:' + id, topics.length)];
+        const delta = addAffinity(st, F.AFFINITY.talk);
+        st.talked = s.day; st.chat = num(st.chat) + 1; F.save(s);
+        return ok(`${g.name} ${affinityText(delta)}`, { lines: [question], choices: answers.map(([text, reply, score]) => ({ title: text, start: () => {
+          let extra = '';
+          if (st.answered !== s.day) { st.answered = s.day; if (score >= 3) extra = `${g.name} ${affinityText(addAffinity(st, .25))}`; F.save(s); }
+          return ok(extra, { lines: ['피니안|' + text, reply] });
+        } })) });
+      }
       const line = g.chat[F.dailyTopic(s, 'guest:' + id, g.chat.length)];
       const delta = addAffinity(st, F.AFFINITY.talk);
       st.talked = s.day; st.chat = num(st.chat) + 1;
