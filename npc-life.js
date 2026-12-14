@@ -312,6 +312,17 @@
     return out;
   };
 
+  // 이벤트가 없을 때: 평소 일과(「서류를 보는 중」 등)의 내용으로 생활 동작을 고른다. 그림이 없는 조합은 렌더러가 걷기 그림으로 둔다.
+  const ROUTINE = [[/조는|눈을 붙이|낮잠/, 'sleep'], [/차를 마시|다과를 드/, 'tea'], [/시중/, 'carry'], [/식사 중|먹는 중|점심을 드는|저녁을 드는/, 'eat'],
+    [/읽|서류|장부|신문|세는/, 'read'], [/닦|청소|먼지|정리하는|점검|빨래|말리는/, 'clean'], [/창|빗소리|밤바람|비를 보는/, 'window'],
+    [/끓이|굽는|준비|손질|재료/, 'cook'], [/올리는|나르|시중을 돕|시중을 드는/, 'carry'], [/돌보|동물을 살피|쓰다듬/, 'pet']];
+  function routineAct(s, id) {
+    let title = '';
+    if (id === 'snake') { const t = G.SNAKE_DAY?.[s.weather === 'rain' ? 'SNAKE_RAIN' : 'SNAKE_DAY'] || [], r = t.find(x => s.minutes >= x[0] && s.minutes < x[1]); title = r?.[2] || ''; }
+    else if (STAFF.has(id)) title = String(G.whereNow?.(s, id) || '').split(' · ').pop();
+    const hit = ROUTINE.find(([re, act]) => re.test(title) && !(act === 'cook' && id === 'ciel'));
+    return hit && D.ACTS[hit[1]] ? hit[1] : '';
+  }
   // 지금 이 인물이 이벤트 자리에서 하고 있는 생활 동작(손님 포함). 렌더러가 생활 동작 그림을 고를 때 쓴다.
   let actMemo = { key: '', map: {}, lift: {} };
   function actNow(id) {
@@ -322,7 +333,9 @@
       try { for (const e of activeAt(s, s.minutes)) { const c = condOf(e), p = place(s, e); for (const w of c.who) { if (c.act?.[w]) m[w] = actFor(c, w, p?.who?.[w]); if (p?.who?.[w]?.seat && m[w] === 'sit') lift[w] = p.who[w].lift || SEAT_LIFT; } } } catch (_) {}
       actMemo = { key, state: s, plan: s.content.npcLife.plan, map: m, lift };
     }
-    return actMemo.map[id] || '';
+    if (actMemo.map[id]) return actMemo.map[id];
+    if (!(id in (actMemo.routine ||= {}))) { try { actMemo.routine[id] = routineAct(s, id); } catch (_) { actMemo.routine[id] = ''; } }
+    return actMemo.routine[id];
   }
   // 의자에 앉은 인물의 그림을 들어 올릴 높이(px). actNow를 먼저 불러야 최신이다.
   function liftNow(id) { return actNow(id) === 'sit' ? actMemo.lift[id] || 0 : 0; }

@@ -294,7 +294,7 @@ voiceTest('같은 시각의 다른 저장 슬롯으로 전환하면 의상, 자�
       assert.equal(N.liftNow('ciel') > 0, slot === 1);
     }
     N.st(S).plan = {day:S.day,list:[]};
-    assert.equal(N.actNow('ciel'),'');
+    assert.notEqual(N.actNow('ciel'),'sit');   // 이벤트가 없으면 평소 일과의 동작을 쓴다(앉기는 이벤트 자리에서만)
     assert.equal(N.liftNow('ciel'),0);
   } finally {
     S = original;
