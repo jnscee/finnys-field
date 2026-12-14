@@ -970,7 +970,7 @@
     cow: { name: '젖소', home: 'barn', price: 600, max: 2, product: 'milk', large: 'large_milk', names: ['구름', '크림'] }
   };
   const BUILDINGS = {
-    coop: { name: '닭장', price: 400, cost: { timber: 12, stone: 8 }, unlock: s => !!s.quests.orchardStart, goal: '과수원 시작 업무 완료',
+    coop: { name: '닭장', price: 400, cost: { timber: 12, stone: 8 }, unlock: s => !!s.quests.orchardStart || !!window.GardenTutorial?.lessonSeen?.(s, 'ranch'), goal: '스네이크의 목장 일 듣기 또는 과수원 시작 업무 완료',
       desc: '닭을 최대 4마리 기릅니다. 먹이를 준 다음 날 아침에 달걀을 거둡니다.' },
     barn: { name: '외양간', price: 800, cost: { timber: 20, stone: 12, iron: 4 }, unlock: s => !!ensure(s).ranch.coop && ensure(s).ranch.animals.filter(a => a.kind === 'hen').length >= 2,
       goal: '닭장 완성 · 닭 2마리', desc: '젖소를 최대 2마리 기릅니다. 먹이를 준 다음 날 아침에 우유를 짭니다.' }

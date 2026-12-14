@@ -171,7 +171,7 @@
       boost:'뱀들의 심부름 식물 섬유 3 → 6 · 목재 2 → 4'
     }
   };
-  const labels={tilled:'경작',planted:'파종',harvested:'수확',enemiesDefeated:'침입자 제압',gathered:'재료 채집',cooked:'요리'};
+  const labels={coop:'닭장 짓기',tilled:'경작',planted:'파종',harvested:'수확',enemiesDefeated:'침입자 제압',gathered:'재료 채집',cooked:'요리'};
   const num=v=>Number.isFinite(+v)?Math.max(0,Math.floor(+v)):0;
   const record=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
   const get=(s,id)=>record(s.household?.[id]);
@@ -231,7 +231,7 @@
   const TUTORIAL_FAVOR={
     bard:['tools',['연습 · 개량 재료','작업대에서 농기구를 손보려면 목재가 있어야 해. 다섯 개만 가져와 줘.','timber',5,'좋아, 이 정도면 괭이 자루 하나는 새로 깎을 수 있겠어. 철까지 모이면 작업대로 가 봐.']],
     tanaka:['fishing',['연습 · 첫 붕어','호호호. 연못에서 붕어 한 마리만 낚아 오시겠습니까? 손맛을 익히는 데에는 붕어가 제일이지요.','crucian',1,'호호호. 훌륭합니다. 첫 고기는 오래 기억에 남는 법이지요.']],
-    snake:['ranch',['연습 · 동물 잠자리','동물들 잠자리에 깔 식물 섬유를 다섯 개만 모아 와 줘, 라고 에밀리가 말했어.','fiber',5,'푹신해서 닭들도 좋아할 거야, 라고 오스카가 말했어.']]
+    snake:['ranch',['연습 · 첫 닭장','목장 터에 닭장부터 지어 줘. 집이 없으면 닭도 못 와, 라고 에밀리가 말했어.','coop',1,'……닭장 냄새가 좋아. 이제 닭을 들일 수 있어, 라고 오스카가 말했어.']]
   };
   const favorList=id=>TUTORIAL_FAVOR[id]?[...profile[id].favors,TUTORIAL_FAVOR[id][1]]:profile[id].favors;
   // 타나카의 첫 붕어는 대화 자체가 수주다. 예전 저장에서도 이미 들은 부탁만 복구한다.
@@ -264,7 +264,7 @@
     if(active)index=d.index;
     else{
       const tut=TUTORIAL_FAVOR[id];
-      if(tut&&!d.tutDone&&num(s.day)<=14&&window.GardenTutorial?.lessonSeen?.(s,tut[0]))index=base;   // 연습 부탁은 14일째까지만
+      if(tut&&!d.tutDone&&(num(s.day)<=14||tut[1][2]==='coop')&&window.GardenTutorial?.lessonSeen?.(s,tut[0]))index=base;   // 연습 부탁은 14일째까지만(돈이 드는 닭장은 기한 없이)
       else if(tut&&d.tutDone===s.day&&d.last===base){index=base;done=true;}
       else{
         const turn=favorTurn(id,s.day,base);
@@ -276,10 +276,10 @@
       }
     }
     const [title,desc,key,n,end]=all[index],it=F.ITEMS[key];
-    const has=it?num(s.inventory[key]):active?Math.max(0,num(s.stats[key])-num(d.start)):0;
-    const reward=it?it.sell*n+12:10+n*6;
+    const has=it?num(s.inventory[key]):key==='coop'?(s.content?.ranch?.coop?1:0):active?Math.max(0,num(s.stats[key])-num(d.start)):0;   // 닭장은 지어져 있으면 완료
+    const reward=key==='coop'?300:it?it.sell*n+12:10+n*6;
     const label=it?it.name+' 전달':labels[key];
-    const direct=!active&&!done&&!!it&&has>=n;   // 맡지 않았어도 물건이 다 있으면 바로 건넬 수 있다
+    const direct=!active&&!done&&(!!it||key==='coop')&&has>=n;   // 맡지 않았어도 물건이 다 있으면 바로 건넬 수 있다
     return {title,desc,key,index,n,end,it,reward,active,done,label,today:index,direct,tutorial:index===base&&!!TUTORIAL_FAVOR[id],qty:done?n:Math.min(n,has),ready:(active||direct)&&has>=n};
   }
   function aid(s,id){
