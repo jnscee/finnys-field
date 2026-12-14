@@ -64,6 +64,20 @@
     unlock: s => F.getSeason(s).year >= 2 || num(s.content?.guests?.lau?.rel) >= 30,
     description: '라우 씨의 곤륜 상회가 들여온 씨앗. 봄~가을에 바깥 밭에서 24일 재배하고, 그 뒤 7일마다 다시 열립니다. 복구한 온실 밭에서는 계절과 상관없이 자랍니다. (2년 차부터 또는 라우와 친밀도 30 이상)' };
 
+  /* ---------------- 장미 품종: 흑장미 · 파란 장미 ----------------
+     장미 품종 개량(variety.js)으로 연다: 장미 품종 Lv.5에 흑장미, Lv.10(최고 품종)에 파란 장미 씨앗을 물품 창고에서 산다. 장미처럼 사철 자란다. */
+  const roseLv = s => num(window.GardenVariety?.bk?.(s, 'rose')?.max);
+  for (const [id, name, days, price, sell, color, need, description] of [
+    ['black_rose', '흑장미', 12, 400, 700, '#3a1e2c', 5, '검붉다 못해 검게 보이는 장미. 도련님 서재의 꽃병에 꽂으면 방이 조용해집니다.'],
+    ['blue_rose', '파란 장미', 14, 600, 1200, '#5b86d6', 10, '자연에서는 피지 않는다는 파란 장미. 장미를 끝까지 개량해야 겨우 얻습니다.']
+  ]) {
+    C[id] = { id, name, days, price, sell, color, leaf: '#5e8955', icon: '🌹', look: 'tall', description };
+    I[id] = { id, name, icon: '🌹', color, type: 'crop', sell, description };
+    I[id + '_seed'] = { id: id + '_seed', name: name + ' 씨앗', icon: '✦', color, type: 'seed', crop: id, price, sell: Math.floor(price / 3),
+      unlock: s => roseLv(s) >= need,
+      description: `장미 품종 Lv.${need}에 이르면 물품 창고에서 살 수 있습니다. 물을 주고 ${days}일 재배하며, 사철 자랍니다.` };
+  }
+
   /* ---------------- 과일나무 ---------------- */
   // 1.8: 사과·배에 더해 다섯 종. 모두 과수원 자리에 심고 물 없이 자란다(7일 뒤부터 열매).
   const TR = F.TREES;
