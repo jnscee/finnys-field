@@ -947,7 +947,7 @@
   for (const [id, lines] of Object.entries(RAIN_NIGHT)) RAIN_TIME[id].n = lines;
   const SLOT = s => { const m = (+s.minutes || 0) % 1440; return m >= 300 && m < 660 ? 'm' : m >= 660 && m < 1020 ? 'a' : m >= 1020 && m < 1260 ? 'e' : 'n'; };
   // 원래 묶음의 말 가운데 시간을 말하는 것은 맞는 시간대에만.
-  const FITS = [[/아침|오전|일찍 일어|해 뜨기/, 'm'], [/점심|오후/, 'ma'], [/저녁|노을/, 'mae'], [/잘 자|주무세요|밤새/, 'n']];
+  const FITS = [[/아침|오전|일찍 일어|해 뜨기/, 'm'], [/점심|오후/, 'ma'], [/햇볕|햇살|볕이|볕에|볕을|볕 |양지|해가 (?:좋|쨍|따뜻)|해 드는/, 'ma'], [/저녁|노을/, 'mae'], [/잘 자|주무세요|밤새/, 'n']];   // 볕 이야기는 해가 있을 때만
   const fits = (t, slot) => { for (const [re, ok] of FITS) if (re.test(t) && !ok.includes(slot)) return false; return true; };
   const STAFF_TIER = [0, 20, 50, 80], GUEST_TIER = [0, 50];
 
