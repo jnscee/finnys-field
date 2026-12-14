@@ -349,7 +349,15 @@
   let visitSeed = 0;
   const useSeed = s => { visitSeed = Math.floor(num(s?.content?.guestSeed)) || 0; };
   const mix = (...parts) => { let h = 2166136261; for (const ch of parts.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const slotDay = (w, cycle) => visitSeed ? mix(visitSeed, 'visit', w, cycle) % 14 : w;
+  // 하루에 도착하는 일행은 많아야 두 팀(축제 날의 전원 방문은 별개). 자리가 찬 날을 뽑으면 다음 날로 민다.
+  const DAY_TEAMS = 2, cycleMemo = {};
+  const cycleDays = cycle => {
+    const key = visitSeed + ':' + cycle; if (cycleMemo[key]) return cycleMemo[key];
+    const slots = [...new Set(Object.values(GUESTS).flatMap(g => g.when || []))].sort((a, b) => a - b), used = {}, out = {};
+    for (const w of slots) { let d = mix(visitSeed, 'visit', w, cycle) % 14; while ((used[d] || 0) >= DAY_TEAMS) d = (d + 1) % 14; used[d] = (used[d] || 0) + 1; out[w] = d; }
+    return cycleMemo[key] = out;
+  };
+  const slotDay = (w, cycle) => visitSeed ? cycleDays(cycle)[w] : w;
   const arrives = (g, day) => { const cycle = Math.floor(day / 14), d = ((day % 14) + 14) % 14; return g.when.some(w => slotDay(w, cycle) === d); };
   const stayOf = (g, day) => {
     // 첫 사흘(밭일 안내 기간)에는 손님이 오지 않는다: 4일째부터 도착하는 방문만 친다.
