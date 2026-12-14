@@ -1135,7 +1135,13 @@ class WorldRenderer {
       if(player&&x+halfWidth>player.x-24&&x-halfWidth<player.x+24&&y+10*k>player.y-82&&y-15*k<player.y+6)y=player.y-84-10*k;
       c.drawImage(img,Math.round(x-img.width*k/2),Math.round(y-15*k),img.width*k,25*k);
     }
-    portal(c,p,map,time) {const x=(p.x+p.w/2)*T,y=(p.y+p.h/2)*T;if(!this.visible(x,y))return;const selected=this.interactionTarget?.kind==='portal'&&this.interactionTarget.to===p.to;if(!(map.id==='garden'&&p.to==='hall'))for(let i=0;i<3;i++){const alpha=.12+.13*Math.sin(time*.003-i);c.save();c.globalAlpha=Math.max(.02,alpha);ellipse(c,x,y+i*2,20-i*4,6-i,'#e6d8a5');c.restore();}if(selected)this.label(c,x,y-28,'X · '+(p.label||this.model.MAPS[p.to]?.name||'이동'),'#f6e7c0');}
+    portal(c,p,map,time) {const x=(p.x+p.w/2)*T,y=(p.y+p.h/2)*T;if(!this.visible(x,y))return;if(p.stairs){   // 땅으로 내려가는 돌계단(미궁 입구)
+        const w=Math.round(p.w*T*.78),h=Math.round(p.h*T*.72),l=Math.round(x-w/2),t=Math.round(y-h/2);c.save();
+        c.fillStyle='rgba(30,40,28,.28)';c.fillRect(l-8,t+h+2,w+16,6);
+        c.fillStyle='#a39c89';c.fillRect(l-7,t-7,w+14,h+14);c.fillStyle='#c2bba6';c.fillRect(l-7,t-7,w+14,4);c.fillStyle='#7d7667';c.fillRect(l-7,t+h+3,w+14,4);
+        c.fillStyle='#17151c';c.fillRect(l,t,w,h);
+        ['#8a8474','#6e695c','#524e45','#383630'].forEach((col,i)=>{c.fillStyle=col;c.fillRect(l+i*3,t+i*Math.round(h/5),w-i*6,Math.round(h/5)-2);});
+        c.fillStyle='#5f7a4a';c.fillRect(l-7,t-9,10,4);c.fillRect(l+w-6,t+h+1,12,4);c.restore();}const selected=this.interactionTarget?.kind==='portal'&&this.interactionTarget.to===p.to;if(!(map.id==='garden'&&p.to==='hall'))for(let i=0;i<3;i++){const alpha=.12+.13*Math.sin(time*.003-i);c.save();c.globalAlpha=Math.max(.02,alpha);ellipse(c,x,y+i*2,20-i*4,6-i,'#e6d8a5');c.restore();}if(selected)this.label(c,x,y-28,'X · '+(p.label||this.model.MAPS[p.to]?.name||'이동'),'#f6e7c0');}
     sparkle(c,x,y,r,color) {poly(c,[[x,y-r],[x+r*.3,y-r*.3],[x+r,y],[x+r*.3,y+r*.3],[x,y+r],[x-r*.3,y+r*.3],[x-r,y],[x-r*.3,y-r*.3]],color);}
     effect(c,e,time) {
       const age=e.age||0,max=e.maxAge||e.life||.6,t=clamp(age/max,0,1);const x=e.x||0,y=e.y||0;

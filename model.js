@@ -13,6 +13,8 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   const ACTION_RP = 1;
   // 힘쓰는 일은 기력이 더 든다: 괭이질·바위·통나무·나무 2, 낚시 3. 물 주기·채집·요리는 1.
   const HEAVY_RP = 2, FISH_RP = 3;
+  // 출하 상자는 17시에 수거한다. 그 뒤에 넣은 물건은 다음 수거(모레 아침 정산)로 넘어간다: s.content.shipLate
+  const SHIP_END = 1020;
   // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
   const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개
@@ -1794,6 +1796,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     const shipped = { ...s.shipping };
     for (const [id, count] of Object.entries(shipped)) income += shippingPrice(s,id) * count;
     s.gold += income; s.stats.earned += income; s.shipping = {};
+    if (s.content && s.content.shipLate) { s.shipping = itemCounts(s.content.shipLate); delete s.content.shipLate; }
     const tastingReport=serveTasting(s);
     s.day++; s.minutes = 360; s.weather = hooks.weather ? hooks.weather(s) : (getSeason(s).day !== 1 && Math.random() < .24 ? 'rain' : 'sunny');
     for (const p of plots) p.watered = !p.greenhouse && s.weather === 'rain' && p.tilled;
@@ -1984,7 +1987,9 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     return result(true, `${item.name} ${qty}개를 구입했습니다.`, { cost });
   }
   function sell(s, id, qty = 1) { const item = ITEMS[id]; qty = Math.max(1, Math.floor(num(qty, 1))); if (!item || !item.sell) return result(false, '판매할 수 없는 물품입니다.'); if (!removeItem(s, id, qty)) return result(false, '판매할 물품이 부족합니다.'); const income = item.sell * qty; s.gold += income; s.stats.earned += income; save(s); return result(true, `${item.name} ${qty}개 판매 · ${coin(income)}`, { income }); }
-  function ship(s, id, qty = 1) { const item = ITEMS[id]; qty = Math.max(1, Math.floor(num(qty, 1))); if (!item || !item.sell || !removeItem(s, id, qty)) return result(false, '출하할 물품이 부족합니다.'); s.shipping[id] = num(s.shipping[id]) + qty; save(s); return result(true, `${item.name} ${qty}개를 출하했습니다. 내일 아침 ${coinJosa(shippingPrice(s,id) * qty,'을','를')} 받습니다.`); }
+  function ship(s, id, qty = 1) { const item = ITEMS[id]; qty = Math.max(1, Math.floor(num(qty, 1))); if (!item || !item.sell || !removeItem(s, id, qty)) return result(false, '출하할 물품이 부족합니다.'); const late = s.minutes >= SHIP_END && !!s.content;
+    if (late) { const box = s.content.shipLate && typeof s.content.shipLate === 'object' ? s.content.shipLate : (s.content.shipLate = {}); box[id] = num(box[id]) + qty; } else s.shipping[id] = num(s.shipping[id]) + qty;
+    save(s); return result(true, late ? `${item.name} ${qty}개를 넣었습니다. 오늘 수거(17시)는 끝났습니다 · 모레 아침 ${coinJosa(shippingPrice(s,id) * qty,'을','를')} 받습니다.` : `${item.name} ${qty}개를 출하했습니다. 내일 아침 ${coinJosa(shippingPrice(s,id) * qty,'을','를')} 받습니다.`, { late }); }
   function consume(s, id) { const item = ITEMS[id]; if (!item || item.type !== 'food') return result(false, '먹을 수 있는 물품을 선택해 주세요.'); if (s.player.hp >= s.player.maxHp && s.player.rp >= s.player.maxRp) return result(false, '체력과 기력이 모두 가득 찼습니다.'); if (!removeItem(s, id, 1)) return result(false, '이 음식이 없습니다.'); s.player.hp = Math.min(s.player.maxHp, s.player.hp + item.hp); s.player.rp = Math.min(s.player.maxRp, s.player.rp + item.rp); save(s); return result(true, `${item.name} · 체력 +${item.hp} / 기력 +${item.rp}`); }
   function craft(s, id) {
     const r = RECIPES[id];
@@ -2221,7 +2226,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   MAPS.garden.npcAvoid=[{x:0,y:7.6,w:18.4,h:2.9},{x:21.6,y:7.6,w:24,h:2.9}];   // 저택 벽 앞 화분 뒤쪽 띠(뒷문 앞 18.4~21.6은 통로)
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, HEAVY_RP, FISH_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, HEAVY_RP, FISH_RP, SHIP_END, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };

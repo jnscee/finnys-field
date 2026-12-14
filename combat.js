@@ -43,6 +43,7 @@
   // 층 번호로 정해지는 난수
   const R = (f, k) => { let h = 2166136261 ^ (f * 7919 + k * 104729); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return ((h >>> 0) % 100000) / 100000; };
   const gateFloor = best => Math.max(1, Math.min(MAX, Math.floor(Math.max(0, best) / 5) * 5 + 1));
+  let mazeFrom = 'deepwoods';   // 들어온 입구(뒷숲 지름길 / 깊은 숲). 나갈 때 그쪽으로 돌아간다.
   function buildFloor(f) {
     // 왼쪽 입구 → 오른쪽 계단을 잇는 구불구불한 길을 판다. 길이 아닌 칸에는 나무를 심어 벽으로 쓴다.
     const open = new Set(), key = (x, y) => x + ',' + y;
@@ -93,7 +94,7 @@
     return {
       id: 'maze', name: `검은 숲 미궁 · ${f}층`, shortName: `미궁 ${f}층`, w: W, h: H, ground: 'forest', wild: true, mazeFloor: f,
       trails: [[[[0, start.y + .5], [W, end.y + .5]], .1]], solids, objects,
-      portals: [{ id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'deepwoods', spawn: { x: 41 * T, y: 22.5 * T }, label: '깊은 숲으로 나가기' }, ...down],
+      portals: [mazeFrom === 'woods' ? { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'woods', spawn: { x: 6.1 * T, y: 19 * T }, label: '뒷숲으로 나가기' } : { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'deepwoods', spawn: { x: 41 * T, y: 22.5 * T }, label: '깊은 숲으로 나가기' }, ...down],
       spawns, entry: { x: 2.5 * T, y: (start.y + .5) * T }
     };
   }
@@ -106,19 +107,24 @@
     return loot;
   }
   function setFloor(s, f) {
-    const b = st(s); b.maze.floor = f;
+    const b = st(s); b.maze.floor = f; mazeFrom = b.maze.from === 'woods' ? 'woods' : 'deepwoods';
     F.MAPS.maze = buildFloor(f);
     try { window.GardenScene?.reset?.('maze'); } catch (_) {}
     return F.MAPS.maze;
   }
   // 깊은 숲 → 미궁 입구(오른쪽 아래). 지름길: 이미 깬 5층 단위 다음 층부터.
-  const mazeGate = { id: 'mazeGate', x: 42.2, y: 21.5, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeGate: true }, label: '검은 숲 미궁', requiredFlag: 'mazeOpen', lockedText: '오래된 돌계단이 가시덤불에 막혀 있습니다. 전투 숙련 3이 되면 덤불을 치울 수 있습니다.' };
+  const mazeGate = { id: 'mazeGate', x: 42.2, y: 21.5, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeGate: true }, label: '검은 숲 미궁', requiredFlag: 'mazeOpen', lockedText: '오래된 돌계단이 가시덤불에 막혀 있습니다. 숲의 침입자를 3명 제압하면 덤불을 치울 수 있습니다.' };
+  // 뒷숲 지름길: 저택에서 나와 바로 남쪽. 같은 미궁으로 내려간다.
+  const mazeGateWoods = { ...mazeGate, id: 'mazeGateWoods', x: 7.3, y: 18.2, w: 1.5, h: 1.5, spawn: { x: 2.5 * T, y: 0, mazeGate: true, from: 'woods' }, label: '검은 숲 미궁 · 지름길' };
+  mazeGate.spawn.from = 'deepwoods'; mazeGate.stairs = mazeGateWoods.stairs = true;
+  if (F.MAPS.woods && !F.MAPS.woods.portals.some(p => p.id === 'mazeGateWoods')) F.MAPS.woods.portals.push(mazeGateWoods);
   if (F.MAPS.deepwoods && !F.MAPS.deepwoods.portals.some(p => p.id === 'mazeGate')) F.MAPS.deepwoods.portals.push(mazeGate);
   setFloor({ content: {} }, 1);   // 처음 불러올 때도 맵이 있도록(저장 위치가 미궁일 수 있음)
   // game.js가 맵을 옮기기 전에 부른다: 미궁이면 그 층을 만들고 들어갈 자리를 돌려준다.
   G.beforeMap = (s, id, spawn) => {
     if (id !== 'maze') return null;
     const b = st(s);
+    if (spawn?.from) b.maze.from = spawn.from === 'woods' ? 'woods' : 'deepwoods';
     const f = spawn?.mazeFloor || (spawn?.mazeGate ? gateFloor(b.maze.best) : b.maze.floor || 1);
     const m = setFloor(s, f);
     if (f > b.maze.best) {
@@ -378,7 +384,7 @@
       return a === 'accept' ? acceptMission(s, +i) : a === 'claim' ? claim(s, +i) : fail('알 수 없는 동작입니다.');
     } },
     sleep(s, notes) {
-      if (!s.flags.mazeOpen && s.flags.deepOpen && (G.growth?.lv?.(s, 'combat') || 1) >= 3) { s.flags.mazeOpen = true; notes.push('깊은 숲 동쪽 끝의 가시덤불을 치울 수 있게 되었습니다 · 검은 숲 미궁이 열렸습니다.'); }
+      if (!s.flags.mazeOpen && s.flags.deepOpen) { s.flags.mazeOpen = true; notes.push('뒷숲 남서쪽의 가시덤불을 치울 수 있게 되었습니다 · 검은 숲 미궁이 열렸습니다.'); }
       if (missionsOpen(s)) { const before = st(s).missions.week; missions(s); if (before !== st(s).missions.week) notes.push('시엘에게 이번 주 「여왕의 번견」 의뢰를 받을 수 있습니다.'); const d = missions(s).find(m => m.kind === 'defend' && tracked(s, m) && !m.done && m.day === s.day); if (d) notes.push('오늘 밤 8시 이후 뒤뜰에 침입자가 숨어든다는 첩보가 있습니다.'); }
     },
     // 시엘 머리 위 표시: 이번 주 의뢰를 아직 안 봤으면 '?', 보고할 것이 있으면 '!', 확인했고 진행 중이면 표시 없음.

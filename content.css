@@ -1062,3 +1062,11 @@ body.farm-editing #acDock{visibility:hidden}
 #modal[data-view="journal"] #modalContent .tale-arc .list-card :is(h3,p,.tag,button){padding-top:6px;padding-bottom:0;line-height:32px;height:auto;min-height:38px;box-sizing:border-box}
 #modal[data-view="journal"] #modalContent .tale-arc .list-card p{line-height:38px;padding-top:0;background:none;transform:translateY(5px)}
 #modal .craft-tile .ct-ico .mc-art.mc-sheet{width:44px;height:44px}.cd-ico .mc-art.mc-sheet{width:60px;height:60px}
+
+/* 시간 약속 · 진상품 */
+#modal .timed-card .daily-list li.late{background:#ece6dc;color:#8a7f70}
+#modal .timed-card .daily-list li b{white-space:nowrap}
+.timed-next{margin:6px 2px 0;font-size:14px;color:#6b5a44}
+.q-card.tribute .q-steps li small{opacity:.7;margin-left:2px}
+.sb-late{display:block;margin-top:6px;color:#8a5a2b}
+.sb-today.late{opacity:.75}
