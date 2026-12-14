@@ -3575,6 +3575,7 @@
     saveTick+=dt;if(saveTick>=22&&((!S.player.moving&&!field?.dragging)||saveTick>=60)){saved(true);saveTick=0;}
   }
   function updateHUD(force=false){
+    {const cn=F.takeCartNote?.();if(cn)toast(`가방이 가득 차서 수레가 ${F.ITEMS[cn.id]?.name||cn.id} ${cn.n}개를 보관함으로 옮겼습니다`,'good');}
     syncSelectedTool();
     const p=S.player,season=F.getSeason(S);
     {const chips=$('statusChips');if(chips){const html=window.GardenContent?.statusChips?.(S)||'';if(chips.dataset.html!==html){chips.dataset.html=html;chips.innerHTML=html;}}}

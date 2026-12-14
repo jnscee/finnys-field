@@ -1502,6 +1502,22 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     obtained(s, id);
     return true;
   }
+  // 정원 수레(저택 기여): 가방에 안 들어가는 수확물·채집물은 수레가 보관함으로 실어 나른다.
+  let cartLog = null;
+  function canStow(s, id, n = 1) { return roomFor(s, id) >= n || (!!s.estate?.cart && validItem(id)); }
+  function stow(s, id, n = 1) {
+    if (!validItem(id) || !Number.isSafeInteger(n) || n <= 0) return false;
+    const k = Math.min(n, roomFor(s, id));
+    if (k < n && !s.estate?.cart) return false;
+    if (k) addItem(s, id, k);
+    if (n > k) {
+      if (!record(s.storage)) s.storage = {};
+      s.storage[id] = num(s.storage[id]) + (n - k); obtained(s, id);
+      cartLog = { id, n: (cartLog?.id === id ? cartLog.n : 0) + n - k };
+    }
+    return true;
+  }
+  const takeCartNote = () => { const c = cartLog; cartLog = null; return c; };
   function removeItem(s, id, n = 1) {
     if (!validItem(id) || !Number.isSafeInteger(n) || n <= 0 || num(s.inventory[id]) < n) return false;
     s.inventory[id] -= n;
@@ -1875,9 +1891,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       const item = sample?'box_sample':p.crop;
       const more = sample ? 0 : Math.max(0, (c.yield || 1) - 1);
       // 수확량이 여럿이면 모두 들어갈 자리가 있을 때만 거둔다(첫 개만 들어가고 나머지가 사라지던 문제).
-      if (roomFor(s, item) < 1 + more || !addItem(s, item)) return bagFull();
+      if (!canStow(s, item, 1 + more) || !stow(s, item)) return bagFull();
       if(sample){s.flags.boxStage=2;p.boxTrial=false;}
-      if (more) addItem(s, item, more);
+      if (more) stow(s, item, more);
       s.stats.harvested++; gainSkill(s, 'farming', 8);
       if (c.regrow) p.growth = c.days - c.regrow;
       else { p.crop = null; p.growth = 0; }
@@ -2072,9 +2088,9 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function gather(s, objectId, mapId = s.mapId) {
     const obj = MAPS[mapId]?.objects.find(o => o.id === objectId); if (!obj || obj.kind !== 'gather') return result(false, '채집할 수 없습니다.');
     const key = mapId + ':' + objectId; if (s.gathered[key]) return result(false, '최근에 모은 곳입니다. 사흘마다 다시 쌓입니다.');
-    if (roomFor(s, obj.resource) < obj.amount) return bagFull();
+    if (!canStow(s, obj.resource, obj.amount)) return bagFull();
     // 쌓인 재료를 줍는 일에는 기력이 들지 않는다(스타듀밸리의 채집처럼).
-    s.gathered[key] = s.day; addItem(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6);
+    s.gathered[key] = s.day; stow(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6);
     const clue=mapId==='woods' && objectId==='woodsWoodA' && s.flags.patrolPacked && !s.flags.seedLabel;
     if(clue)s.flags.seedLabel=true;
     save(s);
@@ -2163,5 +2179,5 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   window.FarmModel = { STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
-    autoQuick, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
+    autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

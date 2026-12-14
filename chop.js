@@ -54,7 +54,7 @@
     if (isDown(s, id)) {   // 그루터기 뽑기: 피니안은 힘이 세서 뿌리째 뽑는다
       if (pulled(s, id)) return { ok: false, text: '이미 뽑은 그루터기입니다.' };
       if (!F.payRP(s)) return { ok: false, text: '그루터기를 뽑을 기력이 부족합니다.' };
-      if (!rec(st.pulled)) st.pulled = {}; st.pulled[id] = s.day; F.addItem(s, 'timber', 2); F.save(s);
+      if (!rec(st.pulled)) st.pulled = {}; st.pulled[id] = s.day; (F.stow || F.addItem)(s, 'timber', 2); F.save(s);
       return { ok: true, fell: true, text: permanent(id) ? '그루터기를 뿌리째 뽑았습니다! 목재 2개 · 이 자리는 깨끗해졌습니다.' : `그루터기를 뿌리째 뽑았습니다! 목재 2개 · ${REGROW}일쯤 뒤에 새 나무가 자랍니다.` };
     }
     if (!F.payRP(s)) return { ok: false, text: '나무를 밀 기력이 부족합니다.' };
@@ -63,7 +63,7 @@
     delete st.hits[id]; st.cut[id] = s.day; sync(s);
     const got = { timber: 8 }; const r = hash(s.day, id) % 100;
     if (r < 25) got.mushroom = 2; else if (r < 40) got.apple_sapling = 1;
-    const names = []; for (const [item, k] of Object.entries(got)) if (F.ITEMS[item] && F.addItem(s, item, k)) names.push(`${F.ITEMS[item].name} ${k}개`);
+    const names = []; for (const [item, k] of Object.entries(got)) if (F.ITEMS[item] && (F.stow || F.addItem)(s, item, k)) names.push(`${F.ITEMS[item].name} ${k}개`);
     s.stats.gathered = num(s.stats.gathered) + 8; F.gainSkill?.(s, 'foraging', 12); F.save(s);
     return { ok: true, fell: true, text: permanent(id) ? `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑힙니다.` : `나무가 쓰러졌습니다! ${names.join(', ')} · 그루터기는 한 번 더 치면 뽑히고, ${REGROW}일 뒤에 다시 자랍니다.` };
   }

@@ -837,7 +837,7 @@
   }
   function reel(s, fish, success) {
     if (!success) { F.save(s); return fail('놓쳤습니다! 다시 던져 보세요.'); }
-    if (!F.addItem(s, fish)) { F.save(s); return fail('가방이 가득 차서 물고기를 놓아주었습니다.'); }
+    if (!F.stow(s, fish)) { F.save(s); return fail('가방이 가득 차서 물고기를 놓아주었습니다.'); }
     const extra = EXT.map(x => x.caught?.(s, fish) || '').join('');
     const c = ensure(s); c.fishLog[fish] = num(c.fishLog[fish]) + 1;
     F.save(s);   // 숙련은 growth.js가 낚시로 쌓는다

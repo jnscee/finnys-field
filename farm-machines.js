@@ -268,7 +268,7 @@
   function collectOne(s, x, panel) {
     if (!ready(s, x)) return fail('아직 완성되지 않았습니다.');
     const j = job(x.job.p), got = outFor(s, x);
-    if (Object.entries(got).some(([i, n]) => F.roomFor(s, i) < n)) return fail('가방에 자리가 없습니다.');
+    if (Object.entries(got).some(([i, n]) => !F.canStow(s, i, n))) return fail('가방에 자리가 없습니다.');
     const V = window.GardenVariety, sr = j.seed ? seedResult(x) : null, lv = sr ? sr.to : Math.max(1, Math.floor(num(x.job.lv)) || 1);
     x.job = null; st(s).ran = num(st(s).ran) + 1;   // 기계를 돌려 본 횟수(바르도와의 두 번째 안내)
     const d = V ? V.use(s, () => F.receiveItems(s, got), { level: () => lv }).r : F.receiveItems(s, got);

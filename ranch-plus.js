@@ -365,8 +365,8 @@
       if (a0 === 'water') { if (watered(s, r, h)) return fail('오늘은 물통이 가득합니다.'); r.water[h] = s.day; F.save(s); return ok(`${BUILDINGS[h].name} 물통을 채웠습니다.`, back()); }
       const items = {}; for (const id of r.loot[h]) items[id] = num(items[id]) + 1;
       if (!Object.keys(items).length) return fail('주울 것이 없습니다.');
-      if (Object.entries(items).some(([id, n]) => F.roomFor(s, id) < n)) return fail('가방에 자리가 없습니다.');
-      for (const [id, n] of Object.entries(items)) F.addItem(s, id, n); r.loot[h] = []; F.save(s);
+      if (Object.entries(items).some(([id, n]) => !F.canStow(s, id, n))) return fail('가방에 자리가 없습니다.');
+      for (const [id, n] of Object.entries(items)) F.stow(s, id, n); r.loot[h] = []; F.save(s);
       return ok(`${h === 'coop' ? '달걀과 산물을' : '산물을'} 주웠습니다 · ${F.inventoryText(items)}`, back());
     }
     if (a0 === 'build') {
@@ -435,8 +435,8 @@
     if (a0 === 'take') {
       if (!a.ready) return fail('아직 거둘 것이 없습니다.');
       const need = TOOL[a.kind]; if (need && !tool(s, need)) return fail(`${I[need].name}${josa(I[need].name, '이', '가')} 필요합니다.`);
-      if (F.roomFor(s, a.ready.id) < a.ready.n) return fail('가방에 자리가 없습니다.');
-      const got = { [a.ready.id]: a.ready.n }; F.addItem(s, a.ready.id, a.ready.n); delete a.ready; a.love = clamp(a.love + 1); F.save(s);
+      if (!F.canStow(s, a.ready.id, a.ready.n)) return fail('가방에 자리가 없습니다.');
+      const got = { [a.ready.id]: a.ready.n }; F.stow(s, a.ready.id, a.ready.n); delete a.ready; a.love = clamp(a.love + 1); F.save(s);
       return ok(`${TOOL_VERB[need] || '거두기'} · ${F.inventoryText(got)}`, back(me));
     }
     if (a0 === 'heal') {

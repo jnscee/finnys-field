@@ -149,15 +149,15 @@
       if (f.keep) return fail('장식으로 두기로 한 꽃입니다. 따려면 먼저 장식 표시를 풀어 주세요.');
       if (stage(s, f) === 9) return fail('겨울잠을 자고 있습니다. 봄에 다시 핍니다.');
       if (!bloomed(f)) return fail('아직 피지 않았습니다.');
-      if (F.roomFor(s, f.k) < 1) return fail('가방에 자리가 없습니다.');
-      F.addItem(s, f.k, 1); f.again = K.again; F.save(s);
+      if (!F.canStow(s, f.k, 1)) return fail('가방에 자리가 없습니다.');
+      F.stow(s, f.k, 1); f.again = K.again; F.save(s);
       return ok(`${COL[f.c][0]} ${K.name}${josa(K.name, '을', '를')} 땄습니다. 포기는 남아 ${K.again}일 뒤 다시 핍니다.`, { panel });
     }
     if (B.mode === 'keep') { f.keep = !f.keep; F.save(s); return ok(f.keep ? '이 꽃은 따지 않고 장식으로 둡니다. 겨울에도 시들지 않습니다.' : '장식 표시를 풀었습니다.', { panel }); }
     if (B.mode === 'dig') {
       // 캐낸 포기는 씨앗으로 돌려받는다(색은 사라진다)
-      if (F.roomFor(s, K.seed) < 1) return fail('가방에 자리가 없습니다.');
-      x.cells[i] = null; F.addItem(s, K.seed, 1); F.save(s);
+      if (!F.canStow(s, K.seed, 1)) return fail('가방에 자리가 없습니다.');
+      x.cells[i] = null; F.stow(s, K.seed, 1); F.save(s);
       return ok(`${K.name} 포기를 캐냈습니다. 씨앗 1개를 돌려받았습니다.`, { panel });
     }
     return fail('알 수 없는 동작입니다.');

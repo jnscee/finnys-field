@@ -195,7 +195,7 @@
     st.list = st.list.filter(x => x !== d);
     if (mapOf(d) !== MAP) { if (!rec(st.cool)) st.cool = {}; st.cool[`${mapOf(d)}:${d.x},${d.y}`] = s.day; }   // 숲·폐허: 치운 자리는 사흘 동안 다시 나지 않는다
     const got = k.drop((hash(s.day, d.id) >>> 0) % 100, s), names = [];
-    for (const [item, q] of Object.entries(got)) if (F.ITEMS[item] && F.addItem(s, item, q)) names.push(`${F.ITEMS[item].name} ${q}개`);
+    for (const [item, q] of Object.entries(got)) if (F.ITEMS[item] && (F.stow || F.addItem)(s, item, q)) names.push(`${F.ITEMS[item].name} ${q}개`);
     s.stats.gathered = num(s.stats.gathered) + 1; st.cleared = num(st.cleared) + 1; F.gainSkill?.(s, 'foraging', ['log', 'rock', 'ore'].includes(d.k) ? 6 : 2); F.save(s);
     return { ok: true, done: true, kind: d.k, x: d.x, y: d.y, text: `${k.done} ${names.join(', ')}` };
   }
