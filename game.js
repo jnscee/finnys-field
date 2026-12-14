@@ -1056,6 +1056,11 @@
     if(map().rooms?.length&&here)return here===roomAt(n.x,n.y);
     return d<240;
   }
+  // 일과표의 목적지가 아니라 현재 방에 도착한 사용인과 동행을 센다.
+  function peopleHere(room){
+    return [...npcs,...buddies].filter(n=>!n.gone&&!n.leaving&&!n.arrival?.departing&&
+      (room ? roomAt(n.x,n.y)===room : sharesRoom(n))).map(n=>n.id);
+  }
   function pendingEvent(id){
     const H=window.Household,G=window.GardenContent;
     if(H?.canWelcome?.(S,id))return {kind:'welcome'};
@@ -1189,7 +1194,8 @@
     $('dialogue').dataset.side=dialogue.cast==='finnian'?'solo':left?'left':'right';
     $('dialogue').dataset.beat=$('dialogue').dataset.beat==='a'?'b':'a'; // 대사가 바뀔 때마다 말하는 사람이 한 번 폴짝
     $('dialogueName').textContent=voice;
-    const score=S.relationships?.[dialogue.npc]??S.content?.guests?.[dialogue.npc]?.rel;
+    const speakerId=dialogue.meal?dialogue.cast:dialogue.npc;
+    const score=S.relationships?.[speakerId]??S.content?.guests?.[speakerId]?.rel;
     $('dialogueMeta').innerHTML=score==null?'':window.heartRow(score);
     $('dialogueChoices').innerHTML='';
     $('dialogueNext').innerHTML=`${index+1===lines.length?(choices.length?'계속':dialogue.sceneTitle?'장면 마치기':dialogue.done?'계속':'닫기'):'계속'} <kbd>X</kbd>`;
@@ -1350,7 +1356,7 @@
       else{openNPC(npc);if(r.backTo){const c=dialogue?.choices?.find(c=>c.text===r.backTo);if(c){c.run();}}}};   // 한 단계 위 목록으로
     if(!r.lines?.length){done();return;}
     const picks=(r.choices||[]).map(c=>({text:c.title,run:()=>{const x=c.start();if(!x.ok){toast(x.text,'error');if(fromTable)focusWorld();else openNPC(npc);return;}updateHUD(true);miniDirty=true;playScene(npc,x,fromTable);}}));
-    showDialogue(npc,r.lines,picks.length?null:done,picks,{sceneTitle:r.sceneTitle});
+    showDialogue(npc,r.lines,picks.length?null:done,picks,{sceneTitle:r.sceneTitle,meal:!!r.meal});
   }
   function npcConversation(npc,skipLine=false){
     startConversationMusic(npc);
@@ -2476,7 +2482,7 @@
     const G=window.GardenContent, meal=G.tableMeal(S), p=S.player;
     const food=Object.keys(S.inventory).filter(id=>S.inventory[id]>0&&F.ITEMS[id]?.type==='food');
     const gains=(hp,rp)=>`<span class="dt-gains"><span>${px('ui_heart')}체력 +${hp}</span><span>${px('ui_energy')}기력 +${rp}</span></span>`;
-    const faces=`<span class="dt-faces" aria-hidden="true"><span class="portrait bard"></span><span class="portrait meyrin"></span><span class="portrait tanaka"></span></span>`;
+    const faces=meal?`<span class="dt-faces" role="img" aria-label="${meal.participants.map(buddyName).join(', ')}">${meal.participants.map(id=>`<span class="portrait ${id}" title="${buddyName(id)}"></span>`).join('')}</span>`:`<span class="dt-faces" aria-hidden="true">${px('ui_cutlery')}</span>`;
     const hours=t=>clockText(t.from)+' – '+clockText(t.to);
     const together=meal?`<button class="dt-invite" data-table-meal="1" aria-label="다 같이 ${meal.period} 먹기" aria-describedby="dt-benefits">
         ${faces}<span class="dt-intro" id="dt-benefits"><strong>사용인 식탁</strong><span class="dt-time">${px('ui_clock')}${hours(meal)}</span>
@@ -3869,9 +3875,9 @@
       if(scene)showStory(scene,true);else toast('일지에 표시된 조건과 장소를 확인해 주세요.');return;
     }
     if(d.tableMeal&&modalType==='interior'){
-      const r=window.GardenContent.tableMeal(S)?.start();
+      const meal=window.GardenContent.tableMeal(S),r=meal?.start();
       if(!r?.ok)return toast(r?.text||'지금은 함께 식사할 수 없습니다.','error');
-      closeModal();playScene('bard',r,true);return;
+      closeModal();playScene(meal.participants[0],r,true);return;
     }
     if(d.estate&&modalType==='contribution'){
       if(d.estate==='ship'&&S.mapId==='garden'&&S.estate?.cart)return openShipping();
@@ -4234,7 +4240,7 @@
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},get renderer(){return renderer;},state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};watchDisplay();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
+    window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},get renderer(){return renderer;},state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,peopleHere,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};watchDisplay();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');
   }
