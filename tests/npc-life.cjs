@@ -442,3 +442,20 @@ voiceTest('가방이 가득 차면 생강차를 주방에 남기고 빈자리가
   assert(!G.collectMeals(s));
   assert.equal(s.inventory.ginger_tea,1);
 });
+
+// --- 사용인 장면은 하루 하나 ---
+{
+  const ui = window.GardenUI; window.GardenUI = { say: () => {} };
+  S.day = 402; S.minutes = 610; S.mapId = 'hall';
+  const life = N.st(S); life.heard = {};
+  life.plan = { day: S.day, list: [{ k: 'e', id: 'kitchen_smoke', start: 600, len: 30 }] };
+  const other = D.EVENTS.find(e => e[0] !== 'kitchen_smoke' && e[2].who.includes('tanaka'))[0];
+  life.plan.list.push({ k: 'e', id: other, start: 600, len: 30 });
+  assert(N.pending(S, 'bard'), '첫 장면은 뜬다');
+  assert(N.talk('bard'));
+  S.mapId = N.place(S, life.plan.list[1])?.map || S.mapId;
+  assert(!N.pending(S, 'bard') && !N.pending(S, 'meyrin') && !N.pending(S, 'tanaka'), '하루 한 장면만');
+  S.day = 403; life.plan = { day: S.day, list: [{ k: 'e', id: 'kitchen_smoke', start: 600, len: 30 }] };
+  assert(N.pending(S, 'bard'), '다음 날은 다시');
+  window.GardenUI = ui;
+}

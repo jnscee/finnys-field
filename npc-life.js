@@ -58,6 +58,7 @@
   // ---------- 하루 계획 ----------
   function plan(s) {
     const L = st(s); if (L.plan?.day === s.day && Array.isArray(L.plan.list)) return L.plan.list;
+    for (const k of Object.keys(L.heard)) if (parseInt(k, 10) < s.day) delete L.heard[k];   // 지난날 본 기록은 하루 한 번 판단에 쓰지 않는다
     const list = [], busy = (who, a, b) => list.some(e => e.start < b && a < e.start + e.len && condOf(e).who.some(p => who.includes(p)));
     // 정기 모임(우선)
     for (const [id, , c, eps] of D.GATHER) {
@@ -88,6 +89,8 @@
     L.plan = { day: s.day, list };
     return list;
   }
+  // 사용인끼리 주고받는 장면은 하루에 하나만 본다. 하나를 보고 나면 그날 다른 장면은 모여 있기만 하고 대화창은 뜨지 않는다.
+  const seenToday = s => Object.keys(st(s).heard || {}).some(k => k.startsWith(s.day + ':'));
   const activeAt = (s, minute) => plan(s).filter(e => minute >= e.start && minute < e.start + e.len);
 
   // ---------- 자리 ----------
@@ -225,7 +228,7 @@
         for (const id of c.who) {
           const n = list.find(q => q.id === id); if (!n) continue;
           const slot = p.who[id]; if (Math.hypot(n.x / T - slot.x, n.y / T - slot.y) > 1.2) continue;   // 아직 오는 중
-          const unheard = i >= 0 && !st(s).heard[`${s.day}:${e.k}:${e.id}`];
+          const unheard = i >= 0 && !seenToday(s) && !st(s).heard[`${s.day}:${e.k}:${e.id}`];
           if (unheard) {
             const bob = Math.sin(now * .005 + n.x * .01) * 2.5;
             out.push({ x: n.x, y: n.y + 400, draw: g => mark(g, n.x, n.y - HEAD - 6 + bob) });
@@ -246,7 +249,7 @@
   }
   // 이벤트 중인 사람 머리 위에 말풍선(!)이 뜨고, 그중 한 명에게 말을 걸면 대화창+스탠딩으로 재생한다(하루 한 번).
   // 끼어들 수 있는 이벤트는 마지막에 선택지.
-  const pending = (s, npc) => !s?.content?.npcLife ? null : activeAt(s, s.minutes).find(x => condOf(x).who.includes(npc) && lineIndex(x, s.minutes) >= 0 && !st(s).heard[`${s.day}:${x.k}:${x.id}`] && place(s, x)?.map === s.mapId) || null;
+  const pending = (s, npc) => !s?.content?.npcLife || seenToday(s) ? null : activeAt(s, s.minutes).find(x => condOf(x).who.includes(npc) && lineIndex(x, s.minutes) >= 0 && !st(s).heard[`${s.day}:${x.k}:${x.id}`] && place(s, x)?.map === s.mapId) || null;
   function play(s, e) {
     const UI = window.GardenUI; if (!UI?.say) return false;
     const L = st(s), key = `${s.day}:${e.k}:${e.id}`;
@@ -279,6 +282,7 @@
     const s = window.GardenScene?.state?.(); if (!s?.content?.npcLife) return;
     const modal = document.getElementById('modal'), dlg = document.getElementById('dialogue');
     if ((modal && !modal.classList.contains('hidden')) || (dlg && !dlg.classList.contains('hidden')) || window.GardenScene?.busy?.() || document.body.classList.contains('farm-editing')) return;
+    if (seenToday(s)) return;
     const e = activeAt(s, s.minutes).find(x => lineIndex(x, s.minutes) >= 0 && !st(s).heard[`${s.day}:${x.k}:${x.id}`] && near(s, x, 3.5));
     if (e) play(s, e);
   }
