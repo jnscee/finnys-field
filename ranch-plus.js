@@ -19,16 +19,16 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const R01 = (...k) => (hash(...k) % 10000) / 10000;
   const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, Math.round(v)));
-  const coin = n => '£' + Math.round(n).toLocaleString('en-GB');
+  const coin = n => Math.round(n).toLocaleString('en-US') + '펜스';
 
   // ---------- 새 아이템 ----------
   const add = (type, id, name, icon, color, sell, extra, description) => { if (!I[id]) I[id] = { id, name, icon, color, type, sell, ...extra, description }; };
   add('animal', 'horse_hair', '말총', '🐴', '#7a5232', 180, {}, '말을 빗질하다 모은 길고 질긴 털입니다.');
   add('animal', 'fertile_egg', '수정란', '🥚', '#f3e6c8', 40, {}, '병아리가 될 수 있는 달걀입니다. 닭장의 부화기에 넣으세요.');
   add('animal', 'fertile_duck_egg', '오리 수정란', '🥚', '#d8e8e0', 60, {}, '새끼 오리가 될 수 있는 알입니다. 닭장의 부화기에 넣으세요.');
-  add('material', 'milk_pail', '우유통', '🪣', '#b8bcc4', 0, { price: 180 }, '소와 염소의 젖을 짤 때 씁니다. 닳지 않습니다.');
-  add('material', 'shears', '털깎이', '✂️', '#a8acb4', 0, { price: 220 }, '양의 털을 깎을 때 씁니다. 닳지 않습니다.');
-  add('material', 'animal_brush', '동물 빗', '🪮', '#b57a42', 0, { price: 120 }, '동물을 빗질해 애정과 행복을 돋웁니다. 말총·토끼털도 모읍니다. 닳지 않습니다.');
+  add('material', 'milk_pail', '우유통', '🪣', '#b8bcc4', 0, { price: 1000 }, '소와 염소의 젖을 짤 때 씁니다. 닳지 않습니다.');
+  add('material', 'shears', '털깎이', '✂️', '#a8acb4', 0, { price: 1000 }, '양의 털을 깎을 때 씁니다. 닳지 않습니다.');
+  add('material', 'animal_brush', '동물 빗', '🪮', '#b57a42', 0, { price: 500 }, '동물을 빗질해 애정과 행복을 돋웁니다. 말총·토끼털도 모읍니다. 닳지 않습니다.');
   add('material', 'animal_medicine', '동물 약', '💊', '#e07a7a', 30, { price: 150 }, '아픈 동물에게 먹이면 건강이 크게 회복됩니다.');
   // 말(새 동물): 외양간에서 기르고, 빗질하면 말총을 모은다
   if (!A.horse) A.horse = { name: '말', home: 'barn', price: 6000, max: 2, product: 'horse_hair', large: 'horse_hair', every: 3, h: 82, names: ['밤톨', '바람'] };
@@ -469,7 +469,7 @@
   const REQS = [
     { id: 'black_hen', unlock: 'hen:black', title: '검은 닭을 구해 주세요', who: '타나카', cost: { egg_prime: 10 }, text: '특상 달걀 10개를 보내면 검은 닭을 들일 수 있습니다.' },
     { id: 'black_sheep', unlock: 'sheep:black', title: '검은 양털이 필요해', who: '니나', cost: { wool_prime: 6 }, text: '특상 양털 6개를 보내면 검은 양을 들일 수 있습니다.' },
-    { id: 'white_horse', unlock: 'horse:white', title: '백작가의 백마', who: '시엘', cost: { horse_hair: 8 }, gold: 2000, text: '말총 8개와 £2,000을 내면 백마를 들일 수 있습니다.' }
+    { id: 'white_horse', unlock: 'horse:white', title: '백작가의 백마', who: '시엘', cost: { horse_hair: 8 }, gold: 2000, text: '말총 8개와 2,000펜스를 내면 백마를 들일 수 있습니다.' }
   ];
   function request(s, r, id, back) {
     const q = REQS.find(x => x.id === id); if (!q) return fail('알 수 없는 의뢰입니다.');
@@ -516,7 +516,7 @@
     const buy = Object.entries(A).filter(([, b]) => b.home === h).map(([kind, b]) => Object.entries(BREEDS[kind] || {}).map(([br, d]) => {
       const lock = d[4] && !r.unlock[`${kind}:${br}`];
       return `<button class="small-btn" data-content="rch:buy:${kind}:${br}" ${lock || room(s, h) <= 0 || s.gold < Math.round(b.price * d[2]) ? 'disabled' : ''} title="${lock ? '번식이나 특수 의뢰로 해금' : ''}">${lock ? '🔒 ' : ''}${d[0]} · ${coin(b.price * d[2])}</button>`; }).join('')).join('');
-    const inc = h === 'coop' ? (r.hasIncubator ? (r.incubator ? `<p>부화기: ${I[r.incubator.egg]?.name || '알'} · ${Math.max(0, r.incubator.due - s.day)}일 뒤 부화</p>` : `<p>부화기: 비어 있음 ${Object.keys(HATCH).map(e => `<button class="small-btn" data-content="rch:incubate:${e}" ${num(s.inventory[e]) ? '' : 'disabled'}>${I[e].name} 넣기 (${num(s.inventory[e])})</button>`).join('')}</p>`) : `<button class="small-btn" data-content="rch:build:incubator">부화기 설치 · £300 · 목재 25 · 철 5</button>`) : '';
+    const inc = h === 'coop' ? (r.hasIncubator ? (r.incubator ? `<p>부화기: ${I[r.incubator.egg]?.name || '알'} · ${Math.max(0, r.incubator.due - s.day)}일 뒤 부화</p>` : `<p>부화기: 비어 있음 ${Object.keys(HATCH).map(e => `<button class="small-btn" data-content="rch:incubate:${e}" ${num(s.inventory[e]) ? '' : 'disabled'}>${I[e].name} 넣기 (${num(s.inventory[e])})</button>`).join('')}</p>`) : `<button class="small-btn" data-content="rch:build:incubator">부화기 설치 · 300펜스 · 목재 25 · 철 5</button>`) : '';
     return `<div class="rk-house"><div class="rk-row"><b>${BUILDINGS[h].name}</b><small>${list.length}/${CAP[h]}마리${pendingBirths(s, h) ? ` · 곧 태어날 새끼 ${pendingBirths(s, h)}` : ''}</small>
       <button class="small-btn" data-content="rch:door:${h}">${r.doors[h] ? '문 닫기' : '문 열기'}</button></div>
       <p class="rk-note">문이 열려 있으면 낮에 울타리 안 목초지로 나와 풀을 뜯습니다(3시간 넘게 방목하면 먹이를 먹은 것으로 칩니다). 비·폭풍이 오면 들어가고 저녁에는 스스로 돌아옵니다.</p>
@@ -537,8 +537,8 @@
       body = (only ? [only] : ['coop', 'barn']).map(h => housePanel(s, r, h, icon)).join('') +
         `<div class="rk-house"><b>자동화</b><p class="rk-note">반복 일을 줄여 줍니다.</p><div class="rk-acts">
           ${r.feeder ? '<span class="rk-chip ok">자동 먹이통 있음</span>' : '<span class="rk-chip">자동 먹이통 · 일지 목장 탭에서 설치</span>'}
-          ${r.waterer ? '<span class="rk-chip ok">자동 급수기 있음</span>' : `<button class="small-btn" data-content="rch:build:waterer">자동 급수기 · £900 · 철 10 · 돌 20</button>`}
-          ${r.collector ? '<span class="rk-chip ok">자동 수집기 있음</span>' : `<button class="small-btn" data-content="rch:build:collector">자동 수집기 · £2,400 · 철 20 · 목재 30</button>`}</div></div>`;
+          ${r.waterer ? '<span class="rk-chip ok">자동 급수기 있음</span>' : `<button class="small-btn" data-content="rch:build:waterer">자동 급수기 · 900펜스 · 철 10 · 돌 20</button>`}
+          ${r.collector ? '<span class="rk-chip ok">자동 수집기 있음</span>' : `<button class="small-btn" data-content="rch:build:collector">자동 수집기 · 2,400펜스 · 철 20 · 목재 30</button>`}</div></div>`;
     } else if (tab === 'family') {
       const preg = r.animals.filter(a => a.preg);
       body = `<p class="rk-note">큰 동물(소·양·염소·돼지·말·토끼)은 애정 60 이상인 어른 둘을 짝지어 줍니다(돌보기 창). 닭·오리는 수정란을 부화기에 넣습니다. 새끼는 부모의 품종·털색·생산 능력 일부를 물려받고, 드물게 희귀한 털색이 나옵니다.</p>

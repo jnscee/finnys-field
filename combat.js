@@ -10,7 +10,7 @@
   if (!F || !G?.extend) return;
   const { rec, ok, fail, josa, esc } = G._, I = F.ITEMS, T = F.TILE;
   const num = (v, d = 0) => Number.isFinite(+v) && v !== null && v !== '' ? +v : d;
-  const coin = n => window.coin ? window.coin(n) : '£' + Math.round(n);
+  const coin = n => window.coin ? window.coin(n) : Math.round(n).toLocaleString('en-US') + '펜스';
 
   // ---------- 새 아이템 ----------
   if (!I.dark_iron) I.dark_iron = { id: 'dark_iron', name: '흑철', icon: '⚫', color: '#3a3a44', type: 'goods', sell: 60, description: '검은 숲 미궁 깊은 곳에서 나는 검고 무거운 쇠입니다. 무기를 강화하는 데 씁니다.' };
@@ -207,7 +207,7 @@
     const lv = wl(s, id); if (lv >= 5) return fail('이미 최대(+5)까지 강화했습니다.');
     const cost = upCost(lv), short = Object.entries(cost).filter(([k, n]) => num(s.inventory[k]) < n);
     if (short.length) return fail('재료가 모자랍니다 · ' + short.map(([k, n]) => `${I[k].name} ${num(s.inventory[k])}/${n}`).join(', '));
-    if (s.gold < upGold(lv)) return fail(`${coin(upGold(lv))}이 필요합니다.`);
+    if (s.gold < upGold(lv)) return fail(`${coin(upGold(lv))}가 필요합니다.`);
     for (const [k, n] of Object.entries(cost)) F.removeItem(s, k, n);
     s.gold -= upGold(lv); st(s).wlv[id] = lv + 1; F.save(s);
     const w = (G.WEAPONS || []).find(x => x[0] === id);

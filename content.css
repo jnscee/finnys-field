@@ -940,3 +940,5 @@ body.farm-editing #acDock{visibility:hidden}
 #hud.ac .ac-phone{display:none!important}
 #hud.ac:not(.compact) .quest-panel{width:var(--clock-width,236px)}
 .save-playtime{font-weight:500;color:#2f6650}
+/* 금액 단위(펜스)가 버튼에서 두 줄로 끊기지 않게 */
+.sh-btn{white-space:nowrap;letter-spacing:-.02em}

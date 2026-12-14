@@ -245,7 +245,7 @@
       if (j) { const p = PROCESS.find(x => x[0] === j.p), left = j.ready - s.day, pct = Math.round(Math.max(0, Math.min(1, 1 - left / p[2])) * 100), out = Object.keys(p[4])[0];
         shelf.push(`<div class="cl-jar ${left <= 0 ? 'done' : ''}"><span class="cl-ico">${icon(out)}</span><b>${p[1]}</b><i class="cl-bar"><i style="width:${left <= 0 ? 100 : pct}%"></i></i><small>${left <= 0 ? '완성!' : left + '일 남음'}</small></div>`); }
       else if (i < c.slots) shelf.push('<div class="cl-jar empty"><span class="cl-ico">＋</span><small>빈 칸</small></div>');
-      else shelf.push(`<div class="cl-jar locked"><span class="cl-ico">🔒</span><small>£480 · 목재 ${num(s.inventory.timber)}/10</small><button class="small-btn" data-content="cellar:expand" ${s.gold >= 480 && num(s.inventory.timber) >= 10 ? '' : 'disabled'}>칸 늘리기</button></div>`);
+      else shelf.push(`<div class="cl-jar locked"><span class="cl-ico">🔒</span><small>1,000펜스 · 목재 ${num(s.inventory.timber)}/10</small><button class="small-btn" data-content="cellar:expand" ${s.gold >= 1000 && num(s.inventory.timber) >= 10 ? '' : 'disabled'}>칸 늘리기</button></div>`);
     }
     const tiles = PROCESS.map(p => { const out = Object.keys(p[4])[0], okPay = canPay(s, p[3]);
       const ings = Object.entries(p[3]).map(([id, n]) => `<span class="cl-ing ${have(id) >= n ? 'ok' : ''}">${id === 'fish' ? '<span class="emoji-icon">🐟</span>' : icon(id)}<em>${Math.min(99, have(id))}/${n}</em></span>`).join('');
@@ -272,8 +272,8 @@
     }
     if (a === 'expand') {
       if (c.slots >= 5) return fail('더 늘릴 수 없습니다.');
-      if (s.gold < 480 || num(s.inventory.timber) < 10) return fail('£480와 목재 10개가 필요합니다.');
-      s.gold -= 480; F.removeItem(s, 'timber', 10); c.slots++; F.save(s);
+      if (s.gold < 1000 || num(s.inventory.timber) < 10) return fail('1,000펜스와 목재 10개가 필요합니다.');
+      s.gold -= 1000; F.removeItem(s, 'timber', 10); c.slots++; F.save(s);
       return ok(`저장실 선반이 ${c.slots}칸이 되었습니다.`, { panel: 'cellar' });
     }
     return fail('알 수 없는 동작입니다.');
@@ -318,9 +318,9 @@
       say(s, `${b[1]} 납품 완료`, `${b[2]}${josa(b[2], '이', '가')} 내 밭에서 난 것들로 채워졌다.`);
       text = `${b[1]} 완료! ${b[2]}${josa(b[2], '이', '가')} 채워졌습니다 · ${got.filter(Boolean).join(' · ')}`;
       if (bundleDone(s) === BUNDLES.length && !c.bundles.all) {
-        c.bundles.all = s.day; s.gold += 1920; c.owned.garden_plaque = s.day;
+        c.bundles.all = s.day; s.gold += 2500; c.owned.garden_plaque = s.day;
         say(s, '팬텀하이브 정원 인증패', '납품 목록 일곱 개를 모두 채웠다. 도련님의 인장이 찍힌 인증패를 받았다.');
-        text += ' · 모든 목록 완료! £1,920와 기념품 ‘정원 인증패’를 받았습니다.';
+        text += ' · 모든 목록 완료! 2,500펜스와 기념품 ‘정원 인증패’를 받았습니다.';
       }
     }
     F.save(s); return ok(text, { tab: 'bundles' });
@@ -555,7 +555,7 @@
       else text = `${pick(['이끼 낀 바위 사이로 좁은 길이 이어집니다.', '머리 위로 나뭇가지가 지붕처럼 얽혀 있습니다.', '어디선가 물 흐르는 소리가 들립니다.', '오래된 사냥꾼의 표식이 나무에 새겨져 있습니다.'])} 가는 길에 ${addLoot(deepLoot(s, run.floor))}${josa('개', '을', '를')} 주웠습니다.`;
       if (run.floor > dp.best) {
         dp.best = run.floor; s.gold += run.floor * 40; text += ` 새 기록 ${run.floor}층! ${coinJosa(run.floor * 40,'을','를')} 받았습니다.`;
-        if (run.floor === DEEP_MAX) { c.owned.forest_lantern = s.day; s.gold += 1000; say(s, '숲의 가장 깊은 곳', '깊은 숲 10층, 아무도 오지 않는 빈터에서 오래된 등불을 찾았다.'); text += ' 숲의 가장 깊은 빈터에서 오래된 등불을 찾았습니다. £1,000와 장식 ‘숲의 등불’을 얻었습니다.'; }
+        if (run.floor === DEEP_MAX) { c.owned.forest_lantern = s.day; s.gold += 1000; say(s, '숲의 가장 깊은 곳', '깊은 숲 10층, 아무도 오지 않는 빈터에서 오래된 등불을 찾았다.'); text += ' 숲의 가장 깊은 빈터에서 오래된 등불을 찾았습니다. 1,000펜스와 장식 ‘숲의 등불’을 얻었습니다.'; }
       }
       run.log = text; F.save(s); return ok(`깊은 숲 ${run.floor}층`, { panel: 'deep' });
     }

@@ -140,7 +140,7 @@
   function reachLevel(s, crop, L, notes) {
     const e = bk(s, crop); if (L <= e.max) return;
     e.max = L;
-    for (const [need, gold, title] of REWARDS) if (L >= need && !e.rew[need]) { e.rew[need] = s.day; s.gold += gold; notes?.push(`${I[crop].name} ${title}! 보상 £${gold}`); }
+    for (const [need, gold, title] of REWARDS) if (L >= need && !e.rew[need]) { e.rew[need] = s.day; s.gold += gold; notes?.push(`${I[crop].name} ${title}! 보상 ${window.coin(gold)}`); }
   }
   function improved(s, crop, from, to, why) {
     const e = bk(s, crop), notes = [];
@@ -160,7 +160,7 @@
     if (!r?.ok) return r;
     const g = bonusOf(s, taken); if (!g) return r;
     s.gold += g; s.stats.earned = num(s.stats.earned) + g; F.save(s);
-    return { ...r, text: `${r.text} · 품종 보너스 £${g}`, income: num(r.income) + g };
+    return { ...r, text: `${r.text} · 품종 보너스 ${window.coin(g)}`, income: num(r.income) + g };
   };
   const baseShip = F.ship;
   F.ship = (s, id, q) => {
@@ -168,7 +168,7 @@
     if (!r?.ok) return r;
     const g = bonusOf(s, taken); if (!g) return r;
     V(s).shipBonus += g; F.save(s);
-    return { ...r, text: `${r.text} 품종 보너스 £${g}도 함께 받습니다.` };
+    return { ...r, text: `${r.text} 품종 보너스 ${window.coin(g)}도 함께 받습니다.` };
   };
   // 요리·제작: 재료 레벨의 평균을 완성품이 이어받는다.
   const baseCraft = F.craft;
@@ -270,7 +270,7 @@
         if (p.growth > 0 && p.growth < days && Math.random() < EFF(L).grow) { p.growth++; grew++; }
       }
       if (grew) notes.push(`품종 좋은 작물 ${grew}포기가 밤사이 한 단계 더 자랐습니다.`);
-      const v = V(s); if (v.shipBonus) { s.gold += v.shipBonus; s.stats.earned = num(s.stats.earned) + v.shipBonus; notes.push(`어제 출하한 물건의 품종 보너스 £${v.shipBonus}를 받았습니다.`); v.shipBonus = 0; }
+      const v = V(s); if (v.shipBonus) { s.gold += v.shipBonus; s.stats.earned = num(s.stats.earned) + v.shipBonus; notes.push(`어제 출하한 물건의 품종 보너스 ${window.coin(v.shipBonus)}를 받았습니다.`); v.shipBonus = 0; }
     },
     actions: { seedbook: (s, a, b, c) => bookAct(s, a, b, c) }
   });
@@ -285,10 +285,10 @@
       const crop = b, L = Math.floor(num(c)), e = v.book[crop], seed = seedOf(crop);
       if (!F.CROPS[crop] || !seed || !e || L < 2 || L > num(e.max)) return fail('등록된 품종이 아닙니다.');
       const price = regPrice(crop, L);
-      if (s.gold < price) return fail(`£${price}가 필요합니다.`);
+      if (s.gold < price) return fail(`${window.coin(price)}가 필요합니다.`);
       if (F.roomFor(s, seed) < 1) return fail('가방에 자리가 없습니다.');
       s.gold -= price; giveAt(s, seed, 1, L); F.save(s);
-      return ok(`등록 종자에서 ${I[seed].name} Lv.${L} 1개를 받았습니다 · £${price}`, { panel: 'seedbook' });
+      return ok(`등록 종자에서 ${I[seed].name} Lv.${L} 1개를 받았습니다 · ${window.coin(price)}`, { panel: 'seedbook' });
     }
     return fail('알 수 없는 동작입니다.');
   }
@@ -298,7 +298,7 @@
       const e = v.book[c] ? bk(s, c) : null, seen = e && (e.planted || e.harvested);
       if (!seen) return `<div class="vb-row unknown"><span class="vb-ico">${icon(seedOf(c))}</span><b>${I[c].name}</b><small>아직 기른 적이 없습니다</small></div>`;
       const last = e.log[0], rare = e.rareLog[0];
-      const reg = e.max >= 2 ? `<span class="vb-reg">${Array.from({ length: e.max - 1 }, (_, k) => k + 2).map(L => `<button class="small-btn" data-content="seedbook:buy:${c}:${L}" ${s.gold >= regPrice(c, L) ? '' : 'disabled'} title="£${regPrice(c, L)}">Lv.${L}</button>`).join('')}</span>` : '';
+      const reg = e.max >= 2 ? `<span class="vb-reg">${Array.from({ length: e.max - 1 }, (_, k) => k + 2).map(L => `<button class="small-btn" data-content="seedbook:buy:${c}:${L}" ${s.gold >= regPrice(c, L) ? '' : 'disabled'} title="${window.coin(regPrice(c, L))}">Lv.${L}</button>`).join('')}</span>` : '';
       return `<div class="vb-row"><span class="vb-ico">${icon(c)}</span><b>${I[c].name}</b>
         <span class="vb-lv">최고 Lv.${e.max}${e.rew[10] ? ' 👑' : e.rew[5] ? ' ★' : ''}</span>
         <small>심은 횟수 ${e.planted} · 거둔 수 ${e.harvested} · 최고 품질 ${QN[e.best]}${e.rare ? ` · 희귀 변이 ${e.rare}` : ''}</small>
@@ -311,7 +311,7 @@
       한 번 오른 품종은 여기 등록되어, 씨앗을 다 써도 다시 받을 수 있습니다.</p>
       <div class="vb-opts">${tog('plantHigh', '심을 때 높은 레벨부터')}${tog('useLow', '요리·의뢰에 낮은 레벨부터')}</div>
       <div class="vb-list">${rows}</div>
-      <p class="vb-note">보상: 작물마다 Lv.5에 £300, Lv.10에 £1500.</p></div>`;
+      <p class="vb-note">보상: 작물마다 Lv.5에 300펜스, Lv.10에 1,500펜스.</p></div>`;
   }
   const basePanel = G.panel;
   G.panel = (s, id, icon) => id === 'seedbook' ? { title: '종자 도감', html: bookPanel(s, icon) } : basePanel?.(s, id, icon);

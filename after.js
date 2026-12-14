@@ -131,7 +131,7 @@
       const rank = RANKS.find(r => r[0] === c.patrolDays);
       if (rank) { s.player.maxHp += 10; s.player.hp += 10; out.push(`순찰 등급 「${rank[1]}」 · 최대 체력 +10`); }
     }
-    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 192; add(s, 'amber', 1); out.push('습격 격퇴 · 포상 £192와 호박 조각'); }
+    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 300; add(s, 'amber', 1); out.push('습격 격퇴 · 포상 300펜스와 호박 조각'); }
     F.save(s);
     return out.join(' ');
   }
@@ -172,11 +172,11 @@
   // 문장이 쌓이면 오는 편지(동봉품은 depth.js의 편지함에서 받는다).
   const seals = s => num(ensure(s).royal?.seals);
   (G.LETTERS || []).push(
-    { id: 'royal_bronze', from: '찰스 핍스', title: '청동 문장', when: s => seals(s) >= 3, gold: 288,
+    { id: 'royal_bronze', from: '찰스 핍스', title: '청동 문장', when: s => seals(s) >= 3, gold: 500,
       body: '……여왕 폐하께서 지난번 딸기를 다시 찾으셨다. 팬텀하이브의 정원사에게 청동 문장을 내린다.' },
-    { id: 'royal_silver', from: '찰스 그레이', title: '은 문장', when: s => seals(s) >= 6, gold: 576,
+    { id: 'royal_silver', from: '찰스 그레이', title: '은 문장', when: s => seals(s) >= 6, gold: 1000,
       body: '정원사 군, 네 덕에 폐하의 간식 시간이 길어졌어~. 은 문장을 동봉할게. 다음 상자엔 내 몫의 파이도 넣어 줘.' },
-    { id: 'royal_gold', from: '찰스 핍스', title: '금 문장', when: s => seals(s) >= 10, gold: 1440,
+    { id: 'royal_gold', from: '찰스 핍스', title: '금 문장', when: s => seals(s) >= 10, gold: 2500,
       body: '폐하께서 전하라 하셨다. “네 밭의 맛은 해마다 깊어지는구나. 팬텀하이브의 정원이 오래 푸르기를.” 금 문장을 내린다.' });
 
   G.extend({

@@ -172,7 +172,7 @@
 (() => {
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G || !G.growth) return;
   const { ok, fail, ensure, josa, esc, benchCost, benchShortage } = G._;
-  // [id, 이름, 공격력, 필요 전투 숙련, 비용(£), 재료, 설명, 특수]
+  // [id, 이름, 공격력, 필요 전투 숙련, 비용(펜스), 재료, 설명, 특수]
   const WEAPONS = [
     ['w_rake', '정원 갈퀴', 4, 1, 350, { timber: 6 }, '낙엽을 긁던 갈퀴입니다. 맨손보다는 낫습니다.', ''],
     ['w_club', '참나무 몽둥이', 9, 2, 600, { timber: 15, iron: 3 }, '쓰러진 참나무 가지를 깎았습니다. 맞은 상대가 더 멀리 밀려납니다.', 'push'],
@@ -470,7 +470,7 @@
       [20, '정체 모를 씨앗', '라우 씨가 정체 모를 씨앗을 줬다. 안 나면 없던 일로 하자고 했다.', ['lau|정원사 군, 이 씨앗 좀 심어 볼래? 뭔지는 나도 몰라~', P + '모르는 씨앗이요? 일단 심어 볼게요! 싹 나면 알려 드릴게요.', 'lau|응응, 나면 말해 줘. 안 나면…… 없던 일로 하자~']],
       [100, '찻잎 한 봉지', '라우 씨가 이번엔 진짜 귀한 차라며 찻잎을 줬다.', ['lau|정원사 군, 이건 정말 귀한 차야. ……이번엔 진짜라고~', P + '이번엔 보리차 맛 아니에요?', 'lau|하하, 마셔 보면 알 거야. 백작네 정원사한테 주는 거니까 제일 좋은 걸로 골랐단 말야.']]],
   };
-  const REWARD = { 20: { gold: 48 }, 100: { gold: 480, items: { old_coin: 1 } } };
+  const REWARD = { 20: { gold: 300 }, 100: { gold: 1500, items: { old_coin: 1 } } };
   const done = s => { const c = ensure(s); if (!c.heartEv || typeof c.heartEv !== 'object') c.heartEv = {}; return c.heartEv; };
   G.extend({ scenes(s, npc) {
     const list = EV[npc]; if (!list) return [];

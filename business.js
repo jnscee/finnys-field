@@ -19,7 +19,7 @@
   const { rec, ok, fail } = G._, I = F.ITEMS;
   const num = (v, d = 0) => Number.isFinite(+v) && v !== null && v !== '' ? +v : d;   // G._.num은 정수로 내리므로 따로 쓴다
   const VAR = () => window.GardenVariety;
-  const coin = n => window.coin ? window.coin(n) : '£' + Math.round(n);
+  const coin = n => window.coin ? window.coin(n) : Math.round(n).toLocaleString('en-US') + '펜스';
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const season = s => F.getSeason(s);
 
@@ -322,7 +322,7 @@
     const b = st(s), p = PR[id], d = b.dev[id];
     if (!d || !['approved', 'renew'].includes(d.st)) return fail('승인받은 상품이 아닙니다.');
     const renew = d.st === 'renew', cost = renew ? Math.round(devCostOf(p) / 2) : devCostOf(p);
-    if (s.gold < cost) return fail(`${renew ? '개선' : '출시'} 비용 ${coin(cost)}이 필요합니다.`);
+    if (s.gold < cost) return fail(`${renew ? '개선' : '출시'} 비용 ${coin(cost)}가 필요합니다.`);
     s.gold -= cost; b.total.dev += cost; yearRec(b, season(s).year).dev += cost;
     if (renew) { b.prod[id].grade = d.score.grade; b.prod[id].devCost += cost; }
     else { b.prod[id] = { day: s.day, grade: d.score.grade, pop: Math.max(.6, Math.min(1.3, d.score.avg / 75)), stock: 0, sold: 0, rev: 0, cost: 0, devCost: cost }; yearRec(b, season(s).year).launched++; }
@@ -340,7 +340,7 @@
     if (pr.stock + queued + units > stockCap(b)) return fail(`${p.name} 재고 한도(${stockCap(b)}개)를 넘습니다.`);
     const miss = have(s, p); if (Object.keys(miss).length) return fail('재료가 모자랍니다 · ' + F.inventoryText(miss));
     const pack = Math.round(unitPrice(s, b, id) * .08) * units;
-    if (s.gold < pack) return fail(`포장비 ${coin(pack)}이 필요합니다.`);
+    if (s.gold < pack) return fail(`포장비 ${coin(pack)}가 필요합니다.`);
     const val = ingVal(s, p);
     if (!takeIngredients(s, p, 'low')) return fail('재료가 모자랍니다.');
     s.gold -= pack;
@@ -352,7 +352,7 @@
     const b = st(s), nx = STAGES[b.stage + 1];
     if (!nx) return fail('이미 마지막 단계입니다.');
     const why = needText(s, b, nx); if (why) return fail(why);
-    if (s.gold < nx.cost) return fail(`투자금 ${coin(nx.cost)}이 필요합니다.`);
+    if (s.gold < nx.cost) return fail(`투자금 ${coin(nx.cost)}가 필요합니다.`);
     s.gold -= nx.cost; b.stage++;
     log(b, s, `사업 단계 · ${nx.name}`, -nx.cost);
     if (b.stage === 2) giveSeeds(s, 10);
@@ -363,7 +363,7 @@
   function needText(s, b, nx) {
     const n = nx.need || {};
     if (n.launched && launched(b) < n.launched) return `출시 상품 ${n.launched}종이 필요합니다 (지금 ${launched(b)}종).`;
-    if (n.profit && profit(b) < n.profit) return `누적 순이익 ${coin(n.profit)}이 필요합니다 (지금 ${coin(profit(b))}).`;
+    if (n.profit && profit(b) < n.profit) return `누적 순이익 ${coin(n.profit)}가 필요합니다 (지금 ${coin(profit(b))}).`;
     if (n.rep && b.rep[n.rep[0]] < n.rep[1]) return `${CHANNELS[n.rep[0]].name} 평판 ${n.rep[1]}이 필요합니다 (지금 ${Math.floor(b.rep[n.rep[0]])}).`;
     if (n.ended && !ended(s)) return '본편 엔딩(왕실 납품 인증) 뒤에 열립니다.';
     return '';
@@ -380,7 +380,7 @@
     const b = st(s), x = INVEST[key];
     if (!x || b.inv[key]) return fail('투자할 수 없는 항목입니다.');
     if (b.stage < x[2]) return fail(`「${STAGES[x[2]].name}」 단계부터 투자할 수 있습니다.`);
-    if (s.gold < x[1]) return fail(`${coin(x[1])}이 필요합니다.`);
+    if (s.gold < x[1]) return fail(`${coin(x[1])}가 필요합니다.`);
     s.gold -= x[1]; b.inv[key] = s.day;
     let extra = '';
     if (key === 'seedlab') extra = ' · 씨앗 ' + F.inventoryText(giveSeeds(s, 12)) + ' (Lv.3)';
@@ -392,7 +392,7 @@
   function buy(s, id, n) {
     const b = st(s); n = Math.max(1, Math.min(20, Math.floor(num(n, 1))));
     if (!(id in IMPORTS) || b.stage < IMPORTS[id]) return fail('아직 들여올 수 없는 원료입니다.');
-    const cost = I[id].price * n; if (s.gold < cost) return fail(`${coin(cost)}이 필요합니다.`);
+    const cost = I[id].price * n; if (s.gold < cost) return fail(`${coin(cost)}가 필요합니다.`);
     if (!F.addItem(s, id, n)) return fail('가방에 자리가 없습니다.');
     s.gold -= cost; F.save(s);
     return ok(`곤륜 상회에서 ${I[id].name} ${n}개를 들여왔습니다 · ${coin(cost)}`, { panel: 'biz' });

@@ -6,14 +6,14 @@
   const count=s=>Object.keys(plans).filter(id=>s.estate?.[id]).length;
   const favors=s=>window.Household.progress(s).completed;
   const plans={
-    cart:{name:'정원 수레',pic:'timber',price:20,cost:{timber:3,fiber:2},
+    cart:{name:'정원 수레',pic:'timber',price:300,cost:{timber:3,fiber:2},
       unlock:s=>s.quests.prepare||F.opened(s),goal:()=> '첫 밭 의뢰 보고',desc:'뒤뜰 어디서든 이곳에서 출하 상자를 엽니다.'},
-    pantry:{name:'공용 찬장',pic:'lunch',price:45,cost:{timber:2,stone:3},
+    pantry:{name:'공용 찬장',pic:'lunch',price:600,cost:{timber:2,stone:3},
       unlock:s=>s.stats.cooked>0||favors(s)>0,goal:()=> '첫 요리 또는 부탁 1건 완료',desc:'매일 빵 1개와 허브 씨앗 2개 중 하나를 받습니다.'},
-    irrigation:{name:'빗물 저장통',pic:'iron',price:90,cost:{timber:4,iron:2,stone:5},
+    irrigation:{name:'빗물 저장통',pic:'iron',price:1200,cost:{timber:4,iron:2,stone:5},
       unlock:s=>s.stats.harvested>=6,goal:s=>`작물 수확 ${Math.min(6,s.stats.harvested)}/6`,desc:'맑은 아침마다 자라는 작물에 자동으로 물을 줍니다. 밭 순서대로 최대 8칸입니다.'},
-    terrace:{name:'다과회 테라스',pic:'gift',price:110,cost:{rose:2,strawberry:2,timber:4},
-      unlock:s=>count(s)>=2&&favors(s)>=2,goal:s=>`시설 ${Math.min(2,count(s))}/2 · 부탁 ${Math.min(2,favors(s))}/2`,desc:'매주 뒤뜰에서 다과회를 열 수 있습니다. 저택 식구마다 친밀도 최대 +1, £192와 다음 주 우대 작물 씨앗 5개를 받습니다.'}
+    terrace:{name:'다과회 테라스',pic:'gift',price:1500,cost:{rose:2,strawberry:2,timber:4},
+      unlock:s=>count(s)>=2&&favors(s)>=2,goal:s=>`시설 ${Math.min(2,count(s))}/2 · 부탁 ${Math.min(2,favors(s))}/2`,desc:'매주 뒤뜰에서 다과회를 열 수 있습니다. 저택 식구마다 친밀도 최대 +1, 250펜스와 다음 주 우대 작물 씨앗 5개를 받습니다.'}
   };
   const menu=s=>week(s)%2?{jam:1,bread:1}:{tea:1,bread:1};
   const enough=(s,cost)=>Object.entries(cost).every(([id,n])=>(s.inventory[id]||0)>=n);
@@ -42,9 +42,9 @@
       if(!enough(s,menu(s)))return fail('이번 주 다과를 준비하세요.');
       pay(s,menu(s));e.teaWeek=week(s);
       for(const id of Object.keys(F.NPC_NAMES))F.AFFINITY.award(s,id,1);
-      s.gold+=192;s.stats.earned+=192;
+      s.gold+=250;s.stats.earned+=250;
       const gift=F.receiveItems(s,{[F.featuredCrop(s,1)+'_seed']:5});
-      text=`저택 식구마다 친밀도 최대 +1 · £192 · ${F.ITEMS[F.featuredCrop(s,1)+'_seed'].name} 5개${gift.text?' · '+gift.text:''}`;record(s,'뒤뜰 다과회',text);
+      text=`저택 식구마다 친밀도 최대 +1 · 250펜스 · ${F.ITEMS[F.featuredCrop(s,1)+'_seed'].name} 5개${gift.text?' · '+gift.text:''}`;record(s,'뒤뜰 다과회',text);
       dialogue=week(s)%2?['빵이 한 조각도 안 남았군.','피니안|바르도 씨가 잼 맛을 좀 본다고 하시더니…….','그럼 그 접시도 직접 치우라고 전해. 내 몫은 미리 덜어 뒀겠지?']:['오늘은 차 향이 좀 다르군.','피니안|네! 아침에 제가 딴 허브를 조금 넣어 봤어요.','그래? 그럼 그 허브는 뽑아 버리지 마. 내일도 마실 테니까.'];
     }else return fail('사용할 수 없는 기능입니다.');
     s.estate=e;F.save(s);return {ok:true,text,dialogue};
@@ -68,7 +68,7 @@
     };
     const crop=F.featuredCrop(s),next=F.featuredCrop(s,1),built=count(s),total=Object.keys(plans).length;
     const perks={cart:'뒤뜰 어디서나 출하 가능',pantry:'매일 빵 1개 또는 허브 씨앗 2개',irrigation:'맑은 아침에 작물 최대 8칸 자동 급수',
-      terrace:'주 1회 · 친밀도 최대 +1 · £192 · 우대 씨앗 5개'};
+      terrace:'주 1회 · 친밀도 최대 +1 · 250펜스 · 우대 씨앗 5개'};
     return `<div class="fp fp-estate"><div class="fp-ledger">
       <div>시설 설치 <b>${built} / ${total}</b><div class="fp-steps">${Object.keys(plans).map((_,i)=>`<i class="${i<built?'on':''}"></i>`).join('')}</div></div>
       <div>부탁 완료 <b>${favors(s)}건</b></div><div>예산 <b>${coin(s.gold)}</b></div>

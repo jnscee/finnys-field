@@ -129,7 +129,7 @@
         me('[기쁨] 이건 도련님께서 주신 안경이라 안 바꿉니다요! 흐릿한 것도 정이 들었습니다요!'),
         f('(……세바스찬 씨가 접시를 나무로 바꾸자고 한 이유를 알 것 같다.)')] },
     { id: 'night_gardener', arc: 'night', title: '밤의 정원사', map: 'garden', who: ['sebastian', 'bard', 'meyrin', 'ciel'], need: ['glasses'],
-      when: s => num(ensure(s).patrolDays) >= 3 && evening(s), hint: '하루 순찰을 3일 채우고 오후 5시 이후', gold: 480,
+      when: s => num(ensure(s).patrolDays) >= 3 && evening(s), hint: '하루 순찰을 3일 채우고 오후 5시 이후', gold: 800,
       memory: '울타리 안으로 한 사람도 들이지 않은 밤. 도련님이 가꾸는 것도 지키는 것도 내 일이라고 하셨다.',
       lines: [
         se('피니. 오늘 밤은 숲이 조용하군요.'),
@@ -210,7 +210,7 @@
         ma('……그 녀석이 쪽지를 넣었군. 그래, 졌다. 딸기 주문서는 저 상자에 있다. 스털링의 도장이 찍힌 걸로.'),
         f('(상자 안에 종이 뭉치가 있다. 도련님께 가져가야 해.)')] },
     { id: 'verdict', arc: 'foes', title: '도련님의 셈', map: 'hall2', who: ['ciel', 'sebastian'], need: ['maddock'],
-      when: () => true, hint: '다음 날', gold: 480,
+      when: () => true, hint: '다음 날', gold: 800,
       memory: '도련님은 매덕 아저씨를 숲지기로 다시 쓰고 렌을 상회 배달 일에 붙이셨다. 또 길을 잃으면 삯에서 뺀다고 하셨다.',
       lines: [
         ci('스털링의 도장, 삯의 액수, 모종 하나에 2,000파운드. 증거로는 충분해.'),
@@ -495,7 +495,7 @@
         f('[기쁨] 네! 내년에도, 그 다음 해에도 심을게요!'),
         se('그럼 다들 앉으시죠. 오늘은 피니가 가꾼 꽃 앞에서 차를 들겠습니다.')] },
     { id: 'name_label', arc: 'after', title: '라벨의 이름', map: 'hall2', who: ['ciel', 'sebastian'], need: ['letters'],
-      when: s => seals(s) >= 3, hint: '왕실 문장 3개', gold: 960,
+      when: s => seals(s) >= 3, hint: '왕실 문장 3개', gold: 1500,
       memory: '상회의 견본 라벨에 재배자 이름으로 내 이름이 들어간다. N 하나가 거꾸로 됐는데 세바스찬 씨가 그대로 두자고 했다.',
       lines: [
         ci('왕실 문장이 세 번 찍혔어. 상회에서 견본 라벨을 새로 찍겠대.'),

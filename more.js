@@ -70,13 +70,13 @@
   }
 
   /* ================= 3. 연말 결산 편지 ================= */
-  // 해가 바뀌는 날, 지난해의 숫자를 적은 시엘의 편지가 온다. 상여금은 지난해 출하 수익의 5%(100~£2 1s 8d).
+  // 해가 바뀌는 날, 지난해의 숫자를 적은 시엘의 편지가 온다. 상여금은 지난해 출하 수익의 5%(100~5,000펜스).
   function yearEnd(s, notes) {
     const c = ensure(s), d = season(s);
     if (!rec(c.yearMark)) c.yearMark = { year: 1, earned: 0, harvested: 0, guard: 0 };
     if (d.year <= c.yearMark.year) return;
     const last = c.yearMark, earned = num(s.stats.earned) - num(last.earned), harvested = num(s.stats.harvested) - num(last.harvested), guard = num(s.stats.enemiesDefeated) - num(last.guard);
-    const bonus = Math.max(96, Math.min(1920, Math.round(earned * .05 / 12) * 12));   // 2s~£2, 3d 단위
+    const bonus = Math.max(100, Math.min(5000, Math.round(earned * .05 / 10) * 10));   // 100~5,000펜스, 10펜스 단위
     const sent = G.sendLetter?.(s, { id: `ciel_year_${last.year}`, from: '시엘', title: `${last.year}년째 결산`, gold: bonus,
       body: `${last.year}년째 장부를 닫았어. 출하 수익 ${coin(earned)}, 수확 ${harvested.toLocaleString()}개, 제압한 침입자 ${guard}명.${G.bizYearLine?.(s, last.year) || ''} ……숫자로는 합격이야. 상여금을 넣어 둔다. 올해의 주력 작물을 정하러 서재로 와.` });
     c.yearMark = { year: d.year, earned: num(s.stats.earned), harvested: num(s.stats.harvested), guard: num(s.stats.enemiesDefeated) };

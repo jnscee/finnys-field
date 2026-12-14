@@ -21,12 +21,12 @@ function boot() {
 
 // Independent expectations: never derive a test price or ingredient count from the implementation.
 const recipes = [
-  ['w_rake', 1, 350, '£350', { timber: 6 }],
-  ['w_club', 2, 600, '£600', { timber: 15, iron: 3 }],
-  ['w_spade', 4, 1200, '£1,200', { iron: 8, timber: 6, stone: 10 }],
-  ['w_pestle', 6, 2400, '£2,400', { stone: 30, iron: 12 }],
-  ['w_cane', 8, 4800, '£4,800', { iron: 20, old_coin: 3, amber: 2 }],
-  ...['garden', 'woods', 'deep'].map(id => [id, null, 400, '£400', { timber: 10, iron: 2 }])
+  ['w_rake', 1, 350, '350펜스', { timber: 6 }],
+  ['w_club', 2, 600, '600펜스', { timber: 15, iron: 3 }],
+  ['w_spade', 4, 1200, '1,200펜스', { iron: 8, timber: 6, stone: 10 }],
+  ['w_pestle', 6, 2400, '2,400펜스', { stone: 30, iron: 12 }],
+  ['w_cane', 8, 4800, '4,800펜스', { iron: 20, old_coin: 3, amber: 2 }],
+  ...['garden', 'woods', 'deep'].map(id => [id, null, 400, '400펜스', { timber: 10, iron: 2 }])
 ];
 const icon = () => '';
 const snapshot = s => JSON.stringify([s.gold, s.inventory, s.content.weapons, s.content.weapon, s.content.traps, s.content.rod]);

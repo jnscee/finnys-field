@@ -108,7 +108,7 @@ async function desktop(browser) {
   assert.deepEqual(await page.evaluate(() => rightEvents),[[2,true]]);
   assert.equal(one.inventory.carrot,4);
   assert.deepEqual(one.shipping,{carrot:1});
-  assert.equal(one.balance,'£'+prices[0]);
+  assert.equal(one.balance,prices[0].toLocaleString('en-US')+'펜스');
   // A late event targeting the discarded grid, or a non-primary click, must not sell again.
   await old.dispatchEvent('contextmenu',{button:2,bubbles:true});
   await old.dispatchEvent('click',{button:0,bubbles:true});
@@ -139,7 +139,7 @@ async function desktop(browser) {
   assert.equal(shipped.calls.length,7);
   assert.equal(shipped.gold,before.gold);
   assert.equal(shipped.earned,before.earned);
-  const money = '£'+due.toLocaleString('en-US');
+  const money = due.toLocaleString('en-US')+'펜스';
   assert.equal(shipped.balance,money);
   const saved = await page.evaluate(() => {
     const s = FarmModel.loadSlot('auto');

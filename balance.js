@@ -2,13 +2,13 @@
 // fields.js 뒤(특상품이 만들어진 뒤)에 불러야 한다.
 (() => {
   const F = window.FarmModel; if (!F) return;
-  const I = F.ITEMS, C = F.CROPS, R = F.RECIPES, penny = n => Math.ceil(n / 4) * 4;   // 값은 1페니(4파딩) 단위로 올린다
+  const I = F.ITEMS, C = F.CROPS, R = F.RECIPES, penny = n => Math.ceil(n);   // 값은 1펜스 단위로 올린다
 
   /* 1. 작물 출하가
      한 칸에서 한 계절(28일) 동안 버는 돈을 하루로 나눠 견주었다.
      고치기 전: 사철 작물인 딸기(29.6)·백딸기(37.9)가 계절 작물(9~19)을 크게 앞서서, 계절 작물을 심을 이유가 없었다.
      고친 뒤: 사철 기본 작물 10~16, 계절 작물 14~21, 딸기 약 21, 백딸기 약 33. */
-  // 값의 단위는 파딩(¼d)이다. 48 = 1s, 960 = £1. 장바구니 하나(한 묶음)를 기준으로 1889년 무렵 런던 시세에 맞춘다.
+  // (예전 파딩 단위 시절의 값. 아래 「경제는 스타듀밸리를 기준으로」에서 최종 값으로 다시 맞춘다.)
   const SELL = { turnip: 40, rose: 120, strawberry: 48, white_strawberry: 112, pea: 64, blueberry: 56, tomato: 72, corn: 100, pumpkin: 280, eggplant: 88, sweet_potato: 128, sprouts: 60, leek: 116, spinach: 60,
     garlic: 60, tulip: 40, cauliflower: 175, rhubarb: 220, wheat: 25, hot_pepper: 40, sunflower: 80, hops: 25, melon: 250, beet: 100, grape: 80, cranberry: 130 };
   for (const [id, sell] of Object.entries(SELL)) if (C[id] && I[id]) { C[id].sell = sell; I[id].sell = sell; }
@@ -27,16 +27,16 @@
     if (item.price && item.price < item.sell * 1.5) item.price = penny(item.sell * 1.5);
   }
 
-  /* 2-1. 당대 물가에 맞춘 값 (단위: 파딩)
+  /* 2-1. (예전) 당대 물가에 맞춘 값. 단위가 파딩이던 시절의 기록이며, 맨 아래 스타듀밸리 기준 값이 덮어쓴다.
      1888년 런던의 주급 1기니 가계부(The Nineteenth Century, 1888)를 기준으로 삼았다:
      빵 열 덩이 2s 3½d(한 덩이 약 2¾d), 버터 1파운드 1s, 우유 하루 1½d, 차 반 파운드 1s.
      게임의 물건 하나는 "한 묶음"이다: 빵 한 덩이 3d, 달걀 여섯 알 6d, 우유 한 들통(1갤런) 1s.
-     가축은 실제 값(젖소 £12 이상)대로 하면 본전을 찾을 수 없어, 놀이가 되는 선에서 낮췄다. */
+     가축은 실제 값대로 하면 본전을 찾을 수 없어, 놀이가 되는 선에서 낮췄다. */
   const G = window.GardenContent;
   const set = (id, sell, price) => { if (!I[id]) return; I[id].sell = sell; if (price) I[id].price = price; };
   set('bread', 4, 12); set('egg', 24); set('large_egg', 36); set('milk', 48); set('large_milk', 72);
-  for (const [id, price] of Object.entries({ hen: 168, cow: 1440, sheep: 1200 })) if (G?.ANIMALS?.[id]) G.ANIMALS[id].price = price;   // 3s 6d, £1 10s, £1 5s
-  for (const [id, price] of Object.entries({ coop: 1500, barn: 3000 })) if (G?.BUILDINGS?.[id]) G.BUILDINGS[id].price = price;   // 스타듀밸리 규모           // 10s, £1
+  for (const [id, price] of Object.entries({ hen: 168, cow: 1440, sheep: 1200 })) if (G?.ANIMALS?.[id]) G.ANIMALS[id].price = price;
+  for (const [id, price] of Object.entries({ coop: 1500, barn: 3000 })) if (G?.BUILDINGS?.[id]) G.BUILDINGS[id].price = price;   // 스타듀밸리 규모
   // 달걀·우유 값이 내렸으니, 그것으로 만드는 것도 재료 값에서 다시 셈한다(그대로 두면 가공만 해도 값이 몇 배가 된다).
   const worth = list => Object.entries(list || {}).reduce((a, [k, q]) => a + (I[k]?.sell || 0) * q, 0);
   for (const id of ['herb_omelet', 'cheese', 'carrot_cake', 'chai']) { const r = R[id], out = r && Object.keys(r.output)[0]; if (out && I[out]) I[out].sell = penny(worth(r.ingredients) * 1.12 + (r.priceWeight ?? r.rp ?? 0) * 2); }
@@ -70,17 +70,17 @@
     receptionFlowers: [{ rose: 6 }, '남쪽 화단에서 장미 6송이를 길러 응접실 꽃꽂이에 납품하세요.'],
     pantryDelivery: [{ carrot: 6, potato: 6 }, '주방에서 쓸 당근 6개와 감자 6개를 세바스찬에게 납품하세요.'],
     orchardStart: [{ timber: 60, stone: 40 }, '목재 60 · 돌 40을 모아 남쪽 과수원의 여섯 자리를 준비하세요.'],
-    greenhouse: [{ timber: 150, stone: 100, iron: 10 }, '응접실의 꽃을 납품한 뒤 목재 150 · 돌 100 · 철 10과 수리비 £1,000을 모아 온실을 복구하세요.', 1000]
+    greenhouse: [{ timber: 150, stone: 100, iron: 10 }, '응접실의 꽃을 납품한 뒤 목재 150 · 돌 100 · 철 10과 수리비 1,000펜스를 모아 온실을 복구하세요.', 1000]
   };
   for (const [id, [costs, description, gold]] of Object.entries(HARDER)) if (F.QUESTS[id]) Object.assign(F.QUESTS[id], { costs, description, goldCost: gold || 0 });
   // 돈이 드는 의뢰(온실 수리비): 진행 표시와 완료 조건에 돈을 넣고, 완료할 때 뺀다.
   { const status = F.getQuestStatus, claim = F.claimQuest;
     F.getQuestStatus = (s, id) => { const st = status(s, id), g = F.QUESTS[id]?.goldCost; if (!g || st.claimed) return st;
       const enough = (+s.gold || 0) >= g, complete = st.complete && enough;
-      return { ...st, complete, ready: complete && !st.claimed, status: st.status === 'ready' && !enough ? 'active' : st.status, progress: `${st.progress} · 수리비 £${Math.min(g, Math.floor(+s.gold || 0)).toLocaleString('en-GB')}/£${g.toLocaleString('en-GB')}` }; };
-    F.claimQuest = (s, id) => { const g = F.QUESTS[id]?.goldCost; if (g && !s.quests[id] && (+s.gold || 0) < g) return { ok: false, text: `수리비 £${g.toLocaleString('en-GB')}이 필요합니다.` };
+      return { ...st, complete, ready: complete && !st.claimed, status: st.status === 'ready' && !enough ? 'active' : st.status, progress: `${st.progress} · 수리비 ${window.coin(Math.min(g, Math.floor(+s.gold || 0)).toLocaleString('en-GB'))}/${window.coin(g)}` }; };
+    F.claimQuest = (s, id) => { const g = F.QUESTS[id]?.goldCost; if (g && !s.quests[id] && (+s.gold || 0) < g) return { ok: false, text: `수리비 ${window.coin(g)}가 필요합니다.` };
       const r = claim(s, id); if (r.ok && g) { s.gold -= g; F.save?.(s); } return r; }; }
-  /* 스타듀밸리와 같은 철·수확량: 딸기는 봄(백딸기는 이야기에 쓰이므로 봄~가을), 옥수수는 여름·가을, 블루베리는 한 번에 3개, 해바라기 씨앗은 £125. */
+  /* 스타듀밸리와 같은 철·수확량: 딸기는 봄(백딸기는 이야기에 쓰이므로 봄~가을), 옥수수는 여름·가을, 블루베리는 한 번에 3개, 해바라기 씨앗은 125펜스. */
   if (C.strawberry) C.strawberry.seasons = [0];
   if (C.white_strawberry) C.white_strawberry.seasons = [0, 1, 2];
   if (C.corn) C.corn.seasons = [1, 2];
@@ -98,10 +98,10 @@
   /* 적은 조금 단단하게: 체력·공격력 +15%. (숲에서는 큰 바위를 치우고 그루터기를 뽑을 때만 기력이 든다: debris.js, chop.js) */
   for (const m of Object.values(F.MAPS)) for (const e of m.spawns || []) { e.hp = Math.round(e.hp * 1.15); e.attack = Math.round(e.attack * 1.15); }
 
-  /* 경제는 스타듀밸리를 기준으로: 게임의 £1 = 스타듀밸리의 1골드.
+  /* 경제는 스타듀밸리를 기준으로: 게임의 1펜스 = 스타듀밸리의 1골드.
      씨앗값과 작물 출하가는 위(STARDEW)에서 이미 맞췄다. 아래는 그 밖의 값이다. */
   const sv = (id, sell, price) => { if (!I[id]) return; if (sell != null) I[id].sell = sell; if (price != null) I[id].price = price; };
-  // 시작: £500, 순무 씨앗 15개(파스닙 자리)와 빵 3개. 다른 씨앗은 상점에서 산다.
+  // 시작: 500펜스, 순무 씨앗 15개(파스닙 자리)와 빵 3개. 다른 씨앗은 상점에서 산다.
   { const newGame = F.newGame; F.newGame = (...a) => { const st = newGame(...a); st.gold = 500; st.inventory = { ...F.STARTER_TOOLS, turnip_seed: 15, bread: 3 }; F.cleanHotbar(st); return st; }; }
   // 재료: 섬유 1 · 목재 2 · 돌 2 · 철(철광석) 10
   sv('fiber', 1); sv('timber', 2); sv('stone', 2); sv('iron', 10);

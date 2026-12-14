@@ -1913,7 +1913,7 @@
       const st=stacks[i];
       if(!st){cells.push('<div class="sb-cell empty"></div>');continue;}
       const it=F.ITEMS[st.id],ok=it?.sell&&it.type!=='seed',n=ok?Math.min(st.qty,availableToShip(st.id)):0,price=ok?F.shippingPrice(S,st.id):0;
-      cells.push(`<button class="sb-cell ${n?'':'locked'}" ${n?`data-ship="${st.id}:${shipSingle?1:n}" data-ship-one="${st.id}"`:'disabled'} title="${esc(it?.name||st.id)}${ok?` · 1개 ${price}£`:''}${ok&&!n?' · 납품용 보류':!ok?' · 출하할 수 없음':''}">${itemIcon(st.id)}<em>${st.qty}</em>${ok?`<small>£${price}</small>`:''}</button>`);
+      cells.push(`<button class="sb-cell ${n?'':'locked'}" ${n?`data-ship="${st.id}:${shipSingle?1:n}" data-ship-one="${st.id}"`:'disabled'} title="${esc(it?.name||st.id)}${ok?` · 1개 ${window.coin(price)}`:''}${ok&&!n?' · 납품용 보류':!ok?' · 출하할 수 없음':''}">${itemIcon(st.id)}<em>${st.qty}</em>${ok?`<small>${window.coin(price)}</small>`:''}</button>`);
     }
     const last=lastShipped&&S.shipping[lastShipped]?lastShipped:shipped.at(-1)?.[0];
     openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}
@@ -2623,7 +2623,7 @@
         <div class="day-energy">${bars('체력',p.hp,p.maxHp)}${bars('기력',p.rp,p.maxRp)}</div>
       </header>
       <div class="fp-results">
-        ${tile('paid','출하 대금',coin(r.income||0),r.shipped||{},'<em>£</em>')}
+        ${tile('paid','출하 대금',coin(r.income||0),r.shipped||{},'<em>펜스</em>')}
         ${tile('ripe','수확 가능',count(ready)+'칸',ready,itemIcon(Object.keys(ready)[0]||'turnip'))}
         ${tile('watering','물 주기',count(dry)+'칸',dry,itemIcon('water'))}
       </div>

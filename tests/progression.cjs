@@ -107,7 +107,7 @@ for(const value of [0, 32.42, 99.75, 100]){
   F.save(s);
   const gold=s.gold;
   const r=window.EstateLife.act(s,'party');
-  assert(r.ok,r.text);assert.equal(s.gold,gold+192);
+  assert(r.ok,r.text);assert.equal(s.gold,gold+250);
   assert.equal(s.relationships.sebastian,100);assert.equal(s.relationships.meyrin,1);
   assert(!window.EstateLife.act(s,'party').ok);
   assert.equal(s.inventory.bread,1);

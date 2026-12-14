@@ -82,7 +82,7 @@
       body: '피니! 지난번에 도와주신 덕분에 린넨을 한 장도 안 떨어뜨렸습니다요. 서랍에서 장미 씨앗을 찾아서 넣어 둡니다요!' },
     { id: 'tanaka_tea', from: '타나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 20, gift: { tea: 2 },
       body: '호호호. 좋은 찻잎이 들어와서 조금 나눕니다. 일하다가 쉴 때 드시지요.' },
-    { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 20, gold: 144,
+    { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 20, gold: 300,
       body: '지난주 장부를 봤어. 잘했어, 피니. 예산을 조금 더 넣어 뒀으니 확인해 봐.' },
     { id: 'lizzy_violet', from: '엘리자베스', title: '꽃 답례', when: s => grel(s, 'lizzy') >= 12, gift: { violet: 2 },
       body: '피니! 지난번 꽃 정말 고마웠어! 시엘 방에도 하나 꽂아 뒀어. 답례로 제비꽃을 보낼게. 귀여운 화단으로 만들어 줘!' },
@@ -90,7 +90,7 @@
       body: '피니! 벵골 향신료로 만든 카레빵이야! 맛있게 먹어! ……사실 아그니가 만들었어.' },
     { id: 'tanaka_book', from: '타나카', title: '두꺼워진 도감', when: s => count(s) >= 20, gift: { fertilizer: 3 },
       body: '호호호. 피니 군의 도감이 꽤 두꺼워졌군요. 옛 정원사가 쓰던 퇴비를 조금 드리지요.' },
-    { id: 'ciel_ending', from: '시엘', title: '가든파티 건', when: s => !!ensure(s).saga?.ended, gold: 480,
+    { id: 'ciel_ending', from: '시엘', title: '가든파티 건', when: s => !!ensure(s).saga?.ended, gold: 1000,
       body: '가든파티 건은 끝났어. 인증서는 서재에 걸어 뒀다. 상여금을 보냈으니 밭에 쓰도록 해.' },
   ];
   // 계절이 바뀌는 날마다 세바스찬이 보내는 편지(해마다 계절마다 한 통).
@@ -145,7 +145,7 @@
     ['cook20', '주방 보조', '요리 20번', s => num(s.stats.cooked), 20, 200], ['gather60', '숲을 아는 손', '채집 60번', s => num(s.stats.gathered), 60, 200],
     ['fish20', '연못의 단골', '물고기 20마리', fishTotal, 20, 200],
     ['guard10', '저택의 방패', '침입자 10명 제압', s => num(s.stats.enemiesDefeated), 10, 200], ['guard40', '괴력의 정원사', '침입자 40명 제압', s => num(s.stats.enemiesDefeated), 40, 600],
-    ['earn5k', '장부에 남는 이름', '출하 수익 £4,800', s => num(s.stats.earned), 4800, 300], ['earn30k', '팬텀 사의 효자 상품', '출하 수익 £28,800', s => num(s.stats.earned), 28800, 1000],
+    ['earn5k', '장부에 남는 이름', '출하 수익 15,000펜스', s => num(s.stats.earned), 15000, 300], ['earn30k', '팬텀 사의 효자 상품', '출하 수익 50,000펜스', s => num(s.stats.earned), 50000, 1000],
     ['book30', '두꺼운 도감', '도감 30종 기록', s => count(s), 30, 300],
     ['friends', '저택의 식구', '저택 다섯 사람 모두 친밀도 30', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'].map(id => rel(s, id))), 30, 500],
     ['rooms20', '저택을 누비는 발', '방에서 하는 일 20번', s => num(ensure(s).roomCount), 20, 200],
@@ -169,7 +169,7 @@
     ['bestfriend', '둘도 없는 사이', '누구든 한 사람과 친밀도 80', s => Math.max(0, ...Object.values(s.relationships || {}).map(v => num(v))), 80, 600],
     ['everyone60', '팬텀하이브의 가족', '저택 여섯 사람 모두 친밀도 60', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel', 'snake'].map(id => rel(s, id))), 60, 1500],
     ['guests5', '손님맞이 정원사', '방문 손님 다섯 명과 친밀도 20', s => Object.values(ensure(s).guests || {}).filter(g => num(g?.rel) >= 20).length, 5, 600],
-    ['rich', '부자 정원사', '예산 £10,000 모으기', s => num(s.gold), 10000, 500],
+    ['rich', '부자 정원사', '예산 10,000펜스 모으기', s => num(s.gold), 10000, 500],
     ['weapons3', '연장도 무기', '무기 3개 만들기', s => Object.keys(ensure(s).weapons || {}).length, 3, 400],
   ];
   // 새로 이룬 업적 하나를 알려 준다(한 번만). game.js가 상태가 바뀔 때마다 묻는다.
