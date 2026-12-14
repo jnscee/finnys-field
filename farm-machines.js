@@ -335,6 +335,9 @@
   // ---------- 화면 ----------
   const art = {};
   const artOf = k => {
+    // 정식 그림(farm-machines.webp)이 있으면 그 칸을 그대로 쓴다. 아직 못 불러왔으면 임시 도트를 보여 주고 다음에 다시 확인한다.
+    const sheet = window.GardenAssets?.css?.('farm-machines', Object.keys(KINDS).indexOf(k) * 3);
+    if (sheet) return `<span class="mc-art mc-sheet" style="${sheet}"></span>`;
     if (art[k] !== undefined) return art[k];
     const c = typeof document !== 'undefined' && document.createElement?.('canvas');
     if (!c?.getContext) return '';

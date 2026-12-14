@@ -1024,3 +1024,4 @@ body.farm-editing #acDock{visibility:hidden}
 #modal[data-view="journal"] .q-done-grid ul{gap:10px}
 .fp-year-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .fp-year-grid section{padding:14px 16px;gap:8px}
+.mc-art.mc-sheet{display:inline-block;flex:none;background-repeat:no-repeat;image-rendering:auto}.mc-top .mc-art.mc-sheet{width:56px;height:56px}.mc-bench .ch-ico .mc-art.mc-sheet{width:40px;height:40px}

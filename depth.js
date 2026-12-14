@@ -46,7 +46,9 @@
 
   /* ================= 2. 오늘의 운 (타나카의 찻잎 점) ================= */
   const LUCK = [[-.04, '호호호. 찻잎이 가라앉았습니다. 오늘은 욕심내지 않는 편이 좋겠습니다.'], [-.02, '호호호. 찻잎이 조금 흩어졌습니다. 차분히 일하면 됩니다.'], [0, '호호호. 찻잎이 고르게 떴습니다. 평소 같은 하루입니다.'], [.03, '호호호. 찻잎이 한쪽으로 모였습니다. 좋은 일이 있을 듯합니다.'], [.06, '호호호. 찻잎이 똑바로 섰습니다. 오늘은 운이 아주 좋습니다.']];
-  const luckToday = s => s?.content?.luckStar === s.day ? LUCK[4] : LUCK[[0, 1, 1, 2, 2, 2, 2, 3, 3, 4][hash(s.day, 'tea-leaf') % 10]]; // 별똥별이 떨어진 다음 날은 운이 가장 좋다
+  // 찻잎 점은 저장마다 다르게 나온다(예전에는 날짜만으로 정해져 누구나 이틀째 운이 나빴다). 하루 안에서는 바뀌지 않는다.
+  const luckSeed = s => { const c = s?.content; if (!c) return 0; if (!Number.isFinite(c.luckSeed)) c.luckSeed = Math.floor(Math.random() * 1e9); return c.luckSeed; };
+  const luckToday = s => s?.content?.luckStar === s.day ? LUCK[4] : LUCK[[0, 1, 1, 2, 2, 2, 2, 3, 3, 4][hash(s.day, 'tea-leaf', luckSeed(s)) % 10]]; // 별똥별이 떨어진 다음 날은 운이 가장 좋다
   const roll = (s, key, chance) => (hash(s.day, s.minutes, key, s.stats?.harvested, s.stats?.gathered, s.stats?.cooked) % 1000) / 1000 < chance + luckToday(s)[0] + buffValue(s, 'luck');
 
   /* ================= 3. 음식 효과 ================= */
