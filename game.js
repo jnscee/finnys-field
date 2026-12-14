@@ -2114,7 +2114,7 @@
       <p>${esc(q.description)}</p><ul class="q-steps">${chips(q.progress)}</ul><div class="journal-meter"><i style="width:${ratio(q)*100}%"></i></div>
       <footer><span class="q-giver">${esc(q.giver)}</span><div class="q-reward">${tags(q.reward)}</div>${q.favor?'<small>직접 찾아가서 보고</small>':`<button class="small-btn" data-track="${q.id}" ${S.trackedQuest===q.id?'disabled':''}>${S.trackedQuest===q.id?'추적 중':'화면에 표시'}</button>`}</footer></article>`;
     const group=(name,list)=>list.length?`<h4 class="q-group">${name} <b>${list.length}</b></h4>${list.map(card).join('')}`:'';
-    return `<div class="q-board"><div class="q-next"><span>지금 할 일</span><p>${journalHint()}</p>${window.GardenTutorial?.upcoming?.(S)?`<small class="q-lesson">${window.GardenTutorial.upcoming(S)}</small>`:''}</div>
+    return `<div class="q-board"><div class="q-next"><p>${journalHint()}</p>${window.GardenTutorial?.upcoming?.(S)?`<small class="q-lesson">${window.GardenTutorial.upcoming(S)}</small>`:''}</div>
       <div class="q-count"><span class="ready"><b>${ready.length}</b>보고 가능</span><span><b>${doing.length}</b>진행 중</span><span><b>${done.length}</b>완료</span></div>
       ${window.GardenContent?.dailyCard?.(S)||''}${window.GardenContent?.royalCard?.(S)||''}${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
       ${locked>0?`<p class="q-locked">아직 열리지 않은 의뢰 ${locked}개</p>`:''}

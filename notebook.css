@@ -1026,3 +1026,11 @@ html.web-fullscreen #hud.ac .ac-dock,html.web-fullscreen #hud.ac .ac-phone,html.
 @keyframes groundBob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(-10px)}}
 @media(prefers-reduced-motion:reduce){.ground-item .floating-piece{animation:none;transform:translateY(-6px)}}
 .feat-title{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#f3ead6;font-size:15px}.feat-title b{color:#2f6650;margin-left:6px}.feat-title small{display:block;margin-top:3px;color:#7a6e58;font-size:12.5px}.feat-on{font-size:12.5px;color:#2f6650;font-weight:800}
+
+/* 오늘의 할 일 아래 세바스찬의 쪽지: 집사 글씨체 */
+@font-face{font-family:"KCC-Sonkeechung";font-weight:400;font-display:swap;src:local("KCC-Sonkeechung"),url("assets/KCC-Sonkeechung.woff2") format("woff2")}
+.daily-card .butler-note{margin:10px 0 0;font-family:"KCC-Sonkeechung",serif;font-size:17px;line-height:1.5;color:#2d3a52;display:grid;gap:2px}
+.daily-card .butler-note span{justify-self:end;font-size:16px;color:#2d3a52}
+/* 오늘의 할 일 목록은 피니의 글씨(그리운 뱅이) */
+@font-face{font-family:"Griun BaengE";font-weight:400;font-display:swap;src:local("Griun BaengE"),url("assets/Griun_BaengE-Rg.woff2") format("woff2")}
+.daily-card .daily-list li span{font-family:"Griun BaengE","Garden Round",sans-serif;font-size:19px}
