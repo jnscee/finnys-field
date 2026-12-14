@@ -350,11 +350,25 @@
   const useSeed = s => { visitSeed = Math.floor(num(s?.content?.guestSeed)) || 0; };
   const mix = (...parts) => { let h = 2166136261; for (const ch of parts.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   // 하루에 도착하는 일행은 많아야 두 팀(축제 날의 전원 방문은 별개). 자리가 찬 날을 뽑으면 다음 날로 민다.
-  const DAY_TEAMS = 2, cycleMemo = {};
+  // 같은 손님은 도착과 도착 사이를 닷새 이상 띄운다(주기가 바뀌는 경계도 포함). 맞는 날이 없으면 두 팀 제한만 지킨다.
+  const DAY_TEAMS = 2, VISIT_GAP = 5, cycleMemo = {};
   const cycleDays = cycle => {
     const key = visitSeed + ':' + cycle; if (cycleMemo[key]) return cycleMemo[key];
-    const slots = [...new Set(Object.values(GUESTS).flatMap(g => g.when || []))].sort((a, b) => a - b), used = {}, out = {};
-    for (const w of slots) { let d = mix(visitSeed, 'visit', w, cycle) % 14; while ((used[d] || 0) >= DAY_TEAMS) d = (d + 1) % 14; used[d] = (used[d] || 0) + 1; out[w] = d; }
+    const people = Object.values(GUESTS).filter(g => g.when?.length);
+    const slots = [...new Set(people.flatMap(g => g.when))].sort((x, y) => x - y), used = {}, out = {};
+    const prev = cycle > 0 ? cycleDays(cycle - 1) : null;
+    const apart = (w, d) => people.filter(g => g.when.includes(w)).every(g => g.when.every(v =>
+      (out[v] == null || Math.abs(out[v] - d) >= VISIT_GAP) && (!prev || prev[v] == null || d + 14 - prev[v] >= VISIT_GAP)));
+    // 간격을 못 맞춘 배치가 나오면 통째로 다시 뽑는다(최대 40번). 그래도 안 되면 마지막 배치를 쓴다.
+    for (let round = 0; round < 40; round++) {
+      let clean = true; for (const k of Object.keys(used)) delete used[k]; for (const k of Object.keys(out)) delete out[k];
+      for (const w of slots) {
+        const first = mix(visitSeed, 'visit', w, cycle, round) % 14, tries = [...Array(14)].map((_, i) => (first + i) % 14).filter(d => (used[d] || 0) < DAY_TEAMS);
+        let d = tries.find(x => apart(w, x)); if (d == null) { d = tries[0]; clean = false; }
+        used[d] = (used[d] || 0) + 1; out[w] = d;
+      }
+      if (clean) break;
+    }
     return cycleMemo[key] = out;
   };
   const slotDay = (w, cycle) => visitSeed ? cycleDays(cycle)[w] : w;
