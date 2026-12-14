@@ -207,6 +207,7 @@
     let changed = false;
     for (const id of Object.keys(HOME)) {
       const w = snap(where(s, id)), o = npcObj[id], cur = Object.keys(F.MAPS).find(m => F.MAPS[m].objects.includes(o));
+      o.transit = !!slot(s, id)?.[7];   // 다른 층으로 가는 길: 문에 닿으면 문 앞에 서 있지 않고 지나간 것으로 보인다(game.js)
       if (cur === w.map && Math.abs(o.x - w.x) < .01 && Math.abs(o.y - w.y) < .01) continue;
       if (cur) F.MAPS[cur].objects.splice(F.MAPS[cur].objects.indexOf(o), 1);
       o.x = w.x; o.y = w.y; F.MAPS[w.map].objects.push(o); changed = true;

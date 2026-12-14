@@ -841,11 +841,11 @@
   }
   // 시스템 안내: 대사와 구분되는 색의 띠로, 의뢰를 받았을 때 등에 잠깐 띄운다.
   let noticeTimer=0;
-  function systemNotice(head,title,detail='',sound='accept'){
+  function systemNotice(head,title,detail='',sound='accept',ms=3200){
     let el=$('systemNotice');if(!el){el=document.createElement('div');el.id='systemNotice';el.setAttribute('role','status');document.body.append(el);}
     el.innerHTML=`<span class="sn-head">${esc(head)}</span><b>${esc(title)}</b>${detail?`<small>${esc(detail)}</small>`:''}`;
     el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
-    clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.classList.remove('show'),3200);
+    clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.classList.remove('show'),ms);
     if(sound)sfx(sound);
   }
   window.systemNotice=systemNotice;
@@ -899,6 +899,7 @@
     selectedSlot=Math.max(0,Math.min(tools.length-1,S.activeSlot||0));syncSelectedTool();
     window.GardenContent?.schedule?.(S);schedulePhase=Math.floor(S.minutes/10);
     const m=map();
+    transitGone.clear();
     npcs=m.objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)).map(o=>{const p=o.arrival?{x:o.x*T,y:o.y*T}:offPlot({x:o.x*T,y:o.y*T});return {...o,type:'npc',name:o.label,x:p.x,y:p.y,homeX:p.x,homeY:p.y,face:'down',walkTime:0,moving:false};});
     enemies=[...(m.spawns||[]),...(window.GardenContent?.extraSpawns?.(S,S.mapId)||[])].filter(e=>!S.defeated[`${S.mapId}:${e.id}`]&&!(e.boss&&(e.bossFlag?S.flags[e.bossFlag]:S.flags.campCleared))).map((e,i)=>({...e,poacher:['deepwoods','ruins'].includes(S.mapId),kind:e.type,x:e.x*T,y:e.y*T,homeX:e.x*T,homeY:e.y*T,maxHp:e.hp,hitT:0,attackT:0,attackCooldown:1+i*.25,phase:0,face:'down',dead:false}));
     enemies.forEach(e=>window.GardenContent?.spawnTweak?.(S,e));
@@ -3189,6 +3190,12 @@
   setInterval(()=>{try{
     if(!started||!S||transition||dialogue||modalType||cutscene)return;
     if(S.mapId!=='garden'&&S.flags.raidCall!==S.day&&window.GardenContent?.raidTonight?.(S)){S.flags.raidCall=S.day;sfx('error');systemNotice?.('습격!','뒤뜰 남쪽 담장','담장 쪽에 인기척이 있습니다 · 뒤뜰로 가서 막아 내세요!');}
+    // 손님이 도착하면 한 번 알린다(도착하는 날 · 오는 시각이 되면). 여럿이 같이 오면 한 번에.
+    {const G=window.GardenContent,seen=(S.content.guestCame||={});if(G?.GUESTS&&F.opened(S)){
+      const came=Object.entries(G.GUESTS).filter(([id,g])=>!g.resident&&seen[id]!==S.day&&G.guestStay?.(id,S.day)?.k===0&&(!g.gate||g.gate(S))&&S.minutes>=g.hours[0]&&S.minutes<g.hours[1]&&G.whereNow?.(S,id));
+      if(came.length){for(const [id] of came)seen[id]=S.day;
+        const names=came.map(([,g])=>g.name),first=came[0],hello=first[1].hello?.[(S.day+first[0].length)%first[1].hello.length]||'';
+        systemNotice('손님이 오셨습니다',names.join(' · '),`${came.length>1?first[1].name.split(' ').pop()+' ':''}「${hello}」 · ${G.whereNow(S,first[0]).split(' · ')[0]}`,'tab',7000);}}}
     const extra=window.GardenContent?.extraSpawns?.(S,S.mapId)||[];
     const fresh=extra.filter(e=>e.defender&&!S.defeated[`${S.mapId}:${e.id}`]&&!enemies.some(x=>x.id===e.id));
     if(!fresh.length)return;
@@ -3435,6 +3442,7 @@
   }
   // ── 사람들의 길찾기 ──
   let npcWhere={};
+  const transitGone=new Set();   // 다른 층으로 가는 길에 문에 닿아 화면에서 사라진 사람(다음 층에 나타날 때까지 숨긴다)
   // 타일 격자에서 너비 우선으로 길을 찾는다. 길이 없으면 곧장 가는 한 구간만 돌려준다.
   // 사람마다 다른 길로: 다른 사람이 지금 걷는(또는 방금 정한) 길과 서 있는 자리 근처는 비용을 높이고,
   // 사람마다 고르는 길 취향(몇 칸 묶음마다 다른 작은 비용)을 더해 모두가 한 통로로만 몰리지 않게 한다.
@@ -3534,7 +3542,9 @@
       // 일과가 바뀌면 사람들이 걸어서 옮긴다: 같은 층에서는 길을 찾아 걷고, 다른 층·바깥으로 갈 때는 문이나 계단까지 걸어가서 나가며, 들어올 때는 문이나 계단에서 걸어 들어온다.
       const here=map().objects.filter(o=>o.kind==='npc'&&!partyIds().includes(o.id)),where={};
       for(const [mid,mp] of Object.entries(F.MAPS))for(const o of mp.objects||[])if(o.kind==='npc')where[o.id]=mid;
+      for(const o of here)if(!o.transit)transitGone.delete(o.id);
       const before=npcs,next=here.map(o=>{
+        if(o.transit&&transitGone.has(o.id))return null;
         const old=before.find(n=>n.id===o.id),spot=offPlot({x:o.x*T,y:o.y*T}),base={...o,type:'npc',name:o.label,homeX:spot.x,homeY:spot.y,moving:false};
         if(old?.arrival && o.arrival)return old;
         if(old && !old.leaving && !!old.arrival===!!o.arrival && Math.abs(old.homeX-spot.x)<1 && Math.abs(old.homeY-spot.y)<1){
@@ -3571,7 +3581,7 @@
       }
       if(n.travel){
         const tr=n.travel,goal=tr.path[tr.i],dx=goal.x-n.x,dy=goal.y-n.y,d=Math.hypot(dx,dy),ox=n.x,oy=n.y;
-        if(d<=(tr.outdoors ? .05 : 4)){tr.i++;tr.stuck=0;if(tr.i>=tr.path.length){n.x=goal.x;n.y=goal.y;n.travel=null;n.destination=null;n.restTime=8;if(n.faceTo)n.face=n.faceTo;if(n.leaving)n.gone=true;}}
+        if(d<=(tr.outdoors ? .05 : 4)){tr.i++;tr.stuck=0;if(tr.i>=tr.path.length){n.x=goal.x;n.y=goal.y;n.travel=null;n.destination=null;n.restTime=8;if(n.faceTo)n.face=n.faceTo;if(n.leaving||n.transit){n.gone=true;if(n.transit&&!n.leaving)transitGone.add(n.id);}}}
         else{
           // 앞을 막은 사람이 있으면 잠깐 기다린다(최대 1.5초). 그래도 비키지 않으면 그대로 지나간다.
           const ahead=[...npcs,S.player].some(o=>o!==n&&!o.gone&&Math.hypot(o.x-n.x,o.y-n.y)<26&&((o.x-n.x)*dx+(o.y-n.y)*dy)/d>8);

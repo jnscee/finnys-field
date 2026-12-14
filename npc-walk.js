@@ -27,7 +27,7 @@
   const nearDoor = (map, o) => (F.MAPS[map].portals || []).find(p => p.to && Math.hypot(o.x - (p.x + p.w / 2), o.y - (p.y + p.h / 2)) < 2.2)?.to || null;
   function move(o, from, to, x, y) {
     if (from !== to) { F.MAPS[from].objects.splice(F.MAPS[from].objects.indexOf(o), 1); F.MAPS[to].objects.push(o); }
-    o.x = x; o.y = y; delete o.faceTo; delete o.lifeAct;
+    o.x = x; o.y = y; delete o.faceTo; delete o.lifeAct; o.transit = true;
   }
   const base = G.schedule;
   G.schedule = s => {
