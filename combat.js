@@ -291,7 +291,8 @@
   function claim(s, i) {
     const m = missions(s)[i]; if (!m || !tracked(s, m) || !m.done) return fail('보고할 수 있는 의뢰가 아닙니다.');
     m.claimed = true; s.gold += m.pay; const d = F.receiveItems(s, m.items); F.gainSkill(s, 'combat', 30); F.save(s);
-    return ok(`의뢰 완료 · ${MISSION_TEXT[m.kind](m)} · ${coin(m.pay)} · ${F.inventoryText(m.items)}${d.text ? ' ' + d.text : ''}`, { panel: 'missions' });
+    const thanks = ['수고했어.', '수고했어. 보고는 받았어.', '……수고했어. 다음 것도 맡길게.'];
+    return ok(`의뢰 완료 · ${MISSION_TEXT[m.kind](m)} · ${coin(m.pay)} · ${F.inventoryText(m.items)}${d.text ? ' ' + d.text : ''}`, { panel: 'missions', speaker: 'ciel', lines: [thanks[(s.day + i) % thanks.length]], sceneTitle: '여왕의 번견' });
   }
   // 저택 습격 방어: 그날 밤 8시 이후 뒤뜰에 들어가면 남쪽 담장으로 침입자가 넘어온다
   const baseSpawns = G.extraSpawns;

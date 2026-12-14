@@ -1405,11 +1405,7 @@
     if(social.length)top.push({text:'함께하기',run:()=>{showDialogue(npc,hello,null,[...social,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
     top.push({text:'선물하기',run:()=>openGiftPicker(npc)});
-    if(npc==='snake'&&!window.Household.favor(S,npc)){
-      const t=S.tutorial,waiting=t?.enabled&&!window.GardenTutorial?.lessonSeen(S,'ranch')&&S.day<=14;
-      const note=waiting?(!S.quests.prepare?'첫 밭 의뢰를 보고한 뒤 다시 찾아오세요.':S.day<4?'4일차부터 스네이크에게 목장 안내를 받을 수 있습니다.':'다음 목장 안내 후에 부탁이 열립니다.'):'지금은 새 부탁이 없습니다.';
-      tasks.push({text:'부탁 확인',run:()=>{returnToMenu();systemNotice('스네이크의 의뢰',note,'','tab');}});
-    }
+    // 스네이크도 다른 사람과 같다: 부탁이 없으면 「부탁 확인」을 따로 띄우지 않는다.
     if(tasks.length)top.push({text:'의뢰',ready:tasks.some(c=>c.ready),fresh:tasks.some(c=>c.fresh),run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push({text:'대화 마치기',run:focusWorld});
     showDialogue(npc,hello,null,top,{greeting:skipLine?null:hello});
@@ -3944,7 +3940,7 @@
       const [key,a,c,x]=d.content.split(':'),r=window.GardenContent.action(S,key,a,c,x);if(r.improved){for(let k=0;k<4;k++)setTimeout(()=>burst(innerWidth/2+(Math.random()-.5)*360,innerHeight/2+(Math.random()-.5)*200,'golden'),k*140);sfx('quest');}/* 2-2 품종 개량 성공 연출 */
       if(key==='weapon'&&r.ok){selectGloves();}   // 장갑이 등록된 위치로 전환한다
       if(r.text)applyResult(r,{sound:key==='ranch'&&a==='pet'?S.content.ranch.animals[c]?.kind:key==='cat'?'cat':'quest'});updateHUD(true);miniDirty=true;
-      if(key==='biz'&&r.lines?.length){closeModal();showDialogue(r.speaker||'finnian',r.lines,r.panel?()=>openPanel(r.panel):null,[],{sceneTitle:r.sceneTitle});return;}/* 5단계 시식회·보고 대사 */
+      if((key==='biz'||key==='missions')&&r.lines?.length){closeModal();showDialogue(r.speaker||'finnian',r.lines,r.panel?()=>openPanel(r.panel):null,[],{sceneTitle:r.sceneTitle});return;}/* 5단계 시식회·보고 대사 */
       if(r.close)closeModal();else if(r.panel)openPanel(r.panel);else if(modalType==='panel')openPanel(panelId);else if(modalType==='ranch')openRanch();else if(modalType==='workbench')openWorkbench();else openJournal(r.tab||modalTab);return;
     }
     if(d.leafTab!=null && (modalType==='journal'||modalType==='wardrobe')){
