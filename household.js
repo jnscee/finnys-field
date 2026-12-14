@@ -464,5 +464,5 @@
     return WELCOME[id].slice();
   }
   const sceneReady=(s,id)=>!!profile[id]&&rel(s,id)>=25&&!get(s,id).scene;
-  window.Household={acceptFirstFish,canWelcome,welcome,sceneReady,hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:()=>[],ids:()=>Object.keys(profile)};
+  window.Household={profile,acceptFirstFish,canWelcome,welcome,sceneReady,hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:()=>[],ids:()=>Object.keys(profile)};
 })();
