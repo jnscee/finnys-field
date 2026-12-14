@@ -3738,7 +3738,7 @@
     const activeQuests=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).active&&!S.quests[q]);
     const qid=activeQuests.includes(S.trackedQuest)?S.trackedQuest:activeQuests.find(q=>F.getQuestStatus(S,q).ready)||activeQuests[0];
     const guide=window.GardenTutorial?.firstWeek(S);
-    const guided=guide && ['prepare','firstHarvest'].includes(qid) && !S.trackedQuest;
+    const guided=guide && !guide.general && ['prepare','firstHarvest'].includes(qid) && !S.trackedQuest;   // 그날의 일반 안내(목장 둘러보기 등)는 순무 납품 카드에 섞지 않는다
     const toolHint=guide?.tool||'';
     if($('toolbar').dataset.suggest!==toolHint)$('toolbar').dataset.suggest=toolHint;
     hudHTML('questDetails',mainTask(qid,guided?guide:null));

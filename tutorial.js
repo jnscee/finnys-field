@@ -244,7 +244,7 @@
       ['뒷숲 준비','음식을 챙기고 뒷숲에서 목재와 철을 모아 보세요.'],
       ['첫 주 마무리','뒤뜰에서 첫 주 이야기를 보고 수첩에서 다음 의뢰를 확인하세요.']
     ];
-    return step(...plan[s.day]);
+    return { ...step(...plan[s.day]), general: true };   // 그날의 일반 안내: 의뢰 카드 설명으로는 쓰지 않는다
   }
   window.GardenTutorial = { touch, firstWeek, start, intro, guiding, inGarden, shopTourDue, opening:()=>lessons.intro(), poll, explain, upcoming, lessonFor, npcLessonDue, lessonSeen, NIGHT_LINE };
 })();
