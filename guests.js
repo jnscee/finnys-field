@@ -343,9 +343,17 @@
   const festDay = day => { const d = F.getSeason({ day }); return (G.FESTIVALS || []).some(f => f.season === d.index && f.day === d.day); };
   // 손님은 사흘 머문다: 도착한 날 · 머무는 날 · 떠나는 날. 축제 날에만 오는 손님은 당일치기.
   const STAY = 3, FIRST_VISIT = 4;
+  // 방문일은 저장마다 다르다(content.guestSeed). 14일 주기마다, 방문 한 번(when의 칸)마다 그 주기 안의 날짜를 새로 뽑는다.
+  // 같은 칸을 쓰는 일행(리지·후작부인 / 리지·에드워드 / 소마·아그니 / 핍스·그레이)은 같은 날 함께 온다.
+  // 씨앗이 없으면(예전 방식·자동 검사) when에 적힌 요일 그대로.
+  let visitSeed = 0;
+  const useSeed = s => { visitSeed = Math.floor(num(s?.content?.guestSeed)) || 0; };
+  const mix = (...parts) => { let h = 2166136261; for (const ch of parts.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const slotDay = (w, cycle) => visitSeed ? mix(visitSeed, 'visit', w, cycle) % 14 : w;
+  const arrives = (g, day) => { const cycle = Math.floor(day / 14), d = ((day % 14) + 14) % 14; return g.when.some(w => slotDay(w, cycle) === d); };
   const stayOf = (g, day) => {
     // 첫 사흘(밭일 안내 기간)에는 손님이 오지 않는다: 4일째부터 도착하는 방문만 친다.
-    for (let k = 0; k < STAY; k++) if (day - k >= FIRST_VISIT && g.when.includes(((day - k) % 14 + 14) % 14)) return { k, mode: k === 0 ? 'arrive' : k === STAY - 1 ? 'leave' : 'middle', last: k === STAY - 1 };
+    for (let k = 0; k < STAY; k++) if (day - k >= FIRST_VISIT && arrives(g, day - k)) return { k, mode: k === 0 ? 'arrive' : k === STAY - 1 ? 'leave' : 'middle', last: k === STAY - 1 };
     return day >= FIRST_VISIT && festDay(day) ? { k: 0, mode: 'day', last: true } : null;
   };
   const visitDay = (g, day) => !!stayOf(g, day);
@@ -442,6 +450,7 @@
     return o;
   }
   function presentBase(s,id,minute=s.minutes,includeExit=false) {
+    useSeed(s);
     const g=GUESTS[id];
     if (!g || (!g.resident && !F.opened(s))) return null;
     if (g.resident) { const e = snakeSlot(s); return e[2].slice(); }
@@ -778,6 +787,7 @@
 
   G.extend({
     ensure(c, s) {
+      visitSeed = Math.floor(num(c.guestSeed)) || 0;
       for (const k of ['guests', 'outfits']) if (!rec(c[k])) c[k] = {};
       if (!rec(c.saga)) c.saga = { stage: 0 }; c.saga.stage = Math.max(0, Math.min(SAGA.length, num(c.saga.stage)));
       if (c.saga.stage >= 4) s.flags.ruinsOpen = true;
@@ -818,12 +828,14 @@
     tabs: { saga: sagaTab },
     actions: { saga: (s, a) => { if (a === 'ending' && saga(s).ended) { playEnding(s); return ok('', { close: true }); } return fail('아직 볼 수 없습니다.'); } },
     dayMarks(s, day) {
+      useSeed(s);
       if (!F.opened(s) && day < 4) return '';   // 첫 사흘(안내 기간) 뒤의 날은 미리 보여 준다
       // 손님은 사흘 머물지만 달력에는 도착하는 날만 표시한다.
       const names = Object.entries(GUESTS).filter(([, g]) => !g.resident && stayOf(g, day)?.k === 0 && (!g.gate || g.gate(s))).map(([id, g]) => id==='edward'?'에드워드':g.name.split(' ').pop());
       return names.length ? `<i class="cal-guest">${names.join('·')}</i>` : '';
     },
     sleep(s, notes) {
+      useSeed(s);
       const here = Object.entries(GUESTS).filter(([id, g]) => !g.resident && visitDay(g, s.day) && F.opened(s) && (!g.gate || g.gate(s)));
       const today = here.filter(([, g]) => stayOf(g, s.day)?.k === 0).map(([, g]) => g.name), stay = here.filter(([, g]) => stayOf(g, s.day)?.k > 0).map(([, g]) => g.name);
       if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.${stay.length ? ` (머무는 중 · ${stay.join(', ')})` : ''}`);
