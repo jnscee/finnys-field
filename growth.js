@@ -61,8 +61,8 @@
   // 등급: 일반 · 특상품(은별, 기존 _prime) · 최상품(금별, _gold). 최상품은 특상품이 나온 뒤 한 번 더 굴려 올린다.
   for (const c of Object.values(C)) {
     const pr = I[c.id + '_prime']; if (!pr || !I[c.id]) continue;
-    I[c.id + '_gold'] = { ...pr, id: c.id + '_gold', name: '최상 ' + I[c.id].name, prime: c.id, gold: true, sell: Math.round(I[c.id].sell * 1.5),
-      description: `${I[c.id].name} 가운데 가장 좋은 것입니다. 보통보다 50% 비싸게 팔립니다.` };
+    I[c.id + '_gold'] = { ...pr, id: c.id + '_gold', name: '최상 ' + I[c.id].name, prime: c.id, gold: true, sell: Math.max(Math.round(I[c.id].sell * 1.5), Math.round(num(pr.sell) * 1.2)),   // 늘 특상품보다 비싸게
+      description: `${I[c.id].name} 가운데 가장 좋은 것입니다. 특상품보다도 비싸게 팔립니다.` };
   }
   const goldChance = s => Math.min(.75, (.12 + (lv(s, 'farming') - 1) * .04) * (has(s, 'golden') ? 2 : 1));
   const farm = F.farmAction;
@@ -262,7 +262,7 @@
     ['goat_milk', '염소젖', '🥛', '#fbf8f0', 225, null, '진하고 고소한 염소젖입니다.'],
     ['large_goat_milk', '진한 염소젖', '🥛', '#fff6e0', 345, null, '정성껏 돌본 염소에게서 짠 진한 젖입니다.'],
   ]);
-  add('goods', [['goat_cheese', '염소 치즈', '🧀', '#f4eedd', 400, null, '염소젖을 굳혀 만든 하얀 치즈입니다.']]);
+  add('goods', [['goat_cheese', '염소 치즈', '🧀', '#f4eedd', 560, null, '염소젖을 굳혀 만든 하얀 치즈입니다.']]);
   G.PROCESS.push(['goat_cheese', '염소 치즈 만들기', 2, { goat_milk: 2 }, { goat_cheese: 1 }]);
   // h: 화면 키(px). every: 며칠마다 산물을 내는지.
   Object.assign(A, {

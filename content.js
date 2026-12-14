@@ -54,6 +54,16 @@
       description: `${SEASONS[season]}에 바깥 밭에서 물을 주고 ${days}일 재배합니다.${regrow ? ` 수확 후 ${regrow}일마다 다시 자랍니다.` : ''} 복구한 온실 밭에서는 계절과 상관없이 자랍니다.` };
   }
 
+  /* ---------------- 상급 작물: 곤륜 선도 ----------------
+     스타듀밸리의 고대 과일 자리. 봄~가을 바깥 밭(온실은 사철)에서 24일 자라고, 그 뒤 7일마다 다시 열린다.
+     씨앗은 라우의 곤륜 상회가 들여온다: 2년 차부터, 또는 라우와 친밀도 30 이상이면 물품 창고에서 산다. */
+  C.kunlun_peach = { id: 'kunlun_peach', name: '곤륜 선도', days: 24, regrow: 7, price: 1000, sell: 550, color: '#f6c3bb', leaf: '#5a8a48', icon: '🍑', seasons: [0, 1, 2], look: 'bush',
+    description: '라우 씨가 동쪽에서 들여온 신선의 복숭아. 한 번 심으면 7일마다 다시 열립니다.' };
+  I.kunlun_peach = { id: 'kunlun_peach', name: '곤륜 선도', icon: '🍑', color: '#f6c3bb', type: 'crop', sell: 550, description: '신선이 먹는다는 동방의 복숭아. 양조통에 담그면 값이 세 배가 됩니다.' };
+  I.kunlun_peach_seed = { id: 'kunlun_peach_seed', name: '곤륜 선도 씨앗', icon: '✦', color: '#f6c3bb', type: 'seed', crop: 'kunlun_peach', price: 1000, sell: 333,
+    unlock: s => F.getSeason(s).year >= 2 || num(s.content?.guests?.lau?.rel) >= 30,
+    description: '라우 씨의 곤륜 상회가 들여온 씨앗. 봄~가을에 바깥 밭에서 24일 재배하고, 그 뒤 7일마다 다시 열립니다. 복구한 온실 밭에서는 계절과 상관없이 자랍니다. (2년 차부터 또는 라우와 친밀도 30 이상)' };
+
   /* ---------------- 과일나무 ---------------- */
   // 1.8: 사과·배에 더해 다섯 종. 모두 과수원 자리에 심고 물 없이 자란다(7일 뒤부터 열매).
   const TR = F.TREES;

@@ -134,5 +134,7 @@
     if ((item.sell || 0) < floor) item.sell = floor;
     if (item.price && item.price < item.sell * 1.5) item.price = penny(item.sell * 1.5);
   }
+  // 가공하면 오히려 손해이던 것: 재료값의 1.2배 안팎이 되게 올린다(버터 우유2 → 1개, 털실 양털2 → 2개, 염소 치즈 염소젖2 → 1개, 숙성 치즈 진한 우유2 → 1개).
+  sv('butter', 300); sv('yarn', 410); sv('goat_cheese', 560); sv('aged_cheese', 460);
   F.BALANCE = { eliteHpCap: 110, royalMarkup: 1.5 };
 })();

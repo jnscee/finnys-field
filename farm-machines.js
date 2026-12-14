@@ -46,9 +46,9 @@
   const winter = s => F.getSeason?.(s)?.index === 3;
 
   const KINDS = {
-    jam: { name: '잼 제조기', shape: 'pot', tone: '#c27a45', jobs: ['jam', 'bjam', 'p_cranberry_jam', 'p_rhubarb_jam', 'p_melon_preserve'], cost: { timber: 30, stone: 10, iron: 2 }, desc: '과일을 졸여 잼과 병조림을 만듭니다.' },
+    jam: { name: '잼 제조기', shape: 'pot', tone: '#c27a45', jobs: ['jam', 'bjam', 'p_cranberry_jam', 'p_rhubarb_jam', 'p_melon_preserve', 'p_kunlun_jam'], cost: { timber: 30, stone: 10, iron: 2 }, desc: '과일을 졸여 잼과 병조림을 만듭니다.' },
     pickler: { name: '절임통', shape: 'barrel', tone: '#8a6a3a', lid: '#5f7f4a', jobs: ['pickle', 'p_beet_pickle', 'p_pepper_sauce'], cost: { timber: 25, fiber: 10 }, desc: '채소를 절이고 소스를 담급니다.' },
-    keg: { name: '양조통', shape: 'barrel', tone: '#9a6334', lid: '#6d4628', jobs: ['p_ale', 'p_wine', 'cordial'], cost: { timber: 40, iron: 5 }, desc: '에일·포도주·코디얼을 빚습니다.',
+    keg: { name: '양조통', shape: 'barrel', tone: '#9a6334', lid: '#6d4628', jobs: ['p_ale', 'p_wine', 'p_kunlun_wine', 'cordial'], cost: { timber: 40, iron: 5 }, desc: '에일·포도주·코디얼을 빚습니다.',
       unlock: s => s.day >= 15 || '2주 차(15일)부터' },
     cask: { name: '숙성통', shape: 'cask', tone: '#6f4527', jobs: ['aged', ...AGE.flatMap(([id]) => ['age_' + id, 'age2_' + id])], cost: { timber: 50, iron: 8 }, desc: '술과 치즈를 오래 두어 한 단계 좋은 것으로 숙성합니다.',
       unlock: s => (s.day >= 22 && st(s).built.keg) || '4주 차(22일)부터, 양조통을 만든 뒤' },

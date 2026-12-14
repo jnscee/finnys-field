@@ -12,7 +12,9 @@
     ['rhubarb_jam', '루바브 잼', '🫙', '#c9475a', 490, '줄기를 오래 졸인 봄 잼.', '루바브 졸이기', 3, { rhubarb: 2 }],
     ['melon_preserve', '멜론 병조림', '🫙', '#b7d98a', 550, '시럽에 담근 멜론.', '멜론 병조림 만들기', 3, { melon: 2 }],
     ['ale', '에일', '🍺', '#c98a2e', 300, '밀과 홉으로 빚은 맥주. 상회에 납품합니다.', '에일 빚기', 4, { wheat: 4, hops: 4 }],
-    ['wine', '포도주', '🍷', '#6f2f5a', 240, '포도를 발효시킨 술. 상회에 납품합니다.', '포도주 담그기', 5, { grape: 2 }]
+    ['wine', '포도주', '🍷', '#6f2f5a', 240, '포도를 발효시킨 술. 상회에 납품합니다.', '포도주 담그기', 5, { grape: 2 }],
+    ['kunlun_jam', '선도 병조림', '🫙', '#f6c3bb', 1150, '곤륜 선도를 통째로 시럽에 담갔습니다.', '선도 병조림 만들기', 3, { kunlun_peach: 2 }],
+    ['kunlun_wine', '선도주', '🍶', '#f2b8c6', 1650, '곤륜 선도로 빚은 술. 라우 씨가 한 병만 달라고 조릅니다.', '선도주 빚기', 7, { kunlun_peach: 2 }]
   ];
   for (const [id, name, icon, color, sell, description, job, days, input] of GOODS) {
     if (!I[id]) I[id] = { id, name, icon, color, type: 'goods', sell, description };
