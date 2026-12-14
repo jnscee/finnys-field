@@ -521,6 +521,7 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
 }
 // 식탁과 바르도는 같은 식사 기록을 사용하며 점심과 저녁은 별개다.
 {
+  window.GardenScene.peopleHere=room=>room==='dining'?['bard','meyrin','snake']:['bard'];
   const s=fresh(1);s.mapId='grandHall';s.quests.prepare=false;s.inventory={};s.player.rp=20;
   for (const m of [719,780,1019,1140]){s.minutes=m;assert(!G.tableMeal(s));}
   s.minutes=770;
@@ -541,6 +542,35 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
   s.day++;assert(G.tableMeal(s));
   const oldSave=F.saveSnapshot(s);oldSave.content.social.meal=s.day;
   assert(!G.tableMeal(oldSave));oldSave.minutes=720;assert(G.tableMeal(oldSave));
+}
+// 실제 참석자가 메뉴, 인사, 식사 대사, 친밀도를 결정한다.
+{
+  for (const dish of [false,true]) for (const seb of [false,true]) {
+    const s=fresh(2);s.mapId='grandHall';s.minutes=1050;s.inventory={bread:1};
+    const staff=['bard','meyrin','snake',...(seb?['sebastian']:[])];
+    window.GardenScene.peopleHere=room=>room==='dining'?[...staff,'snake','ciel','agni']:['tanaka'];
+    const event=G.tableMeal(s),start=event.start();
+    assert.deepEqual(event.participants,staff);
+    assert(start.lines.every(l=>staff.includes(l.speaker)));
+    const r=start.choices.at(dish?0:-1).start();
+    assert.deepEqual(r.lines.map(l=>l.speaker).filter(id=>id!=='finnian'),staff);
+    for(const id of [...staff,'tanaka','ciel','sebastian'])
+      assert.equal(!!s.content.relDay.talk[id],staff.includes(id),id);
+    assert.equal(s.inventory.bread||0,dish?0:1);
+    assert(!G.tableMeal(s));
+  }
+  const s=fresh(4);s.mapId='grandHall';s.minutes=770;s.inventory={};
+  window.GardenScene.peopleHere=()=>['snake','tanaka'];
+  const intro=G.tableMeal(s).start();
+  assert.deepEqual(intro.lines.map(l=>l.speaker),['finnian']);
+  assert.deepEqual(intro.choices.at(-1).start().lines.map(l=>l.speaker),['finnian','snake','tanaka']);
+  s.minutes=1050;window.GardenScene.peopleHere=()=>['ciel'];
+  assert(!G.tableMeal(s));
+  s.minutes=1150;s.mapId='hall';window.GardenScene.peopleHere=()=>['bard','snake'];
+  const late=G.npcScenes(s,'bard').find(e=>e.title.includes('식사 함께하기'));
+  assert.deepEqual(late.participants,['bard','snake']);
+  assert.deepEqual(late.start().choices.at(-1).start().lines.map(l=>l.speaker),['bard','finnian','snake']);
+  delete window.GardenScene.peopleHere;
 }
 // 허브 두 개는 한 종류. 연속 조리와 빠른 손에도 같은 기준 적용.
 {

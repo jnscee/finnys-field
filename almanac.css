@@ -323,8 +323,12 @@
   & .dt-invite:focus-visible{outline:3px solid #ffc447;outline-offset:-4px}
   & .dt-faces{display:flex;flex:none;align-items:center}
   & .dt-faces .portrait{width:64px;height:64px;border-radius:50%;box-shadow:0 0 0 3px #fff9e5;margin:0;background-color:#ffe5ae}
-  & .dt-faces .meyrin{background-color:#ffdada;margin-left:-9px}
-  & .dt-faces .tanaka{background-color:#d3e8cc;margin-left:-9px}
+  & .dt-faces .portrait+.portrait{margin-left:-12px}
+  & .dt-faces .meyrin{background-color:#ffdada}
+  & .dt-faces .tanaka{background-color:#d3e8cc}
+  & .dt-faces .snake{background-color:#d8e8dd;background-size:224% auto!important;background-position:50% -4%!important}
+  & .dt-faces .sebastian{background-color:#e4dce9}
+  & .dt-schedule .dt-faces{--art:32px}
   & .dt-intro{display:grid;gap:6px}
   & :is(.dt-intro,.dt-schedule) strong{font:600 22px/1.15 var(--round);color:#ffefbd}
   & .dt-time,& .dt-hour,& .dt-gains,& .dt-gains>span,& .dt-stat{display:flex;align-items:center;gap:5px}
@@ -374,6 +378,9 @@
     & .dt-invite,& .dt-schedule{display:grid;grid-template-columns:auto auto;justify-content:center;gap:13px 15px}
     & .dt-intro{justify-self:start}
     & .dt-faces{justify-self:end}
+    & .dt-invite:has(.portrait:nth-child(4)){grid-template-columns:1fr}
+    & .dt-invite:has(.portrait:nth-child(4)) :is(.dt-faces,.dt-intro){justify-self:center;justify-items:center}
+    & .dt-gains{justify-content:center}
     & .dt-join{grid-column:1/-1;width:100%;padding:12px 8px}
     & .dt-schedule{grid-template-columns:1fr 1fr}
     & .dt-hour{display:grid;justify-items:center;gap:3px;padding:7px 4px}
