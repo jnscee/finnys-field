@@ -37,6 +37,7 @@ function check(id,raw) {
           (/ 씨$/.test(m[0]) && /^(?:은|을|과)(?=[요\s.,…!?]|$)/.test(rest))) errors.push(m[0]+' 뒤 조사');
     }
     if (by==='finnian' && /시엘/.test(part)) errors.push('시엘 → 도련님');
+    if (by==='snake' && /도련님/.test(part)) errors.push('도련님 → 스마일');
     if (by==='bard' && /할아버지/.test(part)) errors.push('타나카 씨');
   }
   const own=text.replace(quotes,(all,...args)=>{
