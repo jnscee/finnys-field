@@ -53,6 +53,9 @@ function speaker(file, p, ctx) {
   if (direct[file]?.split(' ').includes(root)) return a;
   // 계절 인사·이야기 나누기·손님 물어보기 보강 파일
   if (file==='season-plus' && root==='SEASON') return a;
+  if (file==='rain-plus' && root==='RAIN') return a;
+  if (file==='topics-plus' && (root==='STAFF'||root==='GUEST'))
+    return p.length===4 ? a : p.length===5 ? (last===0 ? 'finnian' : last===1 ? a : null) : null;
   if ((file==='talk-topics' && (root==='MORE'||root==='MORE2')) || (file==='guest-topics' && root==='GuestTopics'))
     return p.length===4 ? a : p.length===5 ? (last===0 ? 'finnian' : last===1 ? a : null) : null;
   if (file==='guest-ask') {

@@ -1124,10 +1124,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const valid = i => Number.isInteger(i) && i >= 0 && i < count;
     if (prev?.day === s.day && valid(prev.index)) return prev.index;
     let pool = Array.isArray(prev?.remaining) ? prev.remaining.filter(i => valid(i) && i !== prev.index) : [];
+    // 화제가 늘어나면(업데이트) 새 화제를 남은 목록에 바로 섞는다. 예전 저장은 본 적 있는 가장 큰 번호 다음부터로 본다.
+    if (pool.length) {
+      const known = Number.isInteger(prev?.count) ? prev.count : Math.max(valid(prev?.index) ? prev.index : -1, ...pool) + 1;
+      for (let i = known; i < count; i++) if (!pool.includes(i) && i !== prev?.index) pool.push(i);
+    }
     if (!pool.length) pool = Array.from({length: count}, (_, i) => i);
     const choices = pool.filter(i => i !== prev?.index);
     const index = choices[Math.floor(Math.random() * choices.length)];
-    s.dailyTopics[key] = {day: s.day, index, remaining: pool.filter(i => i !== index)};
+    s.dailyTopics[key] = {day: s.day, index, count, remaining: pool.filter(i => i !== index)};
     return index;
   }
   const IMPORT_BYTES = 4 * 1024 * 1024;
