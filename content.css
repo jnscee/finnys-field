@@ -573,11 +573,15 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 /* 32px보다 작게 보이는 곳은 점이 빠지지 않게 부드럽게 줄인다 */
 .px-ic .item-art,.prime-wrap .prime-star .item-art,.seed-picker .item-art,#modal .project-cost .item-art,.bundle-item .item-art,.cw-ok .px-ic .item-art{image-rendering:auto}
 /* 요리창: 아이콘을 32의 배수로 */
-#modal .cw .cw-tile .item-art{width:64px!important;height:64px!important}
-.cw-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));grid-auto-rows:108px}
-.cw-q .px-ic .item-art{width:64px!important;height:64px!important;image-rendering:pixelated}
+/* 목록 칸의 도트는 가방과 같은 32×32, 오른쪽 크게 보기는 그 두 배(64) */
+#modal .cw .cw-tile .item-art{width:32px!important;height:32px!important;image-rendering:pixelated;margin-top:8px}
+.cw-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));grid-auto-rows:84px}
+.cw-q .px-ic .item-art{width:32px!important;height:32px!important;image-rendering:pixelated}
+#modal .cw .cw-tile .cw-q{width:32px;height:32px;margin-top:8px}
 .cw-hero .item-art{width:64px!important;height:64px!important}
 .cw-q.big .px-ic .item-art{width:64px!important;height:64px!important}
+#modal .cw .cw-q.big{width:64px;height:64px}
+.cw-hero .item-art{image-rendering:pixelated}
 .cw-ings li{grid-template-columns:34px 1fr auto 18px}
 .cw-ings li .item-art{width:32px!important;height:32px!important}
 #modal .cw .cw-ic .px-ic .item-art{width:32px!important;height:32px!important;image-rendering:pixelated}
@@ -865,7 +869,8 @@ body:has(#dialogue:not(.hidden)) :is(#systemNotice,#musicNotice){visibility:hidd
   .cw-cats{flex-direction:row;overflow-x:auto}
   #modal .cw .cw-cats button{flex:none;min-height:44px;padding:5px 8px}
   .cw-grid{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));grid-auto-rows:82px;max-height:clamp(96px,21dvh,184px);gap:6px;padding:5px}
-  #modal .cw .cw-tile .item-art,#modal .cw .cw-q,#modal .cw .cw-hero .item-art{width:44px!important;height:44px!important}
+  #modal .cw .cw-tile .item-art,#modal .cw .cw-tile .cw-q{width:32px!important;height:32px!important}
+  #modal .cw .cw-hero .item-art,#modal .cw .cw-q.big{width:64px!important;height:64px!important}
   .cw-detail{padding:10px;gap:7px;overflow:visible;min-width:0}
   .cw-detail h4{margin:0}
   .cw-ings li{padding:2px 6px}

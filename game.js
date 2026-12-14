@@ -1988,7 +1988,7 @@
         <div class="cw-stats">${it.hp?`<span class="hp">${px('ui_heart')}체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">${px('ui_energy')}기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">${px('ui_energy')}기력 −${r.rp}</span><span class="time">${px('ui_clock')}${mins}분</span></div>
         <h4>재료</h4><ul class="cw-ings">${rows}</ul>
         <div class="cw-act"><button class="primary cw-go" data-craft="${r.id}" ${why?'disabled':''}>${why||`요리하기 · ${mins}분`}</button>${batch}
-        <p class="cw-clock">지금 ${clockText(S.minutes)} → 다 되면 ${clockText(S.minutes+mins)}</p></div>`;
+        <p class="cw-clock">지금 ${clockText(S.minutes)} → 다 되면 ${clockText(S.minutes+mins)}${batch?`<br><small>${count}회 연속이면 ${clockText(S.minutes+mins*count)}</small>`:''}</p></div>`;
     }else if(r){
       const who=TEACH[r.learn?.teacher]||'누군가';
       const rest=(r.learn?.hint||'').split(' · ').filter(x=>!/친밀도/.test(x)).join(' · ');
