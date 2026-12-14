@@ -187,11 +187,20 @@
   function skyFor(day) {
     const d = F.getSeason({ day });
     if (d.day === 1 || G.FESTIVALS.some(f => f.season === d.index && f.day === d.day)) return 'clear';
-    let roll = (hash('sky', day) % 1000) / 1000;
+    let roll = Math.random();
     for (const [kind, p] of SKY[d.index]) { if (roll < p) return kind; roll -= p; }
     return 'clear';
   }
-  F.hooks.weather = s => ['rain', 'storm'].includes(skyFor(s.day)) ? 'rain' : 'sunny';
+  // 날이 바뀔 때 한 번만 뽑아 밭과 자동 저장, 화면, 아침 이벤트가 같은 날씨를 쓴다.
+  F.hooks.weather = s => {
+    const c = ensure(s);
+    if (c.skyDay !== s.day) {
+      c.previousSky = c.sky;
+      c.sky = skyFor(s.day);
+      c.skyDay = s.day;
+    }
+    return ['rain', 'storm'].includes(c.sky) ? 'rain' : 'sunny';
+  };
   F.hooks.sky = (day, s) => s && day === s.day ? (ensure(s).sky || (s.weather === 'rain' ? 'rain' : 'clear')) : skyFor(day);
   let skyEl = null, skyClass = '';
   function skyOverlay(s, map) {
@@ -672,7 +681,7 @@
       return out;
     },
     sleep(s, notes, yesterday) {
-      const c = ensure(s), sky = skyFor(s.day), was = c.sky; c.sky = sky;
+      const c = ensure(s), sky = c.sky, was = c.previousSky;
       if (was === 'storm') { const got = { timber: 3, fiber: 2 }; F.receiveItems(s, got); notes.push('간밤의 폭풍에 떨어진 가지와 덩굴을 주웠습니다 · 목재 3 · 식물 섬유 2.'); }
       if (sky === 'storm') notes.push('오늘은 폭풍이 붑니다. 비가 밭을 적시고, 연못에는 메기가 올라옵니다.');
       if (sky === 'snow') notes.push('눈이 내립니다. 눈은 밭에 물을 주지 못하니 물뿌리개를 챙기세요.');

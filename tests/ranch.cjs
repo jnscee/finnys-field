@@ -89,7 +89,9 @@ assert.equal(lamb.kind, 'sheep'); assert.equal(RP.stage(S, lamb), 0); assert.dee
 assert.equal(lamb.name, '', '새끼 이름은 직접'); assert(/이름 없는/.test(RP.label(S, lamb)));
 assert(lamb.ab >= .7 && lamb.ab <= 1.5);
 // 새끼에게도 먹이·쓰다듬기
-assert(rch('feed', lamb.id).ok); assert(rch('pet', lamb.id).ok);
+S.inventory.fiber = 1; // 폭풍이 지나간 뒤 받는 재료와 무관하게 먹이를 준비한다.
+assert(rch('feed', lamb.id).ok); assert.equal(S.inventory.fiber || 0, 0);
+assert(rch('pet', lamb.id).ok);
 // 성장: 7일 뒤 어린 양, 14일 뒤 어른
 S.day += 7; assert.equal(RP.stage(S, lamb), 1); S.day += 7; assert.equal(RP.stage(S, lamb), 2);
 // 자리가 없으면 짝짓기 불가

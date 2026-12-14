@@ -98,7 +98,7 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
         b.innerHTML = '<i class="nb-ico" aria-hidden="true"><u></u></i><span>수첩</span><kbd>P</kbd>'; b.onclick = e => { e.stopPropagation(); open(); };
         hud.append(b);
       }
-      // 수첩 왼쪽의 바로가기 아이콘(구글 머티리얼 심볼): 가방 · 할 일 · 지도 · 설정 (정원 편집은 수첩 아래 단추로)
+      // 시계 아래의 바로가기 아이콘(구글 머티리얼 심볼): 가방 · 할 일 · 지도 · 설정 (정원 편집은 수첩 아래 단추로)
       if (hud && !document.getElementById('acDock')) {
         const d = document.createElement('nav'); d.id = 'acDock'; d.className = 'ac-dock'; d.setAttribute('aria-label', '바로가기');
         const ico = n => window.msIcon ? window.msIcon(n) : '';
@@ -106,7 +106,6 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
           .map(([k, n, t]) => `<button type="button" data-dock="${k}" title="${t}" aria-label="${t}">${ico(n)}<span>${t}</span></button>`).join('');
         d.addEventListener('click', e => { const b = e.target.closest('[data-dock]'); if (!b) return; e.stopPropagation(); const k = b.dataset.dock; if (k === 'edit') { window.FarmEdit?.toggle?.(true); return; } if (k.startsWith('journal:') || k === 'bag' || k === 'map' || k === 'cook') cur = k; window.GardenUI?.open?.(k); });
         hud.append(d);
-        const fit = () => { const ph = document.getElementById('acPhone'), r = ph?.getBoundingClientRect(), hr = hud.getBoundingClientRect(); if (r?.width) d.style.right = Math.round(hr.right - r.left + 8) + 'px'; else d.style.right = ''; }; fit(); setTimeout(fit, 300); setTimeout(fit, 1500); setInterval(fit, 3000); window.addEventListener('resize', fit);
       }
       // 의뢰 표시는 처음에 접어 둔다(한 번만)
       try { if (mode() === 'simple' && !localStorage.getItem('finny-ui-quest-folded')) { localStorage.setItem('finny-ui-quest-folded', '1'); const t = document.getElementById('questToggle'); if (t?.getAttribute('aria-expanded') === 'true') t.click(); } } catch (_) {}

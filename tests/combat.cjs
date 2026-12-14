@@ -61,14 +61,46 @@ assert.equal(menu().length, 1);
 assert.equal(menu()[0].mark, '?', '이번 주에 처음 확인하는 의뢰');
 assert.equal(menu()[0].start().panel, 'missions');
 assert.equal(menu()[0].mark, '', '확인한 뒤 진행 중인 의뢰');
-const hunt = list.find(m => m.kind === 'hunt'); S.mapId = hunt.map; for (let i = 0; i < hunt.n; i++) G.defeated(S, { id: 'x' + i });
+const hunt = list.find(m => m.kind === 'hunt'), def = list.find(m => m.kind === 'defend');
+const accept = m => G.action(S,'missions','accept',list.indexOf(m));
+assert.match(G.panel(S,'missions').html,/수주하기/);
+S.mapId='woods';
+G.defeated(S,{id:'early'});
+assert.equal(hunt.got,0,'수주 전에 제압한 침입자는 제외');
+assert.deepEqual(G.missionRows(S),[],'목록을 열어도 수주되지 않음');
+assert(accept(hunt).ok);assert(!accept(hunt).ok);
+assert.deepEqual(G.missionRows(S).map(m=>m.need),['0/6']);
+assert.deepEqual(G.missionRows(F.loadSlot('auto')).map(m=>m.need),['0/6']);
+S.mapId='garden';G.defeated(S,{id:'outside'});assert.equal(hunt.got,0);
+for(const [i,map] of ['woods','camp','deepwoods','ruins','maze','woods'].entries()){
+  S.mapId=map;G.defeated(S,{id:'x'+i});
+  assert.equal(hunt.got,i+1,map);
+  const [row]=G.missionRows(S);
+  assert.equal(row.ok,i===5);
+  if(!row.ok)assert.equal(row.need,(i+1)+'/6');
+  if(i===2){F.save(S);assert.equal(G.missionRows(F.loadSlot('auto'))[0].need,'3/6');}
+}
 assert(hunt.done); const g1 = S.gold; r = G.action(S, 'missions', 'claim', list.indexOf(hunt)); assert(r.ok && S.gold > g1); assert(!G.action(S, 'missions', 'claim', list.indexOf(hunt)).ok, '한 번만');
-const def = list.find(m => m.kind === 'defend'); S.day = def.day; S.minutes = 600; assert(!G.extraSpawns(S, 'garden').some(e => e.defender), '낮엔 없음');
+assert.deepEqual(G.missionRows(S),[],'보고한 의뢰는 숨김');
+S.day=def.day; S.minutes=1230;
+assert(!G.extraSpawns(S,'garden').some(e=>e.defender));
+assert(accept(def).ok); S.minutes = 600; assert(!G.extraSpawns(S, 'garden').some(e => e.defender), '낮엔 없음');
 S.minutes = 1230; const sp = G.extraSpawns(S, 'garden').filter(e => e.defender); assert.equal(sp.length, 4, '밤엔 습격');
-S.mapId = 'garden'; for (const e of sp) G.defeated(S, e); assert(def.done, '방어 완료');
+S.mapId = 'garden'; G.defeated(S, sp[0]); S.defeated['garden:'+sp[0].id]=true;
+const remaining=G.extraSpawns(S,'garden').filter(e=>e.defender);
+assert.deepEqual(remaining.map(e=>e.id),sp.slice(1).map(e=>e.id));
+for (const e of remaining) G.defeated(S, e); assert(def.done, '방어 완료');
 assert(/여왕의 번견/.test(G.panel(S, 'missions').html));
 assert.equal(menu()[0].mark, '!', '끝낸 의뢰를 보고할 수 있음');
 S.day = 22; assert.notEqual(C.missions(S), list, '매주 새 의뢰');
+assert.deepEqual(G.missionRows(S),[]);
+for(const seen of [false,true]){
+  const old=F.newGame();F.normalize(old);G.ensure(old);old.stats.enemiesDefeated=6;
+  const m=C.missions(old)[0];delete m.accepted;m.got=2;
+  if(seen)C.st(old).missions.seen=0;
+  assert.deepEqual(G.missionRows(old).map(r=>r.need),seen?['2/6']:[]);
+  assert.equal(m.got,seen?2:0);
+}
 // --- 미궁이 열리는 조건 ---
 const s2 = F.newGame(); F.normalize(s2); G.ensure(s2); s2.flags.deepOpen = true; s2.stats.enemiesDefeated = 3; s2.skills.combat = 3; s2.skillXP.combat = 400; s2.minutes = 1300; F.sleep(s2); assert(s2.flags.mazeOpen, '전투 숙련 3이면 미궁');
 // --- 저장: 미궁 안에서 저장하고 불러와도 그 층 ---

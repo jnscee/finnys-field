@@ -311,7 +311,7 @@
       return [[hp?`체력 +${Math.ceil(hp)}`:'',rp?`기력 +${Math.ceil(rp)}`:''].filter(Boolean).join(' · '),meal?'자, 뜨거울 때 먹어. 접시는 나갈 때 두고 가.':'흙이 묻은 옷은 제가 빨겠습니다요! 갈아입을 옷도 가져왔습니다요!'];
     }};
   }
-  function topic(s,id){const topics=profile[id].topics;return topics[(s.day-1+F.getSeason(s).index)%topics.length];}
+  function topic(s,id){const topics=profile[id].topics;return topics[F.dailyTopic(s,'staff:'+id,topics.length)];}
   const fail=text=>({ok:false,text});
   function act(s,id,action,talking=false){
     // 일과표에 따라 다른 층에 가 있어도, 같은 곳에 있으면 말을 걸 수 있다.
@@ -325,11 +325,11 @@
       return {ok:true,text,dialogue:typeof dialogue==='string'?[dialogue]:dialogue,sound};
     }
     if(action==='reply1'||action==='reply2'){
-      if(d.spoke===s.day)return fail('오늘은 이미 답했습니다.');
-      const choice=+action.slice(-1),[,response]=topic(s,id)[choice];
-      d.spoke=s.day;d.choice=choice;
-      const gain=affinity.greet(s,id);
-      return finish(gain?affinity.text(gain):'', [`피니안|${topic(s,id)[choice][0]}`,response]);
+      const first=d.spoke!==s.day;
+      const choice=+action.slice(-1),[answer,response]=topic(s,id)[choice];
+      if(first){d.spoke=s.day;d.choice=choice;}
+      const gain=first?affinity.greet(s,id):0;
+      return finish(gain?affinity.text(gain):'', [`피니안|${answer}`,response]);
     }
     if(action==='accept'){
       if(!q||q.done||q.active)return fail('부탁을 다시 확인하세요.');
@@ -372,9 +372,9 @@
     return fail('선택할 수 없습니다.');
   }
   function greeting(s,id){
-    const row=get(s,id),[question,...answers]=topic(s,id);
-    const text=id==='sebastian'?workReminder(s)+(row.spoke===s.day?'':'\n'+question):row.spoke===s.day?profile[id].intro(s):question;
-    return {text,choices:row.spoke===s.day?[]:answers.map(([text],i)=>({text,action:`reply${i+1}`}))};
+    const [question,...answers]=topic(s,id);
+    const text=id==='sebastian'?workReminder(s)+'\n'+question:question;
+    return {text,choices:answers.map(([text],i)=>({text,action:`reply${i+1}`}))};
   }
   const button=(key,text,enabled=true)=>`<button data-house="${key}" ${enabled?'':'disabled'}>${text}</button>`;
   const pill=(text,good=false)=>`<span class="tag ${good?'complete':''}">${text}</span>`;

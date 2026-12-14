@@ -121,7 +121,12 @@
     const b = st(s);
     const f = spawn?.mazeFloor || (spawn?.mazeGate ? gateFloor(b.maze.best) : b.maze.floor || 1);
     const m = setFloor(s, f);
-    if (f > b.maze.best) b.maze.best = f;
+    if (f > b.maze.best) {
+      b.maze.best = f;
+      for (const m of missions(s)) {
+        if (m.kind === 'depth' && tracked(s, m) && !m.done) { m.got = f; m.done = f >= m.n; }
+      }
+    }
     F.advanceMinutes?.(s, 10);
     return { spawn: { ...m.entry, face: 'right' } };
   };
@@ -225,7 +230,7 @@
   /* ================= 4. 여왕의 번견 의뢰 ================= */
   const week = s => Math.floor((s.day - 1) / 7);
   const MISSION_TEXT = {
-    hunt: (m) => `숲속 침입자 ${m.n}명 제압 (뒷숲·깊은 숲·미궁 어디서든)`,
+    hunt: (m) => `숲속 침입자 ${m.n}명 제압 (뒷숲·야영지·깊은 숲·폐허·미궁)`,
     depth: m => `검은 숲 미궁 ${m.n}층까지 내려가기`,
     boss: m => `${BOSSES[m.n].name} 쓰러뜨리기 (미궁 ${m.n}층)`,
     defend: m => `${m.dayName} 밤 8시 이후 뒤뜰에 숨어드는 침입자 ${m.n}명 막기`
@@ -242,16 +247,40 @@
     const dd = 1 + Math.floor(r(3) * 5), day = w * 7 + 1 + dd, sd = F.getSeason({ day });
     list.push({ kind: 'defend', n: 4, got: 0, day, dayName: `${sd.name} ${sd.day}일` });
     for (const m of list) { m.pay = { hunt: 300, depth: 450, boss: 900, defend: 500 }[m.kind] + 40 * Math.min(10, G.growth?.lv?.(s, 'combat') || 1); m.items = m.kind === 'boss' ? { dark_iron: 3 } : m.kind === 'depth' ? { iron: 5 } : m.kind === 'defend' ? { amber: 1 } : { iron: 3 }; m.done = false; m.claimed = false; }
+    for (const m of list) m.accepted = false;
     b.missions = { week: w, list };
   }
   const missionsOpen = s => num(s.stats?.enemiesDefeated) >= 3;
-  function missions(s) { const b = st(s); if (missionsOpen(s) && b.missions.week !== week(s)) makeMissions(s); return b.missions.list; }
+  function missions(s) {
+    if (!missionsOpen(s)) return [];
+    const b = st(s);
+    if (b.missions.week !== week(s)) makeMissions(s);
+    const { list, seen } = b.missions;
+    // 구버전은 시엘의 이번 주 목록을 열었다는 기록만 남겼다. 미열람 상태에서 자동 집계된 수는 제외한다.
+    for (const m of list) {
+      if (m.accepted != null) continue;
+      m.accepted = !!m.claimed || (seen === b.missions.week && (m.got > 0 || !!m.done));
+      if (!m.accepted) { m.got = 0; m.done = false; }
+    }
+    return list;
+  }
+  const expired = (s, m) => m.kind === 'defend' && !m.done && s.day > m.day;
+  const tracked = (s, m) => m.accepted && !m.claimed && !expired(s, m);
+  function acceptMission(s, i) {
+    const m = missions(s)[i];
+    if (!m || m.accepted || m.claimed || expired(s, m)) return fail('수주할 수 없는 의뢰입니다.');
+    m.accepted = true;
+    m.got = m.kind === 'depth' ? st(s).maze.best : 0;
+    m.done = m.kind === 'depth' && m.got >= m.n;
+    F.save(s);
+    return ok('시엘의 의뢰를 받았습니다.', { panel: 'missions' });
+  }
   // 숲(뒷숲·야영지·깊은 숲·폐허·미궁)에서 잡은 침입자는 맵 구분 없이 모두 센다
   const FOREST = ['woods', 'camp', 'deepwoods', 'ruins', 'maze'], inForest = id => FOREST.includes(id) || !!F.MAPS[id]?.wild;
   function progress(s, e) {
     for (const m of missions(s)) {
-      if (m.done) continue;
-      if (m.kind === 'hunt' && inForest(s.mapId)) m.got++;
+      if (!tracked(s, m) || m.done) continue;
+      if (m.kind === 'hunt' && inForest(s.mapId)) m.got = Math.min(m.n, num(m.got) + 1);
       if (m.kind === 'defend' && s.mapId === 'garden' && s.day === m.day && e.defender) m.got++;
       if (m.kind === 'boss' && e.bossFlag === 'mazeBoss' + m.n) m.got = 1;
       if (m.kind === 'depth') m.got = st(s).maze.best;
@@ -260,7 +289,7 @@
     }
   }
   function claim(s, i) {
-    const m = missions(s)[i]; if (!m || !m.done || m.claimed) return fail('보고할 수 있는 의뢰가 아닙니다.');
+    const m = missions(s)[i]; if (!m || !tracked(s, m) || !m.done) return fail('보고할 수 있는 의뢰가 아닙니다.');
     m.claimed = true; s.gold += m.pay; const d = F.receiveItems(s, m.items); F.gainSkill(s, 'combat', 30); F.save(s);
     return ok(`의뢰 완료 · ${MISSION_TEXT[m.kind](m)} · ${coin(m.pay)} · ${F.inventoryText(m.items)}${d.text ? ' ' + d.text : ''}`, { panel: 'missions' });
   }
@@ -269,9 +298,15 @@
   G.extraSpawns = (s, mapId) => {
     const out = [...(baseSpawns?.(s, mapId) || [])];
     if (mapId === 'garden' && missionsOpen(s)) {
-      const m = missions(s).find(x => x.kind === 'defend' && !x.done && x.day === s.day);
+      const m = missions(s).find(x => x.kind === 'defend' && tracked(s, x) && !x.done && x.day === s.day);
       if (m && s.minutes >= 1200) { const k = 1 + Math.min(10, G.growth?.lv?.(s, 'combat') || 1) * .15;
-        for (let i = 0; i < m.n - m.got; i++) out.push({ id: `def${s.day}_${i}`, x: 14 + i * 3.2, y: 37.5, type: i % 2 ? 'raider' : 'scout', hp: Math.round(90 * k), attack: Math.round(11 * k), speed: 64, name: '담장을 넘은 침입자', defender: true }); }
+        for (let i = 0, remaining = m.n - m.got; i < m.n && remaining > 0; i++) {
+          const id = `def${s.day}_${i}`;
+          if (s.defeated?.['garden:' + id]) continue;
+          remaining--;
+          out.push({ id, x: 14 + i * 3.2, y: 37.5, type: i % 2 ? 'raider' : 'scout', hp: Math.round(90 * k), attack: Math.round(11 * k), speed: 64, name: '담장을 넘은 침입자', defender: true });
+        }
+      }
     }
     return out;
   };
@@ -290,27 +325,37 @@
   function missionPanel(s) {
     if (!missionsOpen(s)) return '<div class="empty-state">뒷숲의 침입자를 3명 제압하면 시엘이 의뢰를 맡기기 시작합니다.</div>';
     const b = st(s), list = missions(s);
-    return `<div class="bz"><div class="notice">여왕의 번견 · 이번 주 의뢰 (매주 새로 옵니다) · 미궁 최고 ${b.maze.best}층 · 다음 지름길 ${gateFloor(b.maze.best)}층</div><div class="bz-list">${list.map((m, i) => {
+    return `<div class="bz"><div class="notice">여왕의 번견 · 이번 주 의뢰는 수주한 뒤부터 진행됩니다.<br>미궁 최고 ${b.maze.best}층 · 다음 지름길 ${gateFloor(b.maze.best)}층</div><div class="bz-list">${list.map((m, i) => {
       const goal = m.kind === 'boss' ? 1 : m.n;
-      return `<article class="${m.claimed ? 'locked' : ''}"><header><span class="bz-icon">${{ hunt: '⚔️', depth: '🕳️', boss: '👑', defend: '🛡️' }[m.kind]}</span><h3>${esc(MISSION_TEXT[m.kind](m))}</h3><span class="tag">${m.claimed ? '보고 완료' : m.done ? '완료!' : `${Math.min(m.got, goal)}/${goal}`}</span></header>
-        <p>보수 ${coin(m.pay)} · ${F.inventoryText(m.items)}</p>${m.done && !m.claimed ? `<div class="bz-act"><button class="primary" data-content="missions:claim:${i}">보고하기</button></div>` : ''}</article>`;
+      const late = expired(s, m);
+      const status = m.claimed ? '보고 완료' : late ? '기한 만료' : !m.accepted ? '수주 가능' : m.done ? '완료!' : `${Math.min(m.got, goal)}/${goal}`;
+      const action = m.claimed || late ? '' : !m.accepted ? 'accept' : m.done ? 'claim' : '';
+      return `<article class="${m.claimed || late ? 'locked' : ''}"><header><span class="bz-icon">${{ hunt: '⚔️', depth: '🕳️', boss: '👑', defend: '🛡️' }[m.kind]}</span><h3>${esc(MISSION_TEXT[m.kind](m))}</h3><span class="tag">${status}</span></header>
+        <p>보수 ${coin(m.pay)} · ${F.inventoryText(m.items)}</p>${action ? `<div class="bz-act"><button class="primary" data-content="missions:${action}:${i}">${action === 'accept' ? '수주하기' : '보고하기'}</button></div>` : ''}</article>`;
     }).join('')}</div></div>`;
   }
   const basePanel = G.panel;
   G.panel = (s, id, icon) => { if (id !== 'missions') return basePanel?.(s, id, icon); if (missionsOpen(s)) { missions(s); st(s).missions.seen = st(s).missions.week; } return { title: '여왕의 번견 · 의뢰', html: missionPanel(s) }; };
-  // 오른쪽 의뢰 칸에 보여 줄 이번 주 번견 의뢰(보고 전인 것만)
-  G.missionRows = s => { if (!missionsOpen(s)) return []; return missions(s).filter(m => !m.claimed).map(m => ({ title: m.kind === 'hunt' ? '숲속 침입자 제압' : m.kind === 'defend' ? `${m.dayName} 밤 습격 막기` : MISSION_TEXT[m.kind](m), need: m.done ? '완료! 시엘에게 보고' : m.kind === 'boss' ? '보스 격파' : m.kind === 'depth' ? `최고 ${m.got}/${m.n}층` : `${m.got}/${m.n}`, ok: !!m.done })); };
+  // 오른쪽에는 수주 후 보고를 마치기 전인 의뢰만 표시한다.
+  G.missionRows = s => missions(s).filter(m => tracked(s, m)).map(m => ({
+    title: m.kind === 'hunt' ? '숲속 침입자 제압' : m.kind === 'defend' ? `${m.dayName} 밤 습격 막기` : MISSION_TEXT[m.kind](m),
+    need: m.done ? '시엘에게 보고' : m.kind === 'boss' ? '보스 격파' : m.kind === 'depth' ? `최고 ${m.got}/${m.n}층` : `${m.got}/${m.n}`,
+    ok: !!m.done
+  }));
   G.extend({
     ensure(c, s) { if (s) { st(s); if (s.mapId === 'maze' && F.MAPS.maze?.mazeFloor !== c.combat.maze.floor) setFloor(s, c.combat.maze.floor); } },
-    actions: { weapon2: (s, a, id) => a === 'up' ? upgrade(s, id) : fail('알 수 없는 동작입니다.'), missions: (s, a, i) => a === 'claim' ? claim(s, Math.floor(num(i))) : fail('알 수 없는 동작입니다.') },
+    actions: { weapon2: (s, a, id) => a === 'up' ? upgrade(s, id) : fail('알 수 없는 동작입니다.'), missions: (s, a, i) => {
+      if (!/^\d+$/.test(String(i))) return fail('의뢰를 다시 선택하세요.');
+      return a === 'accept' ? acceptMission(s, +i) : a === 'claim' ? claim(s, +i) : fail('알 수 없는 동작입니다.');
+    } },
     sleep(s, notes) {
       if (!s.flags.mazeOpen && s.flags.deepOpen && (G.growth?.lv?.(s, 'combat') || 1) >= 3) { s.flags.mazeOpen = true; notes.push('깊은 숲 동쪽 끝의 가시덤불을 치울 수 있게 되었습니다 · 검은 숲 미궁이 열렸습니다.'); }
-      if (missionsOpen(s)) { const before = st(s).missions.week; missions(s); if (before !== st(s).missions.week) notes.push('시엘이 이번 주 「여왕의 번견」 의뢰를 맡겼습니다(시엘 → 의뢰 → 여왕의 번견 의뢰).'); const d = missions(s).find(m => m.kind === 'defend' && !m.done && m.day === s.day); if (d) notes.push('오늘 밤 8시 이후 뒤뜰에 침입자가 숨어든다는 첩보가 있습니다.'); }
+      if (missionsOpen(s)) { const before = st(s).missions.week; missions(s); if (before !== st(s).missions.week) notes.push('시엘에게 이번 주 「여왕의 번견」 의뢰를 받을 수 있습니다.'); const d = missions(s).find(m => m.kind === 'defend' && tracked(s, m) && !m.done && m.day === s.day); if (d) notes.push('오늘 밤 8시 이후 뒤뜰에 침입자가 숨어든다는 첩보가 있습니다.'); }
     },
     // 시엘 머리 위 표시: 이번 주 의뢰를 아직 안 봤으면 '?', 보고할 것이 있으면 '!', 확인했고 진행 중이면 표시 없음.
     scenes(s, npc) {
       if (npc !== 'ciel' || !missionsOpen(s)) return [];
-      const list = missions(s), b = st(s), fresh = b.missions.seen !== b.missions.week, report = list.some(m => m.done && !m.claimed);
+      const list = missions(s), b = st(s), fresh = b.missions.seen !== b.missions.week, report = list.some(m => tracked(s, m) && m.done);
       return [{ title: '여왕의 번견 의뢰', mark: report ? '!' : fresh ? '?' : '', start: () => { b.missions.seen = b.missions.week; F.save(s); return ok('', { panel: 'missions' }); } }];
     }
   });

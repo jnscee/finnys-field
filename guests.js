@@ -710,8 +710,11 @@
     choices.push({ text: '이야기 나누기', start: () => {
       const first = st.talked !== s.day;
       const delta = first ? addAffinity(st, F.AFFINITY.talk) : 0;
-      if (first) { st.talked = s.day; st.chat = num(st.chat) + 1; F.save(s); }
-      return ok(first ? `${g.name} ${affinityText(delta)}` : '', { lines: [pick(g.chat, num(st.chat))] });
+      const key = 'guest:' + id, newTopic = s.dailyTopics?.[key]?.day !== s.day;
+      const line = g.chat[F.dailyTopic(s, key, g.chat.length)];
+      if (first) { st.talked = s.day; st.chat = num(st.chat) + 1; }
+      if (first || newTopic) F.save(s);
+      return ok(first ? `${g.name} ${affinityText(delta)}` : '', { lines: [line] });
     } });
     const rq = g.requests[st.req];
     if (rq && (st.asked || has(s, rq.want))) {

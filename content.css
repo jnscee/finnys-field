@@ -926,17 +926,17 @@ body.farm-editing :is(.mobile-actions,#acPhone,#contextHint,#toolbar){visibility
 .dawn-group li{font-size:16.5px}
 .dawn .dawn-go{justify-self:stretch;min-height:56px;font-size:19px;margin-top:6px}
 @media (max-width:700px),(max-height:520px){.dawn-head{padding-left:76px;min-height:72px}.dawn-sky{width:50px;height:50px;font-size:28px}#modal .dawn-head h3{font-size:24px}.dawn-tiles b{font-size:22px}}
-/* 수첩 왼쪽 바로가기 아이콘 */
+/* 시계 바로 아래에 놓는 네 개의 바로가기 */
 .ac-dock{display:none}
-#hud.ac .ac-dock{display:flex;gap:6px;pointer-events:auto;position:absolute;top:calc(var(--top,20px) + 96px);right:calc(var(--edge,22px) + var(--phone-w,96px) + 8px);translate:0 var(--clock-offset,0px);z-index:3}
-#hud.ac .ac-dock button{all:unset;box-sizing:border-box;display:grid;justify-items:center;align-content:center;gap:1px;width:52px;height:52px;border-radius:16px;background:#fff9e8;color:#5b3f24;box-shadow:0 4px 0 #d7cca7,0 6px 12px #352c2228;cursor:pointer}
+#hud.ac .ac-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;pointer-events:auto;position:absolute;top:calc(var(--top,20px) + 96px);right:var(--edge,22px);width:var(--clock-width,236px);translate:0 var(--clock-offset,0px);z-index:3}
+#hud.ac .ac-dock button{all:unset;box-sizing:border-box;display:grid;justify-items:center;align-content:center;gap:1px;width:100%;height:52px;border-radius:16px;background:#fff9e8;color:#5b3f24;box-shadow:0 4px 0 #d7cca7,0 6px 12px #352c2228;cursor:pointer}
 #hud.ac .ac-dock button .ms-icon{width:24px;height:24px;fill:#6a4a2a}
 #hud.ac .ac-dock button span{font-size:11px;line-height:1.1;white-space:nowrap}
 #hud.ac .ac-dock button:hover{background:#fff3d2}
 #hud.ac .ac-dock button:focus-visible{outline:3px solid #2f8a5f}
-@media(max-width:850px),(max-height:595px){#hud.ac .ac-dock{top:calc(var(--top) + 72px)}#hud.ac .ac-dock button{width:44px;height:44px}#hud.ac .ac-dock button span{display:none}}
+@media(max-width:850px),(max-height:595px){#hud.ac .ac-dock{top:calc(var(--top) + 72px)}#hud.ac .ac-dock button{height:44px}#hud.ac .ac-dock button span{display:none}}
 body.farm-editing #acDock{visibility:hidden}
 /* 바로가기 아이콘이 수첩 역할을 하므로 오른쪽 수첩 버튼은 감춘다(P 키는 그대로) */
 #hud.ac .ac-phone{display:none!important}
-#hud.ac .ac-dock{right:var(--edge,22px)!important}
+#hud.ac:not(.compact) .quest-panel{width:var(--clock-width,236px)}
 .save-playtime{font-weight:500;color:#2f6650}

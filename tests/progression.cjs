@@ -186,3 +186,80 @@ console.log('progression: chapter gates, affinity, first week, party, batch cook
   const skipped=first();skipped.tutorial.enabled=false;assert(!t.poll(skipped));assert(!t.inGarden(skipped));
   assert(!tale.start(skipped,'week2',false));assert(!tale.poll(skipped)?.id.startsWith('week'));
 }
+
+// A daily conversation survives saving, re-opening the menu and changing the reply.
+// A full set is exhausted before it repeats, even across a season boundary.
+{
+  const H=window.Household;
+  for(const id of H.ids()){
+    const s=fresh(27), first=H.greeting(s,id);
+    assert.equal(first.choices.length,2);
+    const r=H.act(s,id,'reply1',true), affinity=s.relationships[id];
+    assert.equal(r.dialogue[0],'피니안|'+first.choices[0].text);
+    const reloaded=F.loadSlot('auto');
+    assert.deepEqual(H.greeting(reloaded,id),first);
+    assert.equal(H.act(reloaded,id,'reply2',true).dialogue[0],'피니안|'+first.choices[1].text);
+    assert.equal(reloaded.relationships[id],affinity);
+    const count=1+s.dailyTopics['staff:'+id].remaining.length;
+    let last;
+    for(let cycle=0;cycle<2;cycle++){
+      const seen=new Set();
+      for(let i=0;i<count;i++){
+        const line=H.greeting(s,id).text.split('\n').pop();
+        assert.notEqual(line,last,id);
+        seen.add(line);last=line;s.day++;
+      }
+      assert.equal(seen.size,count,id);
+    }
+  }
+  for(const [id,g] of Object.entries(G.GUESTS)){
+    const s=fresh(27), talk=x=>G.guest(x,id).choices.find(c=>c.text==='이야기 나누기').start();
+    const first=talk(s).lines[0], reloaded=F.loadSlot('auto');
+    assert.equal(talk(reloaded).lines[0],first);
+    assert.equal(reloaded.content.guests[id].rel,.5);
+    const lines=new Set([first]);let last=first;
+    for(let i=1;i<=g.chat.length;i++){
+      s.day++;
+      const line=talk(s).lines[0];
+      assert.notEqual(line,last,id);
+      if(i<g.chat.length)lines.add(line);
+      last=line;
+    }
+    assert.equal(lines.size,g.chat.length,id);
+  }
+}
+{
+  const random=Math.random;
+  try{
+    for(const [roll,sky] of [[.1,'rain'],[.3,'wind'],[.8,'clear']]){
+      const s=fresh(2);s.plots[0].tilled=true;
+      Math.random=()=>roll;F.sleep(s);
+      Math.random=()=>1-roll;
+      assert.equal(s.day,3);
+      for(const x of [s,F.loadSlot('auto')]){
+        assert.equal(F.hooks.sky(3,x),sky);
+        assert.equal(F.hooks.weather(x),sky==='rain'?'rain':'sunny');
+        assert.equal(x.weather,F.hooks.weather(x));
+        assert.equal(x.plots[0].watered,sky==='rain');
+      }
+    }
+    Math.random=()=>0;
+    for(const f of G.FESTIVALS)assert.equal(G.skyFor(f.season*28+f.day),'clear');
+    for(const day of [1,29,57,85])assert.equal(G.skyFor(day),'clear');
+    const s=fresh(29);F.sleep(s);
+    assert.equal(s.content.sky,'storm');
+    const before=s.inventory.timber||0;
+    Math.random=()=>.95;F.sleep(s);
+    assert.equal(s.content.sky,'clear');assert.equal(s.inventory.timber,before+3);
+  }finally{Math.random=random;}
+}
+for(const level of [0,1,2]){
+  const s=fresh(1), p=F.activePlots(s)[0],water=()=>F.farmAction(s,0,'water');
+  s.upgrades.water=level;
+  assert.equal(F.canCapacity(s),30+15*level);
+  s.player.rp=1;s.can=0;p.tilled=true;p.watered=false;
+  assert(!water().ok);assert.equal(s.player.rp,1);
+  s.can=2;assert(water().ok);assert.equal(s.player.rp,0);assert.equal(s.can,1);
+  s.player.rp=5;assert(!water().ok);assert.equal(s.player.rp,5);assert.equal(s.can,1);
+  p.watered=false;s.player.rp=0;assert(!water().ok);assert.equal(s.can,1);
+}

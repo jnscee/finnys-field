@@ -670,21 +670,23 @@
         rustle(1200,.28,.018);
         [392,329.63].forEach((hz,i)=>note(hz,.30,.029,i*.10,hz*.99));
         break;
-      case 'rested':
-        [523.25,659.25,783.99].forEach((hz,i)=>note(hz,.32,.036,i*.075));
-        note(1568,.23,.009,.15);
-        break;
       case 'sleep':
         rustle(1500,.4,.023);
         [392,329.63,261.63].forEach((hz,i)=>note(hz,.55,.028,i*.15,hz*.98,'sine'));
         break;
-      case 'wake':
-        // 아침 종소리. 짧은 배음을 겹쳐 낮의 회복음과 구분한다.
-        [659.25,783.99,1046.5,1318.51].forEach((hz,i)=>{
-          note(hz,.58,.042,i*.14);
-          note(hz*2.01,.24,.010,i*.14);
+      case 'rested':
+      case 'wake': {
+        // 회복할 때 빠르게 올라가는 네 음과 길게 울리는 마지막 종소리.
+        const step=type==='wake' ? .085 : .075;
+        [523.25,659.25,783.99,987.77,1046.5].forEach((hz,i)=>{
+          const t=i*step, last=i===4;
+          note(hz,last ? .72 : .19,last ? .068 : .056,t,hz,'triangle');
+          note(hz*2,last ? .35 : .10,.014,t);
         });
+        note(659.25,.52,.026,4*step);
+        note(783.99,.52,.022,4*step);
         break;
+      }
       case 'open': rustle(4100,.11,.028);note(305,.105,.053,0,524);note(784,.155,.033,.046);break;
       case 'close': note(544,.09,.039,0,371);note(294,.112,.034,.041,247);break;
       case 'tab': rustle(3600,.075,.029);note(701,.083,.033,0,880);break;
@@ -1309,7 +1311,10 @@
       updateHUD(true);miniDirty=true;sfx('quest');playScene(npc,r);
     }});
     const returnToMenu=()=>openNPC(npc);
-    if(greeting.choices.length)choices.push({text:'이야기 나누기',run:()=>showDialogue(npc,greeting.text.split('\n').pop(),returnToMenu,greeting.choices)});
+    if(greeting.choices.length)choices.push({text:'이야기 나누기',run:()=>{
+      saved(); // 답변 전에 다시 불러와도 오늘의 질문을 유지한다.
+      showDialogue(npc,greeting.text.split('\n').pop(),returnToMenu,greeting.choices);
+    }});
     const panel=document.createElement('div');panel.innerHTML=npcContents(npc);
     const actions=Array.from(panel.querySelectorAll('button:enabled')).filter(b=>!b.dataset.house?.startsWith('reply'));
     const gifts=actions.filter(b=>b.dataset.house?.startsWith('gift:'));
@@ -2733,7 +2738,7 @@
     addEffect('sparkle',e.x,e.y,{maxAge:.8});toast(`${e.name} 제압 · ${coin(money)}`,'good');
     if(e.bossFlag)S.flags[e.bossFlag]=true;
     if(e.boss&&!e.bossFlag){S.flags.campCleared=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started&&!dialogue&&!modalType)showDialogue('finnian',['이제 저택으로 가는 길은 조용해졌네. 저 상자도 살펴보고 돌아가자.','세바스찬 씨에게 보고하고… 오늘 밭에 물을 줬던가?']);},600);sfx('quest');}
-    saved();checkQuestNotice();
+    saved();updateHUD(true);checkQuestNotice();
   }
   // 기술: 돌 던지기(U) — 바라보는 쪽 가장 가까운 침입자에게 돌을 던진다(combat.js가 조건과 피해를 정한다)
   let throwAt=0;
@@ -3204,7 +3209,7 @@
     $('seedPicker').classList.toggle('hidden',!F.activePlots(S).length||(!plot&&tool!=='seed')||!!(plot?.plot.crop&&tool!=='seed'));
     hudHTML('toolbar',hotOrder().map((i,pos)=>{
       const t=tools[i],slot=slotInfo(i),it=F.ITEMS[slot.item];
-      const detail=it?.crop?`${F.CROPS[it.crop].days}일 재배`:it?.type==='food'?`체력 +${it.hp} · 기력 +${it.rp}`:slot.empty?'가방에서 등록':i===0?`경작 · 기력 ${Math.max(1,3-S.upgrades.hoe)}`:i===1?`물 주기 · 기력 ${Math.max(1,2-S.upgrades.water)}`:'공격';
+      const detail=it?.crop?`${F.CROPS[it.crop].days}일 재배`:it?.type==='food'?`체력 +${it.hp} · 기력 +${it.rp}`:slot.empty?'가방에서 등록':i===0?`경작 · 기력 ${Math.max(1,3-S.upgrades.hoe)}`:i===1?`물 주기 · 기력 ${F.WATER_RP}`:'공격';
       return `<button class="tool-slot ${selectedSlot===i?'active':''} ${slot.empty?'empty':''}" data-tool="${t.id}" aria-pressed="${selectedSlot===i}" aria-label="${pos+1}번 ${esc(slot.name)} 선택" aria-description="${detail}"><span class="hotkey">${pos+1}</span>${slot.iconHTML}${slot.count!==null?`<span class="tool-count">${slot.count}</span>`:''}<span class="tool-name">${esc(slot.name)} <small>${detail}</small></span></button>`;
     }).join(''));
     hudHTML('soundBtn',icon(soundOn?'sound':'mute'));if(hudCache.soundAria!==soundOn){$('soundBtn').setAttribute('aria-label',soundOn?'소리 끄기':'소리 켜기');hudCache.soundAria=soundOn;}
@@ -3647,7 +3652,7 @@
     const hud=$('hud'), w=hud.clientWidth;
     if(!w)return;
     const clock=$('farmClock'), player=hud.querySelector('.player-panel');
-    const phone=$('acPhone'), rail=phone?.offsetHeight?phone:hud.querySelector('.menu-rail');
+    const dock=$('acDock'), rail=dock?.offsetHeight?dock:hud.querySelector('.menu-rail');
     const extra=hud.querySelector('.extra-info');
     const narrow=w<670, compact=hud.classList.contains('compact');
     const maxCorner=narrow?w*.45:Math.min(w*.31,360);
@@ -3659,9 +3664,13 @@
       const shift=Math.max(0,Math.ceil(el===clock&&narrow?Math.max(bottom,player.offsetTop+player.offsetHeight*Number(player.style.scale)):bottom)+8-(below.offsetTop||el.offsetTop+72));
       hud.style.setProperty(key,shift+'px');
     };
-    fit(player,Math.min(w*.47,maxCorner+32),extra,'--player-offset');
+    const playerRoom=clock.offsetLeft+clock.offsetWidth-Math.min(clock.offsetWidth,maxCorner)-player.offsetLeft-8;
+    fit(player,Math.min(w*.47,maxCorner+32,Math.max(1,playerRoom)),extra,'--player-offset');
     fit(clock,maxCorner,rail,'--clock-offset');
-    if(rail===phone)hud.style.setProperty('--quest-top',(rail.offsetTop+rail.offsetHeight+10)+'px');
+    if(rail===dock){
+      hud.style.setProperty('--clock-width',(clock.offsetWidth*Number(clock.style.scale))+'px');
+      hud.style.setProperty('--quest-top',(rail.offsetTop+rail.offsetHeight+10)+'px');
+    }else hud.style.removeProperty('--quest-top');
     const quest=hud.querySelector('.quest-panel');
     if(quest.offsetHeight)quest.style.scale=String(Math.min(1,hud.clientHeight*.32/quest.offsetHeight));
     const toast=$('toastStack');
@@ -3677,7 +3686,7 @@
       if(entries.some(e=>e.target===$('world')))refreshDisplay();
       else fitHud();
     });
-    for(const node of [$('world'),$('farmClock'),$('hud').querySelector('.player-panel'),$('hud').querySelector('.quest-panel'),$('acPhone')])if(node)boxes.observe(node);
+    for(const node of [$('world'),$('farmClock'),$('hud').querySelector('.player-panel'),$('hud').querySelector('.quest-panel'),$('acDock')])if(node)boxes.observe(node);
     function trackDensity(){
       matchMedia('(resolution: '+window.devicePixelRatio+'dppx)').addEventListener('change',trackDensity,{once:true});
       refreshDisplay();
