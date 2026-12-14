@@ -435,9 +435,29 @@ class WorldRenderer {
       c.save();c.translate(Math.round(x),Math.round(y));
       if(mirror)c.scale(-1,1);
       c.imageSmoothingEnabled=true;
-      c.imageSmoothingQuality='medium';
-      this.drawInked(c,frames[index],-anchorX*unit,-anchorY*unit,w*unit,h*unit);
+      c.imageSmoothingQuality='high';
+      // 줄여 그릴 때 뿌옇지 않게: 화면에 실제로 그려질 크기로 미리 단계적으로 줄이고 살짝 선명하게 한 그림을 쓴다(크기별로 한 번만 만든다).
+      const t=c.getTransform(),px=unit*Math.hypot(t.a,t.b);
+      const pose=px>0&&px<.95?this.sharpPose(frames,index,frames[index],px):frames[index];
+      this.drawInked(c,pose,-anchorX*unit,-anchorY*unit,w*unit,h*unit);
       c.restore();
+    }
+    sharpPose(frames,index,src,px){
+      const q=Math.round(px*50)/50,key=index+'@'+q;   // 2% 단위로 묶는다
+      frames.sharp ||= new Map();
+      let hit=frames.sharp.get(key);if(hit)return hit;
+      if(frames.sharp.size>96)frames.sharp.delete(frames.sharp.keys().next().value);
+      const tw=Math.max(1,Math.round(src.width*q)),th=Math.max(1,Math.round(src.height*q));
+      let cur=src;
+      while(cur.width/2>=tw*1.05){const n=document.createElement('canvas');n.width=Math.ceil(cur.width/2);n.height=Math.ceil(cur.height/2);const g=n.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(cur,0,0,n.width,n.height);cur=n;}
+      const out=document.createElement('canvas');out.width=tw;out.height=th;const g=out.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(cur,0,0,tw,th);
+      try{
+        const im=g.getImageData(0,0,tw,th),d=im.data,o=new Uint8ClampedArray(d),W=tw*4,k=.55;
+        for(let y=1;y<th-1;y++)for(let x=1;x<tw-1;x++){const i=y*W+x*4;if(o[i+3]<8)continue;
+          for(let ch=0;ch<3;ch++){const v=o[i+ch],b=(o[i+ch-4]+o[i+ch+4]+o[i+ch-W]+o[i+ch+W])/4;d[i+ch]=v+k*(v-b);}}
+        g.putImageData(im,0,0);
+      }catch(_){}
+      frames.sharp.set(key,out);return out;
     }
     drawWork(c,p,ground) {
       const tool={hoe:0,water:1,seed:2,harvest:3}[p.actionKind];
