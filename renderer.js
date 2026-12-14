@@ -32,7 +32,7 @@
   function shadow(c, x, y, rx = 18, ry = 8) { ellipse(c, x, y + 3, rx, ry, window.FinnyDesktop?'#1b302c42':'#1b28325a'); }
   function roundRect(c, x, y, w, h, r, fill, stroke) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } }
 
-  const HELD_ITEMS={"w_rake":[0,0,90,197,45,157],"w_club":[92,0,54,201,26,160],"w_spade":[148,0,60,202,30,162],"w_pestle":[210,0,69,186,34,149],"w_cane":[281,0,40,202,19,161],"w_shears":[323,0,38,202,19,161],"w_scythe":[363,0,95,196,10,157],"hoe":[460,0,74,207,10,166],"water":[536,0,141,104,40,6],"fishing_rod":[679,0,41,210,18,168],"seed":[722,0,99,98,48,5],"milk_pail":[823,0,114,144,56,8],"shears":[939,0,56,146,27,116],"animal_brush":[0,212,137,95,68,5],"animal_medicine":[139,212,80,127,40,7]};
+  const HELD_ITEMS={"w_rake":[0,0,90,196,45,157],"w_club":[92,0,54,201,26,160],"w_spade":[148,0,60,202,30,162],"w_pestle":[210,0,69,186,34,149],"w_cane":[281,0,39,202,19,161],"w_shears":[322,0,38,202,19,161],"w_scythe":[362,0,95,196,10,157],"hoe":[459,0,74,207,10,166],"water":[535,0,141,104,40,6],"fishing_rod":[678,0,41,210,18,168],"seed":[721,0,99,98,48,5],"milk_pail":[822,0,114,144,56,8],"shears":[938,0,56,146,27,116],"animal_brush":[0,212,137,95,68,5],"animal_medicine":[139,212,80,127,40,7]};
 const HELD_SHORT=new Set(['water','seed','milk_pail','animal_brush','animal_medicine']);
 const HOLD_FIST=[[[111,141],[109,138],[110,138],[110,137]],[[93,153],[96,151],[93,153],[93,153]],[[91,122],[93,122],[91,122],[87,123]],[[153,129],[154,129],[154,129],[155,129]]];
 class WorldRenderer {
@@ -476,7 +476,7 @@ class WorldRenderer {
     // 주먹 위치(walk-finnian-hold.webp, 256칸 기준)와 물건 도트(held-items.webp)를 맞춰 그린다.
     heldItem(c,id,dir,col,x,y,sc,time,p){
       const m=HELD_ITEMS[id];if(!m)return;
-      if(!this.heldImg){this.heldImg=new Image();this.heldImg.src='assets/held-items.webp?v=1';}
+      if(!this.heldImg){this.heldImg=new Image();this.heldImg.src='assets/held-items.webp?v=2';}
       const im=this.heldImg;if(!im.complete||!im.naturalWidth)return;
       const f=HOLD_FIST[dir][col],fx=x+(f[0]-128)*sc,fy=y+(f[1]-241)*sc;
       const short=HELD_SHORT.has(id),k=short?.19:.21;
