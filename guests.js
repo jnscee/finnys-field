@@ -665,7 +665,7 @@
     const sg = saga(s), c = ensure(s);
     const chapters = SAGA.map((ch, i) => {
       const done = i < sg.stage, cur = i === sg.stage, who = ALL_NAMES[ch.who], g = GUESTS[ch.who];
-      if (!done && !cur) return `<div class="list-card"><div class="row"><h3>${i + 2}장 · ？？？</h3><span class="tag">잠김</span></div></div>`;
+      if (!done && !cur) return '';   // 다음 장은 미리 보여 주지 않는다
       return `<div class="list-card ${done ? 'completed' : ''}"><div class="row"><h3>${i + 2}장 · ${ch.title}</h3><span class="tag ${done ? 'complete' : ''}">${done ? '완료' : sagaReady(s, ch) ? '보고 가능' : '진행 중'}</span></div>
         <p>${done ? esc(ch.memory) : esc(ch.goal)}</p>${cur ? `<p class="progress-copy">${ch.from && s.day < ch.from ? `${sagaDate(ch.from)}부터 이어집니다<br>` : ''}${ch.hint ? `조건 · ${ch.hint} ${ch.need(s) ? '✓' : ''}<br>` : ''}${who}${g && !g.resident ? ` · 방문일 ${visitDays(g)} ${Math.floor(g.hours[0] / 60)}시~${Math.floor(g.hours[1] / 60)}시` : ''}${ch.primes ? `<br>특상품 ${Math.min(ch.primes, primeCount(s))}/${ch.primes}` : ''}</p>` : ''}</div>`;
     }).join('');

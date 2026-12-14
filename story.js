@@ -191,8 +191,10 @@
   function journal(s) {
     const completed = chapters.filter(chapter => seen(s, chapter.id)).length;
     const current = next(s);
+    // 다음 이야기는 미리 보여 주지 않는다: 읽은 장과 지금 장만.
     const cards = chapters.map((chapter, index) => {
       const done = seen(s, chapter.id), currentChapter = current?.id === chapter.id;
+      if (!done && !currentChapter) return '';
       const unlocked = currentChapter && ready(s, chapter), here = s.mapId === chapter.mapId;
       const status = done ? '기록' : unlocked ? '이어 볼 수 있음' : currentChapter ? '준비 중' : '앞 이야기 대기';
       const details = done ? `<p>${esc(chapter.summary)}</p><small>${esc(dateLabel(record(state(s)?.seen)[chapter.id].day))} · ${esc(chapter.location)}</small>` : `<p>${esc(chapter.hint)}</p><small>${esc(chapter.location)}${unlocked && !here ? '에서 이어 볼 수 있습니다.' : ''}</small>`;
