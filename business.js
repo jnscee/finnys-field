@@ -19,7 +19,7 @@
   const { rec, ok, fail } = G._, I = F.ITEMS;
   const num = (v, d = 0) => Number.isFinite(+v) && v !== null && v !== '' ? +v : d;   // G._.num은 정수로 내리므로 따로 쓴다
   const VAR = () => window.GardenVariety;
-  const coin = n => window.coin ? window.coin(n) : Math.round(n).toLocaleString('en-US') + '펜스';
+  const coin = window.coin;
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const season = s => F.getSeason(s);
 
@@ -325,7 +325,7 @@
     const b = st(s), p = PR[id], d = b.dev[id];
     if (!d || !['approved', 'renew'].includes(d.st)) return fail('승인받은 상품이 아닙니다.');
     const renew = d.st === 'renew', cost = renew ? Math.round(devCostOf(p) / 2) : devCostOf(p);
-    if (s.gold < cost) return fail(`${renew ? '개선' : '출시'} 비용 ${coin(cost)}가 필요합니다.`);
+    if (s.gold < cost) return fail(`${renew ? '개선' : '출시'} 비용 ${coin(cost)}이 필요합니다.`);
     s.gold -= cost; b.total.dev += cost; yearRec(b, season(s).year).dev += cost;
     if (renew) { b.prod[id].grade = d.score.grade; b.prod[id].devCost += cost; }
     else { b.prod[id] = { day: s.day, grade: d.score.grade, pop: Math.max(.6, Math.min(1.3, d.score.avg / 75)), stock: 0, sold: 0, rev: 0, cost: 0, devCost: cost }; yearRec(b, season(s).year).launched++; }
@@ -343,7 +343,7 @@
     if (pr.stock + queued + units > stockCap(b)) return fail(`${p.name} 재고 한도(${stockCap(b)}개)를 넘습니다.`);
     const miss = have(s, p); if (Object.keys(miss).length) return fail('재료가 모자랍니다 · ' + F.inventoryText(miss));
     const pack = Math.round(unitPrice(s, b, id) * .08) * units;
-    if (s.gold < pack) return fail(`포장비 ${coin(pack)}가 필요합니다.`);
+    if (s.gold < pack) return fail(`포장비 ${coin(pack)}이 필요합니다.`);
     const val = ingVal(s, p);
     if (!takeIngredients(s, p, 'low')) return fail('재료가 모자랍니다.');
     s.gold -= pack;
@@ -355,7 +355,7 @@
     const b = st(s), nx = STAGES[b.stage + 1];
     if (!nx) return fail('이미 마지막 단계입니다.');
     const why = needText(s, b, nx); if (why) return fail(why);
-    if (s.gold < nx.cost) return fail(`투자금 ${coin(nx.cost)}가 필요합니다.`);
+    if (s.gold < nx.cost) return fail(`투자금 ${coin(nx.cost)}이 필요합니다.`);
     s.gold -= nx.cost; b.stage++;
     log(b, s, `사업 단계 · ${nx.name}`, -nx.cost);
     if (b.stage === 2) giveSeeds(s, 10);
@@ -366,7 +366,7 @@
   function needText(s, b, nx) {
     const n = nx.need || {};
     if (n.launched && launched(b) < n.launched) return `출시 상품 ${n.launched}종이 필요합니다 (지금 ${launched(b)}종).`;
-    if (n.profit && profit(b) < n.profit) return `누적 순이익 ${coin(n.profit)}가 필요합니다 (지금 ${coin(profit(b))}).`;
+    if (n.profit && profit(b) < n.profit) return `누적 순이익 ${coin(n.profit)}이 필요합니다 (지금 ${coin(profit(b))}).`;
     if (n.rep && b.rep[n.rep[0]] < n.rep[1]) return `${CHANNELS[n.rep[0]].name} 평판 ${n.rep[1]}이 필요합니다 (지금 ${Math.floor(b.rep[n.rep[0]])}).`;
     if (n.ended && !ended(s)) return '본편 엔딩(왕실 납품 인증) 뒤에 열립니다.';
     return '';
@@ -383,7 +383,7 @@
     const b = st(s), x = INVEST[key];
     if (!x || b.inv[key]) return fail('투자할 수 없는 항목입니다.');
     if (b.stage < x[2]) return fail(`「${STAGES[x[2]].name}」 단계부터 투자할 수 있습니다.`);
-    if (s.gold < x[1]) return fail(`${coin(x[1])}가 필요합니다.`);
+    if (s.gold < x[1]) return fail(`${coin(x[1])}이 필요합니다.`);
     s.gold -= x[1]; b.inv[key] = s.day;
     let extra = '';
     if (key === 'seedlab') extra = ' · 씨앗 ' + F.inventoryText(giveSeeds(s, 12)) + ' (Lv.3)';
@@ -395,7 +395,7 @@
   function buy(s, id, n) {
     const b = st(s); n = Math.max(1, Math.min(20, Math.floor(num(n, 1))));
     if (!(id in IMPORTS) || b.stage < IMPORTS[id]) return fail('아직 들여올 수 없는 원료입니다.');
-    const cost = I[id].price * n; if (s.gold < cost) return fail(`${coin(cost)}가 필요합니다.`);
+    const cost = I[id].price * n; if (s.gold < cost) return fail(`${coin(cost)}이 필요합니다.`);
     if (!F.addItem(s, id, n)) return fail('가방에 자리가 없습니다.');
     s.gold -= cost; F.save(s);
     return ok(`곤륜 상회에서 ${I[id].name} ${n}개를 들여왔습니다 · ${coin(cost)}`, { panel: 'biz' });
@@ -494,9 +494,9 @@
     return `<div class="bz-cards">
       <article><small>사업 단계</small><b>${b.stage + 1}. ${STAGES[b.stage].name}</b></article>
       <article><small>출시 상품</small><b>${launched(b)}종</b></article>
-      <article><small>최근 7일 매출</small><b>${coin(week)}</b></article>
-      <article><small>누적 순이익</small><b>${coin(profit(b))}</b></article></div>
-      ${nx ? `<div class="list-card"><div class="row"><h3>다음 단계 · ${nx.name}</h3><span class="tag">투자금 ${coin(nx.cost)}</span></div><p>${nx.unlock}</p><p class="progress-copy">${why || '조건을 모두 채웠습니다.'}</p>${btn('grow', '투자하고 성장하기', !why && s.gold >= nx.cost, 'primary')}</div>` : '<div class="notice">해외 시장까지 진출했습니다. 팬텀 사의 이름이 바다 건너에서도 팔립니다.</div>'}
+      <article><small>최근 7일 매출</small><b>${window.priceTag(week)}</b></article>
+      <article><small>누적 순이익</small><b>${window.priceTag(profit(b))}</b></article></div>
+      ${nx ? `<div class="list-card"><div class="row"><h3>다음 단계 · ${nx.name}</h3><span class="tag">투자금 ${window.priceTag(nx.cost)}</span></div><p>${nx.unlock}</p><p class="progress-copy">${why || '조건을 모두 채웠습니다.'}</p>${btn('grow', '투자하고 성장하기', !why && s.gold >= nx.cost, 'primary')}</div>` : '<div class="notice">해외 시장까지 진출했습니다. 팬텀 사의 이름이 바다 건너에서도 팔립니다.</div>'}
       <div class="notice bz-flow">흐름: 재료 확보 → <b>주방</b>에서 시제품 → 시식회 → 서재에서 도련님께 보고 → 출시 → 생산 → 거래처 납품. 사업 수익은 정원 예산으로 들어오고, 연구 및 투자로 농장에 다시 씁니다.</div>`;
   }
   function tabDev(s, b) {
@@ -520,7 +520,7 @@
       const act = d.st === 'proto' ? btn('taste:' + id, '시식회 열기 (1시간)', inKitchen(s)) + (inKitchen(s) ? '' : ' <small>주방에서 엽니다</small>')
         : d.st === 'tasted' ? btn('report:' + id, '도련님께 보고', canReport(s)) + (canReport(s) ? '' : ' <small>서재에서 보고합니다</small>')
         : d.st === 'failed' ? `<small>${TIP[sc.low]}</small>`
-        : `${btn('launch:' + id, `${d.st === 'renew' ? '개선판 출시' : '출시하기'} · ${coin(d.st === 'renew' ? Math.round(devCostOf(p) / 2) : devCostOf(p))}`, s.gold >= devCostOf(p) / (d.st === 'renew' ? 2 : 1), 'primary')}`;
+        : `${btn('launch:' + id, `${d.st === 'renew' ? '개선판 출시' : '출시하기'} · ${window.priceTag(d.st === 'renew' ? Math.round(devCostOf(p) / 2) : devCostOf(p))}`, s.gold >= devCostOf(p) / (d.st === 'renew' ? 2 : 1), 'primary')}`;
       return `<article><header>${pIcon(p)}<h3>${esc(p.name)}</h3><span class="tag">${sc ? `${sc.avg}점 ${sc.grade || '보류'}` : '시식 전'}</span></header>
         <p>재료 품질 ${['보통', '특상', '최상'][Math.round(num(d.proto?.q))]} · 품종 Lv.${num(d.proto?.L, 1).toFixed(1)} · 요리 Lv.${num(d.proto?.ck, 1)} · 시식 ${num(d.tries)}회</p>${judges}<div class="bz-act">${act}</div></article>`;
     }).join('')}</div>`;
@@ -529,7 +529,7 @@
     const ids = Object.keys(b.prod); if (!ids.length) return '<div class="empty-state">아직 출시한 상품이 없습니다.</div>';
     return `<table class="bz-table"><thead><tr><th>상품</th><th>출시일</th><th>등급</th><th>개발 비용</th><th>생산 원가</th><th>판매 가격</th><th>인기도</th><th>재고</th><th>누적 판매</th><th>누적 순이익</th></tr></thead><tbody>${ids.map(id => {
       const p = PR[id], pr = b.prod[id], unit = pr.sold ? Math.round(pr.cost / Math.max(1, pr.sold + pr.stock)) : Math.round(ingVal(s, p) / unitsOf(b) + unitPrice(s, b, id) * .08);
-      return `<tr><td>${pIcon(p)} ${esc(p.name)}</td><td>${day2(pr.day)}</td><td><b class="bz-g ${pr.grade}">${pr.grade}</b></td><td>${coin(pr.devCost)}</td><td>${coin(unit)}</td><td>${coin(unitPrice(s, b, id, 'shop'))}</td><td>${Math.round(pr.pop * 100)}</td><td>${pr.stock}</td><td>${pr.sold}</td><td>${coin(pr.rev - pr.cost - pr.devCost)}</td></tr>`;
+      return `<tr><td>${pIcon(p)} ${esc(p.name)}</td><td>${day2(pr.day)}</td><td><b class="bz-g ${pr.grade}">${pr.grade}</b></td><td>${window.priceTag(pr.devCost)}</td><td>${window.priceTag(unit)}</td><td>${window.priceTag(unitPrice(s, b, id, 'shop'))}</td><td>${Math.round(pr.pop * 100)}</td><td>${pr.stock}</td><td>${pr.sold}</td><td>${window.priceTag(pr.rev - pr.cost - pr.devCost)}</td></tr>`;
     }).join('')}</tbody></table><p class="notice">판매 가격은 런던 일반 상점 기준입니다. 거래처마다 단가가 다릅니다.</p>`;
   }
   function tabChan(s, b) {
@@ -542,7 +542,7 @@
     }).join('')}</div><p class="notice">수요는 계절·축제(앞뒤 3일)·상품 등급·인기·거래처 평판에 따라 달라집니다.</p>`;
   }
   function tabContract(s, b) {
-    const row = (k, i, offer) => `<article><header>${pIcon(PR[k.pid])}<h3>${esc(PR[k.pid].name)}</h3><span class="tag">${CHANNELS[k.chan].name}</span></header><p>매주 ${k.qty}개 · 단가 ${coin(k.price)} · ${offer ? `${k.weeks}주` : `남은 ${k.left}주`} · 재고 ${b.prod[k.pid].stock}</p>${offer ? `<div class="bz-act">${btn('accept:' + i, '계약하기', true, 'primary')}</div>` : ''}</article>`;
+    const row = (k, i, offer) => `<article><header>${pIcon(PR[k.pid])}<h3>${esc(PR[k.pid].name)}</h3><span class="tag">${CHANNELS[k.chan].name}</span></header><p>매주 ${k.qty}개 · 단가 ${window.priceTag(k.price)} · ${offer ? `${k.weeks}주` : `남은 ${k.left}주`} · 재고 ${b.prod[k.pid].stock}</p>${offer ? `<div class="bz-act">${btn('accept:' + i, '계약하기', true, 'primary')}</div>` : ''}</article>`;
     return `<h4 class="book-heading">맺은 계약</h4>${b.contracts.length ? `<div class="bz-list">${b.contracts.map((k, i) => row(k, i, false)).join('')}</div>` : '<div class="empty-state">맺은 정기 계약이 없습니다.</div>'}
       <h4 class="book-heading">이번 주 제안</h4>${b.offers.length ? `<div class="bz-list">${b.offers.map((k, i) => row(k, i, true)).join('')}</div>` : '<div class="empty-state">평판 25 이상, 인기 80 이상인 상품이 있으면 매주 초에 제안이 옵니다.</div>'}
       <p class="notice">계약한 요일마다 재고에서 자동으로 납품합니다. 재고가 모자라면 그 거래처 평판이 크게 떨어집니다.</p>`;
@@ -551,23 +551,23 @@
     const ids = Object.keys(b.prod), used = b.queue.filter(q => q.day === s.day).length;
     return `<div class="notice">오늘 생산 ${used}/${capOf(b)}묶음 · 한 묶음 ${unitsOf(b)}개 · 상품마다 재고 한도 ${stockCap(b)}개 · 생산에는 가방의 재료(보통 재료부터)와 포장비가 듭니다. 다음 날 아침 입고됩니다.</div>
       ${ids.length ? `<div class="bz-list">${ids.map(id => { const p = PR[id], pr = b.prod[id], miss = have(s, p), q = b.queue.filter(x => x.pid === id).reduce((a, x) => a + x.units, 0);
-        return `<article><header>${pIcon(p)}<h3>${esc(p.name)}</h3><span class="tag">재고 ${pr.stock}${q ? ` · 생산 중 ${q}` : ''}</span></header><p>${recipeText(s, p)}${Object.keys(miss).length ? ` · 모자람 ${F.inventoryText(miss)}` : ''}</p><div class="bz-act">${btn('make:' + id, `1묶음 생산 · 포장비 ${coin(Math.round(unitPrice(s, b, id) * .08) * unitsOf(b))}`, !Object.keys(miss).length && used < capOf(b))}</div></article>`; }).join('')}</div>` : '<div class="empty-state">출시한 상품이 없습니다.</div>'}`;
+        return `<article><header>${pIcon(p)}<h3>${esc(p.name)}</h3><span class="tag">재고 ${pr.stock}${q ? ` · 생산 중 ${q}` : ''}</span></header><p>${recipeText(s, p)}${Object.keys(miss).length ? ` · 모자람 ${F.inventoryText(miss)}` : ''}</p><div class="bz-act">${btn('make:' + id, `1묶음 생산 · 포장비 ${window.priceTag(Math.round(unitPrice(s, b, id) * .08) * unitsOf(b))}`, !Object.keys(miss).length && used < capOf(b))}</div></article>`; }).join('')}</div>` : '<div class="empty-state">출시한 상품이 없습니다.</div>'}`;
   }
   function tabStats(s, b) {
     const max = Math.max(1, ...b.daily.map(d => num(d.rev)));
     const ids = Object.keys(b.prod);
     return `<div class="bz-chart">${b.daily.map(d => `<i title="${day2(d.day)} · ${coin(d.rev)} · ${d.units}개" style="height:${Math.round(num(d.rev) / max * 100)}%"></i>`).join('') || '<small>기록 없음</small>'}</div><small>최근 28일 매출</small>
-      <table class="bz-table"><thead><tr><th>상품</th><th>판매</th><th>매출</th><th>원가</th><th>순이익</th></tr></thead><tbody>${ids.map(id => { const pr = b.prod[id]; return `<tr><td>${pIcon(PR[id])} ${esc(PR[id].name)}</td><td>${pr.sold}</td><td>${coin(pr.rev)}</td><td>${coin(pr.cost + pr.devCost)}</td><td>${coin(pr.rev - pr.cost - pr.devCost)}</td></tr>`; }).join('')}
-      <tr class="sum"><td>합계</td><td>${b.total.units}</td><td>${coin(b.total.rev)}</td><td>${coin(b.total.cost + b.total.dev)}</td><td>${coin(b.total.rev - b.total.cost - b.total.dev)}</td></tr></tbody></table>`;
+      <table class="bz-table"><thead><tr><th>상품</th><th>판매</th><th>매출</th><th>원가</th><th>순이익</th></tr></thead><tbody>${ids.map(id => { const pr = b.prod[id]; return `<tr><td>${pIcon(PR[id])} ${esc(PR[id].name)}</td><td>${pr.sold}</td><td>${window.priceTag(pr.rev)}</td><td>${window.priceTag(pr.cost + pr.devCost)}</td><td>${window.priceTag(pr.rev - pr.cost - pr.devCost)}</td></tr>`; }).join('')}
+      <tr class="sum"><td>합계</td><td>${b.total.units}</td><td>${window.priceTag(b.total.rev)}</td><td>${window.priceTag(b.total.cost + b.total.dev)}</td><td>${window.priceTag(b.total.rev - b.total.cost - b.total.dev)}</td></tr></tbody></table>`;
   }
   function tabInvest(s, b) {
-    return `<div class="bz-list">${Object.entries(INVEST).map(([k, x]) => `<article class="${b.stage < x[2] ? 'locked' : ''}"><header><h3>${x[0]}</h3><span class="tag">${b.inv[k] ? '완료' : b.stage < x[2] ? STAGES[x[2]].name + '부터' : coin(x[1])}</span></header><p>${x[3]}</p>${b.inv[k] || b.stage < x[2] ? '' : `<div class="bz-act">${btn('invest:' + k, '투자하기', s.gold >= x[1])}</div>`}</article>`).join('')}</div>
-      <h4 class="book-heading">곤륜 상회 수입 원료</h4><div class="bz-list">${Object.entries(IMPORTS).map(([id, st0]) => `<article class="${b.stage < st0 ? 'locked' : ''}"><header><span class="bz-icon">${I[id].icon}</span><h3>${I[id].name}</h3><span class="tag">${b.stage < st0 ? STAGES[st0].name + '부터' : `${coin(I[id].price)} · 가진 것 ${num(s.inventory[id])}`}</span></header><p>${I[id].description}</p>${b.stage < st0 ? '' : `<div class="bz-act">${btn(`buy:${id}:1`, '1개', s.gold >= I[id].price)} ${btn(`buy:${id}:5`, '5개', s.gold >= I[id].price * 5)}</div>`}</article>`).join('')}</div>`;
+    return `<div class="bz-list">${Object.entries(INVEST).map(([k, x]) => `<article class="${b.stage < x[2] ? 'locked' : ''}"><header><h3>${x[0]}</h3><span class="tag">${b.inv[k] ? '완료' : b.stage < x[2] ? STAGES[x[2]].name + '부터' : window.priceTag(x[1])}</span></header><p>${x[3]}</p>${b.inv[k] || b.stage < x[2] ? '' : `<div class="bz-act">${btn('invest:' + k, '투자하기', s.gold >= x[1])}</div>`}</article>`).join('')}</div>
+      <h4 class="book-heading">곤륜 상회 수입 원료</h4><div class="bz-list">${Object.entries(IMPORTS).map(([id, st0]) => `<article class="${b.stage < st0 ? 'locked' : ''}"><header><span class="bz-icon">${I[id].icon}</span><h3>${I[id].name}</h3><span class="tag">${b.stage < st0 ? STAGES[st0].name + '부터' : `${window.priceTag(I[id].price)} · 가진 것 ${num(s.inventory[id])}`}</span></header><p>${I[id].description}</p>${b.stage < st0 ? '' : `<div class="bz-act">${btn(`buy:${id}:1`, '1개', s.gold >= I[id].price)} ${btn(`buy:${id}:5`, '5개', s.gold >= I[id].price * 5)}</div>`}</article>`).join('')}</div>`;
   }
   function tabYears(s, b) {
     const ys = Object.keys(b.years).sort((a, c) => c - a);
-    return `${ys.length ? `<table class="bz-table"><thead><tr><th>연도</th><th>출시</th><th>판매</th><th>매출</th><th>생산 원가</th><th>개발·개선</th><th>순이익</th></tr></thead><tbody>${ys.map(y => { const r = b.years[y]; return `<tr><td>${y}년째</td><td>${num(r.launched)}</td><td>${num(r.units)}</td><td>${coin(r.rev)}</td><td>${coin(r.cost)}</td><td>${coin(r.dev)}</td><td>${coin(num(r.rev) - num(r.cost) - num(r.dev))}</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty-state">아직 기록이 없습니다.</div>'}
-      <h4 class="book-heading">장부 기록</h4><ul class="bz-log">${b.log.slice(0, 30).map(l => `<li><small>${day2(l.day)}</small> ${esc(l.text)}${l.amt ? ` <b class="${l.amt > 0 ? 'plus' : 'minus'}">${l.amt > 0 ? '+' : ''}${coin(l.amt)}</b>` : ''}</li>`).join('') || '<li>없음</li>'}</ul>`;
+    return `${ys.length ? `<table class="bz-table"><thead><tr><th>연도</th><th>출시</th><th>판매</th><th>매출</th><th>생산 원가</th><th>개발·개선</th><th>순이익</th></tr></thead><tbody>${ys.map(y => { const r = b.years[y]; return `<tr><td>${y}년째</td><td>${num(r.launched)}</td><td>${num(r.units)}</td><td>${window.priceTag(r.rev)}</td><td>${window.priceTag(r.cost)}</td><td>${window.priceTag(r.dev)}</td><td>${window.priceTag(num(r.rev) - num(r.cost) - num(r.dev))}</td></tr>`; }).join('')}</tbody></table>` : '<div class="empty-state">아직 기록이 없습니다.</div>'}
+      <h4 class="book-heading">장부 기록</h4><ul class="bz-log">${b.log.slice(0, 30).map(l => `<li><small>${day2(l.day)}</small> ${esc(l.text)}${l.amt ? ` <b class="${l.amt > 0 ? 'plus' : 'minus'}">${l.amt > 0 ? '+' : ''}${window.priceTag(l.amt)}</b>` : ''}</li>`).join('') || '<li>없음</li>'}</ul>`;
   }
   function panel(s) {
     if (!open(s)) return '<div class="empty-state">의뢰 「희귀 품종 시험 재배」를 마치면 팬텀 사 식품 사업이 시작됩니다.</div>';

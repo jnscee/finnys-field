@@ -21,12 +21,12 @@ function boot() {
 
 // Independent expectations: never derive a test price or ingredient count from the implementation.
 const recipes = [
-  ['w_rake', 1, 350, '350펜스', { timber: 6 }],
-  ['w_club', 2, 600, '600펜스', { timber: 15, iron: 3 }],
-  ['w_spade', 4, 1200, '1,200펜스', { iron: 8, timber: 6, stone: 10 }],
-  ['w_pestle', 6, 2400, '2,400펜스', { stone: 30, iron: 12 }],
-  ['w_cane', 8, 4800, '4,800펜스', { iron: 20, old_coin: 3, amber: 2 }],
-  ...['garden', 'woods', 'deep'].map(id => [id, null, 400, '400펜스', { timber: 10, iron: 2 }])
+  ['w_rake', 1, 350, '350', { timber: 6 }],
+  ['w_club', 2, 600, '600', { timber: 15, iron: 3 }],
+  ['w_spade', 4, 1200, '1,200', { iron: 8, timber: 6, stone: 10 }],
+  ['w_pestle', 6, 2400, '2,400', { stone: 30, iron: 12 }],
+  ['w_cane', 8, 4800, '4,800', { iron: 20, old_coin: 3, amber: 2 }],
+  ...['garden', 'woods', 'deep'].map(id => [id, null, 400, '400', { timber: 10, iron: 2 }])
 ];
 const icon = () => '';
 const snapshot = s => JSON.stringify([s.gold, s.inventory, s.content.weapons, s.content.weapon, s.content.traps, s.content.rod]);
@@ -47,7 +47,7 @@ for (const [id, level, price, display, materials] of recipes) {
       mutate(s);
       const render = () => (trap ? G.trapBench : G.weaponBench)(s, icon);
       const row = render().split('</article>').find(row => row.includes('data-content="' + cmd + '"'));
-      const cost = row?.match(/<small><b class="(ok|no)">([^<]+)<\/b> · /);
+      const cost = row?.match(/<small><b class="(ok|no)"><span class="farthing-price"><i [^>]+><\/i>([^<]+)<\/span><\/b> · /);
       assert.equal(cost?.[2], display, row);
       assert.equal(cost[1], s.gold >= price ? 'ok' : 'no');
       assert.doesNotMatch(row, /게임 내|옛 화폐|[0-9¼½¾][sd]\b/);
@@ -109,7 +109,7 @@ for (const [id, level, price, display, materials] of recipes) {
 test('all eight prices use the same coin formatter as the budget', () => {
   const { F, G, ctx } = boot(), s = F.newGame();
   const prices = [];
-  ctx.coin = value => { prices.push(value); return 'budget-' + value; };
+  ctx.priceTag = value => { prices.push(value); return 'budget-' + value; };
   const html = G.weaponBench(s, icon) + G.trapBench(s, icon);
   assert.deepEqual(prices, recipes.map(r => r[2]));
   assert.equal((html.match(/budget-400</g) || []).length, 3);
@@ -184,4 +184,31 @@ test('borrow a rod, place a trap, reload and collect the next morning', () => {
   assert.equal(t.gold, 0);
   assert.equal(t.content.rod, 4);
   assert.equal(t.content.traps.garden, 4);
+});
+
+test('Victorian prices preserve saved purchasing power, sale proceeds and quest targets', () => {
+  const { F, ctx: { coin } } = boot();
+  const s = F.newGame();
+  assert.equal(coin(s.gold), '500파딩');
+  assert.equal(coin(F.ITEMS.bread.price), '120파딩');
+  assert.equal(coin(F.ITEMS.turnip_seed.price), '20파딩');
+  assert.equal(coin(F.ITEMS.turnip.sell), '35파딩');
+  assert.equal(coin(1), '1파딩');
+  assert.equal(coin(-1), '-1파딩');
+  assert.equal(coin(50000), '50,000파딩');
+  assert.match(F.QUESTS.prepare.reward, /예산 100파딩/);
+  assert.equal(F.buy(s, 'turnip_seed', 26).ok, false);
+  assert.equal(F.buy(s, 'turnip_seed', 25).ok, true);
+  assert.equal(s.inventory.turnip_seed, 40);
+  assert.equal(s.gold, 0);
+  s.gold = 1001;
+  const restored = F.saveSnapshot(s);
+  assert.equal(restored.gold, 1001);
+  assert.equal(coin(restored.gold), '1,001파딩');
+  assert.match(F.getQuestStatus(restored, 'greenhouse').progress, /수리비 1,000파딩\/1,000파딩/);
+  for (const item of Object.values(F.ITEMS)) {
+    for (const cost of [item.price, item.sell]) {
+      if (cost > 0) assert.equal(Math.round(Number(coin(cost).replace(/,|파딩/g, ''))), cost);
+    }
+  }
 });

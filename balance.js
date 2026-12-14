@@ -2,7 +2,7 @@
 // fields.js 뒤(특상품이 만들어진 뒤)에 불러야 한다.
 (() => {
   const F = window.FarmModel; if (!F) return;
-  const I = F.ITEMS, C = F.CROPS, R = F.RECIPES, penny = n => Math.ceil(n);   // 값은 1펜스 단위로 올린다
+  const I = F.ITEMS, C = F.CROPS, R = F.RECIPES, penny = n => Math.ceil(n);   // 값은 ${window.coin(1)} 단위로 올린다
 
   /* 1. 작물 출하가
      한 칸에서 한 계절(28일) 동안 버는 돈을 하루로 나눠 견주었다.
@@ -70,17 +70,17 @@
     receptionFlowers: [{ rose: 6 }, '남쪽 화단에서 장미 6송이를 길러 응접실 꽃꽂이에 납품하세요.'],
     pantryDelivery: [{ carrot: 6, potato: 6 }, '주방에서 쓸 당근 6개와 감자 6개를 세바스찬에게 납품하세요.'],
     orchardStart: [{ timber: 60, stone: 40 }, '목재 60 · 돌 40을 모아 남쪽 과수원의 여섯 자리를 준비하세요.'],
-    greenhouse: [{ timber: 150, stone: 100, iron: 10 }, '응접실의 꽃을 납품한 뒤 목재 150 · 돌 100 · 철 10과 수리비 1,000펜스를 모아 온실을 복구하세요.', 1000]
+    greenhouse: [{ timber: 150, stone: 100, iron: 10 }, `응접실의 꽃을 납품한 뒤 목재 150 · 돌 100 · 철 10과 수리비 ${window.coin(1000)}을 모아 온실을 복구하세요.`, 1000]
   };
   for (const [id, [costs, description, gold]] of Object.entries(HARDER)) if (F.QUESTS[id]) Object.assign(F.QUESTS[id], { costs, description, goldCost: gold || 0 });
   // 돈이 드는 의뢰(온실 수리비): 진행 표시와 완료 조건에 돈을 넣고, 완료할 때 뺀다.
   { const status = F.getQuestStatus, claim = F.claimQuest;
     F.getQuestStatus = (s, id) => { const st = status(s, id), g = F.QUESTS[id]?.goldCost; if (!g || st.claimed) return st;
       const enough = (+s.gold || 0) >= g, complete = st.complete && enough;
-      return { ...st, complete, ready: complete && !st.claimed, status: st.status === 'ready' && !enough ? 'active' : st.status, progress: `${st.progress} · 수리비 ${window.coin(Math.min(g, Math.floor(+s.gold || 0)).toLocaleString('en-GB'))}/${window.coin(g)}` }; };
-    F.claimQuest = (s, id) => { const g = F.QUESTS[id]?.goldCost; if (g && !s.quests[id] && (+s.gold || 0) < g) return { ok: false, text: `수리비 ${window.coin(g)}가 필요합니다.` };
+      return { ...st, complete, ready: complete && !st.claimed, status: st.status === 'ready' && !enough ? 'active' : st.status, progress: `${st.progress} · 수리비 ${window.coin(Math.min(g, Math.floor(+s.gold || 0)))}/${window.coin(g)}` }; };
+    F.claimQuest = (s, id) => { const g = F.QUESTS[id]?.goldCost; if (g && !s.quests[id] && (+s.gold || 0) < g) return { ok: false, text: `수리비 ${window.coin(g)}이 필요합니다.` };
       const r = claim(s, id); if (r.ok && g) { s.gold -= g; F.save?.(s); } return r; }; }
-  /* 스타듀밸리와 같은 철·수확량: 딸기는 봄(백딸기는 이야기에 쓰이므로 봄~가을), 옥수수는 여름·가을, 블루베리는 한 번에 3개, 해바라기 씨앗은 125펜스. */
+  /* 스타듀밸리와 같은 철·수확량: 딸기는 봄(백딸기는 이야기에 쓰이므로 봄~가을), 옥수수는 여름·가을, 블루베리는 한 번에 3개, 해바라기 씨앗은 125파딩. */
   if (C.strawberry) C.strawberry.seasons = [0];
   if (C.white_strawberry) C.white_strawberry.seasons = [0, 1, 2];
   if (C.corn) C.corn.seasons = [1, 2];
@@ -98,11 +98,11 @@
   /* 적은 조금 단단하게: 체력·공격력 +15%. (숲에서는 큰 바위를 치우고 그루터기를 뽑을 때만 기력이 든다: debris.js, chop.js) */
   for (const m of Object.values(F.MAPS)) for (const e of m.spawns || []) { e.hp = Math.round(e.hp * 1.15); e.attack = Math.round(e.attack * 1.15); }
 
-  /* 경제는 스타듀밸리를 기준으로: 게임의 1펜스 = 스타듀밸리의 1골드.
+  /* 가격표와 저장 데이터는 기존 정수 단위를 공유한다.
      씨앗값과 작물 출하가는 위(STARDEW)에서 이미 맞췄다. 아래는 그 밖의 값이다. */
   const sv = (id, sell, price) => { if (!I[id]) return; if (sell != null) I[id].sell = sell; if (price != null) I[id].price = price; };
-  // 시작: 500펜스, 순무 씨앗 15개(파스닙 자리)와 빵 3개. 다른 씨앗은 상점에서 산다.
-  { const newGame = F.newGame; F.newGame = (...a) => { const st = newGame(...a); st.gold = 500; st.inventory = { ...F.STARTER_TOOLS, turnip_seed: 15, bread: 3 }; F.cleanHotbar(st); return st; }; }
+  // 시작: 500파딩, 순무 씨앗 15개(파스닙 자리)와 빵 3개. 다른 씨앗은 상점에서 산다.
+  { const newGame = F.newGame; F.newGame = (...a) => { const st = newGame(...a); st.gold = F.START_BUDGET; st.inventory = { ...F.STARTER_TOOLS, turnip_seed: 15, bread: 3 }; F.cleanHotbar(st); return st; }; }
   // 재료: 섬유 1 · 목재 2 · 돌 2 · 철(철광석) 10
   sv('fiber', 1); sv('timber', 2); sv('stone', 2); sv('iron', 10);
   // 동물과 동물 산물: 닭 800 · 소 1500 · 양 8000 / 달걀 50 · 큰 달걀 95 · 우유 125 · 진한 우유 190 · 양털 340 · 치즈 230 · 숙성 치즈 345

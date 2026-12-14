@@ -59,22 +59,15 @@ async function start(browser, touch = false) {
     else await page.keyboard.press('x');
     await page.locator(visible('shipping')).waitFor();
   };
-  const estate = async which => {
-    // The contribution screen is reached through Tanaka, not the pause menu.
-    // Meet him in the garden so both the cart and the bed are available.
-    await page.evaluate(() => {
-      const s = GardenScene.state(), t = FarmModel.TILE;
-      Object.assign(s.player, {x:19.35*t, y:21.35*t, face:'up'});
-      GardenScene.npcs().push({type:'npc', id:'tanaka', name:'타나카',
-        x:s.player.x, y:s.player.y-20, face:'down', walkTime:0, moving:false});
-    });
+  // Sleep and ship at the objects themselves. Tanaka's contribution page has neither shortcut.
+  const visit = async (mapId, kind) => {
+    await page.evaluate(([mapId, kind]) => {
+      const s = GardenScene.state(), F = FarmModel;
+      const obj = F.MAPS[mapId].objects.find(o => o.kind === kind);
+      s.mapId = mapId;
+      Object.assign(s.player, {x:obj.x*F.TILE, y:obj.y*F.TILE, face:'up'});
+    }, [mapId, kind]);
     await page.keyboard.press('x');
-    await page.locator('#dialogue:not(.hidden)').waitFor();
-    const contribution = page.locator('#dialogueChoices button').filter({hasText:'저택 기여'});
-    for (let i=0; i<8 && !(await contribution.isVisible()); i++) await page.keyboard.press('x');
-    await contribution.click();
-    await page.locator(visible('contribution')).waitFor();
-    await act('[data-estate="' + which + '"]');
   };
   const state = () => page.evaluate(() => {
     const s = GardenScene.state();
@@ -82,7 +75,7 @@ async function start(browser, touch = false) {
       inventory:s.inventory, shipping:s.shipping, quick:s.quickSlots, day:s.day, gold:s.gold,
       earned:s.stats.earned, calls:window.calls, balance:document.querySelector('.sb-info .balance')?.textContent};
   });
-  return { page, act, state, estate, errors, open };
+  return { page, act, state, visit, errors, open };
 }
 // Send exactly one physical gesture even if the target is replaced during pointerdown.
 async function right(page, selector) {
@@ -93,7 +86,7 @@ async function right(page, selector) {
 }
 
 async function desktop(browser) {
-  const {page,act,state,estate,errors,open} = await start(browser);
+  const {page,act,state,visit,errors,open} = await start(browser);
   await open();
   const before = await state();
   const prices = await page.evaluate(() => ['carrot','turnip','potato'].map(id =>
@@ -108,7 +101,7 @@ async function desktop(browser) {
   assert.deepEqual(await page.evaluate(() => rightEvents),[[2,true]]);
   assert.equal(one.inventory.carrot,4);
   assert.deepEqual(one.shipping,{carrot:1});
-  assert.equal(one.balance,prices[0].toLocaleString('en-US')+'펜스');
+  assert.equal(one.balance,prices[0].toLocaleString('en-US'));
   // A late event targeting the discarded grid, or a non-primary click, must not sell again.
   await old.dispatchEvent('contextmenu',{button:2,bubbles:true});
   await old.dispatchEvent('click',{button:0,bubbles:true});
@@ -139,7 +132,7 @@ async function desktop(browser) {
   assert.equal(shipped.calls.length,7);
   assert.equal(shipped.gold,before.gold);
   assert.equal(shipped.earned,before.earned);
-  const money = due.toLocaleString('en-US')+'펜스';
+  const money = due.toLocaleString('en-US');
   assert.equal(shipped.balance,money);
   const saved = await page.evaluate(() => {
     const s = FarmModel.loadSlot('auto');
@@ -149,7 +142,8 @@ async function desktop(browser) {
   console.log('PASS split stacks, protected turnips, blocked seeds, autosave',prices,shipped);
   await right(page,'.sb-help');
   assert.equal((await state()).modal,'');
-  await estate('bed');
+  await visit('hall3', 'bed');
+  await page.locator('.day-summary').waitFor();
   assert((await page.locator('.day-summary').textContent()).includes(money));
   await act('[data-command="sleep"]');
   await page.locator(visible('morning')).waitFor();
@@ -172,7 +166,7 @@ async function desktop(browser) {
 }
 
 async function otherInputs(browser) {
-  const {page,act,state,open,estate,errors} = await start(browser);
+  const {page,act,state,open,visit,errors} = await start(browser);
   await page.keyboard.press('f');
   await right(page,'#modalTitle');
   assert.equal((await state()).modal,'');
@@ -198,7 +192,7 @@ async function otherInputs(browser) {
   assert.equal((await state()).inventory.turnip,3);
   await page.keyboard.press('Escape');
   await page.evaluate(() => { GardenScene.state().quests.firstHarvest = true; });
-  await estate('ship');
+  await visit('garden', 'ship');
   await act(ship('turnip'));
   assert.equal((await state()).shipping.turnip,3);
   assert.deepEqual(errors,[]);

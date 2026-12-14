@@ -131,7 +131,7 @@
       const rank = RANKS.find(r => r[0] === c.patrolDays);
       if (rank) { s.player.maxHp += 10; s.player.hp += 10; out.push(`순찰 등급 「${rank[1]}」 · 최대 체력 +10`); }
     }
-    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 300; add(s, 'amber', 1); out.push('습격 격퇴 · 포상 300펜스와 호박 조각'); }
+    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 300; add(s, 'amber', 1); out.push(`습격 격퇴 · 포상 ${window.coin(300)}과 호박 조각`); }
     F.save(s);
     return out.join(' ');
   }
@@ -158,7 +158,7 @@
     const rows = Object.entries(o.cost).map(([k, n]) => { const have = num(s.inventory[k]); return `<li class="${have >= n ? 'ok' : ''}"><i>${have >= n ? '✓' : ''}</i>${I[k].name} ${Math.min(have, n)}/${n}</li>`; }).join('');
     return `<article class="q-card royal ${open && has(s, o.cost) ? 'ready' : ''}"><header><h3>왕실 주문</h3><span class="q-state">${open ? `이번 주 · ${7 - (s.day - 1) % 7}일 남음` : '이번 주 납품 완료'}</span></header>
       <p>${open ? '특상품을 모아 세바스찬에게 건네세요. 주마다 한 건씩 새 주문이 옵니다.' : '다음 주에 새 주문이 옵니다.'}</p>${open ? `<ul class="q-steps">${rows}</ul>` : ''}
-      <footer><span class="q-giver">세바스찬</span><div class="q-reward">${open ? `<span>${coin(o.pay)}</span>` : ''}<span>문장 ${c.royal.seals}개${next ? ` · 다음 ${next[1]}까지 ${next[0] - c.royal.seals}개` : ' · 금 문장'}</span></div></footer></article>`;
+      <footer><span class="q-giver">세바스찬</span><div class="q-reward">${open ? `<span>${window.priceTag(o.pay)}</span>` : ''}<span>문장 ${c.royal.seals}개${next ? ` · 다음 ${next[1]}까지 ${next[0] - c.royal.seals}개` : ' · 금 문장'}</span></div></footer></article>`;
   }
   function royalScene(s) {
     const c = ensure(s), o = order(s);

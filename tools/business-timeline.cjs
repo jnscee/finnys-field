@@ -12,7 +12,7 @@ const root = path.join(__dirname, '..'), html = fs.readFileSync(path.join(root, 
 for (const m of html.matchAll(/<script src="([^"?]+)\?/g)) { const f = m[1]; if (/^(game|windows|ms-icons|orient|renderer|edge|estate-map|field-pointer|manor|greenhouse)/.test(f)) continue; try { require(path.join(root, f)); } catch (e) {} }
 let S; window.GardenScene = { state: () => S, npcs: () => [], toast() {}, reset() {} };
 const F = window.FarmModel, G = window.GardenContent, B = window.GardenBusiness, I = F.ITEMS;
-const coin = n => (n < 0 ? '-' : '') + '£' + Math.abs(Math.round(n)).toLocaleString('en-US');
+const coin = window.coin;
 function run({ open = 20, ended = 113, days = 420 } = {}) {
   S = F.newGame(); F.normalize(S); G.ensure(S); S.day = open; S.gold = 1e9; S.quests.rareTrial = true;
   const b = () => S.content.biz || B.st(S);

@@ -29,9 +29,9 @@ for (const k of keys) {
   for(const id of Object.keys(cost)) assert(F.ITEMS[id],id);
   s.inventory={...cost};s.gold=price-1;
   let before=snapshot(s);
-  assert.match(stock(s).find(c=>c.text.startsWith(name)).prompt,/공임만 1펜스/);
-  assert.match(order(s,name).text,/부족한 공임 · 1펜스/);
-  assert.match(order(s,name).start().text,/1펜스/);
+  assert.match(stock(s).find(c=>c.text.startsWith(name)).prompt,/공임만 1파딩/);
+  assert.match(order(s,name).text,/부족한 공임 · 1파딩/);
+  assert.match(order(s,name).start().text,/1파딩/);
   assert.equal(snapshot(s),before);
   s.gold=price;
   let pending=order(s,name);

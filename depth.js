@@ -147,7 +147,7 @@
     ['cook20', '주방 보조', '요리 20번', s => num(s.stats.cooked), 20, 200], ['gather60', '숲을 아는 손', '채집 60번', s => num(s.stats.gathered), 60, 200],
     ['fish20', '연못의 단골', '물고기 20마리', fishTotal, 20, 200],
     ['guard10', '저택의 방패', '침입자 10명 제압', s => num(s.stats.enemiesDefeated), 10, 200], ['guard40', '괴력의 정원사', '침입자 40명 제압', s => num(s.stats.enemiesDefeated), 40, 600],
-    ['earn5k', '장부에 남는 이름', '출하 수익 15,000펜스', s => num(s.stats.earned), 15000, 300], ['earn30k', '팬텀 사의 효자 상품', '출하 수익 50,000펜스', s => num(s.stats.earned), 50000, 1000],
+    ['earn5k', '장부에 남는 이름', `출하 수익 ${window.coin(15000)}`, s => num(s.stats.earned), 15000, 300], ['earn30k', '팬텀 사의 효자 상품', `출하 수익 ${window.coin(50000)}`, s => num(s.stats.earned), 50000, 1000],
     ['book30', '두꺼운 도감', '도감 30종 기록', s => count(s), 30, 300],
     ['friends', '저택의 식구', '저택 다섯 사람 모두 친밀도 30', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'].map(id => rel(s, id))), 30, 500],
     ['rooms20', '저택을 누비는 발', '방에서 하는 일 20번', s => num(ensure(s).roomCount), 20, 200],
@@ -171,7 +171,7 @@
     ['bestfriend', '둘도 없는 사이', '누구든 한 사람과 친밀도 80', s => Math.max(0, ...Object.values(s.relationships || {}).map(v => num(v))), 80, 600],
     ['everyone60', '팬텀하이브의 가족', '저택 여섯 사람 모두 친밀도 60', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel', 'snake'].map(id => rel(s, id))), 60, 1500],
     ['guests5', '손님맞이 정원사', '방문 손님 다섯 명과 친밀도 20', s => Object.values(ensure(s).guests || {}).filter(g => num(g?.rel) >= 20).length, 5, 600],
-    ['rich', '부자 정원사', '예산 10,000펜스 모으기', s => num(s.gold), 10000, 500],
+    ['rich', '부자 정원사', `예산 ${window.coin(10000)} 모으기`, s => num(s.gold), 10000, 500],
     ['weapons3', '연장도 무기', '무기 3개 만들기', s => Object.keys(ensure(s).weapons || {}).length, 3, 400],
   ];
   // 새로 이룬 업적 하나를 알려 준다(한 번만). game.js가 상태가 바뀔 때마다 묻는다.
@@ -197,7 +197,8 @@
     const title = featTitle(s);
     return `<p class="feat-title">수첩 칭호 <b>${title ? `「${title}」` : '아직 없음'}</b><small>업적을 이루면 칭호를 얻습니다. 얻은 칭호 중 하나를 골라 달 수 있습니다.</small></p><div class="j-stats"><span><b>${done}</b>달성</span><span><b>${FEATS.length - done}</b>남음</span><span><b>${FEATS.filter(f => !c.feats[f[0]] && f[3](s) >= f[4]).length}</b>받을 수 있음</span></div>
       <div class="feat-list feat-grid">${[...FEATS].sort((a, b) => { const r = f => { let v = 0; try { v = f[3](s); } catch (_) {} return c.feats[f[0]] ? 2 : v >= f[4] ? 0 : 1; }; return r(a) - r(b); }).map(f => { const now = Math.min(f[4], Math.max(0, f[3](s))), got = !!c.feats[f[0]], ready = !got && now >= f[4];
-        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3><i class="feat-medal">${got ? '🏅' : ready ? '🎁' : '🔒'}</i>${f[1]}</h3><em>${got ? '달성' : `${now.toLocaleString()} / ${f[4].toLocaleString()}`}</em></header><small>${f[2]} · 보상 칭호 「${f[1]}」</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">칭호 받기</button>` : got ? (c.title === f[0] ? '<span class="feat-on">달고 있는 칭호</span>' : `<button class="small-btn" data-content="title:${f[0]}">칭호로 달기</button>`) : ''}</article>`; }).join('')}</div>`;
+        const display = ['earn5k', 'earn30k', 'rich'].includes(f[0]) ? window.coin : n => n.toLocaleString();
+        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3><i class="feat-medal">${got ? '🏅' : ready ? '🎁' : '🔒'}</i>${f[1]}</h3><em>${got ? '달성' : `${display(now)} / ${display(f[4])}`}</em></header><small>${f[2]} · 보상 칭호 「${f[1]}」</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">칭호 받기</button>` : got ? (c.title === f[0] ? '<span class="feat-on">달고 있는 칭호</span>' : `<button class="small-btn" data-content="title:${f[0]}">칭호로 달기</button>`) : ''}</article>`; }).join('')}</div>`;
   }
 
   /* ================= 연결: 기존 동작에 특기·효과를 얹는다 ================= */

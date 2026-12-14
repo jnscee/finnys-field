@@ -213,7 +213,7 @@
     const budget=F.gardenBudget?.(s);
     if(!budget)return '';
     return `<article class="hh-main"><div class="hh-line"><h3>정원 예산 장부</h3><span class="tag">시엘 승인 · 세바스찬 전달</span></div>
-      <div class="hh-line"><span>승인된 배정 누계 <b>${coin(num(budget.allocated))}</b></span><span>현재 정원 예산 <b>${coin(num(budget.remaining))}</b></span></div>
+      <div class="hh-line"><span>승인된 배정 누계 <b>${window.priceTag(num(budget.allocated))}</b></span><span>현재 정원 예산 <b>${window.priceTag(num(budget.remaining))}</b></span></div>
       <small>현재 예산에는 판매 수입과 사용 내역이 반영됩니다. 씨앗 구입과 재배 순서는 피니가 결정합니다.</small></article>`;
   }
   function progress(s){
@@ -411,7 +411,7 @@
     return `<article><div class="hh-line"><h3>${q.title}</h3>${pill(state,q.done||q.ready)}</div>
       <p>${q.done?q.end:q.desc}</p><strong>${label}</strong>
       <div class="journal-meter"><i style="width:${100*q.qty/q.n}%"></i></div>
-      <small>${coin(q.reward)} · ${favorReward(s,id,q)}${!q.done&&!q.it&&!q.active?' · 수락 후 집계':''}</small>
+      <small>${window.priceTag(q.reward)} · ${favorReward(s,id,q)}${!q.done&&!q.it&&!q.active?' · 수락 후 집계':''}</small>
       <div class="hh-actions">${cmd}</div></article>`;
   }
   // 인물 정보: 맨 위에 사람, 그 아래 "지금 할 수 있는 일"을 한 줄씩. 버튼의 data 속성은 대화 메뉴가 그대로 쓴다.
