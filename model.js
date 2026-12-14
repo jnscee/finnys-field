@@ -1875,7 +1875,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     } else if (tool === 'water') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
       if (p.watered) return result(false, '오늘은 물을 충분히 주었습니다.');
-      if (num(s.can) <= 0) return result(false, '물뿌리개가 비었습니다. 연못이나 물받이 앞에서 물뿌리개를 쓰면 물을 길을 수 있어요.', { emptyCan: true });
+      if (num(s.can) <= 0) return result(false, '물뿌리개가 비었습니다. 연못이나 물받이 앞에서 우클릭 / X를 누르면 물을 길을 수 있어요.', { emptyCan: true });
       if (!adjacent && !payRP(s)) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
       p.watered = true; s.can = num(s.can) - 1; s.stats.watered++; message = num(s.can) ? `촉촉하게 물을 주었습니다. (물 ${s.can}/${canCapacity(s)})` : '촉촉하게 물을 주었습니다. 물뿌리개가 비었어요.';
     } else if (tool === 'seed') {

@@ -46,7 +46,7 @@
   const itemIconBase = id => id.endsWith('_seed') && window.GardenContent?.ART?.[id] ? artIcon(id) : id.endsWith('_seed') ? `<span class="seed-packet">${artIcon('seed')}${artIcon(F.ITEMS[id]?.crop)}</span>` : artIcon(id);
   const tools = [
     {id:'hoe',name:'괭이',key:'1',icon:'hoe',desc:'좌클릭 / C · 빈 밭 경작'},
-    {id:'water',name:'물뿌리개',key:'2',icon:'water',desc:'좌클릭 / C · 물 주기'},
+    {id:'water',name:'물뿌리개',key:'2',icon:'water',desc:'좌클릭 / C · 물 주기 | 물가에서 우클릭 / X · 물 긷기'},
     {id:'seed',name:'씨앗',key:'3',icon:'seed',desc:'좌클릭 / C · 선택한 씨앗 심기'},
     {id:'hand',name:'목장갑',key:'4',icon:'hand',desc:'좌클릭 / C · 공격 | 우클릭 / X · 수확'},
     {id:'food',name:'음식',key:'5',icon:'bread',desc:'우클릭 / X · 먹기'},
@@ -3029,7 +3029,8 @@
     if(tool==='empty'){if(!repeat){sfx('error');toast('빈 퀵슬롯입니다. 가방에서 원하는 물건을 등록하세요.');}return false;}
     const plot=activePlot();
     // 물뿌리개를 물가(연못·물받이·세면대)에 대고 쓰면 물을 긷는다.
-    if(tool==='water'&&!plot&&F.nearWater){const d=DIR[S.player.face];if(F.nearWater(S,S.player.x+d.x*34,S.player.y+d.y*34)){if(repeat)return false;const r=F.refillCan(S);if(r.ok){hopFinny(.6);actionCooldown=.4;sfx('water');addEffect('water',S.player.x+d.x*34,S.player.y+d.y*34);toast(r.text,'good');updateHUD(true);}else toast(r.text);return r.ok;}}
+    // 물 긷기는 상호작용(우클릭 / X)이다. 물가에서 좌클릭 / C를 누르면 방법만 알려 준다.
+    if(tool==='water'&&!plot&&facingWater()){if(!repeat)toast('물가에서 우클릭 / X로 물을 길을 수 있습니다.');return false;}
     // 남쪽 개간지: 빈 잔디에 괭이를 쓰면 그 칸이 새 밭이 된다(farm-land.js).
     let target=plot,claimed=null;
     if(!target&&tool==='hoe'&&window.GardenLand&&F.MAPS[S.mapId]?.farm){
@@ -3104,6 +3105,8 @@
   function interact(repeat=false,clicked=null){
     if(dialogue){if(!repeat)nextDialogue();return;}if(paused())return;
     field?.updateFacing?.();
+    // 물뿌리개를 든 채 물가(연못·물받이·세면대)를 보고 상호작용하면 물을 긷는다.
+    if(!clicked&&tool==='water'&&!activePlot()&&facingWater()){if(!repeat)refillHere();return;}
     const obj=clicked||interactionTarget(),targetKey=interactionKey(obj);
     if(isPickup(obj))return;
     if(obj&&!repeat)hopFinny(.6);
@@ -4119,8 +4122,8 @@
     // 누른 대상이 다른 버튼용이라도 그 뒤의 대상이나 음식으로 넘어가지 않는다.
     if(obj){
       if(isPickup(obj)){if(!action)collect(obj);}
+      else if(action&&tool==='water'&&facingWater()&&!activePlot())refillHere();
       else if(action||touch||obj.fishing&&tool==='rod')interact(false,obj);
-      else if(tool==='water'&&facingWater())refillHere();
       return true;
     }
     if(pressed)return true;
@@ -4136,6 +4139,7 @@
       if(action||touch){faceToward(buddy.x-S.player.x,buddy.y-S.player.y);talkBuddy(buddy);}
       return true;
     }
+    if(action&&tool==='water'&&facingWater()&&!activePlot()){refillHere();return true;}   // 물뿌리개 + 물가 우클릭 = 물 긷기
     if(action){
       // 닿지 않는 인물이나 시설을 우클릭해도 들고 있는 음식을 먹지 않는다.
       if(tool!=='food')return false;
@@ -4149,7 +4153,7 @@
       if(db?.k==='berry'&&Math.hypot(db.x*T-S.player.x,db.y*T-S.player.y)<80&&
          Math.hypot(db.x*T-point.x,db.y*T-10-point.y)<28)return clearDebris(db);
     }
-    if(tool==='water'&&facingWater()&&!activePlot()){refillHere();return true;}
+    if(tool==='water'&&facingWater()&&!activePlot()){toast('물가에서 우클릭 / X로 물을 길을 수 있습니다.');return true;}
     return commonWork(true);
   }
   const field=window.FieldPointer?.create({
