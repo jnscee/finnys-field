@@ -181,7 +181,18 @@
     ['w_cane', '팬텀하이브 문장 지팡이', 32, 8, 4800, { iron: 20, old_coin: 3, amber: 2 }, '세바스찬이 맡긴 지팡이입니다. 15% 확률로 두 배 피해를 줍니다.', 'crit'],
   ];
   const W = Object.fromEntries(WEAPONS.map(w => [w[0], w]));
-  const st = s => { const c = ensure(s); if (!c.weapons || typeof c.weapons !== 'object') c.weapons = {}; if (c.weapon && !c.weapons[c.weapon]) c.weapon = null; return c; };
+  // 무기도 가방 물건이다(한 칸에 하나). 단축칸에 올려 그 칸을 고르면 그 무기로 공격한다.
+  const asItem = w => { F.ITEMS[w[0]] = { id: w[0], name: w[1], icon: '🗡️', color: '#8a6a4a', type: 'weapon', sell: 0, attack: w[2], description: `${w[6]} 단축칸에 올려 그 칸을 고르면 이 무기로 공격합니다.` }; };
+  WEAPONS.forEach(asItem);
+  const st = s => {
+    const c = ensure(s); if (!c.weapons || typeof c.weapons !== 'object') c.weapons = {};
+    // 예전 세이브: 만들어 둔 무기를 한 번만 실물로 넣어 준다(가방이 차면 보관함으로).
+    if (!c.weaponItems && s.inventory) {
+      c.weaponItems = 1;
+      for (const id of Object.keys(c.weapons)) if (W[id] && !s.inventory[id] && !s.storage?.[id]) F.receiveItems(s, { [id]: 1 });
+    }
+    if (c.weapon && !c.weapons[c.weapon]) c.weapon = null; return c;
+  };
   const held = s => W[st(s).weapon] || null;
   function weaponBlock(s, c, w) {
     if (c.weapons[w[0]]) return { owned: true, text: '이미 가지고 있습니다.' };
@@ -195,8 +206,8 @@
     const w = W[id], c = st(s), block = weaponBlock(s, c, w);
     if (block) return fail(block.text);
     for (const [k, n] of Object.entries(w[5])) F.removeItem(s, k, n);
-    s.gold -= w[4]; c.weapons[id] = s.day; c.weapon = id; F.save(s);
-    return ok(`${w[1]}${josa(w[1], '을', '를')} 만들어 손에 들었습니다. 공격력 +${w[2]} · 가방 위쪽 「무기」에서 바꿔 들 수 있습니다.`);
+    s.gold -= w[4]; c.weapons[id] = s.day; const got = F.receiveItems(s, { [id]: 1 }); F.autoQuick?.(s, id); F.save(s);
+    return ok(`${w[1]}${josa(w[1], '을', '를')} 만들었습니다. 공격력 +${w[2]} · ${got?.text ? '가방이 가득 차 보관함에 넣었습니다' : '단축칸에서 고르면 이 무기로 공격합니다'}.`);
   }
   function equip(s, id) {
     const c = st(s);
@@ -237,16 +248,16 @@
   G.growth.onDefeat = s => { onDefeat(s); if (held(s)?.[7] === 'loot') F.addItem(s, 'fiber', 1); };
   G.weaponBench = (s, icon) => {
     const c = st(s), cur = c.weapon;
-    return `<section class="weapon-bench"><h3>무기 <small>지금 손에 든 것 · ${esc(held(s)?.[1] || '맨손')}</small></h3><div class="wb-list">${WEAPONS.map(w => {
+    return `<section class="weapon-bench"><h3>무기 <small>만든 무기는 가방에 들어갑니다 · 단축칸에서 고르면 그 무기로 공격</small></h3><div class="wb-list">${WEAPONS.map(w => {
       const block = weaponBlock(s, c, w), own = block?.owned, on = cur === w[0];
       const cost = own ? '' : `<small>${benchCost(s, w[4], w[5])}</small>`;
-      const btn = own ? (on ? `<button data-content="weapon:equip:none">내려놓기</button>` : `<button class="primary" data-content="weapon:equip:${w[0]}">손에 들기</button>`)
+      const btn = own ? `<button disabled>만듦</button>`
         : `<button class="primary" data-content="weapon:make:${w[0]}" ${block ? 'disabled' : ''}>${block?.label || '만들기'}</button>`;
       return `<article class="${on ? 'on' : own ? 'own' : block?.locked ? 'locked' : ''}">${icon(w[0])}<div><h4>${w[1]} <em>공격력 +${w[2]}</em></h4><p>${w[6]}</p>${cost}</div>${btn}</article>`;
     }).join('')}</div></section>`;
   };
   G.WEAPONS = WEAPONS;
-  G.addWeapon = w => { if (W[w[0]]) return; WEAPONS.push(w); W[w[0]] = w; };   // combat.js의 새 무기
+  G.addWeapon = w => { if (W[w[0]]) return; WEAPONS.push(w); W[w[0]] = w; asItem(w); };   // combat.js의 새 무기
 })();
 
 /* ================= 목장: 새 동물 · 애정도 ================= */

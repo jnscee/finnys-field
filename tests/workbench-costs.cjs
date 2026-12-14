@@ -68,12 +68,13 @@ for (const [id, level, price, display, materials] of recipes) {
         inventory[key] -= n;
         if (!inventory[key]) delete inventory[key];
       }
+      if (!trap) inventory[id] = 1;   // 만든 무기는 가방에 들어간다
       assert.deepEqual({ ...s.inventory }, inventory);
       assert.equal((trap ? s.content.traps : s.content.weapons)[id], s.day);
-      if (!trap) assert.equal(s.content.weapon, id);
+      if (!trap) assert.equal(s.content.weapon ?? null, null, '만들기만 하고 손에 들지는 않는다(단축칸에서 고른다)');
       assert.equal(snapshot(F.loadSlot('auto')), snapshot(s));
       assert.ok(!render().includes('data-content="' + cmd + '"'));
-      assert.ok(render().includes(trap ? '설치함' : '내려놓기'));
+      assert.ok(render().includes(trap ? '설치함' : '만듦'));
       const after = snapshot(s);
       const again = G.action(s, ...action);
       assert.equal(again.ok, false);

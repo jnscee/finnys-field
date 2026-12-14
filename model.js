@@ -11,7 +11,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
   const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개
   const MATERIAL_STACK = 999;   // 목재·돌·철·식물 섬유 같은 재료는 한 칸에 999개까지
-  const stackSize = id => ITEMS[id]?.starter ? 1 : ITEMS[id]?.type === 'material' ? MATERIAL_STACK : STACK_SIZE;
+  const stackSize = id => ITEMS[id]?.starter || ITEMS[id]?.type === 'weapon' ? 1 : ITEMS[id]?.type === 'material' ? MATERIAL_STACK : STACK_SIZE;
   // 저택 식구와 방문객이 같은 척도를 쓴다. 개인 부탁 한 건은 이틀치 대화.
   const AFFINITY = Object.freeze({
     talk: .5, favor: 1,
