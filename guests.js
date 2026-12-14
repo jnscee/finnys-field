@@ -342,10 +342,11 @@
   // 축제 날에는 방문 손님이 전부 놀러 온다(평소 방문일이 아니어도). 여왕의 집사 둘은 이야기에서 만난 뒤부터.
   const festDay = day => { const d = F.getSeason({ day }); return (G.FESTIVALS || []).some(f => f.season === d.index && f.day === d.day); };
   // 손님은 사흘 머문다: 도착한 날 · 머무는 날 · 떠나는 날. 축제 날에만 오는 손님은 당일치기.
-  const STAY = 3;
+  const STAY = 3, FIRST_VISIT = 4;
   const stayOf = (g, day) => {
-    for (let k = 0; k < STAY; k++) if (day - k >= 1 && g.when.includes(((day - k) % 14 + 14) % 14)) return { k, mode: k === 0 ? 'arrive' : k === STAY - 1 ? 'leave' : 'middle', last: k === STAY - 1 };
-    return festDay(day) ? { k: 0, mode: 'day', last: true } : null;
+    // 첫 사흘(밭일 안내 기간)에는 손님이 오지 않는다: 4일째부터 도착하는 방문만 친다.
+    for (let k = 0; k < STAY; k++) if (day - k >= FIRST_VISIT && g.when.includes(((day - k) % 14 + 14) % 14)) return { k, mode: k === 0 ? 'arrive' : k === STAY - 1 ? 'leave' : 'middle', last: k === STAY - 1 };
+    return day >= FIRST_VISIT && festDay(day) ? { k: 0, mode: 'day', last: true } : null;
   };
   const visitDay = (g, day) => !!stayOf(g, day);
   G.guestVisitDay = (id, day) => !!GUESTS[id] && !GUESTS[id].resident && visitDay(GUESTS[id], day);

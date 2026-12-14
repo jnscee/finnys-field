@@ -84,7 +84,7 @@ function checkTrail(id,start,end,expected,mode) {
     s.minutes=end+30;G.schedule(s);G.advanceArrivals(s);const a=actor(id);assert(a&&roomOf(a)===ROOM(id),id+' not in room at night');
   }
 }
-const stayAt=(days,day)=>[0,1,2].some(k=>day-k>=1&&days.includes((day-k)%14));
+const stayAt=(days,day)=>[0,1,2].some(k=>day-k>=4&&days.includes((day-k)%14));   // 첫 사흘에는 손님이 오지 않는다(4일째부터 도착)
 for (const [id,[days,start,end,...stops]] of Object.entries(visitors)) {
   assert.deepEqual(G.GUESTS[id].when,days);
   assert.deepEqual(G.GUESTS[id].hours,[start,end]);
