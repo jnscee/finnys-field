@@ -17,7 +17,11 @@
     'stage-goods': { cols: 4, rows: 4, items: 'tea_leaf cacao rich_compost grow_fert quality_fert yield_fert rose_honey tulip_honey sunflower_honey horse_hair fertile_egg fertile_duck_egg milk_pail shears animal_brush animal_medicine' },
     'phantom-products': { cols: 5, rows: 5 },
     'combat-goods': { cols: 2, rows: 2, items: 'dark_iron w_shears w_scythe' },
-    'maze-bosses': { cols: 4, rows: 4 }
+    'maze-bosses': { cols: 4, rows: 4 },
+    // 전투 심화(combat-plus.js): 장비·그림자 비단 아이콘, 특수 침입자 4명 × 앞·뒤·왼쪽·오른쪽, 수도원 폐허 돌계단(열림·막힘)
+    'gear-goods': { cols: 4, rows: 2, items: 'shade_silk g_apron g_vest g_coat c_straw c_whet c_bell c_amber' },
+    'maze-foes': { cols: 4, rows: 4 },
+    'maze-stairs': { cols: 2, rows: 1 }
   };
   // 이름 규칙으로 정해지는 슬롯: 생활 동작(life-<인물>-<동작>), 아기 동물(<동물>-baby)
   const slotOf = name => SLOTS[name] || (/^life-[a-z]+-[a-z-]+$/.test(name) ? { cols: 4, rows: 4 } : /^[a-z]+-baby$/.test(name) ? { cols: 4, rows: 3 } : null);
@@ -58,7 +62,7 @@
       G.ART[id] = { file: `${name}.webp`, size: `${sl.cols * 100}% ${sl.rows * 100}%`, pos: `${(i % sl.cols) * 100 / (sl.cols - 1)}% ${Math.floor(i / sl.cols) * 100 / (sl.rows - 1)}%` };
     });
   }
-  const preload = () => { for (const name of ['stage-goods', 'phantom-products', 'combat-goods']) load(name, () => { if (SLOTS[name].items) registerItems(name); repaint(); }); };
+  const preload = () => { for (const name of ['stage-goods', 'phantom-products', 'combat-goods', 'gear-goods']) load(name, () => { if (SLOTS[name].items) registerItems(name); repaint(); }); };
   if (typeof window !== 'undefined') {
     if (document?.readyState === 'loading' && document.addEventListener) document.addEventListener('DOMContentLoaded', preload); else setTimeout(preload, 0);
   }

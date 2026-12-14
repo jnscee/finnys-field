@@ -79,7 +79,7 @@
     const row = g => { const own = !!b.own[g[0]], on = b[g[2]] === g[0];
       const cost = own ? '' : `<small>${window.priceTag(g[3])} · ${Object.entries(g[4]).map(([k, n]) => `<span class="${num(s.inventory[k]) < n ? 'missing' : ''}">${I[k].name} ${num(s.inventory[k])}/${n}</span>`).join(' · ')}</small>`;
       const btn = own ? `<button class="${on ? '' : 'primary'}" data-content="gear:wear:${g[0]}">${on ? '벗기' : '착용'}</button>` : `<button class="primary" data-content="gear:make:${g[0]}" ${s.gold < g[3] || Object.entries(g[4]).some(([k, n]) => num(s.inventory[k]) < n) ? 'disabled' : ''}>만들기</button>`;
-      return `<article class="${on ? 'on' : own ? 'own' : ''}">${icon(I[g[0]] ? g[0] : Object.keys(g[4])[0])}<div><h4>${g[1]} <em>${g[5]}</em></h4><p>${g[2] === 'body' ? '옷' : '장신구'}${on ? ' · 착용 중' : ''}</p>${cost}</div>${btn}</article>`; };
+      return `<article class="${on ? 'on' : own ? 'own' : ''}">${icon(G.ART?.[g[0]] ? g[0] : Object.keys(g[4])[0])}<div><h4>${g[1]} <em>${g[5]}</em></h4><p>${g[2] === 'body' ? '옷' : '장신구'}${on ? ' · 착용 중' : ''}</p>${cost}</div>${btn}</article>`; };
     return (baseBench?.(s, icon) || '') + `<section class="weapon-bench gear-bench"><h3>장비 <small>옷 한 벌과 장신구 하나를 착용합니다 · 그림자 비단은 수도원 폐허의 침입자와 상자에서</small></h3><div class="wb-list">${GEAR.map(row).join('')}</div></section>`;
   };
 

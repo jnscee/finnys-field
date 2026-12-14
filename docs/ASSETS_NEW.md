@@ -43,7 +43,10 @@ keep the original aspect ratio, every object centered in its own cell
 | 10 | `<동물>-baby.webp` | 아기 동물 8종 | 낮음(선택) |
 | 11 | `life-<인물>-<동작>.webp` | 생활 동작 52장 | 보통 |
 | 12 | `combat-goods.webp` | 흑철·새 무기 2종 | 보통 |
-| 13 | `maze-bosses.webp` | 미궁 보스 4명 | 보통 |
+| 13 | `maze-bosses.webp` | 수도원 폐허 보스 4명 | 보통 |
+| 14 | `gear-goods.webp` | 그림자 비단 + 장비 7종 아이콘 | 높음 |
+| 15 | `maze-foes.webp` | 수도원 폐허 특수 침입자 4명 | 높음 |
+| 16 | `maze-stairs.webp` | 수도원 폐허 돌계단(열림·막힘) | 보통 |
 
 ## 1. 새 아이템 아이콘 16종 (2·3·5단계)
 
@@ -535,7 +538,7 @@ keep the original aspect ratio, every object centered in its own cell,
 items in order: a heavy lump of black iron ore with a dull bluish sheen; large iron hedge shears with wooden handles, battle-worn; a long pruning scythe with a curved blade and a wooden shaft
 ```
 
-## 13. 검은 숲 미궁 보스 4명 (전투 확장)
+## 13. 옛 수도원 폐허 보스 4명 (전투 확장)
 
 | 항목 | 값 |
 |---|---|
@@ -571,3 +574,114 @@ keep the original aspect ratio, every object centered in its own cell,
 1024x1024 sheet, 4 columns x 4 rows of 256x256 cells; columns: facing the viewer, back view, facing left, facing right; feet at x=128, y=241, standing height about 230 px,
 rows in order: a burly Victorian smuggler boss with an eyepatch, long dark coat, heavy boots, a short club; a lean dog-fighting ringmaster in a battered top hat and fur collar, holding a chain leash; a tall hooded executioner in a dark monastic robe with a heavy iron mace; an elegant masked leader of a Victorian criminal society in a black frock coat with a black rose on the lapel, holding a cane sword
 ```
+
+## 14. 그림자 비단과 장비 아이콘 8종 (전투 심화)
+
+| 항목 | 값 |
+|---|---|
+| 파일명 | `gear-goods.webp` |
+| 저장 경로 | `assets/gear-goods.webp` |
+| 실제 사용 크기 | 가방·작업대 48px |
+| 권장 원본 해상도 | 512 × 256 (칸 128 × 128, 32 × 32 도트를 4배로) |
+| 스프라이트 시트 구조 | 4열 × 2행 |
+| 애니메이션 프레임 수 | 없음(정지 그림) |
+
+**칸 내용과 순서**
+
+| 칸 | 내용 |
+|---|---|
+| 1 | 그림자 비단 `shade_silk` — a folded bolt of thin black-violet silk cloth with a faint sheen, one corner trailing |
+| 2 | 두꺼운 가죽 앞치마 `g_apron` — a thick brown leather gardener's apron with a front pocket and stitched straps |
+| 3 | 흑철 누빔 조끼 `g_vest` — a dark quilted vest reinforced with small black iron plates and buckles |
+| 4 | 그림자 비단 외투 `g_coat` — a short black-violet silk coat with a high collar and dark iron clasps |
+| 5 | 새 밀짚모자 끈 `c_straw` — a straw hat with a fresh red ribbon cord, seen slightly from above |
+| 6 | 숫돌 주머니 `c_whet` — a small leather pouch with a grey whetstone sticking out |
+| 7 | 방울 달린 장화 `c_bell` — a pair of brown leather boots with a small brass bell tied to the laces |
+| 8 | 호박 부적 `c_amber` — an amber stone charm on a leather cord with a tiny old silver coin |
+
+지금은 재료 그림이나 빈 칸으로 나옵니다. 참고 이미지: `assets/garden-goods.webp`·`assets/combat-goods.webp`.
+
+**영문 이미지 생성 프롬프트**
+
+```
+32x32 pixel art game item icons on a 32x32 grid, each pixel upscaled to a crisp 4x4 square, a 512x256 sheet, 4 columns x 2 rows of 128x128 cells,
+soft pixel-art illustration for a cozy Victorian farming game, thin dark brown outline (#3a2418),
+warm calm muted colors, gentle top-left light, viewed from the front and slightly above,
+same pixel density as the attached reference (do not use oversized chunky pixels),
+fully transparent background, no shadow on the ground, no text, no letters, no UI, no frame lines,
+keep the original aspect ratio, every object centered in its own cell,
+items in order: a folded bolt of thin black-violet silk cloth with a faint sheen; a thick brown leather gardener's apron with a front pocket; a dark quilted vest reinforced with small black iron plates and buckles; a short black-violet silk coat with a high collar and dark iron clasps; a straw hat with a fresh red ribbon cord; a small leather pouch with a grey whetstone sticking out; a pair of brown leather boots with a small brass bell tied to the laces; an amber stone charm on a leather cord with a tiny old silver coin
+```
+
+## 15. 옛 수도원 폐허 특수 침입자 4명 (전투 심화)
+
+| 항목 | 값 |
+|---|---|
+| 파일명 | `maze-foes.webp` |
+| 저장 경로 | `assets/maze-foes.webp` |
+| 실제 사용 크기 | 화면 높이 약 84px(일반 침입자와 비슷) |
+| 권장 원본 해상도 | 1024 × 1024 (칸 256 × 256) |
+| 스프라이트 시트 구조 | 4열 × 4행. 줄 = 침입자(돌팔매꾼·방패잡이·화약꾼·독침잡이), 열 = 앞 · 뒤 · 왼쪽 · 오른쪽 |
+| 애니메이션 프레임 수 | 없음(방향별 정지 그림, 걸을 때는 게임이 살짝 흔듦) |
+
+**칸 내용과 순서**
+
+| 줄 | 침입자 |
+|---|---|
+| 1줄 | 돌팔매꾼 `slinger` — a wiry Victorian ruffian in a flat cap and patched vest, holding a leather sling with a stone, a bag of stones at the hip |
+| 2줄 | 방패잡이 `shield` — a stocky ruffian in a heavy coat crouching behind a large battered wooden door used as a shield, a short cudgel in the other hand |
+| 3줄 | 화약꾼 `bomber` — a nervous thin ruffian with soot on his face carrying a small powder keg with a lit fuse under one arm |
+| 4줄 | 독침잡이 `venom` — a hooded ruffian in a dark green scarf holding a long thin needle-like blade, small glass vials on the belt |
+
+- 발은 칸 아래 가운데(128, 250)에 둡니다. 한눈에 서로 구분되도록 실루엣(새총·방패·화약통·바늘)을 크게 그려 주세요.
+
+참고 이미지: `assets/intruders.webp`·`assets/maze-bosses.webp`. 지금은 일반 침입자 그림 위에 기호(●◆✹▲)만 붙습니다.
+
+**영문 이미지 생성 프롬프트**
+
+```
+pixel art enemy character sheet for a cozy Victorian farming game with light action combat, same style and pixel density as the attached intruder sprites,
+soft pixel-art illustration for a cozy Victorian farming game, thin dark brown outline (#3a2418),
+warm calm muted colors, gentle top-left light, viewed from the front and slightly above,
+same pixel density as the attached reference (do not use oversized chunky pixels),
+fully transparent background, no shadow on the ground, no text, no letters, no UI, no frame lines,
+keep the original aspect ratio, every object centered in its own cell,
+1024x1024 sheet, 4 columns x 4 rows of 256x256 cells; columns: facing the viewer, back view, facing left, facing right; feet at x=128, y=250, standing height about 220 px, each row must have a clearly different silhouette,
+rows in order: a wiry Victorian ruffian in a flat cap and patched vest holding a leather sling with a stone, a bag of stones at the hip; a stocky ruffian in a heavy coat behind a large battered wooden door used as a shield, a short cudgel in the other hand; a nervous thin ruffian with soot on his face carrying a small powder keg with a lit fuse under one arm; a hooded ruffian in a dark green scarf holding a long thin needle-like blade, small glass vials on the belt
+```
+
+## 16. 옛 수도원 폐허 돌계단 (전투 심화)
+
+| 항목 | 값 |
+|---|---|
+| 파일명 | `maze-stairs.webp` |
+| 저장 경로 | `assets/maze-stairs.webp` |
+| 실제 사용 크기 | 화면 너비 약 110px |
+| 권장 원본 해상도 | 512 × 256 (칸 256 × 256) |
+| 스프라이트 시트 구조 | 2열 × 1행 |
+| 애니메이션 프레임 수 | 없음(정지 그림) |
+
+**칸 내용과 순서**
+
+| 칸 | 내용 |
+|---|---|
+| 1 | 열린 돌계단 — a mossy old stone stairwell going down into the ground, ruined monastery stonework, a broken gothic arch stub and a toppled stone cross beside it, dark opening |
+| 2 | 막힌 돌계단 — the same stairwell overgrown and blocked by thick thorny brambles |
+
+- 땅에 놓이는 그림입니다. 계단 입구가 칸 아래쪽 가운데에 오게 그려 주세요. 뒷숲과 깊은 숲 두 곳에 같은 그림을 씁니다.
+
+참고 이미지: `assets/b-garden-atlas.webp`(돌·덤불 화풍). 지금은 코드로 그린 회색 돌 테두리가 나옵니다.
+
+**영문 이미지 생성 프롬프트**
+
+```
+pixel art ground prop for a cozy Victorian farming game, a 512x256 sheet, 2 columns x 1 row of 256x256 cells,
+soft pixel-art illustration for a cozy Victorian farming game, thin dark brown outline (#3a2418),
+warm calm muted colors, gentle top-left light, viewed from the front and slightly above,
+same pixel density as the attached reference (do not use oversized chunky pixels),
+fully transparent background, no shadow on the ground, no text, no letters, no UI, no frame lines,
+keep the original aspect ratio, every object centered in its own cell,
+cell 1: a mossy old stone stairwell descending into the ground among forest grass, ruined monastery stonework, a broken gothic arch stub and a toppled stone cross beside it, dark opening at the bottom center;
+cell 2: the exact same stairwell but overgrown and blocked by thick thorny brambles
+```
+
