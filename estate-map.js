@@ -385,7 +385,7 @@
       <div class="em-location"><button type="button" data-home>내 위치</button><span>${currentName}</span></div>
       <nav aria-label="지도 구역"></nav>
       <div class="em-sheet"></div>
-      <div class="em-footer">${window.GardenTutorial?.touch?.() ? '문이나 계단, 길목 앞에서 <kbd>사용</kbd>을 누르면 이동합니다.' : '문이나 계단, 길목 앞에서 <kbd>우클릭</kbd> 또는 <kbd>X</kbd>로 이동합니다.'}</div>
+      <div class="em-footer">${window.GardenTutorial?.touch?.() ? '문이나 계단, 길목 앞에서 <kbd>사용</kbd>을 누르면 이동합니다.' : '문이나 계단, 길목 앞에서 <kbd>좌클릭</kbd> 또는 <kbd>X</kbd>로 이동합니다.'}</div>
     </section>`;
     const root=host.querySelector('.estate-map');
     if(!root)return;

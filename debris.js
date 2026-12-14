@@ -1,5 +1,5 @@
 /* 정원 청소: 뒤뜰 풀밭에 잡초·돌·잔가지·쓰러진 통나무가 생긴다(스타듀밸리의 잔해처럼).
-   X(우클릭)로 치우면 식물 섬유·돌·목재가 나오고, 밤마다 조금씩 다시 생긴다. */
+   X(좌클릭)로 치우면 식물 섬유·돌·목재가 나오고, 밤마다 조금씩 다시 생긴다. */
 (function () {
   'use strict';
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G) return;
