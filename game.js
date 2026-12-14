@@ -2129,6 +2129,7 @@
       <div><h3>${esc(j.title)}</h3><p>${esc(j.text)}</p>${fromButler?'<span class="note-signature">세바스찬</span>':''}</div></article>`;
   }
   function journalByDay(){
+    window.EstateLife?.tidyJournal?.(S);
     if(!S.journal.length)return '<div class="empty-state">아직 남긴 기록이 없습니다.</div>';
     const groups=new Map();
     for(const entry of S.journal){

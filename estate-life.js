@@ -5,6 +5,8 @@
   const home=s=>s.mapId==='garden'||!!F.MAPS[s.mapId]?.interior;
   const count=s=>Object.keys(plans).filter(id=>s.estate?.[id]).length;
   const favors=s=>window.Household.progress(s).completed;
+  // 일지(피니가 쓴 기록)에 남길 문장. 설명서 같은 말 대신 피니의 말투로.
+  const DIARY={cart:'정원 수레를 들였다. 가방이 꽉 차면 수레가 보관함까지 날라 준다.',pantry:'주방에 공용 찬장을 짰다. 아침마다 식료품 선반에 먹을 게 놓인다.',irrigation:'빗물 저장통을 세웠다. 맑은 아침이면 밭에 물이 저절로 간다.',terrace:'뒤뜰에 다과회 테라스를 꾸몄다. 일주일에 한 번 다과회를 열 수 있다.'};
   const plans={
     cart:{name:'정원 수레',pic:'timber',price:300,cost:{timber:3,fiber:2},
       unlock:s=>s.quests.prepare||F.opened(s),goal:()=> '첫 밭 의뢰 보고',desc:'가방이 가득 차면 수확물과 채집물을 수레가 보관함으로 옮깁니다.'},
@@ -31,7 +33,7 @@
       if(!p.unlock(s))return fail(p.goal(s));
       if(s.gold<p.price||!enough(s,p.cost))return fail('가방의 재료와 예산을 확인하세요.');
       pay(s,p.cost);s.gold-=p.price;e[key]=true;
-      text=p.name+' 설치 완료';record(s,text,p.desc);
+      text=p.name+' 설치 완료';record(s,p.name,DIARY[key]||p.desc);
     }else if(key==='bread'||key==='herb_seed'){
       if(!e.pantry)return fail('공용 찬장을 먼저 설치하세요.');
       e.pantryPick=key;text=`내일 아침부터 ${key==='bread'?'빵 1개':'허브 씨앗 2개'}를 받습니다.`;
@@ -92,5 +94,13 @@
     }).join('')}</div>
 </div>`;
   }
-  window.EstateLife={collect,pantryReady,act,notice,overview};
+  // 예전 세이브의 일지에 남은 설명서 같은 기록을 피니의 말투로 고친다.
+  function tidyJournal(s){
+    for(const e of s.journal||[]){
+      for(const [id,p] of Object.entries(plans))if(e.title===p.name+' 설치 완료'){e.title=p.name;e.text=DIARY[id];}
+      if(/시식을 마쳤습니다/.test(e.text||''))e.text=e.title+' 시식회를 열었다. 바르도 씨가 순찰용 도시락을 싸 주었다.';
+      if(/^(닭장|외양간) 완성$/.test(e.title||'')&&/기릅니다/.test(e.text||''))e.text=e.title.replace(' 완성','')+(e.title.startsWith('닭장')?'을':'을')+' 지었다. 뒤뜰 남동쪽 목장에 있다.';
+    }
+  }
+  window.EstateLife={collect,pantryReady,act,notice,overview,tidyJournal};
 })();

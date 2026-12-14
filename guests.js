@@ -667,7 +667,7 @@
       const done = i < sg.stage, cur = i === sg.stage, who = ALL_NAMES[ch.who], g = GUESTS[ch.who];
       if (!done && !cur) return '';   // 다음 장은 미리 보여 주지 않는다
       return `<div class="list-card ${done ? 'completed' : ''}"><div class="row"><h3>${i + 2}장 · ${ch.title}</h3><span class="tag ${done ? 'complete' : ''}">${done ? '완료' : sagaReady(s, ch) ? '보고 가능' : '진행 중'}</span></div>
-        <p>${done ? esc(ch.memory) : esc(ch.goal)}</p>${cur ? `<p class="progress-copy">${ch.from && s.day < ch.from ? `${sagaDate(ch.from)}부터 이어집니다<br>` : ''}${ch.hint ? `조건 · ${ch.hint} ${ch.need(s) ? '✓' : ''}<br>` : ''}${who}${g && !g.resident ? ` · 방문일 ${visitDays(g)} ${Math.floor(g.hours[0] / 60)}시~${Math.floor(g.hours[1] / 60)}시` : ''}${ch.primes ? `<br>특상품 ${Math.min(ch.primes, primeCount(s))}/${ch.primes}` : ''}</p>` : ''}</div>`;
+        ${done ? `<p>${esc(ch.memory)}</p>` : ''}</div>`;
     }).join('');
     const people = Object.entries(GUESTS).filter(([id]) => !F.NPC_NAMES[id]).map(([id, g]) => { const st = gstate(s, id), known = st.met;
       return `<div class="list-card"><div class="row"><h3>${known ? g.name : '？？？'} <small>${known ? g.role : ''}</small></h3><span class="tag">${g.resident ? '저택에 삶' : visitDays(g)}${id === 'lizzy' ? ' · 숙박' : ''}</span></div>

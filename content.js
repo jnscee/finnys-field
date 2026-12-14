@@ -1034,7 +1034,7 @@
       if (s.gold < b.price || !has(s, b.cost)) return fail(`${coin(b.price)} · ${costText(b.cost)}${josa(costText(b.cost), '이', '가')} 필요합니다.`);
       s.gold -= b.price; spend(s, b.cost); r[arg] = s.day; syncRanchMap(r);
       if (s.mapId === 'garden' && !F.canStand('garden', s.player.x, s.player.y)) { s.player.x = SITES[arg].door[0] * T; s.player.y = (SITES[arg].door[1] + .6) * T; }
-      remember(s, `${b.name} 완성`, `${b.desc} 뒤뜰 남동쪽 목장에 있다.`); F.save(s);
+      remember(s, `${b.name} 완성`, `${b.name}${josa(b.name, '을', '를')} 지었다. 뒤뜰 남동쪽 목장에 있다.`); F.save(s);
       return ok(`${b.name}${josa(b.name, '을', '를')} 지었습니다.`);
     }
     if (key === 'buy') {

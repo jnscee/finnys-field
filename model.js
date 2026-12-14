@@ -1774,7 +1774,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const text=st.menu.name+' 시식을 마쳤습니다. 바르도 '+AFFINITY.text(gain)+' · 순찰용 도시락 1개.'+
       (st.served===0?' 주방에서 감자와 허브로 도시락을 만드는 조리법을 배웠습니다.':'')+
       (reward.text?' '+reward.text:'');
-    s.journal.unshift({day:s.day,title:st.menu.name,text});
+    // 일지는 피니가 쓴 글: 보상 수치 대신 있었던 일만
+    s.journal.unshift({day:s.day,title:st.menu.name,text:st.menu.name+' 시식회를 열었다. 바르도 씨가 순찰용 도시락을 싸 주었다.'+(st.served===0?' 감자와 허브로 도시락 만드는 법도 배웠다.':'')});
     s.journal=s.journal.slice(0,30);
     return text;
   }

@@ -689,7 +689,7 @@
       if (npc === 'ciel' && season(s).year > c.audit.year) out.push({ title: `연간 정원 감사 · ${c.audit.year}년째`, start: () => {
         const year = c.audit.year, r = auditScore(s, year), a = AUDIT[r.grade];
         c.audit.year = season(s).year; c.audit.base = { earned: num(s.stats.earned) }; c.audit['grade' + year] = r.grade; s.gold += a[0];
-        say(s, `${year}년째 정원 감사 · ${r.grade}등급`, `${r.parts.map(p => `${p[0]} ${p[1]}`).join(', ')} · 합계 ${r.total}점`); F.save(s);
+        say(s, `${year}년째 정원 감사`, `도련님께 ${year}년째 정원 감사를 받았다. ${r.grade}등급이었다.`); F.save(s);
         return ok(`${year}년째 정원 감사 ${r.grade}등급(${r.total}점) · 상여금 ${coin(a[0])}`, { sceneTitle: '연간 정원 감사', lines: ['피니안. 한 해가 지났어. 정원 장부를 감사한 결과를 말해 줄게.', a[1], a[2], '피니안|네, 도련님! 내년에는 더 많이 기를게요!'] });
       } });
       const b4 = BOND4[npc];
