@@ -45,20 +45,20 @@
       '잘하셨습니다. 그럼 이쪽으로 와서 ' + control('저를 우클릭해 보세요.', '저를 향해 ‘사용’을 눌러 보세요.') + ' 오늘 하신 일을 장부에 적어 두겠습니다.',
       '의뢰 목록에서 ‘밭 준비’를 열고 ‘완료 보고하기’를 고르세요. 다음에 쓸 씨앗도 챙겨 드리겠습니다.'
     ],
-    // 하루에 하나씩: 2일째 물품 창고, 3일째 출하 상자, 4일째 응접실 꽃 부탁(장미 화단 자리는 첫날 보고 때 이미 알려 준다). 끝에 다음 날 배울 것을 예고한다.
+    // 첫 보고와 함께 창고까지 안내하고, 다음 두 날에 출하와 꽃 부탁을 마친다.
     shop: s => [
-      '피니, 밭 남쪽 농기구 작업대 옆, 여기가 물품 창고입니다. 씨앗은 여기서 삽니다. 창고 앞에서 ' + control('X를', '‘사용’을') + ' 누르세요.',
+      '씨앗은 밭 남쪽 작업대 옆 물품 창고에서 삽니다. 창고 앞에서 ' + control('X를', '‘사용’을') + ' 누르세요.',
       `지금 정원 예산은 ${coin(number(s.gold))}입니다. 첫 납품할 순무가 모자랄 것 같으면 조금 더 심어 두세요. 산 물건은 ${control('E를 눌러 가방에서', '수첩을 열어 가방에서')} 볼 수 있습니다.`,
-      '내일은 다 자란 작물을 파는 출하 상자 쓰는 법을 알려 드리지요.'
+      '씨앗은 계절마다 바뀝니다. 봉투에 적힌 수확 시기도 확인하세요.'
     ],
     shipping: s => [
       '피니, 밭 오른쪽의 출하 상자가 보이시지요? 팔 물건을 여기에 넣어 두면 다음 날 아침에 대금이 정원 예산에 들어옵니다.',
       s.quests?.firstHarvest ? '납품할 몫은 따로 챙겨 두셨겠지요? 나머지만 상자에 넣으세요.' : '첫 납품에 쓸 순무 세 개는 제게 가져오세요. 상자에는 남은 것만 넣으시면 됩니다.',
-      '내일은 응접실에 쓸 꽃을 부탁드리겠습니다.'
+      s.day < 3 ? '내일은 응접실에 쓸 꽃을 부탁드리겠습니다.' : '다음은 응접실에 쓸 꽃입니다.'
     ],
     bed: s => [
       '피니, 오늘 일은 여기까지입니다. 해가 지면 저택 3층 사용인실 침대에서 쉬세요. 물 준 순무는 밤사이 자랍니다.',
-      '내일 아침에는 물품 창고에서 씨앗 사는 법을 알려 드리지요.'
+      '내일은 출하 상자 쓰는 법을 알려 드리겠습니다.'
     ],
     orchard: s => [
       s.flags?.orchardUnlocked ? '피니, 남쪽 과수원에 여섯 자리를 마련해 두었습니다. 사과나무와 배나무 중 마음에 드는 묘목을 심어도 됩니다.' : '피니, 새 일에 조금 더 익숙해지면 남쪽 과수원도 맡기겠습니다. 목재와 돌을 모아 오시면 여섯 자리를 마련해 두지요. 그동안 심을 묘목도 골라 두세요.',
@@ -66,15 +66,17 @@
       '어느 자리에 어떤 나무를 심을지는 피니에게 맡기겠습니다. ' + control('나무 자리를 우클릭하면', '나무 자리 앞에서 ‘사용’을 누르면') + ' 묘목을 고를 수 있습니다. 열매를 거둘 때도 마찬가지입니다.'
     ],
     report: () => [],
-    morning: () => [],   // 2일째 아침 안내는 없다. 뒤뜰에 나오면 이야기(일터 안내)로 바로 이어진다.
+    morning: () => [],
     flowers: () => [
       '피니, 응접실 꽃병이 비어 있습니다. 화단의 장미가 피면 세 송이만 가져와 주시겠습니까? 의뢰로 적어 두지요.',
-      '제가 알려 드릴 기본은 여기까지입니다.',
-      '다른 사람들에게도 잘 배우고 있죠? 직장 동료들과 원만한 관계를 유지하는 것도 중요합니다.'
+      '이제 밭은 피니에게 맡겨도 되겠군요.',
+      '피니안|다음에 오시면 제가 기른 장미부터 보여 드릴게요!',
+      '그럼 저는 이만 도련님을 모시러 가 보겠습니다.',
+      '피니안|네! 다녀오세요, 세바스찬 씨!'
     ],
     // 2일째부터 사용인들이 저마다 맡은 일을 알려 준다. 그 사람에게 말을 걸면 듣는다.
     tools: () => [
-      '어이, 피니. 잠깐 와 봐. 세바스찬이 너한테 농기구 손보는 법 좀 알려 주라고 해서.',
+      '피니, 연장 좀 보자. 자루가 또 손바닥에 쓸리지? 마침 작업대를 손봐 놨어.',
       '피니안|농기구도 고칠 수 있어요?',
       '그럼! 뒤뜰 정원에 있는 농기구 작업대에서 ‘도구 개량’을 골라 봐.',
       '괭이에는 목재랑 철이, 물뿌리개에는 철이랑 식물 섬유가 필요해. 돈도 좀 들지.',
@@ -114,21 +116,26 @@
   }
 
   // 이 날 이전에는 그 안내를 하지 않는다(그 사이 창을 열면 그냥 열린다).
-  // 타나카의 낚시는 세바스찬이 4일째에 "타나카 씨께 여쭤보라"고 한 뒤 바로 들을 수 있다(늦어도 6일째).
-  const LESSON_DAY = { shop: 2, shipping: 3, flowers: 4, morning: 2, fishing: 2, tools: 3, ranch: 4 };
+  const LESSON_DAY = { shop: 1, shipping: 2, flowers: 3, morning: 2, fishing: 2, tools: 3, ranch: 4 };
   const NPC_ORDER = ['fishing', 'tools', 'ranch'];
   const DAY_ORDER = ['shop', 'shipping', 'flowers'];
   function explain(s, id) {
     const tutorial = enabled(s);
     if (!tutorial || !Object.hasOwn(lessons, id) || hasSeen(tutorial, id)) return null;
     if (number(s.day) < (LESSON_DAY[id] || 0)) return null;
+    if (DAY_ORDER.includes(id) && id !== nextGuide(s)) return null;
+    if (id === 'bed' && s.day !== 1) return null;
+    if ((DAY_ORDER.includes(id) || id === 'bed') && !s.quests?.prepare) return null;
     const lines = lessons[id](s);
     markSeen(tutorial, id);
     return lines;
   }
 
-  // 하루에 하나만: 오늘 이미 날짜별 안내를 했으면 내일로 미룬다.
-  const lastDay = (tutorial, s) => number(tutorial.lessonDay) === number(s.day);
+  // 구버전의 lessonDay는 이전 일정이므로 참조하지 않는다. 본 안내는 반복하지 않는다.
+  const guiding = s => !!enabled(s) && !hasSeen(s.tutorial, 'flowers');
+  const inGarden = s => number(s.day) <= 3 && (guiding(s) || (s.day === 1 && !s.flags?.introSeen && !s.tutorial));
+  const nextGuide = s => guiding(s) && DAY_ORDER.find(k => !hasSeen(s.tutorial, k));
+  const shopTourDue = s => s.day === 1 && s.mapId === 'garden' && s.quests?.prepare && nextGuide(s) === 'shop';
   function intro(s) { return explain(s, 'intro'); }
 
   const stages = [
@@ -148,16 +155,10 @@
       if (number(s.stats?.[stage.after]) < 3) return null;
       return { id: stage.id, lines: explain(s, stage.id) };
     }
-    // 첫 보고를 마치면 잠자리 안내(내일 예고 포함)를 뒤뜰에서 듣는다.
-    if (s.quests?.prepare && !hasSeen(tutorial, 'bed')) return { id: 'bed', lines: explain(s, 'bed') };
-    // 2일째부터 하루에 하나씩, 뒤뜰에 있을 때 세바스찬이 먼저 알려 준다(밤에는 하지 않는다).
-    if (s.quests?.prepare && number(s.minutes) < 1080) {
-      const id = DAY_ORDER.find(k => !hasSeen(tutorial, k));
-      const afterTour = id !== 'shop' || !!s.content?.tale?.seen?.week2;
-      if (id && afterTour && number(s.day) >= LESSON_DAY[id] && DAY_ORDER.slice(0, DAY_ORDER.indexOf(id)).every(k => hasSeen(tutorial, k)) && !lastDay(tutorial, s)) {
-        const lines = explain(s, id); if (lines) { tutorial.lessonDay = number(s.day); return { id, lines }; }
-      }
-    }
+    if (!s.quests?.prepare || !guiding(s)) return null;
+    const id = nextGuide(s);
+    if (id && number(s.day) >= LESSON_DAY[id]) return { id, lines: explain(s, id) };
+    if (s.day === 1 && !hasSeen(tutorial, 'bed')) return { id: 'bed', lines: explain(s, 'bed') };
     return null;
   }
 
@@ -188,9 +189,9 @@
   const WHO = { tools: ['바르도'], fishing: ['타나카 씨'], ranch: ['스네이크'] };
   function upcoming(s) {
     const tutorial = enabled(s); if (!tutorial || !s.quests?.prepare) return '';
-    const id = DAY_ORDER.find(k => !hasSeen(tutorial, k));
+    const id = nextGuide(s);
     if (id) {
-      const today = number(s.day) >= LESSON_DAY[id] && !lastDay(tutorial, s);
+      const today = number(s.day) >= LESSON_DAY[id];
       if (id === 'flowers') return today ? '오늘은 세바스찬이 뒤뜰에서 응접실 꽃을 부탁합니다.' : '내일은 세바스찬이 응접실 꽃을 부탁합니다.';
       return today ? `오늘은 세바스찬이 뒤뜰에서 ${TOPIC[id]}을 알려 줍니다.` : `내일은 세바스찬이 ${TOPIC[id]}을 알려 줍니다.`;
     }
@@ -225,15 +226,15 @@
       if (s.day===1 || s.minutes>=1080) return step('오늘 물 주기 끝','밤이 되면 저택 3층 피니의 침대에서 쉬세요. 순무는 밤사이 자랍니다.');
     }
     const plan=[
-      null, ['첫날 마무리','저택 3층 피니의 침대에서 하루를 마무리하세요.'],
-      ['물품 창고','뒤뜰에서 세바스찬을 만나세요. 밭 남쪽 창고에서 씨앗을 살 수 있습니다.'],
+      null, ['첫날 마무리','씨앗은 밭 남쪽 물품 창고에서 살 수 있습니다. 밤에는 저택 3층 피니의 침대에서 쉬세요.'],
       ['출하 상자','납품용 순무 세 개를 따로 두고, 팔 작물은 밭 오른쪽 상자에 넣으세요.'],
-      ['응접실 꽃','세바스찬에게 응접실 꽃 부탁을 듣고, 타나카 씨에게 낚시를 배워 보세요.'],
+      ['응접실 꽃','화단에서 장미 세 송이를 길러 세바스찬에게 가져다주세요. 위치는 지도에서 확인하세요.'],
+      ['목장 둘러보기','스네이크에게 말을 걸어 목장 일을 배워 보세요.'],
       ['주방 둘러보기','주방에서 수확한 작물로 요리해 보세요. 수첩에 레시피가 있습니다.'],
       ['뒷숲 준비','음식을 챙기고 뒷숲에서 목재와 철을 모아 보세요.'],
       ['첫 주 마무리','뒤뜰에서 첫 주 이야기를 보고 수첩에서 다음 의뢰를 확인하세요.']
     ];
     return step(...plan[s.day]);
   }
-  window.GardenTutorial = { touch, firstWeek, start, intro, opening:()=>lessons.intro(), poll, explain, upcoming, lessonFor, npcLessonDue, lessonSeen, NIGHT_LINE };
+  window.GardenTutorial = { touch, firstWeek, start, intro, guiding, inGarden, shopTourDue, opening:()=>lessons.intro(), poll, explain, upcoming, lessonFor, npcLessonDue, lessonSeen, NIGHT_LINE };
 })();

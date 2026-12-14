@@ -82,7 +82,7 @@
     { id: 'tanaka_tea', from: '타나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 20, gift: { tea: 2 },
       body: '호호호. 좋은 찻잎이 들어와서 조금 나눕니다. 일하다가 쉴 때 드시지요.' },
     { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 20, gold: 144,
-      body: '지난주 장부는 봤어. 나쁘지 않았어. 예산을 조금 얹어 둔다. 낭비하지 마.' },
+      body: '지난주 장부를 봤어. 잘했어, 피니. 예산을 조금 더 넣어 뒀으니 확인해 봐.' },
     { id: 'lizzy_violet', from: '엘리자베스', title: '꽃 답례', when: s => grel(s, 'lizzy') >= 12, gift: { violet: 2 },
       body: '피니! 지난번 꽃 정말 고마웠어! 시엘 방에도 하나 꽂아 뒀어. 답례로 제비꽃을 보낼게. 귀여운 화단으로 만들어 줘!' },
     { id: 'soma_bun', from: '소마', title: '왕자의 하사품', when: s => grel(s, 'soma') >= 12, gift: { curry_bun: 1 },
@@ -90,7 +90,7 @@
     { id: 'tanaka_book', from: '타나카', title: '두꺼워진 도감', when: s => count(s) >= 20, gift: { fertilizer: 3 },
       body: '호호호. 피니 군의 도감이 꽤 두꺼워졌군요. 옛 정원사가 쓰던 퇴비를 조금 드리지요.' },
     { id: 'ciel_ending', from: '시엘', title: '가든파티 건', when: s => !!ensure(s).saga?.ended, gold: 480,
-      body: '가든파티 건은 끝났어. 인증서는 서재에 걸어 뒀다. ……상여금이다. 밭에 써.' },
+      body: '가든파티 건은 끝났어. 인증서는 서재에 걸어 뒀다. 상여금을 보냈으니 밭에 쓰도록 해.' },
   ];
   // 계절이 바뀌는 날마다 세바스찬이 보내는 편지(해마다 계절마다 한 통).
   const seasonLetter = s => { const d = season(s); return { id: `seb_season_${d.year}_${d.index}`, from: '세바스찬', title: `${d.name}의 밭`, gold: 72,

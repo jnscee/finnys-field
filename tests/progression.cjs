@@ -149,3 +149,40 @@ for (const [available,rp,minutes,expect] of [[5,40,480,5],[3,40,480,3],[5,7,480,
   assert.deepEqual([saved.selectedSeed,saved.selectedFood,...saved.quickSlots],Array(6).fill(null));
 }
 console.log('progression: chapter gates, affinity, first week, party, batch cooking, harvest and hotbar passed');
+
+// 첫 사흘의 세바스찬 안내와 다른 사용인의 수업은 서로의 순서를 막지 않는다.
+{
+  const t=GardenTutorial, tale=GardenTale;
+  const first=()=>{const s=F.newGame();G.ensure(s);s.mapId='garden';s.minutes=600;
+    assert(t.start(s));s.flags.introSeen=true;t.intro(s);s.quests.prepare=true;return s;};
+  for(const touch of [false,true]){
+    window.matchMedia=()=>({matches:touch});
+    const s=first();
+    assert(t.inGarden(s));assert(t.shopTourDue(s));assert(!t.explain(s,'shipping'));
+    const shop=t.poll(s);assert.equal(shop.id,'shop');assert.match(shop.lines[0],/물품 창고/);
+    assert.match(shop.lines[0],touch?/사용/:/X/);assert(!t.shopTourDue(s));
+    assert.equal(t.poll(s).id,'bed');assert.equal(t.poll(s),null);assert.match(t.upcoming(s),/내일.*출하/);
+    assert.equal(tale.poll(s)?.id?.startsWith('week')||false,false);
+    s.day=2;s.tutorial.lessonDay=2;
+    assert.equal(t.poll(s).id,'shipping');assert.equal(t.poll(s),null);
+    assert.equal(t.lessonFor(s,'tanaka').id,'fishing');assert.match(t.upcoming(s),/내일.*꽃/);
+    assert(!F.getQuestStatus(s,'receptionFlowers').active);
+    s.day=3;
+    assert(t.inGarden(s));G.schedule(s);
+    assert(F.MAPS.garden.objects.some(o=>o.id==='sebastian'));
+    const flowers=t.poll(s);assert.equal(flowers.id,'flowers');assert.match(flowers.lines.join(' '),/도련님을 모시러/);
+    assert(F.getQuestStatus(s,'receptionFlowers').active);assert.equal(t.poll(s),null);
+    assert(!t.inGarden(s));G.schedule(s);assert(!F.MAPS.garden.objects.some(o=>o.id==='sebastian'));
+    assert.equal(t.lessonFor(s,'bard').id,'tools');
+    s.day=4;assert.equal(t.poll(s),null);assert.equal(t.lessonFor(s,'snake').id,'ranch');
+    for(const id of ['week2','week3','week4'])assert.equal(tale.start(s,id,false),null);
+    for(const d of [5,6,7]){s.day=d;const id='week'+d;const scene=tale.start(s,id,false);assert(scene,id);
+      assert(scene.lines.every(l=>l.speaker!=='sebastian'));
+      tale.finish(s,id);const once=s.gold;tale.finish(s,id);assert.equal(s.gold,once);}
+  }
+  window.matchMedia=()=>({matches:false});
+  const s=first();s.day=3;s.tutorial={enabled:true,seen:{shop:true,bed:true},lessonDay:3};
+  assert.equal(t.poll(s).id,'shipping');assert.equal(t.poll(s).id,'flowers');assert(!t.poll(s));
+  const skipped=first();skipped.tutorial.enabled=false;assert(!t.poll(skipped));assert(!t.inGarden(skipped));
+  assert(!tale.start(skipped,'week2',false));assert(!tale.poll(skipped)?.id.startsWith('week'));
+}
