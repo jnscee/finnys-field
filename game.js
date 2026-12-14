@@ -3425,22 +3425,51 @@
   // ── 사람들의 길찾기 ──
   let npcWhere={};
   // 타일 격자에서 너비 우선으로 길을 찾는다. 길이 없으면 곧장 가는 한 구간만 돌려준다.
-  function npcTravel(from,to,retry=false){
+  // 사람마다 다른 길로: 다른 사람이 지금 걷는(또는 방금 정한) 길과 서 있는 자리 근처는 비용을 높이고,
+  // 사람마다 고르는 길 취향(몇 칸 묶음마다 다른 작은 비용)을 더해 모두가 한 통로로만 몰리지 않게 한다.
+  class MinHeap{constructor(){this.a=[];}get size(){return this.a.length;}
+    push(p,v){const a=this.a;a.push([p,v]);let i=a.length-1;while(i){const j=(i-1)>>1;if(a[j][0]<=a[i][0])break;[a[i],a[j]]=[a[j],a[i]];i=j;}}
+    pop(){const a=this.a,top=a[0],last=a.pop();if(a.length){a[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<a.length&&a[l][0]<a[m][0])m=l;if(r<a.length&&a[r][0]<a[m][0])m=r;if(m===i)break;[a[i],a[m]]=[a[m],a[i]];i=m;}}return top;}}
+  let laneLog=[];
+  function laneCost(who,size){
+    const now=performance.now();laneLog=laneLog.filter(e=>now-e.t<20000&&e.map===S.mapId);
+    const hot=new Map(),mark=(x,y,w)=>{const cx=Math.floor(x/size),cy=Math.floor(y/size);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const k=(cy+j)*4096+(cx+i);hot.set(k,Math.max(hot.get(k)||0,w));}};
+    const trace=(pts,w)=>{for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(size/2))||1;for(let k=0;k<=n;k++)mark(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n,w);}};
+    for(const n of npcs){if(n.id===who||n.gone)continue;
+      if(n.travel?.path&&!n.travel.jump)trace([n,...n.travel.path.slice(n.travel.i)],3);else mark(n.x,n.y,6);}
+    for(const e of laneLog)if(e.who!==who&&!npcs.some(n=>n.id===e.who&&n.travel))trace(e.path,3);
+    let h=7;for(const ch of String(who||''))h=(h*31+ch.charCodeAt(0))|0;
+    const pref=(x,y)=>{let v=(Math.floor(x/(size*5))*73856093^Math.floor(y/(size*5))*19349663^h)>>>0;v=Math.imul(v^v>>>15,2246822507)>>>0;return ((v>>>7)%4)*.5;};
+    return (x,y)=>(hot.get(Math.floor(y/size)*4096+Math.floor(x/size))||0)+(who?pref(x,y):0);
+  }
+  function npcTravel(from,to,retry=false,who=from?.id){
+    const res=npcTravelRaw(from,to,retry,who);
+    // 칸 단위로 꺾인 길을 펴 준다: 앞쪽 꺾이는 곳까지 막힘 없이 곧게 갈 수 있으면 사이 꺾임을 뺀다.
+    if(res?.path?.length>2&&!res.jump){const r=res.outdoors?10:9,see=(a,b)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/6);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(!F.canStand(S.mapId,x,y,r)||npcPlotBlocked(x,y))return false;}return true;};
+      const pts=[{x:from.x,y:from.y},...res.path],out=[];let i=0;
+      while(i<pts.length-1){let j=Math.min(pts.length-1,i+8);while(j>i+1&&!see(pts[i],pts[j]))j--;out.push(pts[j]);i=j;}
+      res.path=out;}
+    if(who&&res?.path&&!res.jump)laneLog=laneLog.filter(e=>e.who!==who).concat({who,map:S.mapId,t:performance.now(),path:[{x:from.x,y:from.y},...res.path]});
+    return res;
+  }
+  function npcTravelRaw(from,to,retry,who){
     if(S.mapId==='garden'||S.mapId==='forecourt')
-      {to=offPlot(to);return {path:F.outdoorPath(S.mapId,from,to,{avoid:true,block:npcPlotBlocked}),i:0,stuck:0,outdoors:true,end:{x:to.x,y:to.y}};}
+      {to=offPlot(to);return {path:F.outdoorPath(S.mapId,from,to,{avoid:true,block:npcPlotBlocked,cost:laneCost(who,T/3)}),i:0,stuck:0,outdoors:true,end:{x:to.x,y:to.y}};}
     // 반 칸(24px) 단위로 찾는다: 저택의 좁은 문(한 칸보다 좁거나 칸 경계에 걸친 문)도 지나갈 수 있게.
     const m=map(),S2=T/2,W=m.w*2,H=m.h*2,key=(x,y)=>y*W+x,cx=v=>Math.max(0,Math.min(W-1,Math.floor(v/S2))),cy=v=>Math.max(0,Math.min(H-1,Math.floor(v/S2)));
     const sx=cx(from.x),sy=cy(from.y),tx=cx(to.x),ty=cy(to.y),open=(x,y)=>(x===tx&&y===ty)||(x===sx&&y===sy)||(F.canStand(S.mapId,(x+.5)*S2,(y+.5)*S2,9)&&!npcPlotBlocked((x+.5)*S2,(y+.5)*S2));
-    const prev=new Map([[key(sx,sy),-1]]),queue=[[sx,sy]];let found=false;
-    for(let i=0;i<queue.length&&i<30000;i++){const [x,y]=queue[i];if(x===tx&&y===ty){found=true;break;}
-      for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ax,ny=y+ay;if(nx<0||ny<0||nx>=W||ny>=H||prev.has(key(nx,ny))||!open(nx,ny))continue;prev.set(key(nx,ny),key(x,y));queue.push([nx,ny]);}}
+    // 가장 싼 길(칸마다 1 + 다른 사람 길·취향 비용)을 찾는다.
+    const extra=laneCost(who,S2),hx=k=>Math.abs(k%W-tx)+Math.abs(Math.floor(k/W)-ty),prev=new Map([[key(sx,sy),-1]]),dist=new Map([[key(sx,sy),0]]),heap=new MinHeap();heap.push(hx(key(sx,sy)),key(sx,sy));let found=false;
+    for(let guard=0;heap.size&&guard<60000;guard++){const [f,k]=heap.pop(),d=dist.get(k);if(f>d+hx(k)+1e-9)continue;const x=k%W,y=Math.floor(k/W);if(x===tx&&y===ty){found=true;break;}
+      for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ax,ny=y+ay;if(nx<0||ny<0||nx>=W||ny>=H||!open(nx,ny))continue;const nk=key(nx,ny),nd=d+1+extra((nx+.5)*S2,(ny+.5)*S2);
+        if(dist.has(nk)&&dist.get(nk)<=nd)continue;dist.set(nk,nd);prev.set(nk,k);heap.push(nd+hx(nk),nk);}}
     const path=[];
     if(found){let k=key(tx,ty);const cells=[];while(k!==-1&&k!==key(sx,sy)){cells.unshift({x:(k%W+.5)*S2,y:(Math.floor(k/W)+.5)*S2});k=prev.get(k);}cells.pop();
       // 같은 방향으로 이어지는 칸은 꺾이는 곳만 남겨 걸음이 부드럽게.
       for(let i=0;i<cells.length;i++){const a=cells[i-1],b=cells[i],c=cells[i+1];if(!a||!c||Math.sign(b.x-a.x)!==Math.sign(c.x-b.x)||Math.sign(b.y-a.y)!==Math.sign(c.y-b.y))path.push(b);}}
     else{
       // 길이 없으면(출발점이나 도착점이 가구에 걸림) 가까운 바닥에서 다시 찾는다. 그래도 없으면 벽을 뚫고 걷지 않고 조용히 자리를 옮긴다.
-      if(!retry){const a=F.nearestStand?.(S.mapId,from.x,from.y),b=F.nearestStand?.(S.mapId,to.x,to.y);if(a&&b&&(Math.hypot(a.x-from.x,a.y-from.y)>1||Math.hypot(b.x-to.x,b.y-to.y)>1)){const r=npcTravel(a,b,true);if(!r.jump){r.path.unshift({x:a.x,y:a.y});r.path.push({x:to.x,y:to.y});return r;}}}
+      if(!retry){const a=F.nearestStand?.(S.mapId,from.x,from.y),b=F.nearestStand?.(S.mapId,to.x,to.y);if(a&&b&&(Math.hypot(a.x-from.x,a.y-from.y)>1||Math.hypot(b.x-to.x,b.y-to.y)>1)){const r=npcTravel(a,b,true,who);if(!r.jump){r.path.unshift({x:a.x,y:a.y});r.path.push({x:to.x,y:to.y});return r;}}}
       return {path:[{x:to.x,y:to.y}],i:0,stuck:0,jump:true};
     }
     path.push({x:to.x,y:to.y});
@@ -3506,10 +3535,10 @@
         }
         if(old&&!old.arrival&&!o.arrival)return {...base,x:old.x,y:old.y,face:old.face,walkTime:old.walkTime||0,travel:npcTravel(old,spot)};
         const from=!old&&!o.arrival&&npcWhere[o.id]&&npcWhere[o.id]!==S.mapId?portalToward(npcWhere[o.id]):null;
-        if(from){const who={...base,x:from.x,y:from.y,face:'down',walkTime:0,travel:npcTravel(from,spot)},hops=portalHops(npcWhere[o.id]);if(hops>1){npcPending=npcPending.filter(p=>p.n.id!==o.id).concat({n:who,wait:(hops-1)*7});return null;}return who;}
+        if(from){const who={...base,x:from.x,y:from.y,face:'down',walkTime:0,travel:npcTravel(from,spot,false,o.id)},hops=portalHops(npcWhere[o.id]);if(hops>1){npcPending=npcPending.filter(p=>p.n.id!==o.id).concat({n:who,wait:(hops-1)*7});return null;}return who;}
         // 어디서 오는지 모를 때도 방 안에 갑자기 나타나지 않게: 가장 가까운 문·계단에서 걸어 들어온다.
         if(!old&&!o.arrival){let best=null,bd=1e9;for(const p of map().portals||[]){const px=(p.x+p.w/2)*T,py=(p.y+p.h/2)*T,d=Math.hypot(px-spot.x,py-spot.y);if(d<bd){bd=d;best={x:px,y:py};}}
-          if(best&&bd>T*1.5){const tr=npcTravel(best,spot);if(tr)return {...base,x:best.x,y:best.y,face:'down',walkTime:0,travel:tr};}}
+          if(best&&bd>T*1.5){const tr=npcTravel(best,spot,false,o.id);if(tr)return {...base,x:best.x,y:best.y,face:'down',walkTime:0,travel:tr};}}
         return {...base,x:spot.x,y:spot.y,face:o.faceTo||'down',walkTime:0};
       });
       for(const old of before){
@@ -4304,7 +4333,7 @@
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    window.GardenScene={reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},get renderer(){return renderer;},state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,peopleHere,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};watchDisplay();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
+    window.GardenScene={npcRoute:(a,b,who)=>npcTravel(a,b,false,who),reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},get renderer(){return renderer;},state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,peopleHere,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};watchDisplay();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');
   }

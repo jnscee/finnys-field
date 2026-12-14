@@ -2156,6 +2156,28 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       if(clear(from,point(k))){prev[k]=-1;queue.push(k);}
     }
     let best=-1,dist=Infinity,found=false;
+    const cost=opts?.cost;
+    if(cost){
+      // 사람마다 다른 길: 칸마다 비용(1 + 다른 사람 길·취향)을 더한 가장 싼 길. 칸 묶음 정렬은 간단한 이진 힙.
+      const g=new Float64Array(W*H).fill(Infinity),h=[],push=(d,k)=>{h.push([d,k]);let i=h.length-1;while(i){const j=(i-1)>>1;if(h[j][0]<=h[i][0])break;[h[i],h[j]]=[h[j],h[i]];i=j;}},
+        pop=()=>{const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m===i)break;[h[i],h[m]]=[h[m],h[i]];i=m;}}return top;};
+      const hx=k=>{const p=point(k);return (Math.abs(p.x-end.x)+Math.abs(p.y-end.y))/step;};   // A*: 남은 거리로 먼저 볼 칸을 고른다
+      for(const k of queue){g[k]=0;push(hx(k),k);}
+      while(h.length){
+        const [f,k]=pop(),gd=g[k];if(f>gd+hx(k)+1e-9)continue;
+        const p=point(k),d=Math.hypot(p.x-end.x,p.y-end.y);
+        if(d<dist){dist=d;best=k;}
+        if(d<=step*2 && clear(p,end)){found=true;best=k;break;}
+        for(const next of [k+1,k-1,k+W,k-W]){
+          if(prev[next]===-3)continue;
+          const q=point(next);
+          if(prev[next]===-2&&(!canStand(mapId,q.x,q.y,10)||banned(q.x,q.y))){prev[next]=-3;continue;}
+          const nd=gd+1+cost(q.x,q.y);
+          if(nd>=g[next])continue;
+          g[next]=nd;prev[next]=k;push(nd+hx(next),next);
+        }
+      }
+    } else
     for(let i=0;i<queue.length;i++){
       const k=queue[i],p=point(k),d=Math.hypot(p.x-end.x,p.y-end.y);
       if(d<dist){dist=d;best=k;}
@@ -2168,7 +2190,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         prev[next]=k;queue.push(next);
       }
     }
-    if(!found&&opts&&(avoid||block))return opts.block&&avoid?outdoorPath(mapId,from,to,{block}):outdoorPath(mapId,from,to);   // 띠를 피해서는 갈 수 없는 곳이면 원래 길로
+    if(!found&&opts&&(avoid||block))return opts.block&&avoid?outdoorPath(mapId,from,to,{block,cost}):cost?outdoorPath(mapId,from,to,{cost}):outdoorPath(mapId,from,to);   // 띠를 피해서는 갈 수 없는 곳이면 원래 길로
     const path=found?[end]:[];
     for(let k=best;k>=0;k=prev[k]){
       const p=point(k),a=path[0],b=path[1];
