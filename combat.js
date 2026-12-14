@@ -1,5 +1,5 @@
 /* 전투 확장: 피니안은 정원사이자 팬텀하이브의 용병이다.
- *  1. 검은 숲 미궁: 깊은 숲 동쪽 끝에서 내려가는 20층 미궁. 층마다 길·나무·침입자·채집 자리·첫 방문 상자가 바뀌고(층 번호로 정해짐),
+ *  1. 옛 수도원 폐허: 깊은 숲 동쪽 끝에서 내려가는 20층 미궁. 층마다 길·나무·침입자·채집 자리·첫 방문 상자가 바뀌고(층 번호로 정해짐),
  *     5·10·15·20층에는 보스가 있다. 보스를 쓰러뜨려야 다음 계단이 열린다. 5층마다 지름길(다음에 들어올 때 그 층부터).
  *  2. 여왕의 번견 의뢰: 시엘이 매주 세 가지 임무를 준다(토벌 · 미궁 도달 · 보스 · 저택 습격 방어).
  *  3. 무기·기술: 무기 강화(+1~+5, 철·흑철), 새 무기 2종(정원 큰 가위·가지치기 큰 낫), 기술 '돌 던지기'(U, 전투 숙련 3).
@@ -13,7 +13,7 @@
   const coin = window.coin;
 
   // ---------- 새 아이템 ----------
-  if (!I.dark_iron) I.dark_iron = { id: 'dark_iron', name: '흑철', icon: '⚫', color: '#3a3a44', type: 'goods', sell: 60, description: '검은 숲 미궁 깊은 곳에서 나는 검고 무거운 쇠입니다. 무기를 강화하는 데 씁니다.' };
+  if (!I.dark_iron) I.dark_iron = { id: 'dark_iron', name: '흑철', icon: '⚫', color: '#3a3a44', type: 'goods', sell: 60, description: '옛 수도원 폐허 깊은 곳에서 나는 검고 무거운 쇠입니다. 무기를 강화하는 데 씁니다.' };
 
   const st = s => {
     const c = s.content || (s.content = {});
@@ -28,7 +28,7 @@
     return b;
   };
 
-  /* ================= 1. 검은 숲 미궁 ================= */
+  /* ================= 1. 옛 수도원 폐허 ================= */
   const MAX = 20, W = 34, H = 24;
   const BOSSES = {
     5: { name: '밀수단 두목 외눈 잭', hp: 900, attack: 24, speed: 60, pattern: 'charge', loot: { dark_iron: 3, old_coin: 3 }, gold: 600,
@@ -77,10 +77,10 @@
     const hpK = 1 + f * .22, atk = 9 + f * 1.7;
     const spawns = Array.from({ length: n }, (_, i) => {
       const [sx, sy] = pick(i), r = R(f, 600 + i), type = r < .45 ? 'scout' : 'raider';
-      const e = { id: `mz${f}e${i}`, x: sx + .5, y: sy + .5, type, hp: Math.round((type === 'scout' ? 70 : 100) * hpK), attack: Math.round(atk * (type === 'scout' ? .9 : 1.1)), speed: type === 'scout' ? 70 : 56, name: type === 'scout' ? '미궁의 망꾼' : '미궁의 약탈꾼' };
+      const e = { id: `mz${f}e${i}`, x: sx + .5, y: sy + .5, type, hp: Math.round((type === 'scout' ? 70 : 100) * hpK), attack: Math.round(atk * (type === 'scout' ? .9 : 1.1)), speed: type === 'scout' ? 70 : 56, name: type === 'scout' ? '폐허의 망꾼' : '폐허의 약탈꾼' };
       if (!boss && f >= 2 && (i === 0 || (f >= 8 && i === 2))) {
         e.pattern = (f + i / 2) % 2 ? 'ring' : 'mark';
-        e.name = e.pattern === 'mark' ? '미궁의 추적자' : '미궁의 파수꾼';
+        e.name = e.pattern === 'mark' ? '폐허의 추적자' : '폐허의 파수꾼';
       }
       if (f >= 4 && R(f, 700 + i) < .25) e.elite = ['tough', 'swift', 'fierce'][i % 3];
       return e;
@@ -89,10 +89,10 @@
     const objects = [];
     for (let i = 0; i < 2 + Math.floor(f / 6); i++) { const [gx, gy] = pick(800 + i), item = f >= 5 && R(f, 810 + i) < .4 ? 'dark_iron' : R(f, 820 + i) < .5 ? 'iron' : 'stone'; objects.push({ id: `mz${f}g${i}`, kind: 'gather', x: gx + .5, y: gy + .5, resource: item, amount: item === 'dark_iron' ? 1 : 3, label: I[item].name + ' 모으기' }); }
     const [cx, cy] = pick(900);
-    objects.push({ id: `mz${f}chest`, kind: 'chest', x: cx + .5, y: cy + .5, label: `미궁 ${f}층의 상자`, loot: chestLoot(f), gold: 60 + f * 25, requiredFlag: boss ? 'mazeBoss' + f : undefined });
+    objects.push({ id: `mz${f}chest`, kind: 'chest', x: cx + .5, y: cy + .5, label: `수도원 폐허 ${f}층의 상자`, loot: chestLoot(f), gold: 60 + f * 25, requiredFlag: boss ? 'mazeBoss' + f : undefined });
     const down = f < MAX ? [{ id: 'mazeDown', x: end.x - .3, y: end.y - 1.3, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeFloor: f + 1 }, label: `${f + 1}층으로 내려가기`, requiredFlag: boss ? 'mazeBoss' + f : undefined, lockedText: `${boss?.name}${josa(boss?.name || '', '이', '가')} 계단을 막고 있습니다.` }] : [];
     return {
-      id: 'maze', name: `검은 숲 미궁 · ${f}층`, shortName: `미궁 ${f}층`, w: W, h: H, ground: 'forest', wild: true, mazeFloor: f,
+      id: 'maze', name: `옛 수도원 폐허 · ${f}층`, shortName: `수도원 폐허 ${f}층`, w: W, h: H, ground: 'forest', wild: true, mazeFloor: f,
       trails: [[[[0, start.y + .5], [W, end.y + .5]], .1]], solids, objects,
       portals: [mazeFrom === 'woods' ? { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'woods', spawn: { x: 6.1 * T, y: 19 * T }, label: '뒷숲으로 나가기' } : { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'deepwoods', spawn: { x: 41 * T, y: 22.5 * T }, label: '깊은 숲으로 나가기' }, ...down],
       spawns, entry: { x: 2.5 * T, y: (start.y + .5) * T }
@@ -113,9 +113,9 @@
     return F.MAPS.maze;
   }
   // 깊은 숲 → 미궁 입구(오른쪽 아래). 지름길: 이미 깬 5층 단위 다음 층부터.
-  const mazeGate = { id: 'mazeGate', x: 42.2, y: 21.5, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeGate: true }, label: '검은 숲 미궁', requiredFlag: 'mazeOpen', lockedText: '오래된 돌계단이 가시덤불에 막혀 있습니다. 숲의 침입자를 3명 제압하면 덤불을 치울 수 있습니다.' };
+  const mazeGate = { id: 'mazeGate', x: 42.2, y: 21.5, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeGate: true }, label: '옛 수도원 폐허', requiredFlag: 'mazeOpen', lockedText: '오래된 돌계단이 가시덤불에 막혀 있습니다. 숲의 침입자를 3명 제압하면 덤불을 치울 수 있습니다.' };
   // 뒷숲 지름길: 저택에서 나와 바로 남쪽. 같은 미궁으로 내려간다.
-  const mazeGateWoods = { ...mazeGate, id: 'mazeGateWoods', x: 7.3, y: 18.2, w: 1.5, h: 1.5, spawn: { x: 2.5 * T, y: 0, mazeGate: true, from: 'woods' }, label: '검은 숲 미궁 · 지름길' };
+  const mazeGateWoods = { ...mazeGate, id: 'mazeGateWoods', x: 7.3, y: 18.2, w: 1.5, h: 1.5, spawn: { x: 2.5 * T, y: 0, mazeGate: true, from: 'woods' }, label: '옛 수도원 폐허 · 지름길' };
   mazeGate.spawn.from = 'deepwoods'; mazeGate.stairs = mazeGateWoods.stairs = true;
   if (F.MAPS.woods && !F.MAPS.woods.portals.some(p => p.id === 'mazeGateWoods')) F.MAPS.woods.portals.push(mazeGateWoods);
   if (F.MAPS.deepwoods && !F.MAPS.deepwoods.portals.some(p => p.id === 'mazeGate')) F.MAPS.deepwoods.portals.push(mazeGate);
@@ -224,7 +224,7 @@
     const own = (G.WEAPONS || []).filter(w => num(s.inventory?.[w[0]]) + num(s.storage?.[w[0]]) > 0);
     const rows = own.map(w => { const lv = wl(s, w[0]), cost = upCost(lv);
       return `<article class="${held(s) === w[0] ? 'on' : 'own'}">${icon(w[0])}<div><h4>${w[1]} <em>+${lv}</em></h4><small>${lv >= 5 ? '최대 강화' : `${window.priceTag(upGold(lv))} · ${Object.entries(cost).map(([k, n]) => `${I[k].name} <b class="${num(s.inventory[k]) >= n ? 'ok' : 'no'}">${num(s.inventory[k])}/${n}</b>`).join(' · ')}`}</small></div>${lv >= 5 ? '' : `<button class="primary" data-content="weapon2:up:${w[0]}">강화</button>`}</article>`; }).join('');
-    return (baseBench?.(s, icon) || '') + (own.length ? `<section class="weapon-bench"><h3>무기 강화 <small>강화마다 공격력 +15%와 +2 · 흑철은 검은 숲 미궁 5층부터</small></h3><div class="wb-list">${rows}</div></section>` : '');
+    return (baseBench?.(s, icon) || '') + (own.length ? `<section class="weapon-bench"><h3>무기 강화 <small>강화마다 공격력 +15%와 +2 · 흑철은 옛 수도원 폐허 5층부터</small></h3><div class="wb-list">${rows}</div></section>` : '');
   };
   // 기술: 돌 던지기(U). 전투 숙련 3부터, 돌 1개.
   G.throwSkill = s => {
@@ -236,9 +236,9 @@
   /* ================= 4. 여왕의 번견 의뢰 ================= */
   const week = s => Math.floor((s.day - 1) / 7);
   const MISSION_TEXT = {
-    hunt: (m) => `숲속 침입자 ${m.n}명 제압 (뒷숲·야영지·깊은 숲·폐허·미궁)`,
-    depth: m => `검은 숲 미궁 ${m.n}층까지 내려가기`,
-    boss: m => `${BOSSES[m.n].name} 쓰러뜨리기 (미궁 ${m.n}층)`,
+    hunt: (m) => `숲속 침입자 ${m.n}명 제압 (뒷숲·야영지·깊은 숲·숲속 폐허·수도원 폐허)`,
+    depth: m => `옛 수도원 폐허 ${m.n}층까지 내려가기`,
+    boss: m => `${BOSSES[m.n].name} 쓰러뜨리기 (수도원 폐허 ${m.n}층)`,
     defend: m => `${m.dayName} 밤 8시 이후 뒤뜰에 숨어드는 침입자 ${m.n}명 막기`
   };
   function makeMissions(s) {
@@ -281,7 +281,7 @@
     F.save(s);
     return ok('시엘의 의뢰를 받았습니다.', { panel: 'missions' });
   }
-  // 숲(뒷숲·야영지·깊은 숲·폐허·미궁)에서 잡은 침입자는 맵 구분 없이 모두 센다
+  // 숲(뒷숲·야영지·깊은 숲·숲속 폐허·수도원 폐허)에서 잡은 침입자는 맵 구분 없이 모두 센다
   const FOREST = ['woods', 'camp', 'deepwoods', 'ruins', 'maze'], inForest = id => FOREST.includes(id) || !!F.MAPS[id]?.wild;
   function progress(s, e) {
     for (const m of missions(s)) {
@@ -344,8 +344,8 @@
       const n=m.done||m.claimed?goal:m.accepted?Math.min(goal,num(m.got)):m.kind==='depth'?Math.min(best,goal):0;
       const state=m.claimed?'보고 완료':late?'기한 만료':m.done?'보고 가능':m.accepted?'진행 중':'수주 가능';
       const action=m.claimed||late?'':!m.accepted?'accept':m.done?'claim':'';
-      const title=m.kind==='hunt'?'숲속 침입자 제압':m.kind==='defend'?'저택 습격 방어':m.kind==='depth'?'검은 숲 미궁 조사':BOSSES[m.n].name+' 제압';
-      const area=m.kind==='hunt'?'뒷숲 · 야영지 · 깊은 숲 · 폐허 · 미궁':m.kind==='defend'?`뒤뜰 · ${m.dayName} 밤 8시 이후`:m.kind==='boss'?`검은 숲 미궁 ${m.n}층`:'검은 숲 미궁';
+      const title=m.kind==='hunt'?'숲속 침입자 제압':m.kind==='defend'?'저택 습격 방어':m.kind==='depth'?'옛 수도원 폐허 조사':BOSSES[m.n].name+' 제압';
+      const area=m.kind==='hunt'?'뒷숲 · 야영지 · 깊은 숲 · 숲속 폐허 · 수도원 폐허':m.kind==='defend'?`뒤뜰 · ${m.dayName} 밤 8시 이후`:m.kind==='boss'?`옛 수도원 폐허 ${m.n}층`:'옛 수도원 폐허';
       const units=m.kind==='depth'?'층':'명';
       const items=Object.entries(m.items).map(([id,k])=>`<span>${icon?.(id)||''}${esc(I[id]?.name||id)} ×${k}</span>`).join('');
       return `<article class="job-${m.kind} ${m.claimed||late?'closed':''}">
@@ -360,7 +360,7 @@
     return `<div class="fp fp-duty">
       <div class="duty-top"><div class="duty-seal" aria-hidden="true"></div><div><small>${date.year}년 ${date.name} ${first}일 ~ ${first+6}일</small><h3>여왕의 번견 · 주간 의뢰</h3></div>
         <div class="duty-summary"><span>보고 완료<b>${list.filter(m=>m.claimed).length} / ${list.filter(m=>m.claimed||!expired(s,m)).length}</b></span>
-        ${s.flags.mazeOpen?`<span>미궁 최고<b>${best}층</b></span><span>지름길<b>${gateFloor(best)}층</b></span>`:''}</div></div>
+        ${s.flags.mazeOpen?`<span>폐허 최고<b>${best}층</b></span><span>지름길<b>${gateFloor(best)}층</b></span>`:''}</div></div>
       <div class="duty-list">${cards}</div>
     </div>`;
   }
@@ -384,7 +384,7 @@
       return a === 'accept' ? acceptMission(s, +i) : a === 'claim' ? claim(s, +i) : fail('알 수 없는 동작입니다.');
     } },
     sleep(s, notes) {
-      if (!s.flags.mazeOpen && s.flags.deepOpen) { s.flags.mazeOpen = true; notes.push('뒷숲 남서쪽의 가시덤불을 치울 수 있게 되었습니다 · 검은 숲 미궁이 열렸습니다.'); }
+      if (!s.flags.mazeOpen && s.flags.deepOpen) { s.flags.mazeOpen = true; notes.push('뒷숲 남서쪽의 가시덤불을 치울 수 있게 되었습니다 · 옛 수도원 폐허이 열렸습니다.'); }
       if (missionsOpen(s)) { const before = st(s).missions.week; missions(s); if (before !== st(s).missions.week) notes.push('시엘에게 이번 주 「여왕의 번견」 의뢰를 받을 수 있습니다.'); const d = missions(s).find(m => m.kind === 'defend' && tracked(s, m) && !m.done && m.day === s.day); if (d) notes.push('오늘 밤 8시 이후 뒤뜰에 침입자가 숨어든다는 첩보가 있습니다.'); }
     },
     // 시엘 머리 위 표시: 이번 주 의뢰를 아직 안 봤으면 '?', 보고할 것이 있으면 '!', 확인했고 진행 중이면 표시 없음.

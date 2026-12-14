@@ -14,7 +14,7 @@
   const st = s => { const b = C.st(s); if (!rec(b.gear)) b.gear = {}; if (!rec(b.gear.own)) b.gear.own = {}; return b; };
   const held = s => s.content?.weapon || null;
 
-  if (!I.shade_silk) I.shade_silk = { id: 'shade_silk', name: '그림자 비단', icon: '🕸️', color: '#4a4358', type: 'goods', sell: 90, description: '검은 숲 미궁의 침입자들이 두르고 다니는 검은 천입니다. 질기고 가볍습니다. 장비를 만드는 데 씁니다.' };
+  if (!I.shade_silk) I.shade_silk = { id: 'shade_silk', name: '그림자 비단', icon: '🕸️', color: '#4a4358', type: 'goods', sell: 90, description: '옛 수도원 폐허의 침입자들이 두르고 다니는 검은 천입니다. 질기고 가볍습니다. 장비를 만드는 데 씁니다.' };
 
   /* ================= 1. 무기 기술 ================= */
   // [이름, 설명, 색]
@@ -52,7 +52,7 @@
     ['c_straw', '새 밀짚모자 끈', 'charm', 600, { fiber: 15, amber: 1 }, '최대 체력 +20', { hp: 20 }],
     ['c_whet', '숫돌 주머니', 'charm', 1500, { stone: 20, iron: 6 }, '3연타 기술의 피해 +25%', {}],
     ['c_bell', '방울 달린 장화', 'charm', 2000, { iron: 8, shade_silk: 3 }, '이동 속도 +6%', { haste: .06 }],
-    ['c_amber', '호박 부적', 'charm', 3000, { amber: 4, old_coin: 2 }, '미궁의 층을 정리할 때마다 체력 +15', { rest: 15 }]
+    ['c_amber', '호박 부적', 'charm', 3000, { amber: 4, old_coin: 2 }, '수도원 폐허의 층을 정리할 때마다 체력 +15', { rest: 15 }]
   ].filter(g => Object.keys(g[4]).every(k => I[k]));
   const GM = Object.fromEntries(GEAR.map(g => [g[0], g]));
   const worn = s => { const g = st(s).gear; return [GM[g.body], GM[g.charm]].filter(Boolean); };
@@ -80,7 +80,7 @@
       const cost = own ? '' : `<small>${window.priceTag(g[3])} · ${Object.entries(g[4]).map(([k, n]) => `<span class="${num(s.inventory[k]) < n ? 'missing' : ''}">${I[k].name} ${num(s.inventory[k])}/${n}</span>`).join(' · ')}</small>`;
       const btn = own ? `<button class="${on ? '' : 'primary'}" data-content="gear:wear:${g[0]}">${on ? '벗기' : '착용'}</button>` : `<button class="primary" data-content="gear:make:${g[0]}" ${s.gold < g[3] || Object.entries(g[4]).some(([k, n]) => num(s.inventory[k]) < n) ? 'disabled' : ''}>만들기</button>`;
       return `<article class="${on ? 'on' : own ? 'own' : ''}">${icon(I[g[0]] ? g[0] : Object.keys(g[4])[0])}<div><h4>${g[1]} <em>${g[5]}</em></h4><p>${g[2] === 'body' ? '옷' : '장신구'}${on ? ' · 착용 중' : ''}</p>${cost}</div>${btn}</article>`; };
-    return (baseBench?.(s, icon) || '') + `<section class="weapon-bench gear-bench"><h3>장비 <small>옷 한 벌과 장신구 하나를 착용합니다 · 그림자 비단은 미궁의 침입자와 상자에서</small></h3><div class="wb-list">${GEAR.map(row).join('')}</div></section>`;
+    return (baseBench?.(s, icon) || '') + `<section class="weapon-bench gear-bench"><h3>장비 <small>옷 한 벌과 장신구 하나를 착용합니다 · 그림자 비단은 수도원 폐허의 침입자와 상자에서</small></h3><div class="wb-list">${GEAR.map(row).join('')}</div></section>`;
   };
 
   /* ================= 3. 특수 침입자 ================= */
@@ -95,12 +95,12 @@
     for (const e of m.spawns || []) {
       if (e.boss || e.bossFlag || e.trait) continue;
       const roll = hash('trait', f, e.id) % 100; let acc = 0;
-      for (const [k, t] of Object.entries(TRAITS)) { if (f < t.from) continue; acc += t.rate; if (roll < acc) { e.trait = k; e.name = `미궁의 ${t.name}`; e.hp = Math.round(e.hp * t.hp); e.speed = Math.round(e.speed * t.speed); break; } }
+      for (const [k, t] of Object.entries(TRAITS)) { if (f < t.from) continue; acc += t.rate; if (roll < acc) { e.trait = k; e.name = `폐허의 ${t.name}`; e.hp = Math.round(e.hp * t.hp); e.speed = Math.round(e.speed * t.speed); break; } }
     }
     // 상자: 3층부터 그림자 비단, 다섯 층에 한 번꼴로 귀한 상자(전리품이 더 많다).
     for (const o of m.objects || []) if (o.kind === 'chest' && o.loot && !o.plus) {
       o.plus = true; o.loot = { ...o.loot }; if (f >= 3) o.loot.shade_silk = 1 + Math.floor(f / 6);
-      if (hash('rare-chest', f) % 5 === 0) { o.rare = true; o.label = `미궁 ${f}층의 귀한 상자`; o.gold = Math.round(num(o.gold) * 1.8); for (const k of Object.keys(o.loot)) o.loot[k] += 1; o.loot.shade_silk = num(o.loot.shade_silk) + 2; }
+      if (hash('rare-chest', f) % 5 === 0) { o.rare = true; o.label = `수도원 폐허 ${f}층의 귀한 상자`; o.gold = Math.round(num(o.gold) * 1.8); for (const k of Object.keys(o.loot)) o.loot[k] += 1; o.loot.shade_silk = num(o.loot.shade_silk) + 2; }
     }
   }
   const baseBefore = G.beforeMap;

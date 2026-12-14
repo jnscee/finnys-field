@@ -162,7 +162,7 @@
     ['clean100', '맨손 청소부', '잡초·돌·통나무 100개 치우기', s => num(ensure(s).debris?.cleared), 100, 300],
     ['fish5kinds', '낚시꾼의 수첩', '물고기 5종류 낚기', s => Object.values(ensure(s).fishLog || {}).filter(n => num(n) > 0).length, 5, 300], ['fish100', '연못의 주인', '물고기 100마리', fishTotal, 100, 600],
     ['guard100', '여왕의 번견의 번견', '침입자 100명 제압', s => num(s.stats.enemiesDefeated), 100, 1000],
-    ['maze5', '미궁 첫걸음', '검은 숲 미궁 5층 도달', s => num(ensure(s).combat?.maze?.best), 5, 400], ['maze20', '미궁의 끝', '검은 숲 미궁 20층 도달', s => num(ensure(s).combat?.maze?.best), 20, 2000],
+    ['maze5', '폐허 첫걸음', '옛 수도원 폐허 5층 도달', s => num(ensure(s).combat?.maze?.best), 5, 400], ['maze20', '폐허의 끝', '옛 수도원 폐허 20층 도달', s => num(ensure(s).combat?.maze?.best), 20, 2000],
     ['days28', '한 계절', '저택에서 28일 보내기', s => num(s.stats.daysPlayed), 28, 200], ['days112', '사계절', '저택에서 112일 보내기', s => num(s.stats.daysPlayed), 112, 1000],
     ['book80', '걸어 다니는 도감', '도감 80종 기록', s => count(s), 80, 800],
     ['fest4', '축제의 단골', '축제 4번 참가', s => Object.keys(ensure(s).festivals || {}).length, 4, 500],
