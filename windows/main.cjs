@@ -32,7 +32,7 @@ function refreshShortcuts() {
 }
 const dataDir = path.join(app.getPath('userData'), 'updates');
 const active = updater.resolve({ bundleDir, bundleManifest, dataDir });
-const root = active.root;
+let root = active.root;   // 시작할 때 새 버전을 받으면 그 폴더로 바뀐다
 updater.cleanup({ dataDir, keep: active.source === 'update' ? active.manifest.dir : '' });
 function note(text) { try { fs.mkdirSync(dataDir, { recursive: true }); fs.appendFileSync(path.join(dataDir, 'update.log'), `${new Date().toISOString()} ${text}\n`); } catch { /* 기록 실패는 무시 */ } }
 // 새 버전을 다 받으면 화면 구석에 알림을 띄운다. 누르면 저장한 뒤 다시 시작한다.
@@ -51,12 +51,29 @@ const banner = `(() => {
   later.onclick = () => box.remove();
   box.append(text, now, later); document.body.append(box);
 })()`;
-async function checkForUpdate() {
+const noteResult = result => note(`${result.status}${result.commit ? ' ' + result.commit.slice(0, 7) : ''}${result.changed != null ? ' changed=' + result.changed : ''}${result.reason ? ' ' + result.reason : ''}`);
+// 게임을 띄우기 전에 새 버전부터 확인한다. 한 번만 켜도 최신 버전으로 시작한다.
+// 10초 안에 다 받지 못하면(느린 통신) 지금 버전으로 먼저 시작하고, 다 받은 뒤 구석 알림으로 알린다.
+const WAIT_FOR_UPDATE = 10000;
+const splash = 'data:text/html;charset=utf-8,' + encodeURIComponent('<!doctype html><meta charset="utf-8"><title>놀러와요 피니의 밭</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#203b30;color:#f5ecd2;font:20px/1.5 sans-serif">새 버전을 확인하는 중입니다…</body>');
+async function startGame() {
+  const load = () => { if (window && !window.isDestroyed()) window.loadURL(origin + '/index.html'); };
   try {
-    const result = await updater.check({ bundleDir, bundleManifest, dataDir, log: note });
-    note(`${result.status}${result.commit ? ' ' + result.commit.slice(0, 7) : ''}${result.changed != null ? ' changed=' + result.changed : ''}${result.reason ? ' ' + result.reason : ''}`);
-    if (result.status === 'updated' && window && !window.isDestroyed()) window.webContents.executeJavaScript(banner).catch(() => {});
+    window.loadURL(splash).catch(() => {});
+    const pending = updater.check({ bundleDir, bundleManifest, dataDir, log: note });
+    const result = await Promise.race([pending, new Promise(done => setTimeout(() => done(null), WAIT_FOR_UPDATE))]);
+    if (result) {
+      noteResult(result);
+      if (result.status === 'updated') root = updater.resolve({ bundleDir, bundleManifest, dataDir }).root;
+    } else {
+      note('update still downloading: starting the current version');
+      pending.then(late => {
+        noteResult(late);
+        if (late.status === 'updated' && window && !window.isDestroyed()) window.webContents.executeJavaScript(banner).catch(() => {});
+      }).catch(error => note('error ' + (error && error.message || error)));
+    }
   } catch (error) { note('error ' + (error && error.message || error)); }
+  load();
 }
 let window;
 const windowFile = path.join(app.getPath('userData'), 'window.json');
@@ -137,13 +154,12 @@ function openWindow() {
     if (url === origin + '/__restart') { event.preventDefault(); app.relaunch(); app.quit(); return; }
     if (url !== origin + '/index.html') event.preventDefault();
   });
-  window.webContents.once('did-finish-load', () => { setTimeout(checkForUpdate, 3000); });
   window.webContents.on('before-input-event', (event,input) => {
     if (input.type === 'keyDown' && input.key === 'F11' && !input.isAutoRepeat) {
       event.preventDefault(); window.setFullScreen(!window.isFullScreen());
     }
   });
-  window.loadURL(origin + '/index.html');
+  startGame();
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

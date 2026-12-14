@@ -4,6 +4,20 @@
   const installed=location.protocol==='finny:';
   if(!installed && new URLSearchParams(location.search).get('preview')!=='windows')return;
   window.FinnyDesktop=true;
+  // 새 버전을 다 받았다는 알림이 떴을 때 아직 시작 화면이면(저장할 것이 없다) 묻지 않고 바로 새 버전으로 다시 시작한다.
+  // 게임을 하는 중이면 알림을 그대로 두어 「지금 다시 시작」을 고르게 한다.
+  if(installed){
+    const tryRestart=()=>{
+      const box=document.getElementById('finnyUpdate'),title=document.getElementById('startScreen');
+      if(!box||box.dataset.auto||!title||title.classList.contains('hidden'))return;
+      box.dataset.auto='1';
+      const text=box.querySelector('span');if(text)text.textContent='새 버전을 받았습니다. 바로 다시 시작합니다…';
+      for(const b of box.querySelectorAll('button'))b.remove();
+      setTimeout(()=>{if(!title.classList.contains('hidden'))location.href='finny://garden/__restart';else box.remove();},1200);
+    };
+    const watch=()=>new MutationObserver(tryRestart).observe(document.body,{childList:true});
+    if(document.body)watch();else document.addEventListener('DOMContentLoaded',watch);
+  }
   if(!installed){
     const link=document.getElementById('pcDownload');
     if(link){link.href='./';link.removeAttribute('download');link.textContent='기본 웹판으로';}
