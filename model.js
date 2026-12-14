@@ -1485,7 +1485,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function reportTrail(s){
     if(!s.flags.seedLabel || s.flags.trailReported)return result(false,'보고할 표찰이 없습니다.');
     s.flags.trailReported=true;
-    s.journal.unshift({day:s.day,title:'삼나무 상자의 표찰',text:'피니가 장작더미에서 시험 종자 상자의 표찰을 찾았다. 다음 운반 때는 숲에서 상자를 확인한 뒤 들이기로 했다.'});
+    s.journal.unshift({day:s.day,title:'삼나무 상자의 표찰',text:'장작더미에서 시험 종자 상자의 표찰을 찾았다. 다음 운반 때는 숲에서 상자를 확인한 뒤 들이기로 했다.'});
     s.journal=s.journal.slice(0,30);save(s);
     return result(true,'표찰의 출처를 확인했습니다.');
   }
@@ -1501,7 +1501,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       f.boxStage=4;
     }else if(stage===4 && id==='ciel'){
       f.boxStage=5;
-      s.journal.unshift({day:s.day,title:'흰 열매의 쓰임새',text:'생과와 졸인 백딸기를 비교했다. 시엘은 향이 살아 있는 생과를 첫 견본으로 정했다.'});
+      s.journal.unshift({day:s.day,title:'흰 열매의 쓰임새',text:'생과와 졸인 백딸기를 비교했다. 도련님께서 향이 살아 있는 생과를 첫 견본으로 정하셨다.'});
       s.journal=s.journal.slice(0,30);
     }else return result(false,'아직 준비되지 않았습니다.');
     save(s);return result(true,'시험 재배 기록을 갱신했습니다.');
@@ -1793,7 +1793,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       orchardStart: ['세바스찬', '피니, 과수원 여섯 자리를 준비했습니다. 묘목을 한 그루씩 심으세요.', '일주일이면 첫 열매가 열립니다. 그 뒤에는 사흘마다 확인하세요. 나무에는 물을 주지 않아도 됩니다.'],
       patrol: ['세바스찬', '피니, 숲을 이용해 접근한 모양이군요. 수고했습니다.', '동쪽 오솔길에 남은 발자국이 있습니다. 충분히 준비하고 살펴보세요.'],
       camp: ['세바스찬', '피니, 이제 저택 주변도 조용해지겠군요.', '돌아오셨으니 오늘 수확물도 확인해 볼까요?'],
-      greenhouse: ['타나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '유리를 모두 갈아 끼웠습니다. 이제 온실 안에서 철 지난 씨앗도 기를 수 있겠군요.']
+      greenhouse: ['타나카', '호호호. 온실 보수에 쓸 자재가 모두 모였군요.', '호호호. 유리를 모두 갈아 끼웠습니다. 이제 철이 지난 씨앗도 온실에서 기를 수 있겠군요.']
     };
     s.journal.unshift({ day: s.day, title: q.name, author: events[id][0], text: events[id].slice(1).join(' ') }); s.journal = s.journal.slice(0, 30);
     save(s);

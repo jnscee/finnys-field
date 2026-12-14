@@ -59,13 +59,15 @@
       pending.delete(el);
     }
     const id = CAST.find(k => el.classList.contains(k));
-    const img = id && emo && typeof Image !== 'undefined' && load(id);
+    const skin = () => id==='ciel' && document.body?.dataset?.cielOutfit || '';
+    const outfit = skin();
+    const img = id && emo && typeof Image !== 'undefined' && load(outfit ? id+'-'+outfit : id);
     const ready = !img || img.naturalWidth > 0;
     for (const k of KINDS) el.classList.toggle('emo-' + k, ready && k === emo);
     if (!ready && emo && !img.complete) {
       const show = () => {
         pending.delete(el);
-        if (el.classList.contains(id)) el.classList.add('emo-' + emo);
+        if (el.classList.contains(id) && skin()===outfit) el.classList.add('emo-' + emo);
       };
       pending.set(el, { img, show });
       img.addEventListener('load', show, { once: true });

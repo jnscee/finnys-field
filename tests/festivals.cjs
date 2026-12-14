@@ -35,3 +35,29 @@ S = F.newGame(); F.normalize(S); G.ensure(S); const box = FE.find(f => f.id === 
 let sc = G.npcScenes(S, 'ciel').find(x => /박싱 데이/.test(x.title)); assert(sc, '축제 장면'); assert(sc.start().ok);
 sc = G.npcScenes(S, 'ciel').find(x => /축제 놀이 · 선물 상자 따라가기/.test(x.title)); assert(sc, '놀이 장면');
 console.log(`festivals: ok · 축제 ${FE.length}개, 놀이 종류 ${kinds.size}가지`);
+
+// 첫해와 연차별 반복 대사를 모두 거쳐 실제 진행자와 놀이의 첫마디를 확인한다.
+const { check } = require('./voice-rules.cjs');
+for (let y = 1; y <= 5; ++y) for (const f of FE) {
+  S = F.newGame();
+  S.day = (y - 1) * 112 + f.season * 28 + f.day;
+  F.normalize(S); G.ensure(S);
+  Object.assign(S.inventory, f.cost);
+  const label = y + '년 차 ' + f.name;
+  const signup = G.npcScenes(S, f.host).find(x => x.title.startsWith('축제 · '));
+  assert(signup, label);
+  const intro = signup.start();
+  assert(intro.ok, label);
+  const play = G.npcScenes(S, f.host).find(x => x.title.startsWith('축제 놀이 · '));
+  assert(play, label);
+  const start = play.start();
+  assert(start.ok && f.playLine, label);
+  assert.deepEqual(start.lines, [f.playLine], label);
+  for (const line of [...intro.lines, ...start.lines]) {
+    const by = line.startsWith('피니안|') ? 'finnian' : f.host;
+    assert.deepEqual(check(by, line.replace(/^피니안\|/, '')), [], label + ' ' + line);
+    if (f.id === 'summerTasting') assert.doesNotMatch(line, /블루베리/);
+    if (f.id === 'snowman') assert.doesNotMatch(line, /눈사람|습니다요/);
+  }
+}
+console.log('축제 참가와 놀이 안내 5년 × 8종 확인');

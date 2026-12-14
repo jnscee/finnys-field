@@ -474,7 +474,7 @@
       const id=(p.id||'').toLowerCase(),isPlayer=p.type==='player'||id==='finnian';
       const bases={down:0,up:2,left:4,right:6};
       const cadence=p.following?126:isPlayer?165:id==='tanaka'?240:id==='sebastian'?185:165;
-      // Seasonal outfits still use the compact two-pose walk cycle.
+      // The compact two-pose cycle is a fallback while the new sheet loads.
       const calm=this.reducedMotion??(this.reducedMotion=!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches);
       const key=isPlayer?'finnian':id+'@'+(p.mapId||''),motion=this.motion||(this.motion=new Map());
       let m=motion.get(key);if(!m){m={blend:p.moving?1:0,face:p.face,turn:-1e9,last:time,stop:-1e9,was:!!p.moving};motion.set(key,m);}
@@ -566,12 +566,19 @@
       }
       const guestArt=!isPlayer&&window.GardenContent?.guestSprite?.(id);
       // 6단계: 생활 동작 그림 assets/life-<인물>-<동작>.webp가 있으면 걷기 그림 대신 쓴다(없으면 아래 걷기 그림과 머리 위 표시)
-      const lifeAct=!isPlayer&&(p.lifeAct||window.GardenNpcLife?.actNow?.(id)),lifeArt=lifeAct&&(!p.moving||(lifeAct==='sit'&&!p.travel))&&window.GardenAssets?.img('life-'+id+'-'+lifeAct);   // 의자에 앉은 사람은 제자리 흔들림(moving)에도 앉은 그림 유지
-      if(lifeArt){
-        const slow=lifeAct==='sleep'||lifeAct==='window',col=Math.floor(performance.now()/(slow?600:300))%4,h=fit[0];
+      const lifeAct=!isPlayer&&(p.lifeAct||window.GardenNpcLife?.actNow?.(id));
+      // 경로에서 잠시 멈췄을 때도 도착 전까지는 걷기 시트를 유지한다.
+      const acting=lifeAct&&!p.travel&&(!p.moving||lifeAct==='sit');
+      const seasonal=id==='ciel' && window.GardenContent?.outfitSheet?.(id,'walk');
+      const lifeArt=acting && window.GardenAssets?.img(seasonal ? window.GardenContent.outfitSheet(id,lifeAct) : 'life-'+id+'-'+lifeAct);
+      const sheet=lifeArt||(seasonal && window.GardenAssets?.img(seasonal));
+      if(sheet){
+        const slow=lifeAct==='sleep'||lifeAct==='window';
+        const col=lifeArt ? (calm?0:Math.floor(performance.now()/(slow?600:300))%4) : (p.moving?(beat+1)%4:0);
+        const h=fit[0];
         ground(17,6);
-        const lift=lifeAct==='sit'?(window.GardenNpcLife?.liftNow?.(id)||0):0;   // 의자 위에 앉힌 그림(npc-life.js)
-        this.anchoredPose(c,lifeArt,4,4,dir*4+col,p.x,p.y-lift,h/224,128,241);
+        const lift=lifeArt&&lifeAct==='sit'?(window.GardenNpcLife?.liftNow?.(id)||0):0;   // 의자 위에 앉힌 그림(npc-life.js)
+        this.anchoredPose(c,sheet,4,4,dir*4+col,p.x,p.y-lift,h/224,128,241);
         if(this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,p.x,p.y-h-20,'X · '+(p.name||p.label||this.model.NPC_NAMES[id]),'#fff0c7');
         if(p.mark)this.questMark(c,p.x,p.y-h-(this.interactionTarget?.id===p.id?52:26),p.mark,time);
         return true;

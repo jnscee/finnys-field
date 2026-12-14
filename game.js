@@ -1136,6 +1136,11 @@
     dialogue.picking=true;
     $('dialogue').dataset.phase='choices';
     $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>{
+      if(c.fitting && Object.hasOwn(window.GardenContent.OUTFITS,c.fitting.key)){
+        const {key,counts}=c.fitting;
+        const pieces=counts.map(t=>`<span>${esc(t)}</span>`).join('');
+        return `<button data-reply="${i}" class="tailor${c.pending?' pending':''}"><img alt="" src="assets/ciel-${key}-portrait.webp?v=1"><span><b>${esc(c.text)}</b><small>${pieces}</small></span></button>`;
+      }
       const badge=c.event&&c.ready?'새 이야기':c.ready?'완료 가능':c.fresh?'새 의뢰':'';
       return `<button data-reply="${i}" class="${badge?'ready':c.pending?'pending':''}">${badge?`<i class="choice-badge">${badge}</i>`:''}${esc(c.text)}</button>`;
     }).join('');
@@ -1199,10 +1204,18 @@
     if(modalType)closeModal();
     const g=window.GardenContent.guest(S,id);if(!g)return;
     startConversationMusic(id);
-    const wrap=c=>({text:c.text,ready:c.ready||(c.menu&&c.menu.some(m=>m.ready)),pending:c.pending,run:()=>{
+    const wrap=(c,parentMenu)=>({text:c.text,fitting:c.fitting,ready:c.ready||(c.menu&&c.menu.some(m=>m.ready)),pending:c.pending,run:()=>{
       if(c.end)return focusWorld();
       if(c.gift)return openGiftPicker(id);
-      if(c.menu){showDialogue(id,c.prompt,null,[...c.menu.map(wrap),{text:'뒤로가기',run:()=>openGuest(id,true)}]);presentChoices();return;}
+      if(c.menu){
+        const showMenu=()=>{
+          const back=c.fitting ? parentMenu : ()=>openGuest(id,true);
+          showDialogue(id,c.prompt,null,[...c.menu.map(item=>wrap(item,showMenu)),{text:'뒤로가기',run:back}]);
+          presentChoices();
+        };
+        showMenu();
+        return;
+      }
       const r=c.start();
       if(!r.ok){toast(r.text,'error');openGuest(id,true);return;}
       updateHUD(true);miniDirty=true;sfx(r.short?'error':'quest');
@@ -1223,7 +1236,7 @@
     if(tasks.length)top.push({text:'의뢰',prompt:last,menu:tasks});
     top.push({text:'선물하기',gift:true});
     if(end)top.push(end);
-    showDialogue(id,g.hello,null,top.map(wrap));
+    showDialogue(id,g.hello,null,top.map(item=>wrap(item)));
     if(skip)presentChoices();
   }
   function talkNPC(npc){
@@ -2962,7 +2975,13 @@
       const before=npcs,next=here.map(o=>{
         const old=before.find(n=>n.id===o.id),spot=offPlot({x:o.x*T,y:o.y*T}),base={...o,type:'npc',name:o.label,homeX:spot.x,homeY:spot.y,moving:false};
         if(old?.arrival && o.arrival)return old;
-        if(old && !old.leaving && !!old.arrival===!!o.arrival && Math.abs(old.homeX-spot.x)<1 && Math.abs(old.homeY-spot.y)<1){old.faceTo=o.faceTo;if(o.faceTo&&!old.travel)old.face=o.faceTo;return old;}   // 4단계: 이벤트 중에는 상대를 바라본다
+        if(old && !old.leaving && !!old.arrival===!!o.arrival && Math.abs(old.homeX-spot.x)<1 && Math.abs(old.homeY-spot.y)<1){
+          // 같은 자리에서 독서나 티타임이 끝나도 이전 자세가 남지 않게 한다.
+          old.lifeAct=o.lifeAct;
+          old.faceTo=o.faceTo;
+          if(o.faceTo&&!old.travel)old.face=o.faceTo;
+          return old;
+        }
         if(old&&!old.arrival&&!o.arrival)return {...base,x:old.x,y:old.y,face:old.face,walkTime:old.walkTime||0,travel:npcTravel(old,spot)};
         const from=!old&&!o.arrival&&npcWhere[o.id]&&npcWhere[o.id]!==S.mapId?portalToward(npcWhere[o.id]):null;
         if(from){const who={...base,x:from.x,y:from.y,face:'down',walkTime:0,travel:npcTravel(from,spot)},hops=portalHops(npcWhere[o.id]);if(hops>1){npcPending=npcPending.filter(p=>p.n.id!==o.id).concat({n:who,wait:(hops-1)*7});return null;}return who;}
