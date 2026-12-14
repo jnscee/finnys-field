@@ -1210,7 +1210,7 @@
         <div class="fp-key">${Object.entries(label).map(([k,n])=>`<span><i class="${k}">${glyph[k]}</i>${n}</span>`).join('')}</div></section>
       <aside class="fp-agenda"><button data-leaf-tab="next" aria-pressed="true">${window.msIcon?.('calendar_month')||''}다가오는 일정<span>↩</span></button>
         <ul data-leaf-body="next">${list(upcoming)||'<li>남은 일정이 없습니다.</li>'}</ul>
-        ${days.map(({day,events})=>`<ul hidden data-leaf-body="${day}">${list(events)||`<li>${d.name} ${day}일 · 일정 없음</li>`}</ul>`).join('')}
+        ${days.map(({day,events})=>`<ul hidden data-leaf-body="${day}">${list(events.map(e=>({...e,day})))||`<li>${d.name} ${day}일 · 일정 없음</li>`}</ul>`).join('')}
       </aside></div>
       <div class="fp-season"><b>${d.name} 작물</b>${crops.map(x=>`<span>${icon(x.id)}${x.name}</span>`).join('')}</div>
       <details class="fp-year"><summary>한 해 축제와 생일</summary><div class="fp-year-grid">${SEASONS.map((name, si) => {

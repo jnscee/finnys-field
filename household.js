@@ -474,5 +474,22 @@
     return WELCOME[id].slice();
   }
   const sceneReady=(s,id)=>!!profile[id]&&rel(s,id)>=25&&!get(s,id).scene;
-  window.Household={profile,acceptFirstFish,canWelcome,welcome,sceneReady,hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:()=>[],ids:()=>Object.keys(profile)};
+  // 완료한 부탁 목록(사람별). 기록(content.favorLog)이 생기기 전에 끝낸 부탁도 남은 정보로 되살린다:
+  // 마지막으로 끝낸 부탁은 제목과 날짜를, 그 전 것은 건수만 안다.
+  function doneLog(s){
+    const log=Array.isArray(s.content?.favorLog)?s.content.favorLog:[],out=[...log];
+    for(const id of Object.keys(profile)){
+      const d=get(s,id),count=Math.floor(num(d.count)),have=log.filter(f=>f.id===id).length;
+      if(count<=have)continue;
+      let missing=count-have;
+      const job=Number.isInteger(d.last)?favorList(id)[d.last]:null;
+      if(job&&!log.some(f=>f.id===id&&f.title===job[0]&&f.day===num(d.paid))){
+        const it=F.ITEMS[job[2]];
+        out.push({day:num(d.paid)||num(d.tutDone)||s.day,id,title:job[0],gold:job[2]==='coop'?300:it?it.sell*job[3]+12:10+job[3]*6});missing--;
+      }
+      if(missing>0)out.push({id,title:`그 전에 들어준 부탁 ${missing}건`,old:true});
+    }
+    return out;
+  }
+  window.Household={doneLog,profile,acceptFirstFish,canWelcome,welcome,sceneReady,hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:()=>[],ids:()=>Object.keys(profile)};
 })();

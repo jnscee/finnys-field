@@ -2118,9 +2118,9 @@
       <div class="q-count"><span class="ready"><b>${ready.length}</b>보고 가능</span><span><b>${doing.length}</b>진행 중</span><span><b>${done.length}</b>완료</span></div>
       ${window.GardenContent?.dailyCard?.(S)||''}${window.GardenContent?.royalCard?.(S)||''}${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
       ${locked>0?`<p class="q-locked"><span>아직 열리지 않은 의뢰 ${locked}개</span></p>`:''}
-      ${(()=>{const favs=Array.isArray(S.content?.favorLog)?S.content.favorLog:[],by={};for(const f of favs)(by[f.id]||=[]).push(f);const n=done.length+favs.length;if(!n)return '';
+      ${(()=>{const favs=window.Household?.doneLog?.(S)||[],by={};for(const f of favs)(by[f.id]||=[]).push(f);const n=done.length+favs.length;if(!n)return '';
         const row=(t,sub)=>`<li><i>✓</i><span><b>${esc(t)}</b><small>${esc(sub)}</small></span></li>`,box=(name,n,rows)=>`<section><h5 class="q-done-who"><span>${esc(name)}</span><b>${n}</b></h5><ul>${rows}</ul></section>`;
-        const ppl=Object.entries(by).map(([id,list])=>box(F.NPC_NAMES[id]||window.GardenContent?.GUESTS?.[id]?.name||id,list.length,list.map(f=>row(f.title.replace(/^연습 · /,''),`${F.getSeason({day:f.day}).name} ${F.getSeason({day:f.day}).day}일 · ${coin(f.gold)}`)).join(''))).join('');
+        const ppl=Object.entries(by).map(([id,list])=>box(F.NPC_NAMES[id]||window.GardenContent?.GUESTS?.[id]?.name||id,list.length,list.map(f=>f.old?row(f.title,''):row(f.title.replace(/^연습 · /,''),`${F.getSeason({day:f.day}).name} ${F.getSeason({day:f.day}).day}일 · ${coin(f.gold)}`)).join(''))).join('');
         return `<details class="q-done"><summary>완료한 의뢰 ${n}개</summary><div class="q-done-grid">${done.length?box('저택 업무',done.length,done.map(q=>row(q.title,q.reward)).join('')):''}${ppl}</div></details>`;})()}
       <details class="q-more"><summary>종자 상자와 시식</summary>${contributionCard('journal')}${tastingCard()}</details></div>`;
   }
