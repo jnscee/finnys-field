@@ -24,9 +24,9 @@ const MAX_FILE = 64 * 1024 * 1024;
 // windows/build.py의 stage()와 같은 규칙이어야 한다.
 function gamePath(repoPath) {
   if (repoPath === 'windows/desktop-gpu.js') return 'desktop-gpu.js';
-  if (repoPath === 'index.html') return repoPath;
+  if (repoPath === 'index.html' || repoPath === 'manifest.webmanifest') return repoPath;
   if (/^[A-Za-z0-9_.-]+\.(js|css)$/.test(repoPath)) return repoPath;
-  if (/^assets\/[A-Za-z0-9_.-]+\.(webp|woff2)$/.test(repoPath)) return repoPath;
+  if (/^assets\/[A-Za-z0-9_.-]+\.(webp|woff2|png|ico)$/.test(repoPath)) return repoPath;
   return null;
 }
 const gitBlobSha = buffer => crypto.createHash('sha1').update(`blob ${buffer.length}\0`).update(buffer).digest('hex');

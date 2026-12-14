@@ -6,6 +6,8 @@ InstallDir "$LOCALAPPDATA\Programs\FinnysField"
 SetCompressor /FINAL lzma
 SetCompressorDictSize 16
 !include "MUI2.nsh"
+!define MUI_ICON "@@ICON@@"
+!define MUI_UNICON "${MUI_ICON}"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\FinnysField.exe"
@@ -17,7 +19,8 @@ Section
   SetOutPath "$INSTDIR"
   File /r "@@PAYLOAD@@"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\놀러와요 피니의 밭.lnk" "$INSTDIR\FinnysField.exe"
+  CreateShortcut "$SMPROGRAMS\놀러와요 피니의 밭.lnk" "$INSTDIR\FinnysField.exe" "" "$INSTDIR\resources\app\game\assets\leaf.ico" 0
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "DisplayIcon" "$INSTDIR\resources\app\game\assets\leaf.ico"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "DisplayName" "놀러와요 피니의 밭"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "DisplayVersion" "2.0.0"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "UninstallString" '"$INSTDIR\Uninstall.exe"'

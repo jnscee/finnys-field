@@ -20,7 +20,7 @@ def stage(source, dest):
     game.mkdir(parents=True)
     for name in ('package.json','main.cjs','updater.cjs'):
         shutil.copy2(HERE / name, dest / name)
-    for pattern in ('*.js','*.css','index.html'):
+    for pattern in ('*.js','*.css','index.html','manifest.webmanifest'):
         for item in source.glob(pattern):
             shutil.copy2(item, game / item.name)
     shutil.copytree(source / 'assets', game / 'assets')
@@ -36,9 +36,9 @@ def game_path(repo_path):
     import re
     if repo_path == 'windows/desktop-gpu.js':
         return 'desktop-gpu.js'
-    if repo_path == 'index.html' or re.fullmatch(r'[A-Za-z0-9_.-]+\.(js|css)', repo_path):
+    if repo_path in ('index.html', 'manifest.webmanifest') or re.fullmatch(r'[A-Za-z0-9_.-]+\.(js|css)', repo_path):
         return repo_path
-    if re.fullmatch(r'assets/[A-Za-z0-9_.-]+\.(webp|woff2)', repo_path):
+    if re.fullmatch(r'assets/[A-Za-z0-9_.-]+\.(webp|woff2|png|ico)', repo_path):
         return repo_path
     return None
 
@@ -80,7 +80,7 @@ def build(source, runtime, compiler, output):
             relative = str(p.relative_to(install)).replace('/','\\')
             deletes.append(f'{"RMDir" if p.is_dir() else "Delete"} "$INSTDIR\\{relative}"')
         script = (HERE / 'setup.nsi').read_text(encoding='utf8')
-        for token, value in [('@@OUTPUT@@',nsis_path(output)),('@@PAYLOAD@@',nsis_path(install / '*')),('@@DELETE@@','\n'.join(deletes))]:
+        for token, value in [('@@OUTPUT@@',nsis_path(output)),('@@ICON@@', nsis_path(source / 'assets' / 'leaf.ico')),('@@PAYLOAD@@',nsis_path(install / '*')),('@@DELETE@@','\n'.join(deletes))]:
             script=replace_once(script,token,value)
         nsi = temp / 'installer.nsi'
         nsi.write_text(script,encoding='utf-8-sig')

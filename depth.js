@@ -90,7 +90,7 @@
     { id: 'tanaka_book', from: '타나카', title: '두꺼워진 도감', when: s => count(s) >= 20, gift: { fertilizer: 3 },
       body: '호호호. 피니 군의 도감이 꽤 두꺼워졌군요. 옛 정원사가 쓰던 퇴비를 조금 드리지요.' },
     { id: 'ciel_ending', from: '시엘', title: '가든파티 건', when: s => !!ensure(s).saga?.ended, gold: 480,
-      body: '가든파티 건은 끝났어. 인증서는 서재에 걸어 뒀다. ……상여금이다. 밭에 써.' },
+      body: '가든파티 건은 끝났어. 인증서는 서재에 걸어 뒀다. 상여금을 보냈으니 밭에 쓰도록 해.' },
   ];
   // 계절이 바뀌는 날마다 세바스찬이 보내는 편지(해마다 계절마다 한 통).
   const seasonLetter = s => { const d = season(s); return { id: `seb_season_${d.year}_${d.index}`, from: '세바스찬', title: `${d.name}의 밭`, gold: 72,

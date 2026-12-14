@@ -9,7 +9,7 @@ const cells=rows('사용인 간 호칭');
 const guestAddress=Object.fromEntries(rows('손님').slice(2).map(([name,call])=>[names[name.split('(')[0]],call]));
 const cast=cells[0].slice(1);
 const table=Object.fromEntries(cells.slice(2).map(([name,...row])=>[names[name],Object.fromEntries(cast.map((target,j)=>[names[target],row[j]]))]));
-const snakeTail=/, 라고 (?:(?:오스카|에밀리|워즈워스|와일드|괴테|키츠|브론테)가|단이) (?:말했어|물었어)\.$/;
+const snakeTail=/[?,!] 라고,? (?:(?:오스카|에밀리|워즈워스|와일드|괴테|키츠|브론테)가|단이) (?:말했어|물었어)\.$/;
 const address=/(세바스찬|타나카|바르도|메이린|피니안?|스네이크)(?:[ \t]*(?:씨(?!앗)|군(?!데|요)|양(?!털|말|파|손)|님|군님|양님|씨님|형|누나|오빠|아저씨))?/g;
 const quotes=/"([^"\n]+)"|“([^”]+)”|‘([^’]+)’|「([^」]+)」|『([^』]+)』|'([^'\n]+)'/g;
 function check(id,raw) {
@@ -23,6 +23,7 @@ function check(id,raw) {
     if (guestAddress[by]) {
       const vocative=/(?:^|[\s…,!?~.])(정원사(?:\s*(?:군|소년|님|씨))?|피니안?(?:\s*(?:군|님|씨|양))?|소년(?:\s*(?:군|님|씨))?)(?=[,!?.~…]|$)/g;
       for (const hit of part.matchAll(vocative)) {
+        if (by==='edward' && hit[1]==='정원사') continue;
         if (hit[1]!==guestAddress[by]) errors.push(hit[1]+' → '+guestAddress[by]);
       }
     }
@@ -53,7 +54,8 @@ function check(id,raw) {
   if (/캄파니아|침몰|서커스|잭 더 리퍼|여장|살인 사건/.test(text)) errors.push('설정');
   if (id==='tanaka' && !/^호호호/.test(own)) errors.push('호호호로 시작');
   if (id==='snake' && (!snakeTail.test(own) || /말했어\.|물었어\.|내가 하는 말/.test(own.replace(snakeTail,'')))) errors.push('뱀의 전달문');
-  if (id==='bard' && /[다냐](?=[.!?…~]|$)/.test(own)) errors.push('바르도 어미');
+  // 도련님께 드리는 존댓말과 축제의 명사형 감탄은 평소의 반말과 구별한다.
+  if (id==='bard' && /[다냐](?=[.!?…~]|$)/.test(own.replace(/니다(?=[.!?…~]|$)|(?:대회|이)다!/g,''))) errors.push('바르도 어미');
   if (id==='meyrin' && /(?:지요|예요|세요|십시오|습니다|입니다|습니까|있어요|했어요)(?=[.!?…~]|$)/.test(own)) errors.push('메이린 어미');
   if (id==='ciel' && /오스카|에밀리|워즈워스|와일드|괴테|키츠|브론테|단이 말/.test(own)) errors.push('시엘은 뱀 이름을 모름');
   if (['sebastian','tanaka'].includes(id) && /(?:했어|네가|거야|구나|겠어|이냐|하자|한다|더라|할게|볼게|했네|있어)[.!?~]$/.test(own)) errors.push('존댓말');

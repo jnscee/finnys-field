@@ -101,6 +101,7 @@ function watchDisplays(win) {
 function openWindow() {
   const { maximized, ...bounds } = initialWindow();
   window = new BrowserWindow({ ...bounds,
+    icon: path.join(bundleDir, 'assets', 'leaf.ico'),
     title: '놀러와요 피니의 밭', autoHideMenuBar: true, backgroundColor: '#203b30',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
   watchDisplays(window);
@@ -127,7 +128,7 @@ else {
       const url = new URL(request.url);
       if (url.host !== 'garden') return new Response(null,{status:403});
       const name = url.pathname.slice(1);
-      if (!/^(assets\/)?[a-zA-Z0-9_.-]+$/.test(name) || !/\.(html|css|js|webp|woff2)$/.test(name)) return new Response(null,{status:404});
+      if (!/^(assets\/)?[a-zA-Z0-9_.-]+$/.test(name) || !/\.(html|css|js|webp|woff2|ico|png|webmanifest)$/.test(name)) return new Response(null,{status:404});
       return net.fetch(pathToFileURL(path.join(root,name)).href);
     });
     session.defaultSession.setPermissionRequestHandler((_wc,_permission,done)=>done(false));

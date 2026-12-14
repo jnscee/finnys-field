@@ -1133,6 +1133,11 @@
   }
   function presentChoices(){
     finishDialogueLine();
+    if (dialogue.greeting) {
+      const note=window.GardenContent?.heardGreeting?.(S,dialogue.greeting);
+      dialogue.greeting=null;
+      if(note)toast(note,'good');
+    }
     dialogue.picking=true;
     $('dialogue').dataset.phase='choices';
     $('dialogueChoices').innerHTML=dialogue.choices.map((c,i)=>{
@@ -1236,7 +1241,7 @@
     if(tasks.length)top.push({text:'의뢰',prompt:last,menu:tasks});
     top.push({text:'선물하기',gift:true});
     if(end)top.push(end);
-    showDialogue(id,g.hello,null,top.map(item=>wrap(item)));
+    showDialogue(id,g.hello,null,top.map(item=>wrap(item)),{greeting:skip?null:last});
     if(skip)presentChoices();
   }
   function talkNPC(npc){
@@ -1255,7 +1260,7 @@
     ['상자를 열어 보기','sebastian',['피니안|장작 밑에 정말 상자가 있었어요! 세바스찬 씨, 안에서 달그락거려요.','흔들지 마세요, 피니. ……다행히 봉투는 멀쩡하군요. 백딸기 씨앗입니다.','피니안|제가 찾아냈으니까 첫 열매도 제가 가져올게요. 어느 포기인지 팻말을 꽂아 둘래요!']],
     ['첫 백딸기 건네기','bard',['피니안|바르도 씨, 첫 열매예요! 하얘서 덜 익었나 했는데, 꼭지에서 딸기 냄새가 나요.','이리 줘 봐. 반은 그대로 두고 반은 살짝 졸이자. 같은 열매를 써야 불에 올린 차이를 알지.']],
     ['백딸기 시식하기','bard',['자, 이쪽은 생으로 썬 거고 저쪽은 한 숟갈 졸인 거야. 피니, 네가 먼저 골라 봐.','피니안|생으로 먹은 쪽이요! 졸인 건 더 단데, 아까 밭에서 맡은 냄새가 없어졌어요.','그 말을 그대로 도련님께 드리자고. 빈 접시만 가져가진 말고. 어이, 그 한 조각은 남겨 둬라!']],
-    ['시식 결과 보고하기','ciel',['피니안|도련님, 상자에서 찾은 씨앗으로 기른 백딸기예요. 두 가지로 맛봤는데, 이쪽을 드셨으면 좋겠어요.','왜지? 졸인 쪽이 오래 두기에는 편할 텐데.','피니안|네. 그런데 졸이면 빨간 딸기로 만든 거랑 구별이 안 갔어요. 생으로 드셔야 이걸 기른 보람이 있어요.','……향이 먼저 나네. 첫 견본은 생과로 보낼까. 다음 수확 때는 상회까지 가는 동안에도 이 향이 남는지 확인해 줘.','피니안|네! 그럼 다음엔 밭에서 딴 시간이랑 상자 연 시간도 같이 적어 둘게요.']]
+    ['시식 결과 보고하기','ciel',['피니안|도련님, 상자에서 찾은 씨앗으로 기른 백딸기예요. 두 가지로 맛봤는데, 이쪽을 드셨으면 좋겠어요.','왜지? 졸인 쪽이 오래 두기에는 편할 텐데.','피니안|네. 그런데 졸이면 빨간 딸기로 만든 거랑 구별이 안 갔어요. 생으로 드셔야 이걸 기른 보람이 있어요.','향이 먼저 나네. 첫 견본은 생과로 보내자. 상회에 도착할 때까지 이 향이 남는지 확인해 줘.','피니안|네! 그럼 다음엔 밭에서 딴 시간이랑 상자 연 시간도 같이 적어 둘게요.']]
   ];
   // 장면 결과를 대사로 보여 준다. 결과에 choices가 있으면 마지막 줄 뒤에 고를 수 있다.
   function playScene(npc,r){
@@ -1311,7 +1316,7 @@
     top.push({text:'선물하기',run:()=>openGiftPicker(npc)});
     if(tasks.length)top.push({text:'의뢰',ready:tasks.some(c=>c.ready),fresh:tasks.some(c=>c.fresh),run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push({text:'대화 마치기',run:focusWorld});
-    showDialogue(npc,hello,null,top);
+    showDialogue(npc,hello,null,top,{greeting:skipLine?null:hello});
     if(skipLine)presentChoices();
   }
   function openNPC(npc){if(modalType)closeModal();npcConversation(npc,true);
@@ -1760,6 +1765,7 @@
   let cookAtStove=false;
   const nearStove=()=>map().objects.some(o=>o.kind==='stove'&&Math.hypot(o.x*T-S.player.x,o.y*T-S.player.y)<T*3.2);
   function openCook(at){
+    if(at===true){checkedMeals=null;checkKitchenMeals();}
     if(at!==undefined)cookAtStove=!!at;
     const stoveOK=cookAtStove||nearStove();
     const tab=COOK_TABS.some(t=>t[0]===modalTab)?modalTab:'all';
@@ -3094,6 +3100,17 @@
     if(info.item&&HELD_TOOLS.has(info.item))return info.item;
     return selectedSlot===2&&info.item&&F.ITEMS[info.item]?.type==='seed'?'seed':null;
   }
+  // 주방에 들어오거나 주방 안에서 새 인사를 들었을 때만 확인한다.
+  let checkedMeals=null;
+  function checkKitchenMeals(){
+    const m=S.content?.chatter?.meals;
+    if(m?.day!==S.day||!m.waiting?.length)return;
+    if(!window.GardenBusiness?.inKitchen(S)){checkedMeals=null;return;}
+    if(checkedMeals===m.waiting)return;
+    const note=window.GardenContent.collectMeals(S);
+    checkedMeals=m.waiting;
+    if(note)toast(note,'good');
+  }
   function update(dt,time){
     S.player.held=heldId();
     if(cutscene&&started&&!dialogue&&!modalType){openingStep(dt);return;}
@@ -3102,6 +3119,7 @@
     if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:((keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?148:235)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
     S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*Math.sqrt(speed/148);else walkTime=0;   // 달려도 걸음 템포는 조금만 빨라진다
     if(!window.FarmEdit?.on)autoPortal(input,dt,oldX,oldY);
+    if(S.mapId==='hall')checkKitchenMeals();else checkedMeals=null;
     // 앞마당 바깥길: 저택 밖으로는 나가지 않는다.
     if(S.mapId==='forecourt'&&(dx||dy)&&time-(leaveSaid||-1e9)>5000){
       const m=map(),px=S.player.x/T,py=S.player.y/T,road=(m.coachStop?.roadY??2.15)+1.6;

@@ -368,3 +368,73 @@ voiceTest('3일 차 바르도의 도구 개량 수업은 뒤뜰 작업대를 안
   assert.match(lesson.lines.join(' '),/뒤뜰 정원.*농기구 작업대.*도구 개량/);
   assert.doesNotMatch(lesson.lines.join(' '),/3층/);
 });
+
+voiceTest('바르도는 도련님께 존댓말을 하고 곁에 있는 사용인에게는 편하게 말한다', () => {
+  const toCiel=[];
+  for(const key of ['ciel_bard_menu','ciel_bard_garden','ciel_servants_report']){
+    const lines=D.EVENTS.find(e=>e[0]===key)[3];
+    toCiel.push(...lines.filter(([id])=>id==='bard').map(([,t])=>t));
+  }
+  const seasons=D.GATHER.find(g=>g[0]==='seasonal')[3];
+  for(const ep of seasons) toCiel.push(ep.lines.find(([id])=>id==='bard')[1]);
+  assert.equal(toCiel.length,10);
+  for(const t of toCiel) assert.match(t,/잖습니까|지요|까요|습니다|[가-힣]니다|시죠|죠|는데요/,t);
+  assert.match(seasons[2].lines.filter(([id])=>id==='bard')[1][1],/네가/);
+  assert(check('bard','“괜찮다”는 알겠는데, 누가 그랬냐?').length);
+  assert(check('bard','그건 내가 맡는다.').length);
+});
+
+voiceTest('인사의 작물 이름과 조사는 재배 중인 작물을 따르고 빈 밭에서도 자연스럽게 나온다', () => {
+  for(const [crop,subject,topic] of [['turnip','순무가','순무는'],['pea','완두콩이','완두콩은'],[null,'정원을','밭일은']]){
+    for(const slot of ['m','n']){
+      const s=F.newGame();s.day=3;s.mapId='garden';s.weather='sunny';s.minutes=slot==='m'?480:1320;
+      const c=G.ensure(s);c.sky='sunny';
+      for(const p of s.plots)p.crop=null;
+      s.plots[1].crop=crop;
+      const n=G.CHATTER_TIME.sebastian[slot].findIndex(t=>t.includes('{작물}'));assert(n>=0);
+      c.chatter={slot:{sebastian:{day:s.day,slot,rain:false,key:'T.'+slot+'.'+n}}};
+      const line=G.chatterLine(s,'sebastian');
+      assert(!line.includes('{') && line.includes(slot==='m'?subject:topic),line);
+      s.plots[1].crop=null;
+      assert.equal(G.chatterLine(s,'sebastian'),line);
+    }
+  }
+});
+voiceTest('식사 인사를 끝낸 날에만 주방에서 한 번 수령하고 생강차는 직접 받는다', () => {
+  const times=G.CHATTER_TIME, rain=G.CHATTER_RAIN;
+  const lines=[
+    [times.sebastian.m,/아침으로는 우유/,'milk'],[times.soma.m,/커리/,'agni_curry'],
+    [rain.bard.m,/달걀 수프/,'egg_soup'],[times.agni.a,/짜이/,'chai'],
+    [rain.sebastian.a,/따뜻한 수프/,'soup'],[times.soma.e,/^\[기쁨\].*커리/,'curry'],
+    [rain.bard.e,/스튜/,'winter_stew'],[rain.agni.e,/생강차/,'ginger_tea']
+  ];
+  for(const [source,re,id] of lines){
+    let s=F.newGame();G.ensure(s);s.mapId='garden';
+    const text=source.find(t=>re.test(t));assert(text,id);
+    const before=s.inventory[id]||0;
+    assert(G.heardGreeting(s,text),id);assert(!G.heardGreeting(s,text));
+    assert(!G.collectMeals(s));
+    assert.equal(s.inventory[id]||0,before+Number(id==='ginger_tea'));
+    s=JSON.parse(JSON.stringify(s));G.ensure(s);
+    const kitchen=F.MAPS.hall.rooms.find(r=>r.id==='kitchen');
+    s.mapId='hall';s.player.x=(kitchen.x+kitchen.w/2)*T;s.player.y=(kitchen.y+kitchen.h/2)*T;
+    G.collectMeals(s);G.heardGreeting(s,text);G.collectMeals(s);
+    assert.equal(s.inventory[id],before+1,id);
+    s.day++;G.heardGreeting(s,text);s.day++;G.collectMeals(s);
+    assert.equal(s.inventory[id],before+1+Number(id==='ginger_tea'),id);
+  }
+});
+voiceTest('가방이 가득 차면 생강차를 주방에 남기고 빈자리가 나면 한 번만 받는다', () => {
+  const s=F.newGame(); G.ensure(s);
+  s.inventory={turnip:F.STACK_SIZE*F.bagCapacity(s)};
+  const line=G.CHATTER_RAIN.agni.e.find(t=>t.includes('생강차'));
+  assert.match(G.heardGreeting(s,line),/주방/);
+  const room=F.MAPS.hall.rooms.find(r=>r.id==='kitchen');
+  s.mapId='hall'; s.player.x=(room.x+room.w/2)*T; s.player.y=(room.y+room.h/2)*T;
+  assert.match(G.collectMeals(s),/가방/);
+  assert(!s.inventory.ginger_tea);
+  s.inventory.turnip-=F.STACK_SIZE;
+  assert.match(G.collectMeals(s),/생강차/);
+  assert(!G.collectMeals(s));
+  assert.equal(s.inventory.ginger_tea,1);
+});
