@@ -812,13 +812,15 @@
     tabs: { saga: sagaTab },
     actions: { saga: (s, a) => { if (a === 'ending' && saga(s).ended) { playEnding(s); return ok('', { close: true }); } return fail('아직 볼 수 없습니다.'); } },
     dayMarks(s, day) {
-      if (!F.opened(s)) return '';
-      const names = Object.entries(GUESTS).filter(([, g]) => !g.resident && visitDay(g, day) && (!g.gate || g.gate(s))).map(([id, g]) => id==='edward'?'에드워드':g.name.split(' ').pop());
+      if (!F.opened(s) && day < 4) return '';   // 첫 사흘(안내 기간) 뒤의 날은 미리 보여 준다
+      // 손님은 사흘 머물지만 달력에는 도착하는 날만 표시한다.
+      const names = Object.entries(GUESTS).filter(([, g]) => !g.resident && stayOf(g, day)?.k === 0 && (!g.gate || g.gate(s))).map(([id, g]) => id==='edward'?'에드워드':g.name.split(' ').pop());
       return names.length ? `<i class="cal-guest">${names.join('·')}</i>` : '';
     },
     sleep(s, notes) {
-      const today = Object.entries(GUESTS).filter(([id, g]) => !g.resident && visitDay(g, s.day) && F.opened(s) && (!g.gate || g.gate(s))).map(([, g]) => g.name);
-      if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.`);
+      const here = Object.entries(GUESTS).filter(([id, g]) => !g.resident && visitDay(g, s.day) && F.opened(s) && (!g.gate || g.gate(s)));
+      const today = here.filter(([, g]) => stayOf(g, s.day)?.k === 0).map(([, g]) => g.name), stay = here.filter(([, g]) => stayOf(g, s.day)?.k > 0).map(([, g]) => g.name);
+      if (today.length) notes.push(`오늘은 ${today.join(', ')}${josa(today[today.length - 1], '이', '가')} 저택을 찾아옵니다.${stay.length ? ` (머무는 중 · ${stay.join(', ')})` : ''}`);
     }
   });
   Object.assign(G, { applyOutfit, outfitSheet, mapFace, guestGift, guestSprite, GUESTS, SAGA, OUTFITS, guest, playEnding, castLines: cast, primeCount, sagaState: saga, guestPresent: present });

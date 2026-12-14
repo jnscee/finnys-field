@@ -168,10 +168,10 @@
 })();
 
 /* ================= 무기 ================= */
-// 피니안의 무기는 정원 도구와 둔기. 가방 칸을 차지하지 않고, 작업대에서 만들고 하나를 손에 든다.
+// 피니안의 무기는 정원 도구와 둔기. 작업대에서 만들면 가방에 들어가고(한 칸 하나·출하 가능), 단축칸에서 골라 든다.
 (() => {
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G || !G.growth) return;
-  const { ok, fail, ensure, josa, esc, benchCost, benchShortage } = G._;
+  const { ok, fail, ensure, josa, esc, benchCost, benchShortage, num } = G._;
   // [id, 이름, 공격력, 필요 전투 숙련, 비용(펜스), 재료, 설명, 특수]
   const WEAPONS = [
     ['w_rake', '정원 갈퀴', 4, 1, 350, { timber: 6 }, '낙엽을 긁던 갈퀴입니다. 맨손보다는 낫습니다.', ''],
@@ -182,7 +182,7 @@
   ];
   const W = Object.fromEntries(WEAPONS.map(w => [w[0], w]));
   // 무기도 가방 물건이다(한 칸에 하나). 단축칸에 올려 그 칸을 고르면 그 무기로 공격한다.
-  const asItem = w => { F.ITEMS[w[0]] = { id: w[0], name: w[1], icon: '🗡️', color: '#8a6a4a', type: 'weapon', sell: 0, attack: w[2], description: `${w[6]} 단축칸에 올려 그 칸을 고르면 이 무기로 공격합니다.` }; };
+  const asItem = w => { F.ITEMS[w[0]] = { id: w[0], name: w[1], icon: '🗡️', color: '#8a6a4a', type: 'weapon', sell: Math.round(w[4] / 2), attack: w[2], description: `${w[6]} 단축칸에 올려 그 칸을 고르면 이 무기로 공격합니다.` }; };
   WEAPONS.forEach(asItem);
   const st = s => {
     const c = ensure(s); if (!c.weapons || typeof c.weapons !== 'object') c.weapons = {};
@@ -195,7 +195,7 @@
   };
   const held = s => W[st(s).weapon] || null;
   function weaponBlock(s, c, w) {
-    if (c.weapons[w[0]]) return { owned: true, text: '이미 가지고 있습니다.' };
+    if (num(s.inventory?.[w[0]]) + num(s.storage?.[w[0]]) > 0) return { owned: true, text: '이미 가지고 있습니다.' };   // 출하해서 없으면 다시 만들 수 있다
     if (G.growth.lv(s, 'combat') < w[3]) {
       return { locked: true, label: `전투 ${w[3]} 필요`, text: `전투 숙련 ${w[3]}이 필요합니다.` };
     }
@@ -251,7 +251,7 @@
     return `<section class="weapon-bench"><h3>무기 <small>만든 무기는 가방에 들어갑니다 · 단축칸에서 고르면 그 무기로 공격</small></h3><div class="wb-list">${WEAPONS.map(w => {
       const block = weaponBlock(s, c, w), own = block?.owned, on = cur === w[0];
       const cost = own ? '' : `<small>${benchCost(s, w[4], w[5])}</small>`;
-      const btn = own ? `<button disabled>만듦</button>`
+      const btn = own ? `<button disabled>가지고 있음</button>`
         : `<button class="primary" data-content="weapon:make:${w[0]}" ${block ? 'disabled' : ''}>${block?.label || '만들기'}</button>`;
       return `<article class="${on ? 'on' : own ? 'own' : block?.locked ? 'locked' : ''}">${icon(w[0])}<div><h4>${w[1]} <em>공격력 +${w[2]}</em></h4><p>${w[6]}</p>${cost}</div>${btn}</article>`;
     }).join('')}</div></section>`;

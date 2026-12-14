@@ -203,7 +203,7 @@
   const upCost = (lv) => ({ iron: 4 * (lv + 1), ...(lv >= 1 ? { dark_iron: lv * 2 } : {}) });
   const upGold = lv => 400 * (lv + 1);
   function upgrade(s, id) {
-    const c = s.content || {}; if (!c.weapons?.[id]) return fail('가지고 있는 무기만 강화합니다.');
+    const c = s.content || {}; if (!(num(s.inventory?.[id]) + num(s.storage?.[id]))) return fail('가지고 있는 무기만 강화합니다.');
     const lv = wl(s, id); if (lv >= 5) return fail('이미 최대(+5)까지 강화했습니다.');
     const cost = upCost(lv), short = Object.entries(cost).filter(([k, n]) => num(s.inventory[k]) < n);
     if (short.length) return fail('재료가 모자랍니다 · ' + short.map(([k, n]) => `${I[k].name} ${num(s.inventory[k])}/${n}`).join(', '));
@@ -215,7 +215,7 @@
   }
   const baseBench = G.weaponBench;
   G.weaponBench = (s, icon) => {
-    const own = (G.WEAPONS || []).filter(w => s.content?.weapons?.[w[0]]);
+    const own = (G.WEAPONS || []).filter(w => num(s.inventory?.[w[0]]) + num(s.storage?.[w[0]]) > 0);
     const rows = own.map(w => { const lv = wl(s, w[0]), cost = upCost(lv);
       return `<article class="${held(s) === w[0] ? 'on' : 'own'}">${icon(w[0])}<div><h4>${w[1]} <em>+${lv}</em></h4><small>${lv >= 5 ? '최대 강화' : `${coin(upGold(lv))} · ${Object.entries(cost).map(([k, n]) => `${I[k].name} <b class="${num(s.inventory[k]) >= n ? 'ok' : 'no'}">${num(s.inventory[k])}/${n}</b>`).join(' · ')}`}</small></div>${lv >= 5 ? '' : `<button class="primary" data-content="weapon2:up:${w[0]}">강화</button>`}</article>`; }).join('');
     return (baseBench?.(s, icon) || '') + (own.length ? `<section class="weapon-bench"><h3>무기 강화 <small>강화마다 공격력 +15%와 +2 · 흑철은 검은 숲 미궁 5층부터</small></h3><div class="wb-list">${rows}</div></section>` : '');

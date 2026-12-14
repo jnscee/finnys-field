@@ -1507,7 +1507,7 @@
     }else if(it.field){
       facts=`<li>구입가 <b>${coin(it.price)}</b></li>`;actions=`<button class="primary" data-seed="${id}">${keyOf(2)}번에 들기</button>`;
     }else if(it.type==='weapon'){
-      const lv=Math.floor(+S.content?.combat?.wlv?.[id]||0);facts=`<li>공격력 <b>+${it.attack||0}${lv?` · 강화 +${lv}`:''}</b></li><li>출하 <b>할 수 없음</b></li>`;
+      const lv=Math.floor(+S.content?.combat?.wlv?.[id]||0);facts=`<li>공격력 <b>+${it.attack||0}${lv?` · 강화 +${lv}`:''}</b></li><li>출하 <b>${coin(F.shippingPrice(S,id))}</b></li>`;
     }else if(it.type==='tool'){
       facts='<li>쓰임 <b>손에 들고 쓰는 도구</b></li><li>출하 <b>할 수 없음</b></li>';
       if(id==='hoe'){
@@ -1719,6 +1719,10 @@
     if(index!=null)selectTool(tools[index].id,false);
     else updateHUD(true);
   }
+  // 요리창: 1회·연속 버튼에 마우스를 올리면(또는 고르면) 아래 「다 되면」 시각을 그 버튼 기준으로 바꿔 보여 준다.
+  {const cwEnd=(e,leave)=>{const c=document.querySelector('#modal .cw-clock b');if(!c)return;const b=leave?null:e.target.closest?.('[data-cw-end]');c.textContent=b?b.dataset.cwEnd:c.closest('.cw-clock').dataset.base;};
+    document.addEventListener('mouseover',e=>{if(e.target.closest?.('#modal .cw-act'))cwEnd(e);});document.addEventListener('focusin',e=>{if(e.target.closest?.('#modal .cw-act'))cwEnd(e);});
+    document.addEventListener('mouseout',e=>{if(e.target.closest?.('#modal .cw-act')&&!e.relatedTarget?.closest?.('[data-cw-end]'))cwEnd(e,true);});}
   function equipWeapon(id){
     const r=window.GardenContent.action(S,'weapon','equip',id);applyResult(r,{sound:r.ok?'tool':'error'});if(!r.ok)return;
     closeModal();selectGloves();
@@ -1983,12 +1987,12 @@
       const why=!stoveOK?'주방 화덕에서 요리할 수 있어요':!has(r)?'재료가 모자랍니다':S.player.rp<r.rp?'기력이 모자랍니다':late?'오늘은 너무 늦었습니다':'';
       const count=Math.min(5, Math.floor((1439-S.minutes)/mins), r.rp?Math.floor(S.player.rp/r.rp):5,
         ...Object.entries(r.ingredients).map(([k,n])=>Math.floor((S.inventory[k]||0)/n)));
-      const batch=stoveOK&&count>=2?`<button class="small-btn cw-batch" data-craft="${r.id}" data-servings="${count}">${count}회 연속 · ${mins*count}분 · 기력 ${r.rp*count}</button>`:'';
+      const batch=stoveOK&&count>=2?`<button class="small-btn cw-batch" data-craft="${r.id}" data-servings="${count}" data-cw-end="${clockText(S.minutes+mins*count)}">${count}회 연속 · ${mins*count}분 · 기력 ${r.rp*count}</button>`:'';
       detail=`<div class="cw-hero">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><p>${esc((it.description||'').replace(/^체력 \d+ · 기력 \d+ 회복\.\s*/,''))}</p></div></div>
         <div class="cw-stats">${it.hp?`<span class="hp">${px('ui_heart')}체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">${px('ui_energy')}기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">${px('ui_energy')}기력 −${r.rp}</span><span class="time">${px('ui_clock')}${mins}분</span></div>
         <h4>재료</h4><ul class="cw-ings">${rows}</ul>
-        <div class="cw-act"><button class="primary cw-go" data-craft="${r.id}" ${why?'disabled':''}>${why||`요리하기 · ${mins}분`}</button>${batch}
-        <p class="cw-clock">지금 ${clockText(S.minutes)} → 다 되면 ${clockText(S.minutes+mins)}${batch?`<br><small>${count}회 연속이면 ${clockText(S.minutes+mins*count)}</small>`:''}</p></div>`;
+        <div class="cw-act"><button class="primary cw-go" data-craft="${r.id}" data-cw-end="${clockText(S.minutes+mins)}" ${why?'disabled':''}>${why||`요리하기 · ${mins}분`}</button>${batch}
+        <p class="cw-clock" data-base="${clockText(S.minutes+mins)}">지금 ${clockText(S.minutes)} → 다 되면 <b>${clockText(S.minutes+mins)}</b></p></div>`;
     }else if(r){
       const who=TEACH[r.learn?.teacher]||'누군가';
       const rest=(r.learn?.hint||'').split(' · ').filter(x=>!/친밀도/.test(x)).join(' · ');
