@@ -4,7 +4,7 @@
  * 일과표(life.js)는 미리 일찍 나서므로 보통은 제시간에 닿고, 갑자기 정해진 이벤트만 조금 늦게 닿는다. */
 (() => {
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G?.schedule) return;
-  const T = F.TILE, STEP = 10, WHO = ['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'];
+  const T = F.TILE, STEP = 10, WHO = ['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel', 'snake'];   // 스네이크도 식당과 뒤뜰 사이를 한 번에 건너뛰지 않는다
   const phys = {};   // id → { map, head: { to, since }, day }
   let last = {};
   const findObj = id => { for (const [m, map] of Object.entries(F.MAPS)) { const o = (map.objects || []).find(q => q.id === id && q.kind === 'npc'); if (o) return [m, o]; } return [null, null]; };
@@ -39,7 +39,7 @@
       let P = phys[id];
       // 새 날·불러오기·순간 이동이 맞는 때(아침, 처음 보는 사람): 지금 자리를 그대로 받아들인다.
       if (!P || P.day !== s.day || !F.MAPS[P.map] || m < P.t) { phys[id] = { map: target, head: null, day: s.day, t: m }; continue; }
-      P.t = m;
+      P.t = m; P.target = target;
       if (target === P.map) {
         const to = nearDoor(target, o);
         if (to) { if (P.head?.to !== to) P.head = { to, since: m }; } else P.head = null;
@@ -63,6 +63,14 @@
     if (WHO.some(id => now[id] !== last[id])) changed = true;
     last = now;
     return changed;
+  };
+  // 아직 가는 길이면 「어디 · ○○로 가는 중」으로 알려 준다(일과표는 이미 다음 자리를 가리키지만 몸은 아직 오는 중).
+  const baseWhere = G.whereNow, josa = G._?.josa || ((w, a, b) => b);
+  if (baseWhere) G.whereNow = (s, id) => {
+    const text = baseWhere(s, id), P = phys[id];
+    if (!text || !P || P.day !== s.day || !P.target || P.target === P.map || !F.MAPS[P.map]) return text;
+    const m = F.MAPS[P.map], dest = text.split(' · ')[0];
+    return `${m.floor ? m.floor + '층 ' : ''}${m.shortName || ''} · ${dest}${josa(dest, '으로', '로')} 가는 중`;
   };
   G.npcWalk = { phys, route, door };
 })();
