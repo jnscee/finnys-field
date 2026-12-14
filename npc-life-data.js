@@ -227,13 +227,13 @@
       ['soma', '치사해!!']
     ]],
     ['edward_fencing', '결투 신청', { at: 'anchor:edward', who: ['edward', 'ciel'], act: { edward: 'sit', ciel: 'read' }, guests: ['edward'], cool: 12 }, [
-      ['edward', '시엘 팬텀하이브! 매제 자격을 걸고 결투를 신청한다!'],
+      ['edward', '시엘 팬텀하이브! 오늘이야말로 네가 리지의 약혼자로 적합한지 시험해 보겠다!'],
       ['ciel', '[화남] 또야? 이번 달만 세 번째야.'],
-      ['edward', '이번엔 진검이다. 칼 한 번 제대로 못 쥐는 놈한테 리지를 맡길 수 없어.'],
-      ['ciel', '세바스찬이 대신 받을 거야.'],
-      ['edward', '대리인은 반칙이야!'],
-      ['ciel', '그럼 리지한테 대신 받으라고 하지 뭐. 리지가 너보다 잘하잖아.'],
-      ['edward', '……그건 반칙 이상이야.']
+      ['edward', '대체 언제까지 내 동생한테 보호받고 있을 셈이야? 이번엔 네가 직접 상대해!'],
+      ['ciel', '세바스찬, 나 대신 나가.'],
+      ['edward', '방금 내가 뭐라고 했어!'],
+      ['ciel', '그럼 리지한테 부탁하지. 네가 못 이길 텐데.'],
+      ['edward', '……그건 나도 알아!']
     ]],
 
     // ───────── 손님들 ─────────
@@ -329,12 +329,12 @@
 
     // ───────── 정원·목장 ─────────
     ['bbq_attempt', '바르도의 정원 바비큐', { at: 'shed', who: ['bard', 'sebastian'], act: { bard: 'cook', sebastian: 'window' }, from: 1020, to: 1140, w: 'sunny', season: [1, 2], need: 'opened', cool: 10 }, [
-      ['bard', '오늘 저녁은 밖에서 구울게. 장작도 좋고 다이너마이트도 있어.'],
-      ['sebastian', '다이너마이트는 장작이 아닙니다.'],
-      ['bard', '불이 빨리 붙잖아.'],
-      ['sebastian', '고기는 어떻게 됩니까.'],
-      ['bard', '같이 날아가.'],
-      ['sebastian', '……연못 옆에서 하세요. 고기는 제가 굽고, 당신은 연못에 들어가 계세요.']
+      ['bard', '오늘 저녁엔 밖에서 구워 먹자고. 몇 인분 준비하면 돼?'],
+      ['sebastian', '손님까지 열두 분입니다.'],
+      ['bard', '그럼 열여섯.'],
+      ['sebastian', '피니 몫도 세셨습니까?'],
+      ['bard', '그 녀석 오늘 점심 먹었어?'],
+      ['sebastian', '……열여덟으로 하시죠.']
     ]],
     ['ranch_visit', '목장 구경', { at: 'ranch', who: ['snake', 'meyrin'], act: { snake: 'pet', meyrin: 'pet' }, from: 780, to: 1020, w: 'sunny', need: 'ranch', cool: 8 }, [
       ['meyrin', '[당황] 닭들이 저를 쫓아옵니다요! 살려 주십시오요!'],
@@ -403,7 +403,7 @@
       ['meyrin', '[당황] 세바스찬 씨! 손님용 찻잔을 옮기다가…… 큰일 났습니다요!'],
       ['sebastian', '몇 개입니까.'],
       ['meyrin', '여섯 개 다입니다요. 쟁반까지입니다요.'],
-      ['sebastian', '은식기실 맨 위 칸에 예비가 있습니다. 지난달 같은 일 뒤로 들여 둔 것이죠.'],
+      ['sebastian', '은식기실 맨 위 칸에 예비가 있습니다.'],
       ['meyrin', '제가 얼른 가져오겠습니다요!'],
       ['sebastian', '아니요, 제가—'],
       ['meyrin', '(와장창) ……예비도 여섯 개 다입니다요.']
@@ -512,8 +512,8 @@
       ['agni', '팬텀하이브 백작님, 소마 님께서 오늘의 카레는 백작님이 먼저 맛보셔야 한다고 하셨습니다.'],
       ['ciel', '……독 시식이라도 시키는 건가.'],
       ['agni', '아닙니다. 맛있는 것은 가장 소중한 친구에게 먼저, 라는 것이 소마 님의 뜻입니다.'],
-      ['ciel', '친구라고 한 적은 없는데.'],
-      ['agni', '소마 님은 이미 그렇게 정하셨습니다. 맵기는 조금 줄여 두었습니다.']
+      ['ciel', '그럼 소마 몫도 이쪽으로 가져와. 같이 먹게.'],
+      ['agni', '예, 백작님. 그럼 소마 님도 이쪽으로 모시겠습니다.']
     ]],
     ['ciel_phipps_report', '여왕의 집사의 전갈', { at: 'anchor:phipps', who: ['phipps', 'ciel'], act: { phipps: 'tea', ciel: 'tea' }, guests: ['phipps'], cool: 8 }, [
       ['phipps', '팬텀하이브 백작님, 폐하께서 정원 이야기를 즐겁게 들으셨습니다.'],
@@ -588,11 +588,11 @@
       ['lau', '그럼 비결 좀 가르쳐 줘~. 대신 다음 차는 싸게 줄게~.']
     ]],
     ['edward_sebastian_guard', '예비 처남의 감시', { at: 'anchor:edward', who: ['edward', 'sebastian'], act: { edward: 'sit', sebastian: 'carry' }, guests: ['edward'], cool: 9 }, [
-      ['edward', '집사. 엘리자베스가 시엘 방 근처에 가지 않는지 잘 지켜보도록.'],
-      ['sebastian', '물론입니다. 다만 아가씨께서는 이미 응접실에서 도련님과 차를 드시는 중입니다.'],
-      ['edward', '뭣이?! 언제부터?'],
-      ['sebastian', '삼십 분 전부터입니다. 정원사가 꽃을 꽂아 드렸지요.'],
-      ['edward', '……그 정원사도 감시 대상에 넣어라.']
+      ['edward', '집사, 리지…… 아니, 엘리자베스가 시엘 방에 들어가게 두진 않았겠지?'],
+      ['sebastian', '네. 두 분은 응접실에 계십니다.'],
+      ['edward', '둘이서? 언제부터?!'],
+      ['sebastian', '삼십 분 전부터요. 피니도 방금 꽃을 놓고 나왔습니다.'],
+      ['edward', '정원사는 들어가도 되는데 난 왜 여기서 기다려야 하는 거야?']
     ]],
     ['nina_bard_apron', '불탄 앞치마', { at: 'anchor:nina', who: ['nina', 'bard'], act: { nina: 'carry', bard: 'sit' }, guests: ['nina'], cool: 9 }, [
       ['nina', '요리사! 그 앞치마 구멍, 또 늘었잖아!'],
@@ -747,9 +747,9 @@
     ['edward_bard_sword', '검과 식칼', { at: 'anchor:edward', who: ['edward', 'bard'], act: { edward: 'sit', bard: 'carry' }, guests: ['edward'], cool: 9 }, [
       ['edward', '요리사, 그 식칼 다루는 솜씨를 보니 검도 쓸 줄 아는 것 같은데.'],
       ['bard', '검은 별로. 난 총이 더 편해.'],
-      ['edward', '총이라니, 기사도에 어긋난다.'],
+      ['edward', '그래도 그건 기사도에 어긋나지 않아?'],
       ['bard', '전장에선 기사도보다 살아 돌아오는 게 중요하거든.'],
-      ['edward', '……그 말은 반박하기 어렵군. 한 수 배웠다.']
+      ['edward', '……하긴, 네 입장에선 그렇겠군.']
     ]],
     ['soma_tanaka_tea', '왕자의 차 수업', { at: 'anchor:soma', who: ['soma', 'tanaka'], act: { soma: 'tea', tanaka: 'tea' }, guests: ['soma'], cool: 9 }, [
       ['soma', '타나카! 차는 왜 이렇게 천천히 마셔? 한 번에 마시면 안 돼?'],

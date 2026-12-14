@@ -23,7 +23,6 @@ function check(id,raw) {
     if (guestAddress[by]) {
       const vocative=/(?:^|[\s…,!?~.])(정원사(?:\s*(?:군|소년|님|씨))?|피니안?(?:\s*(?:군|님|씨|양))?|소년(?:\s*(?:군|님|씨))?)(?=[,!?.~…]|$)/g;
       for (const hit of part.matchAll(vocative)) {
-        if (by==='edward' && hit[1]==='정원사') continue;
         if (hit[1]!==guestAddress[by]) errors.push(hit[1]+' → '+guestAddress[by]);
       }
     }

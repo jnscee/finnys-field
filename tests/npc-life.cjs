@@ -57,7 +57,7 @@ voiceTest('확정 호칭표 6행, 30개 관계와 잘못된 접미사·조사',(
 });
 voiceTest('손님 9명의 직접 호칭과 직업·나이 언급을 구분한다',()=>{
   assert.deepEqual(guestAddress,{
-    lizzy:'피니',frances:'정원사',edward:'정원사 군',lau:'정원사 군',grey:'정원사 군',
+    lizzy:'피니',frances:'정원사',edward:'정원사',lau:'정원사 군',grey:'정원사 군',
     phipps:'소년',nina:'정원사 소년',soma:'피니',agni:'피니안 님'
   });
   for(const [id,call] of Object.entries(guestAddress)){
@@ -67,6 +67,7 @@ voiceTest('손님 9명의 직접 호칭과 직업·나이 언급을 구분한다
   verifyVoice('nina','성장기 소년의 치수는 매달 달라지거든!');
   verifyVoice('grey','정원사 그만두면 폐하 호위로 와도 되겠는데?');
   verifyVoice('phipps','폐하께서 “정원사, 수고했구나.” 하셨다.');
+  assert(check('edward','정원사 군, 리지 못 봤어?').length);
   assert(check('nina','정원사 군, 새 옷이야!').length);
   const tagged=[];
   readSource('chatter', "L.edward = { r:['피니 씨, 잘 있었나?'] };", r=>tagged.push(r));

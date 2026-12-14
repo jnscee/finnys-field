@@ -82,7 +82,7 @@
     { id: 'tanaka_tea', from: '타나카', title: '좋은 찻잎', when: s => rel(s, 'tanaka') >= 20, gift: { tea: 2 },
       body: '호호호. 좋은 찻잎이 들어와서 조금 나눕니다. 일하다가 쉴 때 드시지요.' },
     { id: 'ciel_budget', from: '시엘', title: '지난주 장부', when: s => rel(s, 'ciel') >= 20, gold: 144,
-      body: '지난주 장부는 봤어. 나쁘지 않았어. 예산을 조금 얹어 둔다. 낭비하지 마.' },
+      body: '지난주 장부를 봤어. 잘했어, 피니. 예산을 조금 더 넣어 뒀으니 확인해 봐.' },
     { id: 'lizzy_violet', from: '엘리자베스', title: '꽃 답례', when: s => grel(s, 'lizzy') >= 12, gift: { violet: 2 },
       body: '피니! 지난번 꽃 정말 고마웠어! 시엘 방에도 하나 꽂아 뒀어. 답례로 제비꽃을 보낼게. 귀여운 화단으로 만들어 줘!' },
     { id: 'soma_bun', from: '소마', title: '왕자의 하사품', when: s => grel(s, 'soma') >= 12, gift: { curry_bun: 1 },
