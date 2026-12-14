@@ -357,11 +357,16 @@
     return 0;
   }
   function sample(steps,elapsed,departing=false) {
+    // 떠나는 날이라도 마지막으로 머문 자리를 지나 마차로 걸어 나가는 동안에만 '떠나는 중'이다.
+    // (예전에는 떠나는 날 하루 종일 떠나는 중으로 쳐서 말을 걸 수 없었다.)
+    let lastStop=-1; if(departing) steps.forEach((st,i)=>{ if(st.a===st.b&&st.duration>5) lastStop=i; });
+    let index=-1;
     for (const {a,b,duration,face,lane=0,doing} of steps) {
+      index++;
       if (elapsed<duration) {
         const t=elapsed/duration;
         const side=lane*Math.min(1,Math.min(t,1-t)*Math.abs(b.y-a.y)/1.85);
-        return [a.map,a.x+(b.x-a.x)*t+side,a.y+(b.y-a.y)*t,{face,moving:a!==b,departing,doing:doing||''}];
+        return [a.map,a.x+(b.x-a.x)*t+side,a.y+(b.y-a.y)*t,{face,moving:a!==b,departing:departing&&index>lastStop,doing:doing||''}];
       }
       elapsed-=duration;
     }
@@ -674,7 +679,7 @@
         ${known ? `${window.heartRow ? window.heartRow(st.rel) : ''}<small class="progress-copy">선물 취향: ${G.tasteLine?.(s, id) || ''}</small>` : '<small class="progress-copy">아직 만나지 않았습니다.</small>'}</div>`; }).join('');
     const keeps = Object.keys(c.owned).filter(k => G.DECO[k]).map(k => `<span class="keepsake">${G.ART[k] && icon ? icon(k) : ''}${G.DECO[k][0]}</span>`).join(' ');
     return `${sg.ended ? `<div class="notice"><b>엔딩을 보았습니다 (${sg.ended}일째).</b> <button class="small-btn" data-content="saga:ending">엔딩 다시 보기</button></div>` : ''}
-      ${chapters}<h3 class="book-heading">스네이크와 방문객</h3>${people}${keeps ? `<h3 class="book-heading">받은 기념품</h3><div class="list-card"><p>${keeps}</p></div>` : ''}`;
+      ${chapters}${keeps ? `<h3 class="book-heading">받은 기념품</h3><div class="list-card"><p>${keeps}</p></div>` : ''}`;
   }
 
   /* ---------------- 엔딩 화면 ---------------- */

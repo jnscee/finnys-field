@@ -288,7 +288,7 @@
       if (!Object.entries(k.cost).every(([i, n]) => num(s.inventory[i]) >= n)) return fail(`${costText(k.cost)}${josa(costText(k.cost), '이', '가')} 필요합니다.`);
       for (const [i, n] of Object.entries(k.cost)) F.removeItem(s, i, n);
       m.pending[id]++; m.built[id] = true; F.save(s);
-      return ok(`${k.name}${josa(k.name, '을', '를')} 만들었습니다. 남쪽 개간지에서 정원 편집을 눌러 놓으세요.`);
+      return ok(`${k.name}${josa(k.name, '을', '를')} 만들었습니다. 뒤뜰이나 남쪽 개간지에서 정원 편집을 눌러 놓으세요.`);
     }
     const x = byId(s, id); if (!x) return fail('기계를 찾지 못했습니다.');
     const panel = 'machine-' + x.id;
@@ -336,8 +336,9 @@
   const art = {};
   const artOf = k => {
     // 정식 그림(farm-machines.webp)이 있으면 그 칸을 그대로 쓴다. 아직 못 불러왔으면 임시 도트를 보여 주고 다음에 다시 확인한다.
-    const sheet = window.GardenAssets?.css?.('farm-machines', Object.keys(KINDS).indexOf(k) * 3);
-    if (sheet) return `<span class="mc-art mc-sheet" style="${sheet}"></span>`;
+    // 그림을 아직 불러오기 전이어도 배경 그림으로 바로 지정한다(예전에는 불러오기 전에 그린 임시 도트가 작업대에 남았다).
+    const A = window.GardenAssets, row = Object.keys(KINDS).indexOf(k), n = Object.keys(KINDS).length;
+    if (A && row >= 0 && !A._cache['farm-machines']?.bad) { A.load('farm-machines'); return `<span class="mc-art mc-sheet" style="background-image:url('assets/farm-machines.webp?v=${A.V}');background-size:300% ${n * 100}%;background-position:0% ${row * 100 / (n - 1)}%"></span>`; }
     if (art[k] !== undefined) return art[k];
     const c = typeof document !== 'undefined' && document.createElement?.('canvas');
     if (!c?.getContext) return '';

@@ -1061,3 +1061,4 @@ body.farm-editing #acDock{visibility:hidden}
 #modal[data-view="journal"] #modalContent .tale-arc .list-card button{text-decoration:underline dotted #7fa3cf 2px;margin:0}
 #modal[data-view="journal"] #modalContent .tale-arc .list-card :is(h3,p,.tag,button){padding-top:6px;padding-bottom:0;line-height:32px;height:auto;min-height:38px;box-sizing:border-box}
 #modal[data-view="journal"] #modalContent .tale-arc .list-card p{line-height:38px;padding-top:0;background:none;transform:translateY(5px)}
+#modal .craft-tile .ct-ico .mc-art.mc-sheet{width:44px;height:44px}.cd-ico .mc-art.mc-sheet{width:60px;height:60px}

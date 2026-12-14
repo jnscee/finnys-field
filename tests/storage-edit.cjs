@@ -38,16 +38,11 @@ S.inventory = { timber: 200, stone: 100, fiber: 50, turnip: 7 };
 C.st(S);
 assert.equal(act('build', 'chest').ok, true);
 assert.equal(C.st(S).pending, 1);
-// 뒤뜰에서는 편집 진입과 이미 선택해 둔 작업 실행을 모두 막는다.
+// 뒤뜰에서도 편집할 수 있다(보관 상자·가공 기계만). 목장 터와 밭 위는 막고, 화단·과일나무는 남쪽 개간지에만.
 S.mapId = 'garden';
-assert(!E.canEdit(S));assert.match(E.freeSpot(S,'garden',30.5,30.6),/남쪽 개간지/);
-const oldBoxes=JSON.stringify(C.st(S).list);
-for(const mode of ['place','move','remove']){
-  E._state.tool=mode;
-  assert(!E.evaluate(S,{x:30.5,y:30.6,wx:30.5,wy:30.6}).ok);
-  E.act(S,{ok:true,x:30.5,y:30.6});
-  assert.equal(JSON.stringify(C.st(S).list),oldBoxes);
-}
+assert(E.canEdit(S));assert.match(E.freeSpot(S,'garden',30.5,32.6),/목장 터/);
+{ const p=S.plots[0]; assert(E.freeSpot(S,'garden',p.x+.5,p.y+.6),'밭 위에는 놓을 수 없다'); }
+S.mapId='woods';assert(!E.canEdit(S));assert.match(E.freeSpot(S,'woods',10.5,10.6),/뒤뜰과 남쪽 개간지/);
 S.flags.fieldOpen=true; S.mapId='farmland'; assert(E.canEdit(S));
 const spot = (() => { for (let y = 6; y < 22; y += 1) for (let x = 4; x < 60; x += 1) { if (!E.freeSpot(S, 'farmland', x + .5, y + .6)) return [x + .5, y + .6]; } })();
 assert(spot, '남쪽 개간지에는 놓을 자리가 있어야 합니다');

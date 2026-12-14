@@ -180,7 +180,7 @@
           if (!Object.entries(COST).every(([k, v]) => num(s.inventory[k]) >= v)) return fail(`목재 ${COST.timber}개와 돌 ${COST.stone}개가 필요합니다.`);
           for (const [k, v] of Object.entries(COST)) F.removeItem(s, k, v);
           ch.pending++; F.save(s);
-          return ok('보관 상자를 만들었습니다. 남쪽 개간지에서 정원 편집을 눌러 놓으세요.', { panel: id === 'bench' ? null : panel });
+          return ok('보관 상자를 만들었습니다. 뒤뜰이나 남쪽 개간지에서 정원 편집을 눌러 놓으세요.', { panel: id === 'bench' ? null : panel });
         }
         return fail('알 수 없는 동작입니다.');
       }

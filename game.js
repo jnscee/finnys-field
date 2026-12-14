@@ -1223,7 +1223,8 @@
         return `<button data-reply="${i}" class="tailor${c.pending?' pending':''}"><img alt="" src="assets/ciel-${key}-portrait.webp?v=1"><span><b>${esc(c.text)}</b><small>${pieces}</small></span></button>`;
       }
       const badge=c.event&&c.ready?'새 이야기':c.ready?'완료 가능':c.fresh?'새 의뢰':'';
-      return `<button data-reply="${i}" class="${badge?'ready':c.pending?'pending':''}">${badge?`<i class="choice-badge">${badge}</i>`:''}${esc(c.text)}</button>`;
+      // 의뢰 칸: 맡을 일·이야기가 있으면 색을 달리하고 개수를 보여 준다(「지금 뭐 하고 있어요?」 같은 늘 있는 항목은 세지 않는다).
+      return `<button data-reply="${i}" class="${badge?'ready':c.pending?'pending':''}${c.count?' has-tasks':''}">${badge?`<i class="choice-badge">${badge}</i>`:''}${esc(c.text)}${c.count?`<em class="choice-count">${c.count}</em>`:''}</button>`;
     }).join('');
     $('dialogueChoices').scrollTop=0;$('dialogueChoices').firstElementChild?.focus();
   }
@@ -1321,7 +1322,7 @@
     }
     const ask=window.GardenContent.guestAskMenu?.(S,id);if(ask)top.push(ask);   // 손님에게도 물어보기
     const now=window.GardenContent.guestNow?.(S,id);if(now)tasks.unshift(now);   // 지금 뭐 하고 있어요?
-    if(tasks.length)top.push({text:'의뢰',prompt:last,menu:tasks});
+    if(tasks.length)top.push({text:'의뢰',prompt:last,menu:tasks,count:taskCount(tasks),ready:tasks.some(c=>c.ready),fresh:tasks.some(c=>c.fresh)});
     top.push({text:'선물하기',gift:true});
     if(end)top.push(end);
     showDialogue(id,g.hello,null,top.map(item=>wrap(item)),{greeting:skip?null:last});
@@ -1407,7 +1408,7 @@
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
     top.push({text:'선물하기',run:()=>openGiftPicker(npc)});
     // 스네이크도 다른 사람과 같다: 부탁이 없으면 「부탁 확인」을 따로 띄우지 않는다.
-    if(tasks.length)top.push({text:'의뢰',ready:tasks.some(c=>c.ready),fresh:tasks.some(c=>c.fresh),run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
+    if(tasks.length)top.push({text:'의뢰',count:taskCount(tasks),ready:tasks.some(c=>c.ready),fresh:tasks.some(c=>c.fresh),run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push({text:'대화 마치기',run:focusWorld});
     showDialogue(npc,hello,null,top,{greeting:skipLine?null:hello});
     if(skipLine)presentChoices();
@@ -2177,7 +2178,7 @@
     const groups=touchUI()?[
       ['이동과 대화','#34694f',[['왼쪽 원','끌어서 이동'],['사용','가까운 사람과 대화 · 수확 · 출입']]],
       ['밭일','#628346',[['아래 도구칸','괭이 · 씨앗 · 물뿌리개 선택'],['밭 쓸기','발밑과 주변 여덟 칸에 도구 사용']]],
-      ['수첩','#826043',[['할 일','의뢰 진행과 첫 주 안내'],['정원 편집','남쪽 개간지에서 시설을 옮기고 실행 취소']]],
+      ['수첩','#826043',[['할 일','의뢰 진행과 첫 주 안내'],['정원 편집','뒤뜰·남쪽 개간지에서 시설을 놓고 옮기기']]],
       ['순찰','#96614b',[['공격','길게 눌러 연속 공격'],['괴력','기력을 써서 주변 공격'],['돌','전투 숙련 3부터 사용'],['회피','위험 표시에서 벗어나기']]]
     ]:[
       ['기본 조작','#34694f',[
@@ -2191,7 +2192,7 @@
         ['E','가방'],['F','일지'],['M','지도'],['Esc','창 닫기 · 멈춤 메뉴']
       ]],
       ['꾸미기 · 화면','#5b7a8a',[
-        ['B','정원 편집(남쪽 개간지) · 상자·기계·화단 놓기'],['1 · 2 · 3','편집: 놓기 · 옮기기 · 거두기'],['Ctrl+Z','편집 되돌리기'],['- / +','화면 축소 · 확대']
+        ['B','정원 편집(뒤뜰·남쪽 개간지) · 상자·기계·화단 놓기'],['1 · 2 · 3','편집: 놓기 · 옮기기 · 거두기'],['Ctrl+Z','편집 되돌리기'],['- / +','화면 축소 · 확대']
       ]],
       ['순찰','#96614b',[
         ['J','공격'],['K','괴력 충격'],['U','돌 던지기(전투 숙련 3)'],['Space','회피']
@@ -3508,6 +3509,7 @@
   }
   // 머리 위 표시: 보고·납품할 수 있으면 "!", 새 의뢰나 이벤트가 있으면 "?".
   const REPEAT=/지금 뭐 하고|저녁|함께 시간|동행|물어보기|시식/;
+  const taskCount=tasks=>tasks.filter(c=>!REPEAT.test(c.text||c.title||'')).length;
   let markAt=0;const markCache={};
   function npcMark(id){
     const G=window.GardenContent,H=window.Household,inv=k=>S.inventory[k]||0,enough=w=>Object.entries(w||{}).every(([k,n])=>inv(k)>=n);
@@ -3698,7 +3700,7 @@
     if(S.mapId==='forecourt'&&(dx||dy)&&time-(leaveSaid||-1e9)>5000){
       const m=map(),px=S.player.x/T,py=S.player.y/T,road=(m.coachStop?.roadY??2.15)+1.6;
       const out=(dy<0&&py<road)||(dx<0&&px<1.6)||(dx>0&&px>m.w-1.6)||(!S.player.moving&&((dy<0&&py<road+1.2)||(dx<0&&px<3)||(dx>0&&px>m.w-3)));
-      if(out){leaveSaid=time;addEffect('say',S.player.x,S.player.y-132,{text:'도련님 허락 없이 밖으로 나가면 안 돼!',maxAge:2.6,follow:S.player,lift:132});sfx('talk');}
+      if(out&&!dialogue&&!modalType){leaveSaid=time;showDialogue('finnian',['[당황] 도련님 허락 없이 밖으로 나가면 안 돼!']);}
     }
     try{ambience(dt);}catch(_){}
     if(dodgeTime<=0)field?.updateFacing?.();

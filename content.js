@@ -1189,12 +1189,11 @@
       for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) list.push({ kind: 'bday', title: `${F.NPC_NAMES[id]} 생일`, note: '' });
       if (F.opened(s) && ((d.year - 1) * 112 + d.index * 28 + day) % 7 === 0) list.push({ kind: 'taste', title: '시식회', note: '주방의 바르도' });
       for (const x of EXT) { const t = strip(x.dayMarks?.(s, abs)); if (t) list.push({ kind: 'guest', title: `${t} 방문`, note: '저택에 손님이 옵니다' }); }
-      const sky = day === d.day && F.hooks.sky ? F.hooks.sky(abs, s) : '';   // 19세기라 예보는 없다: 오늘 날씨만
-      if (sky && sky !== 'clear') list.push({ kind: 'rain', title: skyName[sky], note: skyNote[sky] || '' });
+      // 날씨는 달력 칸에 표시하지 않는다(오늘 날씨는 머리 부분에 나온다).
       return list;
     };
     const days = Array.from({ length: 28 }, (_, k) => ({ day: k + 1, events: eventsOn(k + 1) }));
-    const label = { fest: '축제', bday: '생일', taste: '시식회', guest: '손님', rain: '날씨' };
+    const label = { fest: '축제', bday: '생일', taste: '시식회', guest: '손님' };
     const glyph={fest:'✿',bday:'♥',taste:'◆',guest:'♣',rain:'☂'};
     const sky = F.hooks.sky ? F.hooks.sky(s.day,s) : (s.weather==='rain'?'rain':'clear');
     const events=days.flatMap(({day,events})=>events.map(e=>({...e,day})));

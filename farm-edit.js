@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const F = window.FarmModel, T = F.TILE, $ = id => document.getElementById(id);
-  const EDIT_MAP = 'farmland';
+  const EDIT_MAP = 'farmland', EDIT_MAPS = ['farmland', 'garden'];   // 뒤뜰에는 보관 상자와 가공 기계만 놓는다(밭·화단·과일나무는 남쪽 개간지)
   const inRect = ([rx, ry, rw, rh], x, y, pad = 0) => x > rx - pad && x < rx + rw + pad && y > ry - pad && y < ry + rh + pad;
   const near = (def, it, x, y, pad) => def.rect ? inRect(def.rect(it), x, y, pad) : Math.hypot(it.x - x, it.y - y) < pad;
   const E = { on: false, opt: {}, tool: 'place', type: 'chest', hover: null, moving: null, undo: [], rot: 0, msg: '' };
@@ -22,13 +22,17 @@
   // ---------- 설치 자리 판정 ----------
   // 공통 규칙: 맵 안, 서 있을 수 있는 땅, 밭·화단·돌길(NPC 동선)·출입구·다른 시설·사람 자리를 피한다.
   function freeSpot(s, mapId, x, y, ignoreId) {
-    const m = F.MAPS[mapId]; if (!m || mapId !== EDIT_MAP) return '남쪽 개간지에서만 배치할 수 있습니다.';
+    const m = F.MAPS[mapId]; if (!m || !EDIT_MAPS.includes(mapId)) return '뒤뜰과 남쪽 개간지에서만 배치할 수 있습니다.';
     if (x < 1 || y < 2 || x > m.w - 1 || y > m.h - 1) return '여기에는 놓을 수 없습니다.';
     E.ignore = ignoreId;
     try { if (!F.canStand(mapId, x * T, y * T, 16) || !F.canStand(mapId, x * T, (y - .5) * T, 14)) return '땅이 아니거나 무언가 놓여 있습니다.'; } finally { E.ignore = null; }
     const plots = (s.landPlots || []).filter(p => p.tilled || p.crop);
     if (plots.some(p => x > p.x - .45 && x < p.x + 1.45 && y > p.y - .4 && y < p.y + 1.45)) return '밭 위나 바로 곁에는 놓을 수 없습니다.';
-    if (Math.abs(x - 17) < 1.8 && y < 4.2) return '문 앞 길은 비워 둡니다.';
+    if (mapId === EDIT_MAP && Math.abs(x - 17) < 1.8 && y < 4.2) return '문 앞 길은 비워 둡니다.';
+    if (mapId === 'garden') {   // 뒤뜰: 채소밭·화단 칸과 목장 울타리 안은 비워 둔다
+      if ((s.plots || []).some(p => x > p.x - .45 && x < p.x + 1.45 && y > p.y - .4 && y < p.y + 1.45)) return '밭 위나 바로 곁에는 놓을 수 없습니다.';
+      if (x > 23.6 && x < 37.6 && y > 29.6 && y < 37.6) return '목장 터는 비워 둡니다.';
+    }
     if ((s.content?.debris?.list || []).some(d => (d.m || 'garden') === mapId && Math.hypot(d.x - x, d.y - y) < .8)) return '먼저 잔해를 치워야 합니다.';
     if (m.portals.some(p => x > p.x - 1.2 && x < p.x + p.w + 1.2 && y > p.y - 1.2 && y < p.y + p.h + 1.2)) return '출입구 앞은 비워 둡니다.';
     const tree = (E.moving?.type || E.type) === 'tree';   // 나무 사이 간격은 과수원 모듈이 따로 본다
@@ -57,8 +61,10 @@
   }
   function evaluate(s, pt) {
     if (!pt) return null;
-    if (!canEdit(s)) return { ...pt, ok:false, why:'정원 편집은 남쪽 개간지에서만 가능합니다.' };
+    if (!canEdit(s)) return { ...pt, ok:false, why:'정원 편집은 뒤뜰과 남쪽 개간지에서 가능합니다.' };
     const mapId = s.mapId;
+    // 뒤뜰에서는 보관 상자와 가공 기계만 다룬다(원래 있던 과일나무·화단은 건드리지 않는다).
+    if (mapId !== EDIT_MAP && E.tool !== 'place' && !E.moving) { const hit = findAt(s, mapId, pt.wx, pt.wy); if (hit && !/^(chest$|m_)/.test(hit.type)) return { ...pt, ok: false, why: `뒤뜰의 ${eun(types[hit.type].name)} 옮기거나 거둘 수 없습니다.` }; }
     if (E.tool === 'remove') {
       const hit = findAt(s, mapId, pt.wx, pt.wy);
       if (hit) { const why = types[hit.type].canRemove?.(s, hit.it) || ''; return { ...pt, ok: !why, why: why || `${types[hit.type].name} 거두기`, hit }; }
@@ -74,6 +80,7 @@
       return hit ? { ...pt, ok: true, why: `${types[hit.type].name} 옮기기`, hit } : { ...pt, ok: false, why: '옮길 시설을 눌러 주세요.' };
     }
     const def = types[E.moving?.type || E.type]; if (!def) return { ...pt, ok: false, why: '놓을 시설을 골라 주세요.' };
+    if (mapId !== EDIT_MAP && !/^(chest$|m_)/.test(E.moving?.type || E.type)) return { ...pt, ok: false, why: `${eun(def.name)} 남쪽 개간지에만 놓을 수 있습니다.` };
     if (!E.moving && def.available(s) <= 0) return { ...pt, ok: false, why: def.none || '놓을 수 있는 것이 없습니다.' };
     const why = (def.area ? def.area(s, mapId, pt.tx, pt.ty, E.opt) : freeSpot(s, mapId, pt.x, pt.y, E.moving?.it?.id)) || def.canPlace?.(s, mapId, pt.x, pt.y, E.opt) || '';
     return { ...pt, ok: !why, why: why || (E.moving ? '여기로 옮기기' : `${def.name} 놓기`) };
@@ -109,10 +116,10 @@
   }
 
   // ---------- 켜고 끄기 ----------
-  function canEdit(s) { return s?.mapId === EDIT_MAP; }
+  function canEdit(s) { return EDIT_MAPS.includes(s?.mapId); }
   function toggle(force) {
     const s = state(), next = force ?? !E.on;
-    if (next && !canEdit(s)) { toast('정원 편집은 남쪽 개간지에서만 가능합니다.', 'error'); return; }
+    if (next && !canEdit(s)) { toast('정원 편집은 뒤뜰과 남쪽 개간지에서 가능합니다.', 'error'); return; }
     if (next && window.GardenScene?.busy?.()) return;
     E.on = next; E.moving = null; E.hover = null; if (!next) E.undo = [];
     document.body.classList.toggle('farm-editing', E.on);
