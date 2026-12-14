@@ -36,11 +36,12 @@
   }
   function perkPanel(s) {
     const c = ensure(s);
-    return `<h4 class="perk-title">숙련 특기</h4><div class="perk-list">${Object.entries(PERKS).map(([skill, rows]) => rows.map(([lv, a, b]) => {
-      const chosen = [a, b].find(p => c.perks[p[0]]), open = num(s.skills?.[skill]) >= lv;
-      const card = p => `<button type="button" class="perk ${chosen === p ? 'on' : ''}" ${!open || chosen ? 'disabled' : ''} data-content="perk:${skill}:${lv}:${p[0]}"><b>${p[1]}</b><span>${p[2]}</span></button>`;
-      return `<article class="${open ? (chosen ? 'done' : 'ready') : 'locked'}"><header><h3>${SKILL_NAME[skill]} ${lv}</h3><em>${chosen ? '익힘' : open ? '하나를 고르세요' : `숙련 ${lv}에 열림`}</em></header><div>${card(a)}${card(b)}</div></article>`;
-    }).join('')).join('')}</div>`;
+    return `<div class="fp-traits">${Object.entries(PERKS).map(([skill,rows])=>
+      `<section data-leaf-body="${skill}" ${skill==='farming'?'':'hidden'}><div class="fp-row"><h3>${SKILL_NAME[skill]} 특기</h3><small>${G.skillEffect?.(s,skill)||''}</small></div>${rows.map(([lv,a,b])=>{
+        const chosen=[a,b].find(p=>c.perks[p[0]]),open=num(s.skills?.[skill])>=lv;
+        const card=p=>`<button class="${chosen===p?'picked':''}" ${!open||chosen?'disabled':''} data-content="perk:${skill}:${lv}:${p[0]}"><b>${chosen===p?'✓ ':''}${p[1]}</b><small>${p[2]}</small></button>`;
+        return `<article class="${open&&!chosen?'ready':''}"><header>Lv. ${lv}<small>${chosen?'습득':open?'택 1':'잠김'}</small></header>${card(a)}${card(b)}</article>`;
+      }).join('')}</section>`).join('')}</div>`;
   }
 
   /* ================= 2. 오늘의 운 (타나카의 찻잎 점) ================= */
@@ -120,11 +121,20 @@
     }
     return fail('할 수 없습니다.');
   }
-  function mailTab(s) {
-    const c = ensure(s);
-    if (!c.mail.length) return '<div class="empty-state">아직 온 편지가 없습니다. 저택 사람들과 가까워지면 편지가 옵니다.</div>';
-    return `<div class="mail-list">${c.mail.map(m => { const l = m.data || letterById(s, m.id); if (!l) return ''; const gift = [l.gold ? `${coin(l.gold)}` : '', ...Object.entries(l.gift || {}).map(([k, n]) => `${I[k]?.name || k} ${n}개`)].filter(Boolean).join(' · ');
-      return `<article class="${m.read ? '' : 'new'}"><header><h3>${esc(l.title)}</h3><span>${esc(l.from)} · ${m.day}일째</span></header><p>${esc(l.body)}</p>${gift ? `<footer><em>동봉 · ${esc(gift)}</em><button class="small-btn" data-content="mail:claim:${m.id}" ${m.claimed ? 'disabled' : ''}>${m.claimed ? '받음' : '받기'}</button></footer>` : m.read ? '' : `<footer><button class="small-btn" data-content="mail:read:${m.id}">읽음</button></footer>`}</article>`; }).join('')}</div>`;
+  function mailTab(s, icon=()=>'') {
+    const letters=ensure(s).mail.map(m=>({m,l:m.data||letterById(s,m.id)})).filter(x=>x.l);
+    const unread=letters.filter(({m})=>!m.read).length;
+    const inbox=[],pages=[];
+    for(const {m,l} of letters){
+      const active=!pages.length, id=esc(String(m.id)), date=F.getSeason({day:m.day||1});
+      const gift=[l.gold?coin(l.gold):'',...Object.entries(l.gift||{}).map(([k,n])=>`${icon(k)}${esc(I[k]?.name||k)} × ${n}`)].filter(Boolean).join(' · ');
+      inbox.push(`<button data-leaf-tab="${id}" aria-pressed="${active}"><b>${!m.read?'<i class="fp-dot"></i>':''}${esc(l.title)}</b><small>${esc(l.from)} · ${date.name} ${date.day}일</small></button>`);
+      pages.push(`<article data-leaf-body="${id}" ${active?'':'hidden'}><header><small>${date.year}년 ${date.name} ${date.day}일</small><h3>${esc(l.title)}</h3><i class="fp-stamp"></i></header>
+        <p>${esc(l.body)}</p><div class="fp-from">${esc(l.from)}</div>
+        ${gift?`<footer><span>${gift}</span><button class="fp-btn" data-content="mail:claim:${id}" ${m.claimed?'disabled':''}>${m.claimed?'받음':'받기'}</button></footer>`
+          :m.read?'':`<footer><button class="fp-btn" data-content="mail:read:${id}">읽음</button></footer>`}</article>`);
+    }
+    return `<div class="fp fp-mail" data-folio><nav><h3>편지함 <small>새 편지 ${unread}</small></h3>${inbox.join('')}</nav><div>${pages.join('')||'<article class="fp-empty"><i class="fp-stamp"></i>아직 도착한 편지가 없습니다.</article>'}</div></div>`;
   }
 
   /* ================= 5. 업적 ================= */

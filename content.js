@@ -447,7 +447,7 @@
     c.ranch.animals = c.ranch.animals.filter(a => rec(a) && ANIMALS[a.kind]);
     syncRanchMap(c.ranch);
     if (c.rod && !c.rodItem && rec(s.inventory)) {
-      if (num(s.inventory.fishing_rod) > 0 || num(s.storage?.fishing_rod) > 0) c.rodItem = 1;
+      if (num(s.inventory.fishing_rod) > 0 || num(s.storage?.fishing_rod) > 0 || s.groundItems?.some(d=>d.id==='fishing_rod')) c.rodItem = 1;
       else if (F.addItem(s, 'fishing_rod', 1)) c.rodItem = 1;
       else if (rec(s.storage)) { s.storage.fishing_rod = 1; c.rodItem = 1; }   // 가방이 가득하면 보관함으로
     }
@@ -524,7 +524,7 @@
       return `<article><header><h4>${esc(name)}</h4><em>${hit.length} / ${targets.length}</em></header><div class="journal-meter"><i style="width:${targets.length ? 100 * hit.length / targets.length : 0}%"></i></div>
         <div class="tb-chips">${hit.sort((a, b) => order[k[a]] - order[k[b]]).map(chip).join('')}${'<span class="tb-chip unknown">？</span>'.repeat(Math.max(0, targets.length - hit.length))}</div></article>`;
     }).join('');
-    return `<section class="taste-book"><div class="tb-head"><h3>선물 취향 도감</h3><span>${found} / ${total}</span></div><p>선물을 건넸을 때의 반응으로만 채워집니다. 분홍은 아주 좋아함, 초록은 좋아함, 회색은 싫어함입니다.</p><div class="tb-grid">${rows}</div></section>`;
+    return `<section class="taste-book"><div class="tb-head"><h3>선물 취향 도감</h3><span>${found} / ${total}</span></div><p>분홍 · 아주 좋아함　초록 · 좋아함　회색 · 싫어함</p><div class="tb-grid">${rows}</div></section>`;
   }
   // 시엘의 생일(12월 14일)만 원작 설정이고, 나머지는 게임 안의 날짜로 정했다.
   const BIRTHDAYS = { tanaka: [0, 20], bard: [1, 5], meyrin: [2, 8], sebastian: [2, 25], ciel: [3, 14] };
@@ -1134,19 +1134,27 @@
       return `<div class="list-card ${claimed ? 'completed' : ''}"><div class="row"><h3>${t.n}종 기록</h3><span class="tag ${claimed ? 'complete' : ''}">${claimed ? '받음' : ready ? '받을 수 있음' : `${Math.min(n, t.n)}/${t.n}`}</span></div>
         <p>${coin(t.reward.gold)} · ${F.inventoryText(t.reward.items)}</p>${ready ? `<button class="small-btn" data-content="book:${t.n}">보상 받기</button>` : ''}</div>`;
     }).join('');
-    const groups = BOOK_GROUPS.map(([type, label]) => {
-      const ids = Object.keys(I).filter(id => tracked(id) && I[id].type === type);
-      const got = ids.filter(id => c.collection[id]).length;
-      const set = BOOK_SETS[type], done = !!c.book['set_' + type], full = ids.length && got >= ids.length, pct = ids.length ? Math.round(got / ids.length * 100) : 0;
-      const prize = set ? `<span class="book-set ${done ? 'done' : full ? 'ready' : ''}">${done ? '완성 보상 받음' : `모두 모으면 ${coin(set[0])} · ${F.inventoryText(set[1])}`}${full && !done ? ` <button class="small-btn" data-content="bookset:${type}">받기</button>` : ''}</span>` : '';
-      return `<h3 class="book-heading">${label} <small>${got}/${ids.length} · ${pct}%</small></h3><div class="book-bar"><i style="width:${pct}%"></i></div>${prize}<div class="book-grid">${ids.map(id => c.collection[id]
-        ? `<div class="book-entry" title="${esc(I[id].description || '')}">${icon(id)}<span>${esc(I[id].name)}</span><small>${c.collection[id]}일째${EXT.map(x => x.bookExtra?.(s, id) || '').join('')}</small></div>`
-        : `<div class="book-entry unknown"><b>?</b><span>${EXT.map(x => x.bookHint?.(s, id) || '').join('') || '미기록'}</span></div>`).join('')}</div>`;
-    }).join('');
-    return `<img class="book-cover" src="assets/field-guide-cover.webp?v=1" alt="정원 도감"><div class="notice">처음 얻은 작물·채집물·물고기·목장 산물·요리를 기록합니다. 현재 ${n} / ${total}종</div>${tiers}${groups}`;
+    const pages=[], menu=[];
+    const cover={crop:'turnip',forage:'mushroom',fish:'crucian',animal:'egg',food:'bread',goods:'cheese'};
+    for(const [type,label] of BOOK_GROUPS){
+      const ids=Object.keys(I).filter(id=>tracked(id)&&I[id].type===type);
+      const got=ids.filter(id=>c.collection[id]).length, full=ids.length&&got===ids.length;
+      const prize=BOOK_SETS[type],done=!!c.book['set_'+type];
+      menu.push(`<button data-leaf-tab="${type}" aria-pressed="${!menu.length}">${icon(cover[type])}<b>${label}</b><small>${got}/${ids.length}</small></button>`);
+      // Preserve the item order within each group, putting discovered items first.
+      ids.sort((a,b)=>Number(!!c.collection[b])-Number(!!c.collection[a]));
+      const entries=ids.map(id=>c.collection[id]
+        ? `<div title="${esc(I[id].description||'')}">${icon(id)}<b>${esc(I[id].name)}</b><small>${c.collection[id]}일째${EXT.map(x=>x.bookExtra?.(s,id)||'').join('')}</small></div>`
+        : `<div class="unknown"><b>?</b><small>${EXT.map(x=>x.bookHint?.(s,id)||'').join('')||'미기록'}</small></div>`).join('');
+      pages.push(`<section data-leaf-body="${type}" ${pages.length?'hidden':''}><div class="fp-prize">${prize?(done?'완성 보상 받음':`완성 보상 · ${coin(prize[0])} · ${F.inventoryText(prize[1])}${full?`<button class="fp-btn" data-content="bookset:${type}">받기</button>`:''}`):''}</div><div class="fp-items">${entries}</div></section>`);
+    }
+    const ready=BOOK_TIERS.filter(t=>n>=t.n&&!c.book[t.n]).length;
+    return `<div class="fp fp-index" data-folio><div class="fp-cover"><div><h3>정원 도감</h3><b>${n}</b> / ${total}종<div class="fp-line"><i style="width:${100*n/total}%"></i></div></div>
+      <button class="fp-btn warm" data-leaf-tab="prizes" aria-pressed="false">수집 보상${ready?' · '+ready:''}</button></div>
+      <div class="fp-catalog"><nav class="fp-shelf">${menu.join('')}</nav><div>${pages.join('')}<section class="fp-rewards" data-leaf-body="prizes" hidden>${tiers}</section></div></div></div>`;
   }
   // 달력: 오늘 카드 → 한 달 격자(점으로 표시) → 다가오는 일정 목록.
-  function calendarTab(s) {
+  function calendarTab(s,icon=()=> '') {
     const d = season(s), skyName = { rain: '비', storm: '폭풍', snow: '눈', wind: '바람', fog: '안개', clear: '맑음' }, skyNote = { rain: '밭에 물을 주지 않아도 됩니다', storm: '밭에 물을 주지 않아도 됩니다', snow: '물뿌리개를 챙기세요', wind: '채집물이 하나씩 더', fog: '귀한 물고기가 잘 물립니다' }, strip = h => String(h || '').replace(/<[^>]+>/g, '').trim();
     const eventsOn = day => {                      // day: 이번 계절의 1~28일
       const abs = s.day + day - d.day, list = [];
@@ -1161,46 +1169,52 @@
     };
     const days = Array.from({ length: 28 }, (_, k) => ({ day: k + 1, events: eventsOn(k + 1) }));
     const label = { fest: '축제', bday: '생일', taste: '시식회', guest: '손님', rain: '날씨' };
-    const EMO = { fest: '🎪', bday: '🎂', taste: '🍽️', guest: '🫖', rain: '☔' };
-    const short = e => e.kind === 'guest' ? e.title.replace(/ 방문$/, '') : e.kind === 'bday' ? e.title.replace(/ 생일$/, '') : e.title;
-    const cells = days.map(({ day, events }) => `<div class="cal2-day ${day === d.day ? 'today' : day < d.day ? 'past' : ''} ${events.length ? 'has' : ''}" title="${esc(events.map(e => e.title).join(', '))}"><b>${day}</b><span class="cal2-chips">${events.slice(0, 3).map(e => `<em class="${e.kind}"><i>${EMO[e.kind] || '•'}</i>${esc(short(e))}</em>`).join('')}${events.length > 3 ? `<em class="more">+${events.length - 3}</em>` : ''}</span></div>`).join('');
-    const upcoming = days.filter(x => x.day >= d.day).flatMap(x => x.events.map(e => ({ ...e, day: x.day }))).slice(0, 8);
-    const today = F.hooks.sky ? F.hooks.sky(s.day, s) : (s.weather === 'rain' ? 'rain' : 'clear'), tomorrow = '';
-    const crops = Object.values(C).filter(x => x.seasons?.includes(d.index)).map(x => x.name);
-    const note = EXT.map(x => x.calendarNote?.(s) || '').join('').replace(/^(<br>)+/, '');
-    return `<div class="cal2">
-      <header class="cal2-head"><div><small>${d.year}년째</small><h3>${d.name} ${d.day}일</h3></div>
-        <ul><li><small>오늘</small><b>${skyName[today] || '맑음'}</b></li>${tomorrow ? `<li><small>내일</small><b>${skyName[tomorrow] || '맑음'}</b></li>` : ''}<li><small>계절 끝까지</small><b>${28 - d.day}일</b></li></ul></header>
-      <section class="cal2-month"><div class="cal2-week">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<span>${w}</span>`).join('')}</div><div class="cal2-grid">${cells}</div>
-        <p class="cal2-legend">${Object.entries(label).map(([k, n]) => `<span class="${k}"><i>${EMO[k]}</i>${n}</span>`).join('')}</p></section>
-      <section class="cal2-list"><h4>다가오는 일정</h4>${upcoming.length ? `<ul>${upcoming.map(e => `<li class="${e.kind}"><em class="${e.day === d.day ? 'now' : ''}">${e.day === d.day ? '오늘' : `${e.day - d.day}일 뒤`}</em><i class="ev-ico">${EMO[e.kind] || '•'}</i><div><b>${esc(e.title)}</b><small>${d.name} ${e.day}일 · ${esc(e.note)}</small></div></li>`).join('')}</ul>` : '<p class="cal2-none">이번 계절에 남은 일정이 없습니다.</p>'}</section>
-      <section class="cal2-crops"><h4>${d.name}에 심는 작물</h4><p>${crops.map(n => `<span>${n}</span>`).join('') || '<span>없음</span>'}</p><small>제철이 아니면 바깥 밭에서 자라지 않습니다. 복구한 온실에서는 언제든 자랍니다.</small></section>
-      <details class="cal2-more"><summary>한 해 축제와 생일</summary>
-        <ul>${FESTIVALS.map(f => `<li><i class="fest"></i>${SEASONS[f.season]} ${f.day}일 · ${f.name} <small>${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}</small></li>`).join('')}${Object.entries(BIRTHDAYS).map(([id, b]) => `<li><i class="bday"></i>${SEASONS[b[0]]} ${b[1]}일 · ${F.NPC_NAMES[id]} 생일</li>`).join('')}</ul></details>
-      ${note ? `<details class="cal2-more"><summary>올해 정원 감사</summary><p>${note}</p></details>` : ''}</div>`;
+    const glyph={fest:'✿',bday:'♥',taste:'◆',guest:'♣',rain:'☂'};
+    const sky = F.hooks.sky ? F.hooks.sky(s.day,s) : (s.weather==='rain'?'rain':'clear');
+    const events=days.flatMap(({day,events})=>events.map(e=>({...e,day})));
+    const list=items=>items.map(e=>`<li class="${e.kind}"><i>${glyph[e.kind]}</i><div><small>${d.name} ${e.day}일 · ${label[e.kind]}</small><b>${esc(e.title)}</b><span>${esc(e.note)}</span></div></li>`).join('');
+    const cells=days.map(({day,events})=>`<button class="${day===d.day?'today':day<d.day?'past':''}" data-leaf-tab="${day}" aria-pressed="false" aria-label="${d.name} ${day}일 ${esc(events.map(e=>e.title).join(', '))}"><b>${day}</b>${day===d.day?'<small>오늘</small>':''}<span>${events.map(e=>`<i class="${e.kind}" title="${esc(e.title)}">${glyph[e.kind]}</i>`).join('')}</span></button>`).join('');
+    const upcoming=events.filter(e=>e.day>=d.day);
+    const crops=Object.values(C).filter(x=>x.seasons?.includes(d.index));
+    const note=EXT.map(x=>x.calendarNote?.(s)||'').join('').replace(/^(<br>)+/,'');
+    return `<div class="fp fp-calendar season-${d.index}" data-folio>
+      <div class="fp-month"><section><header><div><small>${d.year}년째</small><h3>${d.name} ${d.day}일</h3></div><div class="fp-season-art">${icon(['rose','sunflower','pumpkin','holly'][d.index])}</div>
+        <aside><b>${skyName[sky]||'맑음'}</b><span>${d.day===28?'계절 마지막 날':'계절 끝까지 '+(28-d.day)+'일'}</span></aside></header>
+        <div class="fp-days">${[...'일월화수목금토'].map(w=>`<strong>${w}</strong>`).join('')}${cells}</div>
+        <div class="fp-key">${Object.entries(label).map(([k,n])=>`<span><i class="${k}">${glyph[k]}</i>${n}</span>`).join('')}</div></section>
+      <aside class="fp-agenda"><button data-leaf-tab="next" aria-pressed="true">${window.msIcon?.('calendar_month')||''}다가오는 일정<span>↩</span></button>
+        <ul data-leaf-body="next">${list(upcoming)||'<li>남은 일정이 없습니다.</li>'}</ul>
+        ${days.map(({day,events})=>`<ul hidden data-leaf-body="${day}">${list(events)||`<li>${d.name} ${day}일 · 일정 없음</li>`}</ul>`).join('')}
+      </aside></div>
+      <div class="fp-season"><b>${d.name} 작물</b>${crops.map(x=>`<span>${icon(x.id)}${x.name}</span>`).join('')}</div>
+      <details><summary>한 해 축제와 생일</summary><ul>${FESTIVALS.map(f => `<li>${SEASONS[f.season]} ${f.day}일 · ${f.name} <small>${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}</small></li>`).join('')}${Object.entries(BIRTHDAYS).map(([id,b])=>`<li>${SEASONS[b[0]]} ${b[1]}일 · ${F.NPC_NAMES[id]} 생일</li>`).join('')}</ul></details>
+      ${note?`<details><summary>올해 정원 감사</summary><p>${note}</p></details>`:''}</div>`;
   }
-  function ranchTab(s, icon) {
-    const r = ensure(s).ranch;
-    const buildings = Object.entries(BUILDINGS).map(([id, b]) => r[id]
-      ? `<div class="list-card completed"><div class="row"><h3>${b.name}</h3><span class="tag complete">완성</span></div><p>${b.desc}</p></div>`
-      : `<div class="list-card"><div class="row"><h3>${b.name}</h3><span class="tag">${b.unlock(s) ? '지을 수 있음' : '잠김'}</span></div><p>${b.desc}</p>
-         <p class="progress-copy">${b.unlock(s) ? `${coin(b.price)} · ${costText(b.cost)}` : '조건 · ' + b.goal}</p>${b.unlock(s) ? `<button class="small-btn" data-content="ranch:build:${id}">짓기</button>` : ''}</div>`).join('');
-    const shop = Object.entries(ANIMALS).filter(([, a]) => r[a.home]).map(([id, a]) => {
-      const n = r.animals.filter(x => x.kind === id).length;
-      return `<button class="small-btn" data-content="ranch:buy:${id}" ${n >= a.max || s.gold < a.price ? 'disabled' : ''}>${a.name} 들이기 · ${coin(a.price)} (${n}/${a.max})</button>`;
-    }).join(' ');
-    const herd = r.animals.length ? `<div class="list-card"><div class="row"><h3>오늘의 돌보기</h3><span class="tag">먹이 · 식물 섬유 1개씩</span></div>
-      <p>먹이를 준 동물은 다음 날 아침에 산물을 냅니다. 애정이 60 이상이면 큰 산물을 냅니다.</p>
-      <button class="small-btn" data-content="ranch:feed" ${r.animals.every(a => a.fedDay === s.day) ? 'disabled' : ''}>모두 먹이 주기</button></div>` +
-      r.animals.map((a, i) => `<div class="list-card"><div class="row"><h3>${icon(ANIMALS[a.kind].product)} ${esc(a.name)} <small>${ANIMALS[a.kind].name}</small></h3><span class="tag">${a.fedDay === s.day ? '먹이 완료' : '배고픔'}</span></div>
-        <div class="relationship-bar"><i style="width:${num(a.love)}%"></i></div><small class="progress-copy">애정 ${num(a.love)}</small>
-        <button class="small-btn" data-content="ranch:pet:${i}" ${a.pettedDay === s.day ? 'disabled' : ''}>${a.pettedDay === s.day ? '오늘 쓰다듬음' : '쓰다듬기'}</button></div>`).join('') : '';
-    return `<div class="notice">저택 뒤뜰 한쪽에 닭장과 외양간을 지어 동물을 기릅니다. 현재 정원 예산 ${coin(s.gold)}<br><small>닭장과 외양간은 뒤뜰 남동쪽 목장에 있습니다. 문 앞에서 X로 먹이를 주고, 동물 곁에서 X로 쓰다듬을 수 있습니다.</small></div>${buildings}${shop ? `<div class="big-actions">${shop}</div>` : ''}${herd}`;
+  function ranchTab(s, icon=()=> '') {
+    const r=ensure(s).ranch, R=window.GardenRanch, animals=r.animals;
+    const fed=animals.filter(a=>a.fedDay===s.day).length, pet=animals.filter(a=>a.pettedDay===s.day).length;
+    const image=kind=>`<i aria-hidden="true" class="fp-beast" style="background-image:url('assets/${kind}.webp')"></i>`;
+    const buildings=Object.entries(BUILDINGS).map(([id,b])=>{
+      const n=animals.filter(a=>ANIMALS[a.kind].home===id).length, built=!!r[id], unlocked=b.unlock(s);
+      return `<article class="fp-house ${id}">${image(id==='coop'?'hen':'cow')}<div><h3>${b.name}<small>${built?`${n} / ${R?.CAP[id]||8}마리`:unlocked?'건설 가능':'잠김'}</small></h3>
+        ${built?`<span>청결 ${r.clean?.[id]??80}% · ${r.waterer||r.water?.[id]===s.day?'물 충분':'급수 필요'}</span><div class="fp-line"><i style="width:${r.clean?.[id]??80}%"></i></div>`
+          :unlocked?`<span>${coin(b.price)} · ${costText(b.cost)}</span><button class="fp-btn" data-content="ranch:build:${id}">짓기</button>`:`<span>${b.goal}</span>`}</div></article>`;
+    }).join('');
+    const shop=Object.entries(ANIMALS).filter(([,a])=>r[a.home]).map(([id,a])=>{
+      const n=animals.filter(x=>x.kind===id).length;
+      return `<button data-content="ranch:buy:${id}" ${n>=a.max||s.gold<a.price?'disabled':''}>${image(id)}<b>${a.name}</b>${coin(a.price)} <small>${n}/${a.max}</small></button>`;
+    }).join('');
+    const cards=animals.map((a,i)=>`<article><header>${image(a.kind)}<div><h3>${esc(R?.label(s,a)||a.name)}</h3><span>${ANIMALS[a.kind].name} · ${a.fedDay===s.day?'먹이 완료':'먹이 필요'}</span></div><strong>♥ ${num(a.love)}</strong></header>
+      <footer><button class="small-btn" data-content="ranch:pet:${i}" ${a.pettedDay===s.day?'disabled':''}>${a.pettedDay===s.day?'쓰다듬음':'쓰다듬기'}</button></footer></article>`).join('');
+    return `<div class="fp fp-ranch"><div class="fp-row"><h3>오늘의 돌봄 <small>${animals.length}마리</small></h3><span>${coin(s.gold)}</span>${R?'<button class="fp-btn" data-open="panel:ranch">목장 관리 ›</button>':''}</div>
+      <div class="fp-houses">${buildings}</div>
+      ${animals.length?`<div class="fp-feeding"><span>${icon('fiber')}먹이 <b>${fed}/${animals.length}</b></span><span>쓰다듬기 <b>${pet}/${animals.length}</b></span><button class="fp-btn warm" data-content="ranch:feed" ${fed===animals.length?'disabled':''}>모두 먹이 주기</button></div><div class="fp-pets">${cards}</div>`:''}
+      ${shop?`<details ${animals.length?'':'open'}><summary>동물 들이기</summary><div class="fp-shop">${shop}</div></details>`:''}</div>`;
   }
   function tab(s, id, icon) {
     ensure(s);
     if (id === 'book') return bookTab(s, icon);
-    if (id === 'calendar') return calendarTab(s);
+    if (id === 'calendar') return calendarTab(s,icon);
     if (id === 'ranch') return ranchTab(s, icon);
     for (const x of EXT) if (x.tabs?.[id]) return x.tabs[id](s, icon);
     return '';

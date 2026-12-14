@@ -78,8 +78,8 @@
       ['rockingHorse',455,528], ['ledgers',395,375,423], ['toySoldiers',477,438,484], ['armor',1092,526]],
     hall3: [['pottedTools',340,447], ['stripedCrate',602,373], ['brokenChina',1269,425], ['snakeBasket',1565,379],
       ['catBasket',548,1127], ['ledgers',452,1039,1096]],
-    grandHall: [['armor',984,628], ['armor',1321,628], ['silverware',322,1242,1320],
-      ['silverCandles',389,1242,1320], ['silverware',554,1242,1320], ['silverCandles',632,1242,1320], ['cueRack',2174,1140]]
+    grandHall: [['armor',984,628], ['armor',1321,628],
+      ['silverCandles',389,1242,1320], ['silverCandles',632,1242,1320], ['cueRack',2174,1140]]
   };
   function addSignatures(map, out, taken) {
     for(const [kind,x,y,sortY] of signatures[map.id] || []){

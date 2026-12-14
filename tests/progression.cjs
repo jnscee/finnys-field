@@ -114,7 +114,7 @@ for(const value of [0, 32.42, 99.75, 100]){
 }
 for (const [available,rp,minutes,expect] of [[5,40,480,5],[3,40,480,3],[5,7,480,5],[5,2,480,2],[5,40,1380,1],[5,40,1410,0]]){
   const s=fresh(16);s.inventory={turnip:available,carrot:available};s.player.rp=rp;s.minutes=minutes;
-  const r=F.cookBatch(s,'soup',5,30);
+  const r=F.cookBatch(s,'soup',5);
   assert.equal(r.ok,expect>0);
   assert.equal(s.inventory.soup||0,expect);
   assert.equal(s.inventory.turnip||0,available-expect);
@@ -284,6 +284,77 @@ for(const level of [0,1,2]){
   p.watered=false;s.player.rp=0;assert(!water().ok);assert.equal(s.can,1);
 }
 
+// Hoe levels add rows, the independent wide blade adds columns. One paid swing,
+// with the normal two farming XP per newly tilled tile, also in existing saves.
+for (const level of [0,1,2]) for (const blade of [0,1]) {
+  const old=fresh(9);
+  old.upgrades.hoe=level;old.upgrades.wideHoe=blade;
+  F.save(old);
+  const s=F.loadSlot('auto'), count=(level+1)*(blade?3:1);
+  s.weather='rain';s.player.x=13.5*T;s.player.y=11.5*T;
+  const i=s.plots.findIndex(p=>p.x===13&&p.y===12);
+  const preview=F.hoeArea(s,s.plots[i]);
+  assert.equal(preview.length,count);
+  assert(preview.every(p=>Math.abs(p.x-13)<=blade&&p.y>=12&&p.y<=12+level));
+  s.player.rp=0;assert(!F.farmAction(s,i,'hoe').ok);assert.equal(s.stats.tilled,0);
+  s.player.rp=1;
+  const r=F.farmAction(s,i,'hoe');
+  assert(r.ok,r.text);assert.deepEqual(r.tiles,preview);
+  assert.equal(s.player.rp,0);assert.equal(s.stats.tilled,count);assert.equal(s.skillXP.farming,2*count);
+  const saved=F.loadSlot('auto');
+  assert.equal(saved.plots.filter(p=>p.tilled&&p.watered).length,count);
+  s.player.rp=5;assert(!F.farmAction(s,i,'hoe').ok);assert.equal(s.player.rp,5);
+}
+{
+  const s=fresh(9);
+  Object.assign(s.upgrades,{hoe:2,wideHoe:1});
+  s.player.x=13.5*T;s.player.y=15.5*T;
+  const at=(x,y)=>s.plots.findIndex(p=>p.x===x&&p.y===y);
+  const plant=s.plots[at(12,14)], sprinkler=at(14,13), bare=s.plots[at(12,12)];
+  Object.assign(plant,{tilled:true,crop:'turnip',growth:1});
+  s.content.sprinklers[sprinkler]=s.day;bare.tilled=true;
+  assert.equal(F.farmAction(s,at(13,14),'hoe').tiles.length,6);
+  assert.equal(plant.growth,1);assert.equal(plant.crop,'turnip');
+  assert.equal(s.content.sprinklers[sprinkler],s.day);assert(!s.plots[sprinkler].tilled);
+  assert.equal(s.skillXP.farming,12);
+  const rp=s.player.rp;assert(F.farmAction(s,sprinkler,'hoe').ok);
+  assert.equal(s.player.rp,rp);assert.equal(s.stats.tilled,6);
+}
+{
+  const s=fresh(9), L=window.GardenLand;
+  s.flags.fieldOpen=true;s.mapId='farmland';s.player.x=13.5*T;s.player.y=11.5*T;
+  Object.assign(s.upgrades,{hoe:2,wideHoe:1});
+  s.content.debris={seeded:1,lotsSeeded:true,wild:{farmland:1},list:[{m:'farmland',k:'stone',x:12.5,y:13.5}]};
+  const sprinkle=L.claim(s,14,12);s.content.sprinklers['ld:'+sprinkle.index]=s.day;
+  const {index}=L.claim(s,13,12);
+  const before=JSON.stringify(s.landPlots);
+  assert.equal(F.hoeArea(s,s.landPlots[index]).length,7);
+  assert.equal(JSON.stringify(s.landPlots),before);
+  const r=F.farmAction(s,index,'hoe');
+  assert(r.ok,r.text);assert.equal(r.tiles.length,7);assert.equal(L.tilledCount(s),7);
+  assert(!s.landPlots[sprinkle.index].tilled);assert(!s.landPlots.some(p=>p.x===12&&p.y===13));
+  assert.equal(L.tilledCount(F.loadSlot('auto')),7);
+  // A swing near the field limit should use only the remaining capacity.
+  s.landPlots=Array.from({length:L.MAX_TILLED-2},(_,i)=>({
+    x:1+i%30,y:2+Math.floor(i/30),land:true,tilled:true,zone:'vegetables'
+  }));
+  s.content.sprinklers={};s.content.debris.list=[];
+  const last=L.claim(s,13,12);
+  assert.equal(F.hoeArea(s,s.landPlots[last.index]).length,2);
+  assert.equal(F.farmAction(s,last.index,'hoe').tiles.length,2);
+  assert.equal(L.tilledCount(s),L.MAX_TILLED);
+}
+{
+  const s=fresh(9);
+  s.flags.greenhouseRestored=true;s.mapId='greenhouse';F.normalize(s);
+  s.weather='rain';s.player.x=7.5*T;s.player.y=4.5*T;
+  Object.assign(s.upgrades,{hoe:2,wideHoe:1});
+  const r=F.farmAction(s,2,'hoe');
+  assert(r.ok,r.text);assert.equal(r.tiles.length,9);
+  assert.equal(s.greenhousePlots.filter(p=>p.tilled&&!p.watered).length,9);
+  assert(!s.plots.some(p=>p.tilled));
+}
+
 // Every paid action works with the last point of energy. Free actions stay free.
 {
   const s=fresh(5);
@@ -424,4 +495,103 @@ for(const level of [0,1,2]){
   const old=F.loadSlot('auto');assert(!t.firstReport(old));
   assert.equal(t.seen(old,'seb20'),s.day);assert.equal(t.seen(old,'seb100'),s.day);
   old.day++;assert.equal(t.firstReport(old).id,'uninvited');
+}
+
+// 표시 순서가 섞여 있어도 처음 얻은 물건은 제일 왼쪽 빈 단축칸으로 간다.
+{
+  const s=fresh(1),front=()=>s.hotbarOrder.map(i=>F.hotbarItem(s,i));
+  assert.deepEqual(front().slice(0,5),['hoe','water','hand','turnip_seed','bread']);
+  s.hotbarOrder=[4,1,0,2,6,5,3,8,7];
+  F.clearHotbarSlot(s,1);
+  assert(F.addItem(s,'stone'));assert.equal(front()[1],'stone');
+  F.receiveItems(s,{fiber:3,carrot:104});
+  assert.equal(front()[4],'fiber');assert.equal(front()[5],'carrot');
+  const before=front();assert(F.addItem(s,'fiber',7));assert.deepEqual(front(),before);
+  assert(F.setHotbarSlot(s,4,'stone'));assert.equal(front()[1],'bread');
+  const layout=F.bagLayout(s,Object.keys(s.inventory).reverse());
+  assert.deepEqual(layout.slice(0,9).map(x=>x.id),front());
+  assert.equal(layout.filter(x=>x.id==='carrot').length,2);
+  assert.equal(layout.filter(x=>x.id).length,F.bagUsed(s));
+  const loaded=F.saveSnapshot(s);
+  assert.deepEqual(F.bagLayout(loaded).slice(0,9).map(x=>x.id),front());
+  assert(F.deposit(s,'hoe').ok);assert(F.withdraw(s,'hoe').ok);assert.equal(front()[2],'hoe');
+  F.receiveItems(s,{tea:2,herb:3});
+  const full=front();assert(!full.includes(null));assert(F.addItem(s,'iron'));assert.deepEqual(front(),full);
+  assert(F.bagLayout(s).slice(9).find(x=>x.id==='iron'));
+}
+// 식탁과 바르도는 같은 식사 기록을 사용하며 점심과 저녁은 별개다.
+{
+  const s=fresh(1);s.mapId='grandHall';s.quests.prepare=false;s.inventory={};s.player.rp=20;
+  for (const m of [719,780,1019,1140]){s.minutes=m;assert(!G.tableMeal(s));}
+  s.minutes=770;
+  const lunch=G.tableMeal(s).start().choices.at(-1);
+  assert(lunch.start().ok);assert(!lunch.start().ok);assert(!G.tableMeal(s));
+  s.minutes=1050;s.inventory.bread=2;
+  const dinner=G.tableMeal(s).start().choices[0];
+  assert(dinner.start().ok);assert.equal(s.inventory.bread,1);assert.equal(s.content.social.count,2);
+  s.minutes=1090;s.quests.prepare=true;
+  assert(!G.npcScenes(s,'bard').some(c=>c.title.includes('식사 함께하기')));
+  s.day++;assert(G.tableMeal(s));
+  const oldSave=F.saveSnapshot(s);oldSave.content.social.meal=s.day;
+  assert(!G.tableMeal(oldSave));oldSave.minutes=720;assert(G.tableMeal(oldSave));
+}
+// 허브 두 개는 한 종류. 연속 조리와 빠른 손에도 같은 기준 적용.
+{
+  const s=fresh(8);s.inventory.herb=6;s.minutes=600;
+  assert.equal(F.cookMinutes(s,F.RECIPES.tea),20);
+  assert.equal(F.cookMinutes(s,F.RECIPES.soup),30);
+  assert(F.cookBatch(s,'tea',2).ok);assert.equal(s.minutes,640);
+  s.content.perks={quick:true};
+  assert.equal(F.cookMinutes(s,F.RECIPES.tea),10);
+  assert(F.cookBatch(s,'tea',1).ok);assert.equal(s.minutes,650);
+}
+
+// 가방 한 칸을 바닥에 놓고 회수한다. 품종과 수량, 보관함 및 퀵슬롯도 확인한다.
+{
+  const s=fresh(7),v=window.GardenVariety;
+  s.inventory.carrot=103;v.setDist(s,'bag','carrot',{2:4,6:97});
+  assert(!F.dropItem(s,'carrot',103).ok);
+  assert(F.dropItem(s,'carrot',4).ok);
+  assert.deepEqual(s.groundItems[0].levels,{1:2,2:2});
+  assert.equal(s.inventory.carrot,99);
+  assert(F.dropItem(s,'hoe',1).ok);
+  assert(!F.dropItem(s,'hoe',1).ok);
+  assert(!F.bagLayout(s).some(x=>x.id==='hoe'));
+  assert(F.save(s).ok);const loaded=F.loadSlot('auto');
+  assert(!loaded.inventory.hoe);assert.equal(loaded.groundItems.length,2);
+  const [carrot,hoe]=loaded.groundItems;
+  loaded.mapId='woods';assert(!F.pickUpItem(loaded,hoe).ok);
+  loaded.mapId=s.mapId;
+  loaded.player.x=hoe.x+3*T;assert(!F.pickUpItem(loaded,hoe).ok);
+  loaded.player.x=s.player.x;assert(F.pickUpItem(loaded,hoe).ok);
+  assert(!F.pickUpItem(loaded,hoe).ok);
+  assert(F.bagLayout(loaded).slice(0,9).some(x=>x.id==='hoe'));
+  assert(F.pickUpItem(loaded,carrot).ok);
+  assert.deepEqual(v.dist(loaded,'bag','carrot'),{1:2,2:4,6:97});
+  assert.equal(loaded.groundItems.length,0);
+  const legacy=JSON.parse(JSON.stringify(loaded));delete legacy.groundItems;
+  assert.deepEqual(F.saveSnapshot(legacy).groundItems,[]);
+}
+{
+  const s=fresh(7);
+  s.inventory={turnip:9};assert(F.dropItem(s,'turnip',9).ok);
+  const item=s.groundItems[0];
+  s.inventory.turnip=F.bagCapacity(s)*99;
+  assert(!F.pickUpItem(s,item).ok);assert.equal(item.qty,9);
+  s.inventory.turnip-=3;
+  assert(F.pickUpItem(s,item).ok);assert.equal(item.qty,6);
+  assert.equal(s.inventory.turnip,F.bagCapacity(s)*99);
+  s.inventory.turnip=0;assert(F.pickUpItem(s,item).ok);assert.equal(s.inventory.turnip,6);
+}
+{
+  const s=fresh(7);s.flags.trailReported=true;s.flags.boxStage=1;s.inventory.box_seed=1;
+  assert(F.dropItem(s,'box_seed',1).ok);
+  F.sleep(s);const snap=F.saveSnapshot(s);
+  assert(!snap.inventory.box_seed&&!snap.storage.box_seed);assert.equal(snap.groundItems.length,1);
+  const oldMap=s.mapId;
+  s.mapId='maze';s.content.combat.maze.floor=1;
+  assert(F.dropItem(s,'bread',1).ok);const bread=s.groundItems.at(-1);
+  s.content.combat.maze.floor=2;assert(!F.sameGround(s,bread));assert(!F.pickUpItem(s,bread).ok);
+  s.content.combat.maze.floor=1;assert(F.pickUpItem(s,bread).ok);
+  s.mapId=oldMap;assert(F.sameGround(s,s.groundItems[0]));
 }

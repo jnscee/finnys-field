@@ -16,7 +16,7 @@
   F.UPGRADES.wideHoe = { id: 'wideHoe', name: '넓은 괭이날', cost: 400, materials: { iron: 4, timber: 6 }, maxLevel: 1, description: '괭이질 한 번에 양옆 칸까지 함께 갑니다.' };
   F.UPGRADES.wideWater = { id: 'wideWater', name: '넓은 물뿌리개 주둥이', cost: 400, materials: { iron: 4, fiber: 8 }, maxLevel: 1, description: '물 주기 한 번에 양옆 칸까지 함께 줍니다.' };
   // Equipment keys retain the numeric garden IDs used by existing saves.
-  const bedKey = (p, i) => p?.greenhouse ? 'gh:' + i : p?.land ? 'ld:' + i : i;
+  const { bedKey } = F;
   function equipmentPlot(s, key) {
     if (key.startsWith('ld:')) return s.landPlots?.[key.slice(3)];   // 남쪽 개간지
     return key.startsWith('gh:') ? s.greenhousePlots?.[key.slice(3)] : s.plots[key];
@@ -49,9 +49,8 @@
       if (hit) { F.removeItem(s, crop, 1); if (F.addItem(s, crop + '_prime')) { F.save(s); return { ...r, text: `${r.text} 특상품입니다!`, prime: true }; } F.addItem(s, crop); }
       F.save(s);
     }
-    const wide = tool === 'hoe' ? 'wideHoe' : tool === 'water' ? 'wideWater' : '';
-    if (wide && num(s.upgrades[wide])) {
-      // 넓은 도구의 양옆 칸은 이미 지불한 한 번의 작업에 포함된다.
+    if (tool === 'water' && num(s.upgrades.wideWater)) {
+      // 양옆 칸도 물 주기 한 번에 포함된다.
       plots.forEach((q, j) => { if (q.y === p.y && Math.abs(q.x - p.x) === 1 && !c.sprinklers[bedKey(q, j)]) farm(s, j, tool, seedId, true); });
     }
     return r;
@@ -76,7 +75,7 @@
   const ranchTab = G.ranchTab;
   G.ranchTab = (s, icon) => { const r = ensure(s).ranch;
     return ranchTab(s, icon) + (r.coop ? `<div class="list-card ${r.feeder ? 'completed' : ''}"><div class="row"><h3>자동 먹이통</h3><span class="tag ${r.feeder ? 'complete' : ''}">${r.feeder ? '설치함' : '£288 · 목재 8개 · 철 2개'}</span></div>
-      <p>자기 전에 먹이를 주지 않은 동물에게 가방과 창고의 식물 섬유를 자동으로 줍니다. 양은 사흘 먹이를 먹을 때마다 양털을 냅니다.</p>${r.feeder ? '' : `<button class="small-btn" data-content="field:feeder" ${s.gold >= 300 && num(s.inventory.timber) >= 8 && num(s.inventory.iron) >= 2 ? '' : 'disabled'}>설치하기</button>`}</div>` : ''); };
+      <p>밤마다 식물 섬유로 자동 급여</p>${r.feeder ? '' : `<button class="small-btn" data-content="field:feeder" ${s.gold >= 288 && num(s.inventory.timber) >= 8 && num(s.inventory.iron) >= 2 ? '' : 'disabled'}>설치하기</button>`}</div>` : ''); };
   const tab = G.tab; G.tab = (s, id, icon) => id === 'ranch' ? (ensure(s), G.ranchTab(s, icon)) : tab(s, id, icon);
 
   /* ================= 물고기 ================= */

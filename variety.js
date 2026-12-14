@@ -102,6 +102,19 @@
     if (L >= 2) { d[L] = (d[L] || 0) + n; setDist(s, 'bag', id, d); }
     return true;
   }
+  // 상자와 같은 순서로 품종을 옮긴다. 수량을 바꾸기 전에 호출한다.
+  function moveGroundLevels(s, drop, n, intoBag) {
+    const bag=dist(s,'bag',drop.id);
+    const ground=drop.levels|| (intoBag?{1:drop.qty}:{});
+    const [from,to]=intoBag?[ground,bag]:[bag,ground];
+    for (const [L,k] of Object.entries(pick(from,n,false))) {
+      to[L]=(to[L]||0)+k;
+      from[L]-=k;
+      if (!from[L]) delete from[L];
+    }
+    setDist(s,'bag',drop.id,bag);
+    drop.levels=ground;
+  }
   // 상자 사이 이동: 옮긴 수만큼 낮은 레벨부터 그대로 옮긴다.
   function transfer(s, from, to, id, fn) {
     const a = dist(s, from, id), b = dist(s, to, id), na = total(a);
@@ -313,5 +326,5 @@
     return `<div class="vb-detail"><b>품종</b>${parts || '<span class="vb-chip">없음</span>'}${c ? `<button class="small-btn" data-open="panel:seedbook">종자 도감</button>` : ''}</div>`;
   }
 
-  window.GardenVariety = { SELF, MAX, EFF, V, dist, setDist, use, takeAt, giveAt, transfer, levelOf, detail, bk, improved, reachLevel, avg, cropOf, seedCrop, RARE_NAMES, regPrice, seedOf };
+  window.GardenVariety = { SELF, MAX, EFF, V, dist, setDist, use, takeAt, giveAt, transfer, moveGroundLevels, levelOf, detail, bk, improved, reachLevel, avg, cropOf, seedCrop, RARE_NAMES, regPrice, seedOf };
 })();

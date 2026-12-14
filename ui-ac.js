@@ -15,13 +15,14 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
   const mode = () => 'simple';   // '자세히' 화면은 없앴다(예전 설정값은 무시)
   const WILD = new Set(['woods', 'camp', 'deepwoods', 'ruins', 'maze']);
   // 수첩 목차. [열 것, 이름, 작은 설명, 보일 조건]. 시계·날짜 줄과 화면 표시 전환은 뺐다(화면 오른쪽 위에 이미 있다).
-  // 수첩 색인: 가방 · 할 일 · 농장 · 사람들 · 기록 · 지도 · 업적. (요리는 주방 화덕, 저택 정비는 타나카, 번견 의뢰는 시엘에게서)
+  // 수첩 색인: 가방 · 할 일 · 달력 · 농장 · 사람들 · 기록 · 지도 · 업적. (요리는 주방 화덕, 저택 기여는 타나카, 번견 의뢰는 시엘에게서)
   const INDEX = [
     ['bag', '가방', '짐 · 보관함', () => true],
     ['journal:quests', '할 일', '의뢰 · 본편 · 이야기', () => true],
-    ['journal:field', '농장', '작물 · 목장 · 달력', () => true],
+    ['journal:calendar', '달력', '축제 · 생일 · 방문', () => true],
+    ['journal:field', '농장', '작물 · 목장', () => true],
     ['journal:people', '사람들', '저택 사람들과 손님', () => true],
-    ['journal:book', '기록', '도감 · 숙련 · 편지', () => true],
+    ['journal:memories', '기록', '일지 · 숙련 · 도감 · 편지', () => true],
     ['map', '지도', '저택과 정원', () => true],
     ['journal:feats', '업적', '이룬 일과 보상', () => true]
   ];
@@ -68,7 +69,7 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
   // ── 색인 탭: 수첩의 모든 쪽 위에 늘 보인다 ──
   let cur = 'bag';
   const NOTE_VIEWS = new Set(['bag', 'journal', 'map']), NOTE_PANELS = new Set([]);
-  const TAB_COLOR = { bag: '#f2c98a', 'journal:quests': '#f4b6a6', 'journal:field': '#bfe0a8', 'journal:people': '#f3b8d0', 'journal:book': '#c9c3ee', map: '#a9d3ea', 'journal:feats': '#f6dd86', cook: '#f7c58f', 'journal:estate': '#d9c4a3' };
+  const TAB_COLOR = { bag: '#f2c98a', 'journal:quests': '#f4b6a6', 'journal:calendar': '#f5d79a', 'journal:field': '#bfe0a8', 'journal:people': '#f3b8d0', 'journal:memories': '#c9c3ee', map: '#a9d3ea', 'journal:feats': '#f6dd86', cook: '#f7c58f' };
   function strip() {
     const modal = document.getElementById('modal'), card = modal?.querySelector('.modal-card'); if (!card) return;
     const s = window.GardenScene?.state?.(), view = modal.dataset.view, show = !!s && !modal.classList.contains('hidden') && NOTE_VIEWS.has(view) && (view !== 'panel' || NOTE_PANELS.has(modal.dataset.panel));
@@ -76,10 +77,10 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
     if (!show) { el?.remove(); return; }
     // 다른 길(단축키·버튼)로 열린 쪽이면 거기에 맞춘다
     if (view === 'bag') cur = 'bag'; else if (view === 'map') cur = 'map'; else if (view === 'cook') cur = 'cook';
-    else if (view === 'panel') cur = 'panel:' + modal.dataset.panel; else if (view === 'journal') { const jt = 'journal:' + (modal.dataset.jtab || ''); if (['memories', 'skills', 'mail'].includes(modal.dataset.jtab)) cur = 'journal:book'; else if (INDEX.some(r => r[0] === jt)) cur = jt; else if (!cur.startsWith('journal:')) cur = 'journal:quests'; }
+    else if (view === 'panel') cur = 'panel:' + modal.dataset.panel; else if (view === 'journal') { const jt = 'journal:' + (modal.dataset.jtab || ''); if (['book', 'skills', 'mail'].includes(modal.dataset.jtab)) cur = 'journal:memories'; else if (modal.dataset.jtab === 'ranch') cur = 'journal:field'; else cur = INDEX.some(r => r[0] === jt) ? jt : 'journal:quests'; }
     let ready = 0; try { ready = G.featsReady?.(s) || 0; } catch (_) {}
     const rows = INDEX.filter(a => { try { return a[3](s); } catch (_) { return false; } });
-    const html = rows.map(([k, n]) => `<button type="button" data-nb="${k}" class="${k === cur ? 'on' : ''}" style="--tab:${TAB_COLOR[k] || '#e6dcc0'}">${n}${k === 'journal:feats' && ready ? `<em class="nb-badge">${ready}</em>` : ''}</button>`).join('')
+    const html = rows.map(([k, n]) => `<button type="button" data-nb="${k}" aria-current="${k === cur ? 'page' : 'false'}" class="${k === cur ? 'on' : ''}" style="--tab:${TAB_COLOR[k] || '#e6dcc0'}">${n}${k === 'journal:feats' && ready ? `<em class="nb-badge">${ready}</em>` : ''}</button>`).join('')
       + '';
     if (!el) { el = document.createElement('nav'); el.id = 'nbStrip'; el.className = 'nb-strip'; el.setAttribute('aria-label', '수첩 색인');
       el.addEventListener('click', e => { const b = e.target.closest('[data-nb]'); if (!b) return; const k = b.dataset.nb;

@@ -322,23 +322,48 @@
   G.bossIntro = (s, e) => { const B = BOSSES[e.mazeFloor]; if (!B || st(s).maze['met' + e.mazeFloor] === s.day) return null; st(s).maze['met' + e.mazeFloor] = s.day; return B.lines.map(l => { const [who, text] = l.split('|'); return { who: who === '피니안' ? 'finnian' : 'foe', text }; }); };
   G.weaponQuick = s => held(s) === 'w_shears' ? .7 : 1;
 
-  function missionPanel(s) {
+  function missionPanel(s, icon=window.itemIcon) {
     if (!missionsOpen(s)) return '<div class="empty-state">뒷숲의 침입자를 3명 제압하면 시엘이 의뢰를 맡기기 시작합니다.</div>';
-    const b = st(s), list = missions(s);
-    return `<div class="bz"><div class="notice">여왕의 번견 · 이번 주 의뢰는 수주한 뒤부터 진행됩니다.<br>미궁 최고 ${b.maze.best}층 · 다음 지름길 ${gateFloor(b.maze.best)}층</div><div class="bz-list">${list.map((m, i) => {
-      const goal = m.kind === 'boss' ? 1 : m.n;
-      const late = expired(s, m);
-      const status = m.claimed ? '보고 완료' : late ? '기한 만료' : !m.accepted ? '수주 가능' : m.done ? '완료!' : `${Math.min(m.got, goal)}/${goal}`;
-      const action = m.claimed || late ? '' : !m.accepted ? 'accept' : m.done ? 'claim' : '';
-      return `<article class="${m.claimed || late ? 'locked' : ''}"><header><span class="bz-icon">${{ hunt: '⚔️', depth: '🕳️', boss: '👑', defend: '🛡️' }[m.kind]}</span><h3>${esc(MISSION_TEXT[m.kind](m))}</h3><span class="tag">${status}</span></header>
-        <p>보수 ${coin(m.pay)} · ${F.inventoryText(m.items)}</p>${action ? `<div class="bz-act"><button class="primary" data-content="missions:${action}:${i}">${action === 'accept' ? '수주하기' : '보고하기'}</button></div>` : ''}</article>`;
-    }).join('')}</div></div>`;
+    const best=st(s).maze.best, list=missions(s), date=F.getSeason(s), first=date.day-(s.day-1)%7;
+    const marks={
+      hunt:'<path d="M9 3 3 12h3l-4 6h14l-4-6h3zM9 18v3M16 8l2-4 4 8h-2l3 6h-5M19 18v3"/>',
+      defend:'<path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/>',
+      depth:'<path d="M3 5h6v5h6v5h6v5H3zM15 3l6 6m0-5v5h-5"/>',
+      boss:'<path d="m2 6 5 5 5-8 5 8 5-5-3 11H5zM6 21h12"/>'
+    };
+    const cards=list.map((m,i)=>{
+      const goal=m.kind==='boss'?1:m.n, late=expired(s,m);
+      const n=m.done||m.claimed?goal:m.accepted?Math.min(goal,num(m.got)):m.kind==='depth'?Math.min(best,goal):0;
+      const state=m.claimed?'보고 완료':late?'기한 만료':m.done?'보고 가능':m.accepted?'진행 중':'수주 가능';
+      const action=m.claimed||late?'':!m.accepted?'accept':m.done?'claim':'';
+      const title=m.kind==='hunt'?'숲속 침입자 제압':m.kind==='defend'?'저택 습격 방어':m.kind==='depth'?'검은 숲 미궁 조사':BOSSES[m.n].name+' 제압';
+      const area=m.kind==='hunt'?'뒷숲 · 야영지 · 깊은 숲 · 폐허 · 미궁':m.kind==='defend'?`뒤뜰 · ${m.dayName} 밤 8시 이후`:m.kind==='boss'?`검은 숲 미궁 ${m.n}층`:'검은 숲 미궁';
+      const units=m.kind==='depth'?'층':'명';
+      const items=Object.entries(m.items).map(([id,k])=>`<span>${icon?.(id)||''}${esc(I[id]?.name||id)} ×${k}</span>`).join('');
+      return `<article class="job-${m.kind} ${m.claimed||late?'closed':''}">
+        <header><i><svg viewBox="0 0 25 25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${marks[m.kind]}</svg></i><b>${state}</b></header>
+        <h3>${esc(title)}</h3><p>${esc(area)}</p>
+        <div class="job-meter"><span>${m.kind==='depth'?'도달 층수':'제압 인원'}</span><strong>${n} / ${goal}${units}</strong></div>
+        <div class="job-track" style="--count:${goal};--ratio:${n/goal*100}%"><i></i></div>
+        <div class="job-pay"><small>보수</small><strong>${coin(m.pay)}</strong>${items}</div>
+        ${action?`<button class="fp-btn" data-content="missions:${action}:${i}">${action==='accept'?'수주하기':'보고하기'}</button>`:`<footer>${m.accepted&&!late&&!m.claimed?'진행 중':state}</footer>`}
+      </article>`;
+    }).join('');
+    return `<div class="fp fp-duty">
+      <div class="duty-top"><div class="duty-seal" aria-hidden="true"></div><div><small>${date.year}년 ${date.name} ${first}일 ~ ${first+6}일</small><h3>여왕의 번견 · 주간 의뢰</h3></div>
+        <div class="duty-summary"><span>보고 완료<b>${list.filter(m=>m.claimed).length} / ${list.length}</b></span>
+        ${s.flags.mazeOpen?`<span>미궁 최고<b>${best}층</b></span><span>지름길<b>${gateFloor(best)}층</b></span>`:''}</div></div>
+      <div class="duty-list">${cards}</div>
+    </div>`;
   }
   const basePanel = G.panel;
-  G.panel = (s, id, icon) => { if (id !== 'missions') return basePanel?.(s, id, icon); if (missionsOpen(s)) { missions(s); st(s).missions.seen = st(s).missions.week; } return { title: '여왕의 번견 · 의뢰', html: missionPanel(s) }; };
+  G.panel = (s, id, icon) => { if (id !== 'missions') return basePanel?.(s, id, icon); if (missionsOpen(s)) { missions(s); st(s).missions.seen = st(s).missions.week; } return { title: '여왕의 번견 · 의뢰', html: missionPanel(s,icon) }; };
   // 오른쪽에는 수주 후 보고를 마치기 전인 의뢰만 표시한다.
   G.missionRows = s => missions(s).filter(m => tracked(s, m)).map(m => ({
     title: m.kind === 'hunt' ? '숲속 침입자 제압' : m.kind === 'defend' ? `${m.dayName} 밤 습격 막기` : MISSION_TEXT[m.kind](m),
+    goal: m.done || m.kind==='boss' ? null : {
+      label: ({hunt:'제압',defend:'방어',depth:'최고 층수'})[m.kind], have:m.got, total:m.n
+    },
     need: m.done ? '시엘에게 보고' : m.kind === 'boss' ? '보스 격파' : m.kind === 'depth' ? `최고 ${m.got}/${m.n}층` : `${m.got}/${m.n}`,
     ok: !!m.done
   }));

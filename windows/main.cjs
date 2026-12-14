@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, net, session, powerMonitor, screen } = require('electron');
+const { app, BrowserWindow, nativeImage, shell, protocol, net, session, powerMonitor, screen } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
@@ -10,6 +10,26 @@ try { bundleManifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'bundle.j
 const origin = 'finny://garden';
 protocol.registerSchemesAsPrivileged([{ scheme: 'finny', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 app.setPath('userData', path.join(app.getPath('appData'), 'FinnysField'));
+// Stable taskbar identity, independent of the versioned game content directory.
+const appId = 'FinnysField.Garden';
+const title = '놀러와요 피니의 밭';
+const shortcutIcon = path.join(path.dirname(process.execPath), 'FinnyLeaf-202.ico');
+if (process.platform === 'win32') app.setAppUserModelId(appId);
+function refreshShortcuts() {
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  const programs = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+  for (const dir of [programs, app.getPath('desktop')]) {
+    for (const name of [title, 'FinnysField']) {
+      const file = path.join(dir, name + '.lnk');
+      if (!fs.existsSync(file)) continue;
+      try {
+        // Leave user-created links to other installations alone.
+        if (path.resolve(shell.readShortcutLink(file).target).toLowerCase() !== process.execPath.toLowerCase()) continue;
+        shell.writeShortcutLink(file, 'update', { icon: shortcutIcon, iconIndex: 0, appUserModelId: appId });
+      } catch (error) { note('shortcut: ' + error.message); }
+    }
+  }
+}
 const dataDir = path.join(app.getPath('userData'), 'updates');
 const active = updater.resolve({ bundleDir, bundleManifest, dataDir });
 const root = active.root;
@@ -100,10 +120,15 @@ function watchDisplays(win) {
 }
 function openWindow() {
   const { maximized, ...bounds } = initialWindow();
-  window = new BrowserWindow({ ...bounds,
-    icon: path.join(root, 'assets', 'leaf.ico'),
+  const icon = nativeImage.createFromPath(path.join(bundleDir, 'assets', 'leaf-512.png'));
+  window = new BrowserWindow({ ...bounds, icon,
     title: '놀러와요 피니의 밭', autoHideMenuBar: true, backgroundColor: '#203b30',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
+  if (process.platform === 'win32' && app.isPackaged) {
+    window.setAppDetails({ appId, appIconPath: shortcutIcon, appIconIndex: 0,
+      relaunchCommand: '"' + process.execPath + '"', relaunchDisplayName: title });
+    window.setIcon(icon);
+  }
   watchDisplays(window);
   window.removeMenu();
   if (maximized) window.maximize();
@@ -124,6 +149,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if(window){ if(window.isMinimized())window.restore(); window.focus(); } });
   app.whenReady().then(() => {
+    refreshShortcuts();
     protocol.handle('finny', request => {
       const url = new URL(request.url);
       if (url.host !== 'garden') return new Response(null,{status:403});

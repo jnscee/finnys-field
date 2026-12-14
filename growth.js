@@ -43,14 +43,17 @@
     }
   };
   const xpFor = l => 90 * (l - 1) ** 2;
-  function skillCards(s) {
-    return `<div class="j-skillgrid">${Object.entries(SKILLS).map(([k, [name, how, eff]]) => {
+  function skillCards(s,icon=()=>'') {
+    const symbols={farming:'turnip',foraging:'mushroom',fishing:'crucian',cooking:'bread',combat:'hand'};
+    return `<nav class="fp-training">${Object.entries(SKILLS).map(([k, [name, how, eff]]) => {
       const l = lv(s, k), xp = num(s.skillXP?.[k]), from = xpFor(l), to = xpFor(l + 1);
       const pct = l >= MAX ? 100 : Math.max(0, Math.min(100, (xp - from) / (to - from) * 100));
-      return `<article><header><h3>${name}</h3><b>Lv. ${l}</b></header><div class="journal-meter"><i style="width:${pct}%"></i></div><small>${l >= MAX ? '최고 숙련' : `다음 레벨까지 ${Math.max(0, Math.ceil(to - xp))}`} · ${how}</small><small class="skill-eff">${l > 1 ? eff(l) : '레벨이 오르면 효과가 붙습니다.'}</small></article>`;
-    }).join('')}</div>`;
+      const ready=P[k]?.some(([lv,a,b])=>l>=lv&&!has(s,a[0])&&!has(s,b[0]));
+      return `<button data-leaf-tab="${k}" aria-pressed="${k==='farming'}" title="${how}">${icon(symbols[k])}<span><b>${name}${ready?'<i class="fp-dot" aria-label="특기 선택 가능"></i>':''}</b><strong>Lv. ${l}</strong><span class="fp-line"><i style="width:${pct}%"></i></span><small>${l>=MAX?'최고 숙련':`다음 레벨까지 ${Math.max(0,Math.ceil(to-xp))} XP`}</small></span></button>`;
+    }).join('')}</nav>`;
   }
   // 퍼크 패널이 낚시 이름을 모르는 문제: depth.js의 이름표는 바꿀 수 없으니 화면 글자만 고친다.
+  G.skillEffect=(s,k)=>lv(s,k)>1?SKILLS[k]?.[2](lv(s,k)):SKILLS[k]?.[1];
   const panel = G.perkPanel;
   G.perkPanel = s => panel(s).replace(/<h3>undefined (\d+)<\/h3>/g, '<h3>낚시 $1</h3>').replace(/>전투 (\d+)</g, '>전투 $1<');
 
@@ -298,8 +301,7 @@
     r.animals.forEach((a, i) => {
       const mark = `data-content="ranch:pet:${i}"`, at = html.indexOf(mark); if (at < 0) return;
       const end = html.indexOf('</button>', at) + 9;
-      const h = hearts(a.love), heartRow = `<span class="animal-hearts" aria-label="애정 하트 ${h}/5">${'♥'.repeat(h)}<i>${'♥'.repeat(5 - h)}</i></span>`;
-      const btn = ` <button class="small-btn" data-content="animal:treat:${i}" ${a.treatDay === s.day ? 'disabled' : ''}>${a.treatDay === s.day ? '오늘 간식 줌' : '간식 주기'}</button>${heartRow}`;
+      const btn = ` <button class="small-btn" data-content="animal:treat:${i}" ${a.treatDay === s.day ? 'disabled' : ''}>${a.treatDay === s.day ? '간식 완료' : '간식 주기'}</button>`;
       html = html.slice(0, end) + btn + html.slice(end);
     });
     return html.replace('애정이 60 이상이면 큰 산물을 냅니다.', '애정이 60 이상이면 큰 산물을 내고, 90 이상이면 가끔 하나를 더 냅니다. 쓰다듬기(+5)와 간식(+4, 채소 하나)은 하루 한 번씩입니다.');

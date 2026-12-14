@@ -54,6 +54,16 @@ assert(!G.action(S, 'weapon2', 'up', 'w_rake').ok, '없는 무기');
 S.skills.combat = 1; assert(!G.throwSkill(S).ok); S.skills.combat = 3; S.inventory.stone = 1; assert(G.throwSkill(S).ok && !S.inventory.stone, '돌 하나'); assert(!G.throwSkill(S).ok, '돌이 없으면');
 assert(/무기 강화/.test(G.weaponBench(S, () => '')));
 // --- 의뢰 ---
+for (const day of [1, 2]) {
+  const early=F.newGame(); F.normalize(early); G.ensure(early);
+  early.day=day;
+  const offers=()=>G.npcScenes(early,'ciel').filter(x=>x.title==='여왕의 번견 의뢰');
+  early.stats.enemiesDefeated=2;
+  assert.equal(offers().length,0);
+  early.stats.enemiesDefeated=3;
+  assert.equal(offers().length,1,'날짜에 관계없이 누적 3명 제압으로 시엘의 의뢰가 열린다');
+  assert.deepEqual(G.missionRows(early),[],'해금만으로 자동 수주되지 않는다');
+}
 S.stats.enemiesDefeated = 3; S.flags.deepOpen = true; S.day = 15;
 const list = C.missions(S); assert(list.length >= 2 && list.some(m => m.kind === 'defend'));
 const menu = () => G.npcScenes(S, 'ciel').filter(x => x.title === '여왕의 번견 의뢰');
@@ -77,7 +87,11 @@ for(const [i,map] of ['woods','camp','deepwoods','ruins','maze','woods'].entries
   assert.equal(hunt.got,i+1,map);
   const [row]=G.missionRows(S);
   assert.equal(row.ok,i===5);
-  if(!row.ok)assert.equal(row.need,(i+1)+'/6');
+  if(!row.ok){
+    assert.equal(row.need,(i+1)+'/6');
+    assert.equal(row.goal.have,i+1);
+    assert.equal(row.goal.total,6);
+  }else assert.equal(row.goal,null);
   if(i===2){F.save(S);assert.equal(G.missionRows(F.loadSlot('auto'))[0].need,'3/6');}
 }
 assert(hunt.done); const g1 = S.gold; r = G.action(S, 'missions', 'claim', list.indexOf(hunt)); assert(r.ok && S.gold > g1); assert(!G.action(S, 'missions', 'claim', list.indexOf(hunt)).ok, '한 번만');
