@@ -59,6 +59,7 @@
   let modalType = '', modalTab = '', dialogue = null, transition = false, keys = {}, enemies = [], npcs = [], effects = [], projectiles = [];
   let lastPaintKey='',nearbyMap='',nearbyObjects=[],nearbyPortals=[];
   let lastFrame = 0, tick = 0, hudTick = 0, miniTick = 0, miniDirty = true, saveTick = 0, cooldown = 0, dodgeCooldown = 0, dodgeTime = 0, heavyCooldown = 0, invincible = 0, shake = 0, walkTime = 0, actionCooldown = 0;
+  let hitStop = 0, combo = 0, comboT = 0, perfectT = 0;   // 전투 손맛: 타격 정지 · 연타 · 완벽 회피
   let joystick = {x:0,y:0}, mouseHeld = false, wheelTick = 0, lastQuestReady = '', defeatPending = false;
   function readSetting(key){
     try {
@@ -3190,9 +3191,11 @@
     const heavyRp=window.GardenContent?.growth?.heavyCost(S)??F.ACTION_RP;
     if(heavy&&!F.payRP(S,heavyRp)){toast(`괴력 충격에는 기력 ${heavyRp}이 필요합니다.`,'error');return;}
     cooldown=heavy?.85:.34*(window.GardenContent?.weaponQuick?.(S)||1);hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;S.player.attackDur=S.player.attackT;S.player.attackHeavy=!!heavy;S.player.actionSub='';if(heavy){heavyCooldown=window.GardenContent?.growth?.heavyWait(S)??4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
-    const d=DIR[S.player.face];let hits=0;
-    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0))*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
-    if(hits)shake=heavy?8:3;
+    const d=DIR[S.player.face];let hits=0,crit=false;
+    if(!heavy){combo=comboT>0?combo+1:1;comboT=.7;}const finisher=!heavy&&combo>=3;if(finisher){combo=0;comboT=0;addEffect('shockwave',S.player.x+d.x*40,S.player.y+d.y*40,{maxAge:.35,color:'#fff0c4',radius:70});}
+    const counter=perfectT>0;if(counter)perfectT=0;
+    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0))*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1)*(finisher?1.5:1)*(counter?1.8:1);const isCrit=counter||Math.random()<.08;const dmg=isCrit&&!counter?damage*1.5:damage;if(isCrit)crit=true;e.hp-=dmg;e.flash=.12;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:finisher?42:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(dmg))+(isCrit?'!':''),color:isCrit?'#ff8a6b':heavy||finisher?'#ffdc83':'#fff0c4',maxAge:isCrit?1:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
+    if(hits){shake=heavy?8:finisher||crit?5:3;hitStop=heavy?.09:finisher||crit?.07:.045;if(crit)sfx('quest');}
     // 사람을 치면: 맞은 사람이 한마디 한다(같은 사람은 잠깐 동안 한 번만).
     {const now=performance.now();for(const n of [...npcs,...buddies]){if(!n?.id||n.arrival?.departing)continue;const dx=n.x-S.player.x,dy=n.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);
       if(dist<(heavy?158:72)&&(heavy||dot>.2)&&now-(ouchAt[n.id]||0)>1400){ouchAt[n.id]=now;const l=OUCH[n.id]||['아야! 왜 때려요!'],k=(ouchN[n.id]=(ouchN[n.id]||0)+1);
@@ -3233,7 +3236,9 @@
     if(best){best.hp-=r.damage;best.hitT=.16;addEffect('text',best.x,best.y-30,{text:String(r.damage),color:'#ffe9a8'});addEffect('dust',best.x,best.y-20);foeSay(best,'hurt');if(best.hp<=0&&!best.dead)defeatEnemy(best);}
     updateHUD();
   }
-  function dodge(){if(paused()||dodgeCooldown>0)return;dodgeTime=.22;dodgeCooldown=.8;invincible=.32;sfx('dodge');addEffect('dust',S.player.x,S.player.y,{maxAge:.35});}
+  function dodge(){if(paused()||dodgeCooldown>0)return;dodgeTime=.22;dodgeCooldown=.8;invincible=.32;sfx('dodge');
+    // 적이 내리치기 직전에 피하면 완벽 회피: 다음 한 방이 반격(1.8배)
+    if(enemies.some(e=>!e.dead&&e.phase===1&&e.attackT>0&&e.attackT<.32&&Math.hypot(e.x-S.player.x,e.y-S.player.y)<(e.boss?130:95))){perfectT=1.5;invincible=.5;addEffect('text',S.player.x,S.player.y-70,{text:'완벽 회피!',color:'#9fe6c0',maxAge:1});}addEffect('dust',S.player.x,S.player.y,{maxAge:.35});}
   function damagePlayer(amount,from){
     if(invincible>0||defeatPending)return;S.player.hp=Math.max(0,S.player.hp-amount);invincible=.85;shake=6;sfx('hurt');addEffect('text',S.player.x,S.player.y-36,{text:`−${amount}`,color:'#ffb395'});
     if(from){const d=distance(S.player,from);moveEntity(S.player,(S.player.x-from.x)/(d||1)*24,(S.player.y-from.y)/(d||1)*24);}updateHUD();
@@ -3255,7 +3260,7 @@
     addEffect('say',e.x,e.y-(e.boss?150:128),{text:list[(e.talkN+(e.id||'').length)%list.length],maxAge:kind==='down'?2.2:1.8,follow:kind==='down'?null:e,lift:e.boss?150:128});
   }
   function updateEnemies(dt){
-    for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const aim=enemyTarget(e),dx=aim.x-e.x,dy=aim.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+    for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.flash=Math.max(0,(e.flash||0)-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const aim=enemyTarget(e),dx=aim.x-e.x,dy=aim.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
       if(e.phase===1){if(e.attackT<=0){if(Math.hypot(S.player.x-e.x,S.player.y-e.y)<(e.boss?110:70))damagePlayer(e.attack,e);for(const m of [...buddies])if(Math.hypot(m.x-e.x,m.y-e.y)<(e.boss?110:70))hurtBuddy(m,e.attack);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
       if(e.hitT>0 && e.wind?.kind!=='zone')continue;
       if(e.pattern&&window.GardenContent?.bossAI?.(e,{S,dt,damagePlayer,addEffect,moveEntity,foeSay,spawn:x=>enemies.push({...x,kind:x.type,homeX:x.x,homeY:x.y,maxHp:x.hp,hitT:0,attackT:0,attackCooldown:1,phase:0,face:'down',dead:false})}))continue;/* 보스 패턴(combat.js) */
@@ -3624,7 +3629,10 @@
   function update(dt,time){
     S.player.held=heldId();
     if(cutscene&&started&&!dialogue&&!modalType){openingStep(dt);return;}
-    if(paused())return;cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;
+    if(paused())return;
+    if(hitStop>0){hitStop=Math.max(0,hitStop-dt);return;}   // 때린 순간 아주 잠깐 멈춘다
+    comboT=Math.max(0,comboT-dt);if(comboT<=0)combo=0;perfectT=Math.max(0,perfectT-dt);
+    cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;
     const input=movementInput();let dx=input.x,dy=input.y;if(dodgeTime<=0)faceMovement(input);
     if(dodgeTime>0){const d=DIR[S.player.face];dx=d.x;dy=d.y;}const speed=dodgeTime>0?440:((keys.ShiftLeft||keys.ShiftRight||keys.KeyR)?148:235)*(window.GardenContent?.buffValue?.(S,'speed')||1),oldX=S.player.x,oldY=S.player.y;moveEntity(S.player,dx*speed*dt,dy*speed*dt);
     S.player.moving=Math.hypot(S.player.x-oldX,S.player.y-oldY)>.01;if(S.player.moving)walkTime+=dt*1000*Math.sqrt(speed/148);else walkTime=0;   // 달려도 걸음 템포는 조금만 빨라진다

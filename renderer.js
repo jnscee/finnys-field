@@ -1087,10 +1087,13 @@ class WorldRenderer {
       const x=e.x,y=e.y;if(!this.visible(x,y))return;
       const boss=/captain|boss|leader/.test(e.kind||e.type||''),s=boss?1.25:1;
       const attacking=e.attackT>0,hit=e.hitT>0||e.flash>0;
+      // 공격 예고: 내리치기 직전에는 발밑에 붉은 원이 조여 들어온다(피할 타이밍)
+      if(e.phase===1&&attacking){const r=(boss?62:42)*(.55+.45*Math.min(1,e.attackT/.55));c.save();c.globalAlpha=.55;c.strokeStyle='#e2483b';c.lineWidth=3;c.beginPath();c.ellipse(x,y,r,r*.42,0,0,Math.PI*2);c.stroke();c.globalAlpha=.18;c.fillStyle='#e2483b';c.fill();c.restore();}
+      const flashOn=c=>{c.globalAlpha=.8;if('filter' in c)c.filter='brightness(2.3) saturate(.35)';};
       const bossArt=e.mazeFloor&&window.GardenAssets?.img('maze-bosses');
       if(bossArt){   // 6단계 슬롯: assets/maze-bosses.webp(미궁 보스 4명 × 앞·뒤·왼쪽·오른쪽)
         const row=[5,10,15,20].indexOf(e.mazeFloor),col={down:0,up:1,left:2,right:3}[e.face]||0,cw=bossArt.naturalWidth/4,ch=bossArt.naturalHeight/4,h=112,w=cw/ch*h*(256/241),bob=e.moving?Math.abs(Math.sin(time*.012+x))*2:0;
-        shadow(c,x,y,26,8);c.save();if(hit)c.globalAlpha=.5;c.imageSmoothingEnabled=true;c.drawImage(bossArt,col*cw,Math.max(0,row)*ch,cw,ch,x-w/2,y-h*256/241-bob,w,h*256/241);c.restore();
+        shadow(c,x,y,26,8);c.save();if(hit)flashOn(c);c.imageSmoothingEnabled=true;c.drawImage(bossArt,col*cw,Math.max(0,row)*ch,cw,ch,x-w/2,y-h*256/241-bob,w,h*256/241);c.restore();
         const bw=76;roundRect(c,x-bw/2,y-h-14,bw,6,3,'#2a2523');roundRect(c,x-bw/2+1,y-h-13,(bw-2)*clamp(e.hp/e.maxHp,0,1),4,2,'#d99472');
         return;
       }
@@ -1099,7 +1102,7 @@ class WorldRenderer {
           ? this.atlasFrame('poachers',4,6,index*8+({down:0,up:2,left:4,right:6}[e.face]||0)+(e.moving?Math.floor(time/180)%2:0))
           : this.atlasFrame('intruders',3,1,index);
         const h=boss?99:e.elite?88:78,w=frame.sw/frame.sh*h,bob=e.moving?Math.abs(Math.sin(time*.012+x))*2:0;
-        shadow(c,x,y,boss?25:20,8);c.save();if(hit)c.globalAlpha=.5;c.imageSmoothingEnabled=true;this.drawInked(c,frame.img,x-w/2,y-h-bob,w,h);c.restore();
+        shadow(c,x,y,boss?25:20,8);c.save();if(hit)flashOn(c);c.imageSmoothingEnabled=true;this.drawInked(c,frame.img,x-w/2,y-h-bob,w,h);c.restore();
         if(e.elite){c.save();c.font='bold 15px sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#2a2523';c.fillStyle='#ffd76a';c.strokeText('★',x,y-h-16);c.fillText('★',x,y-h-16);c.restore();}
         if(e.hp<e.maxHp||boss||e.alert||e.elite){const bw=boss?72:50;roundRect(c,x-bw/2,y-h-11,bw,6,3,'#2a2523');roundRect(c,x-bw/2+1,y-h-10,(bw-2)*clamp(e.hp/e.maxHp,0,1),4,2,boss?'#d99472':'#d7b87e');}
         return;
