@@ -2604,6 +2604,8 @@
     const r=await playRest(true);
     if(!r)return;
     defeatPending=false;showArea();
+    // 잘 때마다 저장: 자동 저장에 더해, 고른 저장 슬롯이 있으면 그 슬롯에도 덮어쓴다.
+    {F.save(S);if(S.saveSlotId){const w=F.saveSlot(S,S.saveSlotId);if(w?.ok!==false){saved?.();showSavedStatus?.(`슬롯 ${S.saveSlotId} 저장 완료`);}else toast(w.text||'저장하지 못했습니다.','error');}}
     const morning=()=>openMorning(r,forced);
     if(!teach('morning',morning))morning();
   }
