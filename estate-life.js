@@ -9,7 +9,7 @@
     cart:{name:'정원 수레',pic:'timber',price:300,cost:{timber:3,fiber:2},
       unlock:s=>s.quests.prepare||F.opened(s),goal:()=> '첫 밭 의뢰 보고',desc:'가방이 가득 차면 수확물과 채집물을 수레가 보관함으로 옮깁니다.'},
     pantry:{name:'공용 찬장',pic:'lunch',price:600,cost:{timber:2,stone:3},
-      unlock:s=>s.stats.cooked>0||favors(s)>0,goal:()=> '첫 요리 또는 부탁 1건 완료',desc:'매일 아침 빵 1개 또는 허브 씨앗 2개가 가방에 들어옵니다.'},
+      unlock:s=>s.stats.cooked>0||favors(s)>0,goal:()=> '첫 요리 또는 부탁 1건 완료',desc:'매일 아침 1층 주방 식료품 선반에 빵 1개 또는 허브 씨앗 2개가 놓입니다. 직접 가서 가져가세요.'},
     irrigation:{name:'빗물 저장통',pic:'iron',price:1200,cost:{timber:4,iron:2,stone:5},
       unlock:s=>s.stats.harvested>=6,goal:s=>`작물 수확 ${Math.min(6,s.stats.harvested)}/6`,desc:'맑은 아침마다 자라는 작물에 자동으로 물을 줍니다. 밭 순서대로 최대 8칸입니다.'},
     terrace:{name:'다과회 테라스',pic:'gift',price:1500,cost:{rose:2,strawberry:2,timber:4},
@@ -51,11 +51,17 @@
     const id=F.featuredCrop(s),next=F.featuredCrop(s,1);
     return `<div class="market-band">${icon(id)}<div><b>이번 주 ${F.ITEMS[id].name} · ${coin(F.shippingPrice(s,id))}</b> <span>출하가 1.5배</span><br>오늘 포함 ${7-(s.day-1)%7}일 남음 · 다음 주 ${F.ITEMS[next].name}</div></div>`;
   }
-  // 공용 찬장: 아침마다 고른 물건이 가방에 들어온다(가방이 차면 보관함).
-  {const sleep=F.sleep;F.sleep=st=>{const r=sleep(st),e=st.estate;
-    if(r?.ok&&e?.pantry&&e.supplied!==st.day){const id=e.pantryPick||'bread',n=id==='bread'?1:2;
-      if(!F.addItem(st,id,n)){if(!st.storage||typeof st.storage!=='object')st.storage={};st.storage[id]=(+st.storage[id]||0)+n;}
-      e.supplied=st.day;F.save(st);r.text=(r.text||'')+` 공용 찬장에서 ${F.ITEMS[id].name} ${n}개를 받았습니다.`;}
+  // 공용 찬장: 아침마다 고른 물건이 1층 주방 식료품 선반에 놓인다. 직접 가서 가져간다(그날 안 가져가면 다음 날 것으로 바뀐다).
+  const pantryItem=s=>{const id=s.estate?.pantryPick||'bread';return [id,id==='bread'?1:2];};
+  const pantryReady=s=>!!s.estate?.pantry&&s.estate.supplied!==s.day;
+  function collect(s){
+    if(!pantryReady(s))return null;
+    const [id,n]=pantryItem(s);
+    if(!(F.stow||F.addItem)(s,id,n))return {ok:false,text:'가방에 빈자리를 만든 뒤 다시 가져가세요.'};
+    s.estate.supplied=s.day;F.save(s);return {ok:true,text:`공용 찬장에서 ${F.ITEMS[id].name} ${n}개를 가져왔습니다.`};
+  }
+  {const sleep=F.sleep;F.sleep=st=>{const r=sleep(st);
+    if(r?.ok&&pantryReady(st)){const [id,n]=pantryItem(st);r.text=(r.text||'')+` 주방 식료품 선반에 ${F.ITEMS[id].name} ${n}개가 놓였습니다.`;}
     return r;};}
   function overview(s,icon=()=>''){
     const e=s.estate||{},garden=s.mapId==='garden',here=home(s);
@@ -66,12 +72,12 @@
     }).join('')}</div>`;
     const controls=id=>{
       if(id==='cart')return '가방이 차면 보관함으로';
-      if(id==='pantry'){const pick=e.pantryPick||'bread';return `<span class="fp-note">아침마다</span>${btn('bread',(pick==='bread'?'✓ ':'')+'빵 1개',pick!=='bread')}${btn('herb_seed',(pick==='herb_seed'?'✓ ':'')+'허브 씨앗 2개',pick!=='herb_seed')}`;}
+      if(id==='pantry'){const pick=e.pantryPick||'bread';return `<span class="fp-note">${e.supplied===s.day?'오늘 것은 가져감':'주방 선반에서 가져가기'}</span>${btn('bread',(pick==='bread'?'✓ ':'')+'빵 1개',pick!=='bread')}${btn('herb_seed',(pick==='herb_seed'?'✓ ':'')+'허브 씨앗 2개',pick!=='herb_seed')}`;}
       if(id==='terrace')return e.teaWeek===week(s)?'이번 주 다과회 완료':costs(menu(s))+btn('party',garden?'다과회 열기':'뒤뜰에서 개최',garden&&enough(s,menu(s)));
       return '자동 급수 중';
     };
     const crop=F.featuredCrop(s),next=F.featuredCrop(s,1),built=count(s),total=Object.keys(plans).length;
-    const perks={cart:'가방이 차면 수확물·채집물을 보관함으로',pantry:'매일 아침 빵 1개 또는 허브 씨앗 2개',irrigation:'맑은 아침에 작물 최대 8칸 자동 급수',
+    const perks={cart:'가방이 차면 수확물·채집물을 보관함으로',pantry:'매일 아침 주방 식료품 선반에 빵 1개 또는 허브 씨앗 2개',irrigation:'맑은 아침에 작물 최대 8칸 자동 급수',
       terrace:'주 1회 · 친밀도 최대 +1 · 250펜스 · 우대 씨앗 5개'};
     return `<div class="fp fp-estate"><div class="fp-ledger">
       <div>시설 설치 <b>${built} / ${total}</b><div class="fp-steps">${Object.keys(plans).map((_,i)=>`<i class="${i<built?'on':''}"></i>`).join('')}</div></div>
@@ -86,5 +92,5 @@
     }).join('')}</div>
     ${here&&(s.visited?.hall3||s.mapId==='hall3')?`<div class="fp-retire">${btn('bed','내 방에서 쉬기',true)}</div>`:''}</div>`;
   }
-  window.EstateLife={act,notice,overview};
+  window.EstateLife={collect,pantryReady,act,notice,overview};
 })();

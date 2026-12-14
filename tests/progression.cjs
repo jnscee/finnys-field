@@ -622,10 +622,10 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
 }
 {
   const s=fresh(7);s.flags.trailReported=true;s.flags.boxStage=1;s.inventory.box_seed=1;
-  assert(F.dropItem(s,'box_seed',1).ok);
+  assert(F.dropItem(s,'box_seed',1).ok);const dropMap=s.mapId;   // 아침에는 방에서 일어나므로 내려놓은 곳을 기억해 둔다
   F.sleep(s);const snap=F.saveSnapshot(s);
   assert(!snap.inventory.box_seed&&!snap.storage.box_seed);assert.equal(snap.groundItems.length,1);
-  const oldMap=s.mapId;
+  const oldMap=dropMap;
   s.mapId='maze';s.content.combat.maze.floor=1;
   assert(F.dropItem(s,'bread',1).ok);const bread=s.groundItems.at(-1);
   s.content.combat.maze.floor=2;assert(!F.sameGround(s,bread));assert(!F.pickUpItem(s,bread).ok);

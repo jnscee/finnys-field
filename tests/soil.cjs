@@ -28,7 +28,8 @@ plant('turnip'); const r3 = harvest(); assert(/땅심이 약해/.test(r3.text));
 // 땅심이 낮아도 수확량은 그대로(초보 부담 없음)
 assert(SO.soil(p).f < 45);
 // 휴경: 비워 둔 밤마다 +6
-p.tilled = true; F.sleep(S); assert.equal(SO.soil(p).f, low + 6);
+p.tilled = true; F.sleep(S); S.mapId = 'garden'; S.player.x = (p.x + .5) * T; S.player.y = (p.y + 1.4) * T;   // 아침에는 방에서 일어나므로 밭으로 다시 데려온다
+ assert.equal(SO.soil(p).f, low + 6);
 // 윤작: 다른 작물 → +10
 plant('carrot'); const r4 = harvest(); assert(/윤작/.test(r4.text)); assert.equal(SO.soil(p).f, low + 6 + 10 - 3);
 
@@ -49,7 +50,8 @@ const got = ['potato', 'potato_prime', 'potato_gold'].reduce((n, k) => n + (S.in
 assert(got >= (F.CROPS.potato.yield || 1) + 2, '수확량 +2 (' + got + ')');
 // 성장 촉진 비료: 밤사이 한 단계 더
 S.inventory.grow_fert = 1; p.tilled = true; F.farmAction(S, i, 'seed', 'grow_fert'); plant('carrot');
-p.growth = 1; p.watered = true; R = 0; F.sleep(S); R = .99;
+p.growth = 1; p.watered = true; R = 0; F.sleep(S); S.mapId = 'garden'; S.player.x = (p.x + .5) * T; S.player.y = (p.y + 1.4) * T;   // 아침에는 방에서 일어나므로 밭으로 다시 데려온다
+ R = .99;
 assert(p.growth >= 3, '물 준 성장 1 + 촉진 1');
 p.crop = null; p.growth = 0;
 // 기존 퇴비: 땅심 +10

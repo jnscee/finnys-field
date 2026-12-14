@@ -1783,7 +1783,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       }
     }
     s.player.hp = s.player.maxHp; s.player.rp = s.player.maxRp;
-    s.player.x = 13.5 * TILE; s.player.y = 10.5 * TILE; s.player.face = 'down'; s.mapId = 'garden';
+    // 아침에는 3층 피니안과 바르도의 방, 피니의 침대 옆에서 일어난다(침대가 없으면 예전처럼 뒤뜰).
+    { const bed = MAPS.hall3?.objects?.find(o => o.id === 'bed'), wake = bed && [[.8, 1.4], [-1.2, .8], [0, 1.2], [1.2, .8]].map(([dx, dy]) => [(bed.x + dx) * TILE, (bed.y + dy) * TILE]).find(([x, y]) => canStand('hall3', x, y));
+      if (wake) { s.mapId = 'hall3'; s.player.x = wake[0]; s.player.y = wake[1]; }
+      else { s.mapId = 'garden'; s.player.x = 13.5 * TILE; s.player.y = 10.5 * TILE; }
+      s.player.face = 'down'; }
     s.talkedToday = {}; s.giftsToday = {}; for (const k of Object.keys(s.gathered || {})) if (!(s.day - (+s.gathered[k] || 0) < 3)) delete s.gathered[k]; s.defeated = {}; s.stats.daysPlayed++;
     save(s);
     return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${coinJosa(income,'을','를')} 받았습니다.` : ''}`, { tastingReport, shipped, income, grew, irrigated, ready, day: s.day, weather: s.weather });

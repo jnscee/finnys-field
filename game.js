@@ -2504,6 +2504,7 @@
   function openInterior(obj){
     modalTab='';let content='';
     if(obj.id==='pantry'){
+      {const got=window.EstateLife?.collect?.(S);if(got){toast(got.text,got.ok?'good':'error');if(got.ok){sfx('harvest');updateHUD(true);}}}   // 공용 찬장(저택 기여)에 놓인 오늘 몫
       const ingredients=[...new Set(Object.values(F.RECIPES).filter(r=>F.recipeVisible(S,r)).flatMap(r=>Object.keys(r.ingredients)))];
       content=`<p class="notice">현재 가지고 있는 요리 재료입니다. 재료와 기력을 사용해 주방 레인지에서 요리할 수 있습니다.</p><div class="inventory-grid">${ingredients.map(id=>itemCard(id,String(S.inventory[id]||0))).join('')}</div><div class="big-actions"><button data-open="cook">요리 목록</button></div>`;
     }else if(obj.id==='bookshelf'){
@@ -3840,7 +3841,7 @@
     if(modalType==='settings')openSettings();
   }
   function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='estate')openEstate();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook(false);else if(kind==='workbench')openWorkbench();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));else if(String(kind).startsWith('gift:'))openGiftPicker(kind.slice(5));else if(String(kind).startsWith('npc:')){const n=kind.slice(4);if(guestOnly(n))openGuest(n);else openNPC(n);}}
-  window.GardenUI={open:k=>routeOpen(k),say:(npc,lines,done,choices,extra)=>showDialogue(npc,lines,done||undefined,choices||[],extra||{})};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
+  window.GardenUI={open:k=>routeOpen(k),icon:id=>itemIcon(id),say:(npc,lines,done,choices,extra)=>showDialogue(npc,lines,done||undefined,choices||[],extra||{})};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
   $('newGameBtn').onclick=()=>openSaveMenu('new');
   // The first visit uses the available screen space. An explicit choice wins.
   const questKey='phantomhive-garden-quest-details';
