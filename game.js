@@ -3036,7 +3036,7 @@
     const plot=activePlot();
     // 물뿌리개를 물가(연못·물받이·세면대)에 대고 쓰면 물을 긷는다.
     // 물 긷기는 상호작용(우클릭 / X)이다. 물가에서 좌클릭 / C를 누르면 방법만 알려 준다.
-    if(tool==='water'&&!plot&&facingWater()){if(!repeat)toast('물가에서 우클릭 / X로 물을 길을 수 있습니다.');return false;}
+    if(tool==='water'&&!plot&&facingWater()){if(!repeat)toast(matchMedia('(pointer:coarse)').matches?'물가에서 「사용」을 누르면 물을 길을 수 있습니다.':'물가에서 우클릭 / X로 물을 길을 수 있습니다.');return false;}
     // 남쪽 개간지: 빈 잔디에 괭이를 쓰면 그 칸이 새 밭이 된다(farm-land.js).
     let target=plot,claimed=null;
     if(!target&&tool==='hoe'&&window.GardenLand&&F.MAPS[S.mapId]?.farm){
@@ -3163,6 +3163,7 @@
   function mobileUse(){
     if(dialogue){nextDialogue();return;}
     if(F.nearestGroundItem(S)||F.canReachTools(S)){if(commonWork())return;}
+    if(tool==='water'&&facingWater()&&!activePlot()){refillHere();return;}   // 모바일: 물뿌리개를 든 채 물가에서 「사용」 = 물 긷기
     const target=interactionTarget();
     if(isPickup(target))collect(target);
     else if(target&&target.action!=='inspectCrop')interact(false,target);
@@ -4129,7 +4130,7 @@
     // 누른 대상이 다른 버튼용이라도 그 뒤의 대상이나 음식으로 넘어가지 않는다.
     if(obj){
       if(isPickup(obj)){if(!action)collect(obj);}
-      else if(action&&tool==='water'&&facingWater()&&!activePlot())refillHere();
+      else if((action||touch)&&tool==='water'&&facingWater()&&!activePlot())refillHere();
       else if(action||touch||obj.fishing&&tool==='rod')interact(false,obj);
       return true;
     }
@@ -4146,7 +4147,7 @@
       if(action||touch){faceToward(buddy.x-S.player.x,buddy.y-S.player.y);talkBuddy(buddy);}
       return true;
     }
-    if(action&&tool==='water'&&facingWater()&&!activePlot()){refillHere();return true;}   // 물뿌리개 + 물가 우클릭 = 물 긷기
+    if((action||touch)&&tool==='water'&&facingWater()&&!activePlot()){refillHere();return true;}   // 물뿌리개 + 물가 우클릭(모바일은 화면 누르기) = 물 긷기
     if(action){
       // 닿지 않는 인물이나 시설을 우클릭해도 들고 있는 음식을 먹지 않는다.
       if(tool!=='food')return false;
@@ -4160,7 +4161,7 @@
       if(db?.k==='berry'&&Math.hypot(db.x*T-S.player.x,db.y*T-S.player.y)<80&&
          Math.hypot(db.x*T-point.x,db.y*T-10-point.y)<28)return clearDebris(db);
     }
-    if(tool==='water'&&facingWater()&&!activePlot()){toast('물가에서 우클릭 / X로 물을 길을 수 있습니다.');return true;}
+    if(tool==='water'&&facingWater()&&!activePlot()){toast(matchMedia('(pointer:coarse)').matches?'물가에서 「사용」을 누르면 물을 길을 수 있습니다.':'물가에서 우클릭 / X로 물을 길을 수 있습니다.');return true;}
     return commonWork(true);
   }
   const field=window.FieldPointer?.create({
