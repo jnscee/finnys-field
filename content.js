@@ -441,6 +441,8 @@
   }
   registerSheet('kitchen-goods-2.webp', 6, 'ratatouille buttered_sprouts spring_salad wheat_porridge roasted_seeds hop_bread cranberry_sauce potted_shrimp grilled_sweetfish salmon_steak fried_smelt crayfish_bisque char_meuniere violet_sugar raspberry_trifle mint_tea truffle_omelet bracken_saute blackberry_crumble honey_cake roast_parsnip kale_soup green_bean_saute radish_butter red_cabbage_braise squash_fritters artichoke_dip broccoli_soup cucumber_sandwich asparagus_soup cherry_pie apricot_jam peach_melba plum_pudding fig_pudding');
   registerSheet('orchard-goods-2.webp', 4, 'cherry apricot peach plum fig cherry_sapling apricot_sapling peach_sapling plum_sapling fig_sapling');
+  // 받은 음식 3종과 곤륜 선도 가공품 2종(가로 한 줄 5칸)
+  ['agni_curry', 'egg_soup', 'ginger_tea', 'kunlun_jam', 'kunlun_wine'].forEach((id, i) => { ART[id] = { file: 'food-extra.webp', size: '500% 100%', pos: (i * 25) + '% 0%' }; });
   // 1.9 그림: 파일이 올라와 있을 때만 쓴다. 그 전에는 도트 대체 아이콘을 쓴다.
   if (typeof Image !== 'undefined') for (const [file, n, ids] of [
     ['fish-2.webp', 4, 'tench bream pike grayling minnow sea_trout sturgeon rainbow_trout burbot chub'],
