@@ -63,7 +63,7 @@
       return true;
     }
     function aim() {
-      if (!model.activePlots(state()).length) return null;
+      if (!model.activePlots(state()).length && !model.MAPS[state().mapId]?.farm) return null;
       const target=plotAt(ground(currentCursor()));
       if (!reachable(target)) return null;
       return jobs.has(input().tool) || target.plot.crop || stroke ? target : null;
@@ -127,7 +127,7 @@
       if (e.button===0 && cursor && (!hit || hit.virtual) && groundAction?.()) {
         start();return true;
       }
-      if (!model.activePlots(state()).length) return false;
+      if (!hit && !model.activePlots(state()).length && !model.MAPS[state().mapId]?.farm) return false;
       // 다 자란 작물은 좌클릭으로도 거둔다(줍기·도구는 좌클릭, 말 걸기·열기는 우클릭).
       const ripe=p=>!!(p&&p.crop&&model.CROPS?.[p.crop]&&p.growth>=model.CROPS[p.crop].days);
       const harvest=e.button===2||(e.button===0&&ripe(hit?.plot));

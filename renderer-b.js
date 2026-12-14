@@ -1945,7 +1945,8 @@
       // Reproject a stationary cursor after camera easing. WASD/C/X still use
       // the player's front tile and the original neutral brackets.
       if (target.pointer) {
-        const cursor = this.gardenPoint(target.pointer.x, target.pointer.y);
+        const cursor = unproject(this.bView, target.pointer.x - (this.iActive ? 0 : this.bShiftX || 0),
+          target.pointer.y - (this.iActive ? 0 : this.bShiftY || 0));
         if (!cursor) return;
         const tx = Math.floor(cursor.x / T), ty = Math.floor(cursor.y / T);
         let plot = this.model.activePlots(this.lastState).find(q => q.x === tx && q.y === ty && (q.tilled || q.crop || !q.land));
@@ -1959,7 +1960,18 @@
       // Corner brackets keep the crop and the soil visible.
       const ripe = target.plot?.crop && target.plot.growth >= this.model.CROPS[target.plot.crop].days;
       const tint = target.pointer ? ripe ? '#ffea78' : '#9bf7e2' : '#fff8cb';
-      c.save();polygon(c,pts,tint+(target.pointer?'33':'12'));c.lineJoin='round';
+      c.save();
+      const s = this.lastState;
+      if (s.player.held === 'hoe' && (s.upgrades.hoe || s.upgrades.wideHoe)) {
+        for (const cell of this.model.hoeArea(s, target.plot).slice(1)) {
+          const tx = cell.x * T, ty = cell.y * T;
+          const corners = [[3,3],[T-3,3],[T-3,T-3],[3,T-3]].map(([dx,dy]) => project(this.bView, tx + dx, ty + dy));
+          polygon(c,corners,tint+'38');c.closePath();
+          c.strokeStyle='#204a3baa';c.lineWidth=3;c.stroke();
+          c.strokeStyle=tint+'dc';c.lineWidth=1.5;c.stroke();
+        }
+      }
+      polygon(c,pts,tint+(target.pointer?'33':'12'));c.lineJoin='round';
       c.beginPath();
       for(let i=0;i<4;i++){
         const a=pts[(i+3)%4],p=pts[i],b=pts[(i+1)%4];

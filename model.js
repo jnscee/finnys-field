@@ -91,7 +91,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   };
   const UPGRADES = {
     satchel: { id: 'satchel', name: '가방 확장', cost: 180, materials: { timber: 3, fiber: 5 }, maxLevel: 2, description: '가방을 한 번에 10칸씩, 최대 40칸까지 늘립니다.' },
-    hoe: { id: 'hoe', name: '튼튼한 괭이', cost: 180, materials: { timber: 6, iron: 2 }, maxLevel: 2, description: '개량 단계마다 땅을 갈 때 얻는 농사 숙련도가 1씩 늘어납니다.' },
+    hoe: { id: 'hoe', name: '튼튼한 괭이', cost: 180, materials: { timber: 6, iron: 2 }, maxLevel: 2, description: '한 번에 세로로 두 칸, 두 번째 개량부터는 세 칸을 갈 수 있습니다.' },
     water: { id: 'water', name: '가벼운 물뿌리개', cost: 160, materials: { iron: 2, fiber: 5 }, maxLevel: 2, description: '개량할 때마다 물뿌리개 용량이 15칸씩 늘어납니다.' },
     fists: { id: 'fists', name: '튼튼한 작업 장갑', cost: 240, materials: { fiber: 8, iron: 3 }, maxLevel: 2, description: '공격력 +5, 최대 체력 +10' },
     bag: { id: 'bag', name: '정원사의 작업복', cost: 220, materials: { fiber: 10, timber: 4 }, maxLevel: 2, description: '최대 기력 +20' }
@@ -1696,14 +1696,60 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return result(true, `물뿌리개에 물을 가득 길었습니다. (${cap}/${cap})`, { refill: true });
   }
   function payRP(s, amount = ACTION_RP) { if (s.player.rp < amount) return false; s.player.rp = Math.max(0, s.player.rp - amount); return true; }
+  function hoeSize(upgrades) {
+    const rows = 1 + Math.max(0, Math.min(UPGRADES.hoe.maxLevel, Math.floor(num(upgrades.hoe))));
+    const cols = num(upgrades.wideHoe) > 0 ? 3 : 1;
+    return { rows, cols, count: rows * cols };
+  }
+  const bedKey = (p, i) => p?.greenhouse ? 'gh:' + i : p?.land ? 'ld:' + i : i;
+  // 첫 칸은 평소와 같은 거리에서 고른다. 미리보기와 실제 경작이 같은 좌표를 쓴다.
+  function hoeArea(s, p) {
+    if (!p || p.tilled || p.crop) return [];
+    const plots = activePlots(s), land = p.land && window.GardenLand;
+    const { rows, cols } = hoeSize(s.upgrades), cells = [];
+    const dy = Math.sign(p.y - Math.floor(s.player.y / TILE));
+    // 위·아래를 찍으면 그 방향으로, 같은 줄이면 세로 세 칸의 가운데를 잡는다.
+    const offsets = dy ? [0, dy, 2 * dy] : [0, 1, -1];
+    const room = land ? land.MAX_TILLED - land.tilledCount(s) : Infinity;
+    for (const oy of offsets.slice(0, rows)) {
+      for (const ox of cols === 3 ? [0, -1, 1] : [0]) {
+        if (cells.length >= room) return cells;
+        const x = p.x + ox, y = p.y + oy;
+        const i = plots.findIndex(q => q.x === x && q.y === y), q = plots[i];
+        const blocked = q && (q.crop || q.tilled || s.content?.sprinklers?.[bedKey(q, i)]);
+        if (blocked || (land ? !land.tillable(s, x, y).ok : !q || q.zone !== p.zone)) {
+          if (!ox && !oy) return [];
+          continue;
+        }
+        cells.push({ x, y });
+      }
+    }
+    return cells;
+  }
   function farmAction(s, plotIndex, tool, seedId, adjacent = false) {
     const p = activePlots(s)[plotIndex]; if (!p) return result(false, '밭 위에서 농기구를 사용해 주세요.');
     let message;
     if (tool === 'hoe') {
       if (p.crop) return result(false, '작물이 자라고 있어요. 수확할 때까지 기다려 주세요.');
       if (p.tilled) return result(false, '이미 부드럽게 갈아 둔 땅입니다. 씨앗을 심어 주세요.');
-      if (!adjacent && !payRP(s)) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
-      p.tilled = true; p.watered = !p.greenhouse && s.weather === 'rain'; s.stats.tilled++; gainSkill(s, 'farming', 2 + num(s.upgrades.hoe)); message = '땅을 부드럽게 갈았습니다.';
+      const area = hoeArea(s, p);
+      if (!area.length) return result(false, '이 자리는 갈 수 없습니다.');
+      if (!payRP(s)) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
+      const plots = activePlots(s), tiles = [];
+      // 개간지는 빈 칸 번호를 재사용하므로 첫 칸부터 순서대로 확정한다.
+      for (const { x, y } of area) {
+        let q = p;
+        if (x !== p.x || y !== p.y) {
+          q = p.land ? plots[window.GardenLand.claim(s, x, y)?.index] : plots.find(t => t.x === x && t.y === y);
+        }
+        if (!q) continue;
+        q.tilled = true; q.watered = !q.greenhouse && s.weather === 'rain';
+        tiles.push({ x, y });
+      }
+      s.stats.tilled += tiles.length;
+      gainSkill(s, 'farming', 2 * tiles.length);
+      save(s);
+      return result(true, tiles.length > 1 ? `밭 ${tiles.length}칸을 갈았습니다.` : '땅을 부드럽게 갈았습니다.', { plotIndex, tool, tiles });
     } else if (tool === 'water') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
       if (p.watered) return result(false, '오늘은 물을 충분히 주었습니다.');
@@ -1857,6 +1903,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (id === 'bag') { s.player.maxRp += 20; s.player.rp += 20; }
     save(s);
     if (id === 'satchel') return result(true, `가방이 ${bagCapacity(s)}칸으로 늘어났습니다.`);
+    if (id === 'hoe' || id === 'wideHoe') return result(true, `${u.name} +${level + 1} · 한 번에 최대 ${hoeSize(s.upgrades).count}칸을 갑니다.`);
     return result(true, `${u.name} +${level + 1} · ${u.description}`);
   }
   function getQuestStatus(s, id) {
@@ -2022,5 +2069,5 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   window.FarmModel = { STARTER_TOOLS, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
-    autoQuick, syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
+    autoQuick, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

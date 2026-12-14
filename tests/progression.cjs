@@ -284,6 +284,77 @@ for(const level of [0,1,2]){
   p.watered=false;s.player.rp=0;assert(!water().ok);assert.equal(s.can,1);
 }
 
+// Hoe levels add rows, the independent wide blade adds columns. One paid swing,
+// with the normal two farming XP per newly tilled tile, also in existing saves.
+for (const level of [0,1,2]) for (const blade of [0,1]) {
+  const old=fresh(9);
+  old.upgrades.hoe=level;old.upgrades.wideHoe=blade;
+  F.save(old);
+  const s=F.loadSlot('auto'), count=(level+1)*(blade?3:1);
+  s.weather='rain';s.player.x=13.5*T;s.player.y=11.5*T;
+  const i=s.plots.findIndex(p=>p.x===13&&p.y===12);
+  const preview=F.hoeArea(s,s.plots[i]);
+  assert.equal(preview.length,count);
+  assert(preview.every(p=>Math.abs(p.x-13)<=blade&&p.y>=12&&p.y<=12+level));
+  s.player.rp=0;assert(!F.farmAction(s,i,'hoe').ok);assert.equal(s.stats.tilled,0);
+  s.player.rp=1;
+  const r=F.farmAction(s,i,'hoe');
+  assert(r.ok,r.text);assert.deepEqual(r.tiles,preview);
+  assert.equal(s.player.rp,0);assert.equal(s.stats.tilled,count);assert.equal(s.skillXP.farming,2*count);
+  const saved=F.loadSlot('auto');
+  assert.equal(saved.plots.filter(p=>p.tilled&&p.watered).length,count);
+  s.player.rp=5;assert(!F.farmAction(s,i,'hoe').ok);assert.equal(s.player.rp,5);
+}
+{
+  const s=fresh(9);
+  Object.assign(s.upgrades,{hoe:2,wideHoe:1});
+  s.player.x=13.5*T;s.player.y=15.5*T;
+  const at=(x,y)=>s.plots.findIndex(p=>p.x===x&&p.y===y);
+  const plant=s.plots[at(12,14)], sprinkler=at(14,13), bare=s.plots[at(12,12)];
+  Object.assign(plant,{tilled:true,crop:'turnip',growth:1});
+  s.content.sprinklers[sprinkler]=s.day;bare.tilled=true;
+  assert.equal(F.farmAction(s,at(13,14),'hoe').tiles.length,6);
+  assert.equal(plant.growth,1);assert.equal(plant.crop,'turnip');
+  assert.equal(s.content.sprinklers[sprinkler],s.day);assert(!s.plots[sprinkler].tilled);
+  assert.equal(s.skillXP.farming,12);
+  const rp=s.player.rp;assert(F.farmAction(s,sprinkler,'hoe').ok);
+  assert.equal(s.player.rp,rp);assert.equal(s.stats.tilled,6);
+}
+{
+  const s=fresh(9), L=window.GardenLand;
+  s.flags.fieldOpen=true;s.mapId='farmland';s.player.x=13.5*T;s.player.y=11.5*T;
+  Object.assign(s.upgrades,{hoe:2,wideHoe:1});
+  s.content.debris={seeded:1,lotsSeeded:true,wild:{farmland:1},list:[{m:'farmland',k:'stone',x:12.5,y:13.5}]};
+  const sprinkle=L.claim(s,14,12);s.content.sprinklers['ld:'+sprinkle.index]=s.day;
+  const {index}=L.claim(s,13,12);
+  const before=JSON.stringify(s.landPlots);
+  assert.equal(F.hoeArea(s,s.landPlots[index]).length,7);
+  assert.equal(JSON.stringify(s.landPlots),before);
+  const r=F.farmAction(s,index,'hoe');
+  assert(r.ok,r.text);assert.equal(r.tiles.length,7);assert.equal(L.tilledCount(s),7);
+  assert(!s.landPlots[sprinkle.index].tilled);assert(!s.landPlots.some(p=>p.x===12&&p.y===13));
+  assert.equal(L.tilledCount(F.loadSlot('auto')),7);
+  // A swing near the field limit should use only the remaining capacity.
+  s.landPlots=Array.from({length:L.MAX_TILLED-2},(_,i)=>({
+    x:1+i%30,y:2+Math.floor(i/30),land:true,tilled:true,zone:'vegetables'
+  }));
+  s.content.sprinklers={};s.content.debris.list=[];
+  const last=L.claim(s,13,12);
+  assert.equal(F.hoeArea(s,s.landPlots[last.index]).length,2);
+  assert.equal(F.farmAction(s,last.index,'hoe').tiles.length,2);
+  assert.equal(L.tilledCount(s),L.MAX_TILLED);
+}
+{
+  const s=fresh(9);
+  s.flags.greenhouseRestored=true;s.mapId='greenhouse';F.normalize(s);
+  s.weather='rain';s.player.x=7.5*T;s.player.y=4.5*T;
+  Object.assign(s.upgrades,{hoe:2,wideHoe:1});
+  const r=F.farmAction(s,2,'hoe');
+  assert(r.ok,r.text);assert.equal(r.tiles.length,9);
+  assert.equal(s.greenhousePlots.filter(p=>p.tilled&&!p.watered).length,9);
+  assert(!s.plots.some(p=>p.tilled));
+}
+
 // Every paid action works with the last point of energy. Free actions stay free.
 {
   const s=fresh(5);

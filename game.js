@@ -1487,6 +1487,10 @@
       facts=`<li>구입가 <b>${coin(it.price)}</b></li>`;actions=`<button class="primary" data-seed="${id}">${keyOf(2)}번에 들기</button>`;
     }else if(it.type==='tool'){
       facts='<li>쓰임 <b>손에 들고 쓰는 도구</b></li><li>출하 <b>할 수 없음</b></li>';
+      if(id==='hoe'){
+        const {cols,rows,count}=F.hoeSize(S.upgrades);
+        note=`한 번에 최대 ${count}칸 · 가로 ${cols}칸 × 세로 ${rows}칸 · 기력 1`;
+      }
     }else if(it.type==='sapling'){
       facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note=touchUI()?'남쪽 과수원의 빈 자리에 다가가 ‘사용’을 누르세요.':'남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
     }else{
@@ -1767,7 +1771,11 @@
     const p=plot.plot,c=F.CROPS[p.crop],status=plotStatus(p);
     if(status==='ready')return key('X / 우클릭',c.name+' 수확');
     if(tool==='food'||tool==='empty'||tool==='gift')return '';
-    if(status==='idle')return tool==='hoe'?key('C / 좌클릭','땅 갈기'):key(String(keyOf(0)),'괭이 들기');
+    if(status==='idle'){
+      if(tool==='hoe')return key('C / 좌클릭','땅 갈기');
+      const [slot]=assigned('hoe');
+      return slot?key(String(slot),'괭이 들기'):'가방에서 괭이를 꺼내세요';
+    }
     if(status==='bare'){
       if(tool==='water'&&!p.watered)return key('C / 좌클릭','물 주기');
       const id=tool==='seed'?seed:S.selectedSeed;
@@ -1976,9 +1984,15 @@
   }
   function upgradeCard(u){
     const lv=S.upgrades[u.id]||0;
+    let description=u.description;
+    if(u.id==='hoe'||u.id==='wideHoe'){
+      const now=F.hoeSize(S.upgrades).count;
+      const next=F.hoeSize({...S.upgrades,[u.id]:lv+1}).count;
+      description=`한 번에 최대 ${now}칸${lv<u.maxLevel?' → '+next+'칸':''} · 기력 1. ${u.id==='hoe'?'세로로 한 칸씩 더 갑니다.':'양옆도 함께 갑니다.'}`;
+    }
     const cost=u.cost*(lv+1),materials=Object.fromEntries(Object.entries(u.materials).map(([k,n])=>[k,n*(lv+1)]));
     const can=lv<u.maxLevel&&(u.id==='satchel'||S.gold>=cost&&Object.entries(materials).every(([k,n])=>owned(k)>=n));   // 가방은 모자라도 눌러서 메이린에게 필요한 재료를 듣는다
-    return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${u.description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${coin(cost)} · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
+    return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${coin(cost)} · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
   }
   function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${coin(S.gold)}</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${window.GardenContent?.chestBench?.(S,itemIcon)||''}${window.GardenContent?.weaponBench?.(S,itemIcon)||''}${window.GardenContent?.trapBench?.(S,itemIcon)||''}${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
   function questRatio(id){if(S.quests[id])return 1;switch(id){case'prepare':return(Math.min(3,S.stats.tilled)+Math.min(3,S.stats.planted)+Math.min(3,S.stats.watered))/9;case'firstHarvest':return Math.min(3,S.inventory.turnip||0)/3;case'patrol':return Math.min(3,S.stats.enemiesDefeated)/3;case'camp':return S.flags.campCleared?1:0;case'greenhouse':{
@@ -2642,7 +2656,8 @@
   function farmFeedback(r,plot,act){
     if(!r.ok)return false;
     sfx(act);
-    addEffect(act==='water'?'water':act==='harvest'?'sparkle':act==='seed'?'sprout':'dust',plot.x,plot.y);
+    if(r.tiles)for(const {x,y} of r.tiles)addEffect('dust',(x+.5)*T,(y+.5)*T);
+    else addEffect(act==='water'?'water':act==='harvest'?'sparkle':act==='seed'?'sprout':'dust',plot.x,plot.y);
     if(act==='harvest'){toast(r.text,'good');addEffect('text',plot.x,plot.y-24,{text:`+1 ${F.ITEMS[r.item]?.name||''}`,color:'#f6e6a9'});}
     startWork(act);miniDirty=true;updateHUD();checkQuestNotice();return true;
   }
@@ -3399,7 +3414,11 @@
       if(isPaused||cutscene)stopFootsteps();
       if(!isPaused){for(let i=effects.length-1;i>=0;i--){const ef=effects[i];if(ef.follow&&!ef.follow.gone){ef.x=ef.follow.x;ef.y=ef.follow.y-(ef.lift||0);}effects[i].age+=dt;if(effects[i].age>=effects[i].maxAge)effects.splice(i,1);}shake=Math.max(0,shake-dt*30);}
       const marks=started&&targetMarkers&&!modalType&&!dialogue&&!cutscene,aim=marks?field?.aim():null;
-      const target=marks?(field?.pointing?aim:activePlot()):null;
+      let target=marks?(field?.pointing?aim:activePlot()):null;
+      if(marks&&!target&&!field?.pointing&&tool==='hoe'&&F.MAPS[S.mapId]?.farm){
+        const d=DIR[S.player.face]||DIR.down,x=Math.floor(S.player.x/T)+d.x,y=Math.floor(S.player.y/T)+d.y;
+        if(window.GardenLand?.tillable(S,x,y).ok)target={plot:{x,y,land:true},x:(x+.5)*T,y:(y+.5)*T,kind:'plot'};
+      }
       const paintKey=`${gameSession}/${S.mapId}/${S.day}/${isPaused}/${modalType}/${!!dialogue}/${transition}`;
       if(!isPaused||paintKey!==lastPaintKey||modalType==='fishing'){renderer.draw(S,{time,dt,minute:S.minutes+tick,running:!cutscene&&!(keys.ShiftLeft||keys.ShiftRight||keys.KeyR)&&S.player.moving&&dodgeTime<=0,session:gameSession,entities:buddies.length?[...npcs,...buddies]:npcs,enemies,effects,target,cropMarks:started&&targetMarkers&&!dialogue&&!modalType&&!compactHUD,interactionTarget:marks&&!aim?interactionHintTarget():null,shippingOpen:modalType==='shipping',shake,walkTime,moving:S.player.moving,paused:isPaused,invincible});lastPaintKey=paintKey;}
       fadeNearbyHud();if(S.toolDrop||toolBundle)positionBundle();

@@ -16,7 +16,7 @@
   F.UPGRADES.wideHoe = { id: 'wideHoe', name: '넓은 괭이날', cost: 400, materials: { iron: 4, timber: 6 }, maxLevel: 1, description: '괭이질 한 번에 양옆 칸까지 함께 갑니다.' };
   F.UPGRADES.wideWater = { id: 'wideWater', name: '넓은 물뿌리개 주둥이', cost: 400, materials: { iron: 4, fiber: 8 }, maxLevel: 1, description: '물 주기 한 번에 양옆 칸까지 함께 줍니다.' };
   // Equipment keys retain the numeric garden IDs used by existing saves.
-  const bedKey = (p, i) => p?.greenhouse ? 'gh:' + i : p?.land ? 'ld:' + i : i;
+  const { bedKey } = F;
   function equipmentPlot(s, key) {
     if (key.startsWith('ld:')) return s.landPlots?.[key.slice(3)];   // 남쪽 개간지
     return key.startsWith('gh:') ? s.greenhousePlots?.[key.slice(3)] : s.plots[key];
@@ -49,9 +49,8 @@
       if (hit) { F.removeItem(s, crop, 1); if (F.addItem(s, crop + '_prime')) { F.save(s); return { ...r, text: `${r.text} 특상품입니다!`, prime: true }; } F.addItem(s, crop); }
       F.save(s);
     }
-    const wide = tool === 'hoe' ? 'wideHoe' : tool === 'water' ? 'wideWater' : '';
-    if (wide && num(s.upgrades[wide])) {
-      // 넓은 도구의 양옆 칸은 이미 지불한 한 번의 작업에 포함된다.
+    if (tool === 'water' && num(s.upgrades.wideWater)) {
+      // 양옆 칸도 물 주기 한 번에 포함된다.
       plots.forEach((q, j) => { if (q.y === p.y && Math.abs(q.x - p.x) === 1 && !c.sprinklers[bedKey(q, j)]) farm(s, j, tool, seedId, true); });
     }
     return r;
