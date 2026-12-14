@@ -393,7 +393,7 @@ class WorldRenderer {
       let sprite=this.inkedSprites.get(img);
       if(!sprite){
         const plant=kind===true, figure=kind==='actor';
-        const thickness=figure ? .38 : plant ? .29 : kind==='foliage' ? .24 : .30;
+        const thickness=figure ? 1.0 : plant ? .29 : kind==='foliage' ? .24 : .30;   // 인물·도구는 화면 1픽셀 외곽선을 또렷하게
         const pixels=thickness*Math.min(img.width/Math.max(1,w),img.height/Math.max(1,h));
         const radius=Math.max(1,Math.min(9,Math.round(pixels)));
         // Keep the three-pixel gutter on actor poses so the thinner mask
@@ -407,7 +407,7 @@ class WorldRenderer {
         // A full source pixel can span several screen pixels on smaller sheets.
         // Fade the mask proportionally without changing the original sprite.
         g.globalAlpha=Math.min(1,pixels/radius);
-        g.fillStyle=plant?'#1b251990':figure?'#1c1225a3':kind==='foliage'?'#11271f76':'#26182786';
+        g.fillStyle=plant?'#1b251990':figure?'#1a1020e0':kind==='foliage'?'#11271f76':'#26182786';
         g.fillRect(0,0,canvas.width,canvas.height);
         g.globalAlpha=1;
         g.globalCompositeOperation='source-over';
@@ -503,8 +503,11 @@ class WorldRenderer {
       const sway=p.moving?Math.sin((p.walkTime||0)/165*Math.PI)*.08:Math.sin(time*.002)*.02;
       let rot=short?sway*.6:[-.28,.22,-.62,.62][dir]+sway,flip=dir===2&&short;   // 옆을 볼 때는 물건 머리가 가는 쪽으로 기운다
       if(dir===3&&!short)flip=true;   // 오른쪽을 볼 때는 좌우를 뒤집어 날이 앞을 보게
-      c.save();c.translate(fx,fy);c.rotate(rot);if(flip)c.scale(-1,1);c.imageSmoothingEnabled=true;
-      c.drawImage(im,m[0],m[1],m[2],m[3],-m[4]*k,-m[5]*k,m[2]*k,m[3]*k);c.restore();
+      this.heldCuts ||= {};
+      let cut=this.heldCuts[id];
+      if(!cut){cut=document.createElement('canvas');cut.width=m[2];cut.height=m[3];cut.getContext('2d').drawImage(im,m[0],m[1],m[2],m[3],0,0,m[2],m[3]);this.heldCuts[id]=cut;}
+      c.save();c.translate(fx,fy);c.rotate(rot);if(flip)c.scale(-1,1);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+      this.drawInked(c,cut,-m[4]*k,-m[5]*k,m[2]*k,m[3]*k,'actor');c.restore();   // 도구에도 인물과 같은 외곽선
     }
     illustratedActor(c,p,time,state) {
       const id=(p.id||'').toLowerCase(),isPlayer=p.type==='player'||id==='finnian';
