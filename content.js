@@ -678,7 +678,7 @@
         memory: '세바스찬 씨와 저녁 점검을 돌았다. 동쪽 담장에 덩굴장미를 함께 심기로 했다.' }
     ],
     ciel: [
-      { level: 40, title: '장부의 숫자', need: s => num(s.stats.earned) >= 5000, hint: '누적 수입 5,000펜스', progress: s => `누적 수입 ${coin(Math.min(5000, num(s.stats.earned)))} / 5,000펜스`,
+      { level: 40, title: '장부의 숫자', need: s => num(s.stats.earned) >= 5000, hint: `누적 수입 ${window.coin(5000)}`, progress: s => `누적 수입 ${coin(Math.min(5000, num(s.stats.earned)))} / ${window.coin(5000)}`,
         reward: s => grant(s, { gold: 400 }),
         lines: ['피니안, 잠깐. 이번 달 정원 장부를 봤어.',
           '피니안|혹시 씨앗을 너무 많이 샀나요? 그, 그건 다 심을 거예요!',
@@ -1158,7 +1158,7 @@
     const tiers = BOOK_TIERS.map((t, i) => {
       const claimed = !!c.book[t.n], ready = n >= t.n && !claimed;
       return `<div class="list-card ${claimed ? 'completed' : ''}"><div class="row"><h3>${t.n}종 기록</h3><span class="tag ${claimed ? 'complete' : ''}">${claimed ? '받음' : ready ? '받을 수 있음' : `${Math.min(n, t.n)}/${t.n}`}</span></div>
-        <p>${coin(t.reward.gold)} · ${F.inventoryText(t.reward.items)}</p>${ready ? `<button class="small-btn" data-content="book:${t.n}">보상 받기</button>` : ''}</div>`;
+        <p>${window.priceTag(t.reward.gold)} · ${F.inventoryText(t.reward.items)}</p>${ready ? `<button class="small-btn" data-content="book:${t.n}">보상 받기</button>` : ''}</div>`;
     }).join('');
     const pages=[], menu=[];
     const cover={crop:'turnip',forage:'mushroom',fish:'crucian',animal:'egg',food:'bread',goods:'cheese'};
@@ -1229,15 +1229,15 @@
       const n=animals.filter(a=>ANIMALS[a.kind].home===id).length, built=!!r[id], unlocked=b.unlock(s);
       return `<article class="fp-house ${id}">${image(id==='coop'?'hen':'cow')}<div><h3>${b.name}<small>${built?`${n} / ${R?.CAP[id]||8}마리`:unlocked?'건설 가능':'잠김'}</small></h3>
         ${built?`<span>청결 ${r.clean?.[id]??80}% · ${r.waterer||r.water?.[id]===s.day?'물 충분':'급수 필요'}</span><div class="fp-line"><i style="width:${r.clean?.[id]??80}%"></i></div>`
-          :unlocked?`<span>${coin(b.price)} · ${costText(b.cost)}</span><button class="fp-btn" data-content="ranch:build:${id}">짓기</button>`:`<span>${b.goal}</span>`}</div></article>`;
+          :unlocked?`<span>${window.priceTag(b.price)} · ${costText(b.cost)}</span><button class="fp-btn" data-content="ranch:build:${id}">짓기</button>`:`<span>${b.goal}</span>`}</div></article>`;
     }).join('');
     const shop=Object.entries(ANIMALS).filter(([,a])=>r[a.home]).map(([id,a])=>{
       const n=animals.filter(x=>x.kind===id).length;
-      return `<button data-content="ranch:buy:${id}" ${n>=a.max||s.gold<a.price?'disabled':''}>${image(id)}<b>${a.name}</b>${coin(a.price)} <small>${n}/${a.max}</small></button>`;
+      return `<button data-content="ranch:buy:${id}" ${n>=a.max||s.gold<a.price?'disabled':''}>${image(id)}<b>${a.name}</b>${window.priceTag(a.price)} <small>${n}/${a.max}</small></button>`;
     }).join('');
     const cards=animals.map((a,i)=>`<article><header>${image(a.kind)}<div><h3>${esc(R?.label(s,a)||a.name)}</h3><span>${ANIMALS[a.kind].name} · ${a.fedDay===s.day?'먹이 완료':'먹이 필요'}</span></div><strong>♥ ${num(a.love)}</strong></header>
       <footer><button class="small-btn" data-content="ranch:pet:${i}" ${a.pettedDay===s.day?'disabled':''}>${a.pettedDay===s.day?'쓰다듬음':'쓰다듬기'}</button></footer></article>`).join('');
-    return `<div class="fp fp-ranch"><div class="fp-row"><h3>오늘의 돌봄 <small>${animals.length}마리</small></h3><span>${coin(s.gold)}</span>${R?'<button class="fp-btn" data-open="panel:ranch">목장 관리 ›</button>':''}</div>
+    return `<div class="fp fp-ranch"><div class="fp-row"><h3>오늘의 돌봄 <small>${animals.length}마리</small></h3><span>${window.priceTag(s.gold)}</span>${R?'<button class="fp-btn" data-open="panel:ranch">목장 관리 ›</button>':''}</div>
       <div class="fp-houses">${buildings}</div>
       ${animals.length?`<div class="fp-feeding"><span>${icon('fiber')}먹이 <b>${fed}/${animals.length}</b></span><span>쓰다듬기 <b>${pet}/${animals.length}</b></span><button class="fp-btn warm" data-content="ranch:feed" ${fed===animals.length?'disabled':''}>모두 먹이 주기</button></div><div class="fp-pets">${cards}</div>`:''}
       ${shop?`<details ${animals.length?'':'open'}><summary>동물 들이기</summary><div class="fp-shop">${shop}</div></details>`:''}</div>`;

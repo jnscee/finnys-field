@@ -1,7 +1,11 @@
-// 화폐: 화면에는 펜스(d) 하나만 쓴다. 안의 숫자 1이 그대로 1펜스이고, 경제 규모는 스타듀밸리의 1골드와 같다.
-window.coin = n => { n = Math.round(Number(n) || 0); return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US') + '펜스'; };
-// 금액은 '펜스'로 읽으므로 뒤에 붙는 조사는 받침이 없는 쪽을 쓴다.
-window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
+// 저장값 1단위 = 1파딩. 문장과 툴팁에는 단위를 붙이고, 가격표에는 동전과 숫자를 쓴다.
+window.farthingNumber = (() => {
+  const format = new Intl.NumberFormat('en-US');
+  return n => format.format((Math.round(Number(n)) || 0));
+})();
+window.coin = n => window.farthingNumber(n) + '파딩';
+window.coinJosa = (n, withFinal) => window.coin(n) + withFinal;
+window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" aria-label="파딩"></i>${window.farthingNumber(n)}</span>`;
 (function () {
   'use strict';
   const TILE = 48;
@@ -97,16 +101,16 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     bag: { id: 'bag', name: '정원사의 작업복', cost: 220, materials: { fiber: 10, timber: 4 }, maxLevel: 2, description: '최대 기력 +20' }
   };
   const QUESTS = {
-    prepare: { id: 'prepare', name: '밭 준비', title: '밭 준비', giver: '세바스찬', description: '땅 3칸을 갈고, 씨앗 3개를 심고, 물을 3번 주세요.', reward: '정원 예산 100펜스 · 순무 씨앗 6 · 장미 씨앗 4 · 빵 1', rewards: { gold: 100, items: { turnip_seed: 6, rose_seed: 4, bread: 1 } } },
-    firstHarvest: { id: 'firstHarvest', name: '순무 납품', title: '순무 납품', giver: '세바스찬', prerequisite: 'prepare', costs: { turnip: 3 }, description: '순무 3개를 수확해 세바스찬에게 가져다주세요.', reward: '정원 예산 300펜스 · 새 씨앗 · 납품 이벤트', rewards: { gold: 300, items: { carrot_seed: 6, potato_seed: 4, herb_seed: 4 } } },
-    gardenExtension: { id: 'gardenExtension', from: 5, name: '남쪽 채소밭 정비', title: '남쪽 채소밭 정비', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { timber: 6, stone: 4, fiber: 4 }, description: '목재 6 · 돌 4 · 식물 섬유 4를 모아 남쪽 채소밭을 정비하세요.', reward: '채소밭 56칸 · 정원 예산 200펜스 · 당근 씨앗 8 · 감자 씨앗 8', rewards: { gold: 200, items: { carrot_seed: 8, potato_seed: 8 } } },
-    receptionFlowers: { id: 'receptionFlowers', name: '응접실의 꽃', title: '응접실의 꽃', giver: '세바스찬', prerequisite: 'prepare', lesson: 'flowers', costs: { rose: 3 }, description: '저택 오른쪽 화단에서 장미 3송이를 길러 응접실 꽃꽂이에 납품하세요.', reward: '정원 예산 250펜스 · 장미 씨앗 6 · 온실 복구 의뢰', rewards: { gold: 250, items: { rose_seed: 6 } } },
-    pantryDelivery: { id: 'pantryDelivery', from: 6, name: '주방 채소 납품', title: '주방 채소 납품', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { carrot: 3, potato: 3 }, description: '주방에서 쓸 당근 3개와 감자 3개를 세바스찬에게 납품하세요.', reward: '정원 예산 400펜스 · 허브 씨앗 6 · 딸기 씨앗 4 · 백딸기 씨앗 6', rewards: { gold: 400, items: { herb_seed: 6, strawberry_seed: 4, white_strawberry_seed: 6 } } },
-    rareTrial: { id: 'rareTrial', name: '희귀 품종 시험 재배', title: '희귀 품종 시험 재배', giver: '세바스찬', prerequisite: 'pantryDelivery', costs: { white_strawberry: 3 }, description: '채소밭이나 온실에서 백딸기를 길러 시험 재배용 열매 3개를 세바스찬에게 납품하세요.', reward: '시험 재배 완료 · 정원 예산 500펜스 · 백딸기 씨앗 4', rewards: { gold: 500, items: { white_strawberry_seed: 4 } } },
-    orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남서쪽 과수원의 여섯 자리를 준비하세요.', reward: '과수원 개방 · 정원 예산 400펜스 · 사과나무 묘목 2 · 배나무 묘목 2', rewards: { gold: 400, items: { apple_sapling: 2, pear_sapling: 2 } } },
-    patrol: { id: 'patrol', from: 6, name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: '정원 예산 500펜스 · 철 3 · 채소 수프 2', rewards: { gold: 500, items: { iron: 3, soup: 2 } } },
-    camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: '정원 예산 1,000펜스 · 철 5 · 딸기 씨앗 6', rewards: { gold: 1000, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
-    greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '타나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: '온실 복구 · 정원 예산 500펜스 · 딸기 씨앗 6 · 장미 씨앗 6', rewards: { gold: 500, items: { strawberry_seed: 6, rose_seed: 6 } } }
+    prepare: { id: 'prepare', name: '밭 준비', title: '밭 준비', giver: '세바스찬', description: '땅 3칸을 갈고, 씨앗 3개를 심고, 물을 3번 주세요.', reward: `정원 예산 ${window.coin(100)} · 순무 씨앗 6 · 장미 씨앗 4 · 빵 1`, rewards: { gold: 100, items: { turnip_seed: 6, rose_seed: 4, bread: 1 } } },
+    firstHarvest: { id: 'firstHarvest', name: '순무 납품', title: '순무 납품', giver: '세바스찬', prerequisite: 'prepare', costs: { turnip: 3 }, description: '순무 3개를 수확해 세바스찬에게 가져다주세요.', reward: `정원 예산 ${window.coin(300)} · 새 씨앗 · 납품 이벤트`, rewards: { gold: 300, items: { carrot_seed: 6, potato_seed: 4, herb_seed: 4 } } },
+    gardenExtension: { id: 'gardenExtension', from: 5, name: '남쪽 채소밭 정비', title: '남쪽 채소밭 정비', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { timber: 6, stone: 4, fiber: 4 }, description: '목재 6 · 돌 4 · 식물 섬유 4를 모아 남쪽 채소밭을 정비하세요.', reward: `채소밭 56칸 · 정원 예산 ${window.coin(200)} · 당근 씨앗 8 · 감자 씨앗 8`, rewards: { gold: 200, items: { carrot_seed: 8, potato_seed: 8 } } },
+    receptionFlowers: { id: 'receptionFlowers', name: '응접실의 꽃', title: '응접실의 꽃', giver: '세바스찬', prerequisite: 'prepare', lesson: 'flowers', costs: { rose: 3 }, description: '저택 오른쪽 화단에서 장미 3송이를 길러 응접실 꽃꽂이에 납품하세요.', reward: `정원 예산 ${window.coin(250)} · 장미 씨앗 6 · 온실 복구 의뢰`, rewards: { gold: 250, items: { rose_seed: 6 } } },
+    pantryDelivery: { id: 'pantryDelivery', from: 6, name: '주방 채소 납품', title: '주방 채소 납품', giver: '세바스찬', prerequisite: 'firstHarvest', costs: { carrot: 3, potato: 3 }, description: '주방에서 쓸 당근 3개와 감자 3개를 세바스찬에게 납품하세요.', reward: `정원 예산 ${window.coin(400)} · 허브 씨앗 6 · 딸기 씨앗 4 · 백딸기 씨앗 6`, rewards: { gold: 400, items: { herb_seed: 6, strawberry_seed: 4, white_strawberry_seed: 6 } } },
+    rareTrial: { id: 'rareTrial', name: '희귀 품종 시험 재배', title: '희귀 품종 시험 재배', giver: '세바스찬', prerequisite: 'pantryDelivery', costs: { white_strawberry: 3 }, description: '채소밭이나 온실에서 백딸기를 길러 시험 재배용 열매 3개를 세바스찬에게 납품하세요.', reward: `시험 재배 완료 · 정원 예산 ${window.coin(500)} · 백딸기 씨앗 4`, rewards: { gold: 500, items: { white_strawberry_seed: 4 } } },
+    orchardStart: { id: 'orchardStart', name: '과수원 시작', title: '과수원 시작', giver: '세바스찬', prerequisite: 'gardenExtension', costs: { timber: 6, stone: 4 }, description: '목재 6 · 돌 4를 모아 남서쪽 과수원의 여섯 자리를 준비하세요.', reward: `과수원 개방 · 정원 예산 ${window.coin(400)} · 사과나무 묘목 2 · 배나무 묘목 2`, rewards: { gold: 400, items: { apple_sapling: 2, pear_sapling: 2 } } },
+    patrol: { id: 'patrol', from: 6, name: '외곽 침입자 제압', title: '외곽 침입자 제압', giver: '세바스찬', prerequisite: 'firstHarvest', description: '뒷숲을 순찰하고 침입자 3명을 제압하세요.', reward: `정원 예산 ${window.coin(500)} · 철 3 · 채소 수프 2`, rewards: { gold: 500, items: { iron: 3, soup: 2 } } },
+    camp: { id: 'camp', name: '야영지 제압', title: '야영지 제압', giver: '세바스찬', prerequisite: 'patrol', description: '숲 동쪽의 야영지에서 침입조 대장을 제압하세요.', reward: `정원 예산 ${window.coin(1000)} · 철 5 · 딸기 씨앗 6`, rewards: { gold: 1000, items: { iron: 5, strawberry_seed: 6, rose_seed: 4 } } },
+    greenhouse: { id: 'greenhouse', name: '온실 복구', title: '온실 복구', giver: '타나카', prerequisite: 'receptionFlowers', costs: { timber: 12, stone: 10, iron: 3 }, description: '응접실의 꽃을 납품한 뒤 목재 12 · 돌 10 · 철 3을 모아 온실을 복구하세요.', reward: `온실 복구 · 정원 예산 ${window.coin(500)} · 딸기 씨앗 6 · 장미 씨앗 6`, rewards: { gold: 500, items: { strawberry_seed: 6, rose_seed: 6 } } }
   };
   const point = (x, y) => ({ x: x * TILE, y: y * TILE });
   const rect = (x, y, w, h, kind) => ({ x, y, w, h, kind });
@@ -2215,7 +2219,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   MAPS.garden.npcAvoid=[{x:0,y:7.6,w:18.4,h:2.9},{x:21.6,y:7.6,w:24,h:2.9}];   // 저택 벽 앞 화분 뒤쪽 띠(뒷문 앞 18.4~21.6은 통로)
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };

@@ -151,7 +151,7 @@
   const G = window.GardenContent; if (!G) return;
   const { I, num } = G._;
   G._.benchCost = (s, price, materials) => {
-    const parts = [`<b class="${num(s.gold) >= price ? 'ok' : 'no'}">${coin(price)}</b>`];
+    const parts = [`<b class="${num(s.gold) >= price ? 'ok' : 'no'}">${window.priceTag(price)}</b>`];
     for (const [key, need] of Object.entries(materials)) {
       const have = num(s.inventory[key]);
       parts.push(`${I[key]?.name || key} <b class="${have >= need ? 'ok' : 'no'}">${have}/${need}</b>`);
@@ -172,7 +172,7 @@
 (() => {
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G || !G.growth) return;
   const { ok, fail, ensure, josa, esc, benchCost, benchShortage, num } = G._;
-  // [id, 이름, 공격력, 필요 전투 숙련, 비용(펜스), 재료, 설명, 특수]
+  // [id, 이름, 공격력, 필요 전투 숙련, 비용(내부 단위), 재료, 설명, 특수]
   const WEAPONS = [
     ['w_rake', '정원 갈퀴', 4, 1, 350, { timber: 6 }, '낙엽을 긁던 갈퀴입니다. 맨손보다는 낫습니다.', ''],
     ['w_club', '참나무 몽둥이', 9, 2, 600, { timber: 15, iron: 3 }, '쓰러진 참나무 가지를 깎았습니다. 맞은 상대가 더 멀리 밀려납니다.', 'push'],

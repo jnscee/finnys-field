@@ -74,7 +74,7 @@
   G.ANIMALS.sheep = { name: '양', home: 'barn', price: 500, max: 2, product: 'wool', large: 'large_wool', every: 3, names: ['솜', '보리'] };
   const ranchTab = G.ranchTab;
   G.ranchTab = (s, icon) => { const r = ensure(s).ranch;
-    return ranchTab(s, icon) + (r.coop ? `<div class="list-card ${r.feeder ? 'completed' : ''}"><div class="row"><h3>자동 먹이통</h3><span class="tag ${r.feeder ? 'complete' : ''}">${r.feeder ? '설치함' : '1,000펜스 · 목재 8개 · 철 2개'}</span></div>
+    return ranchTab(s, icon) + (r.coop ? `<div class="list-card ${r.feeder ? 'completed' : ''}"><div class="row"><h3>자동 먹이통</h3><span class="tag ${r.feeder ? 'complete' : ''}">${r.feeder ? '설치함' : `${window.priceTag(1000)} · 목재 8개 · 철 2개`}</span></div>
       <p>밤마다 식물 섬유로 자동 급여</p>${r.feeder ? '' : `<button class="small-btn" data-content="field:feeder" ${s.gold >= 1000 && num(s.inventory.timber) >= 8 && num(s.inventory.iron) >= 2 ? '' : 'disabled'}>설치하기</button>`}</div>` : ''); };
   const tab = G.tab; G.tab = (s, id, icon) => id === 'ranch' ? (ensure(s), G.ranchTab(s, icon)) : tab(s, id, icon);
 
@@ -218,7 +218,7 @@
     },
     actions: { forage: (s, a) => forageAct(s, a), field: (s, a) => {
       const r = ensure(s).ranch; if (a !== 'feeder' || r.feeder || !r.coop) return fail('설치할 수 없습니다.');
-      if (s.gold < 1000 || num(s.inventory.timber) < 8 || num(s.inventory.iron) < 2) return fail('1,000펜스와 목재 8개, 철 2개가 필요합니다.');
+      if (s.gold < 1000 || num(s.inventory.timber) < 8 || num(s.inventory.iron) < 2) return fail(`${window.coin(1000)}과 목재 8개, 철 2개가 필요합니다.`);
       s.gold -= 1000; F.removeItem(s, 'timber', 8); F.removeItem(s, 'iron', 2); r.feeder = s.day; F.save(s); return ok('자동 먹이통을 설치했습니다.', { tab: 'ranch' });
     } },
     layers(s, map, now) {

@@ -106,7 +106,7 @@ function num(v) { return +v || 0; }
 
 // --- 2-3 도감 보상·등록 종자 ---
 S = F.newGame(); F.normalize(S); G.ensure(S); S.gold = 2000;
-const notes = V.improved(S, 'carrot', 4, 5, '시험'); assert(notes.some(n => /100/.test(n))); assert.equal(S.gold, 2100);
+const notes = V.improved(S, 'carrot', 4, 5, '시험'); assert(notes.some(n => /보상 100파딩/.test(n))); assert.equal(S.gold, 2100);
 V.improved(S, 'carrot', 9, 10); assert.equal(V.bk(S, 'carrot').rew[10] > 0, true);
 const gold = S.gold;
 r = G.action(S, 'seedbook', 'buy', 'carrot', 7); assert(r.ok, r.text);

@@ -270,7 +270,7 @@
         if (p.growth > 0 && p.growth < days && Math.random() < EFF(L).grow) { p.growth++; grew++; }
       }
       if (grew) notes.push(`품종 좋은 작물 ${grew}포기가 밤사이 한 단계 더 자랐습니다.`);
-      const v = V(s); if (v.shipBonus) { s.gold += v.shipBonus; s.stats.earned = num(s.stats.earned) + v.shipBonus; notes.push(`어제 출하한 물건의 품종 보너스 ${window.coin(v.shipBonus)}를 받았습니다.`); v.shipBonus = 0; }
+      const v = V(s); if (v.shipBonus) { s.gold += v.shipBonus; s.stats.earned = num(s.stats.earned) + v.shipBonus; notes.push(`어제 출하한 물건의 품종 보너스 ${window.coin(v.shipBonus)}을 받았습니다.`); v.shipBonus = 0; }
     },
     actions: { seedbook: (s, a, b, c) => bookAct(s, a, b, c) }
   });
@@ -285,7 +285,7 @@
       const crop = b, L = Math.floor(num(c)), e = v.book[crop], seed = seedOf(crop);
       if (!F.CROPS[crop] || !seed || !e || L < 2 || L > num(e.max)) return fail('등록된 품종이 아닙니다.');
       const price = regPrice(crop, L);
-      if (s.gold < price) return fail(`${window.coin(price)}가 필요합니다.`);
+      if (s.gold < price) return fail(`${window.coin(price)}이 필요합니다.`);
       if (F.roomFor(s, seed) < 1) return fail('가방에 자리가 없습니다.');
       s.gold -= price; giveAt(s, seed, 1, L); F.save(s);
       return ok(`등록 종자에서 ${I[seed].name} Lv.${L} 1개를 받았습니다 · ${window.coin(price)}`, { panel: 'seedbook' });
@@ -311,7 +311,7 @@
       한 번 오른 품종은 여기 등록되어, 씨앗을 다 써도 다시 받을 수 있습니다.</p>
       <div class="vb-opts">${tog('plantHigh', '심을 때 높은 레벨부터')}${tog('useLow', '요리·의뢰에 낮은 레벨부터')}</div>
       <div class="vb-list">${rows}</div>
-      <p class="vb-note">보상: 작물마다 Lv.5에 100펜스, Lv.10에 500펜스.</p></div>`;
+      <p class="vb-note">보상: 작물마다 Lv.5에 ${window.coin(100)}, Lv.10에 ${window.coin(500)}.</p></div>`;
   }
   const basePanel = G.panel;
   G.panel = (s, id, icon) => id === 'seedbook' ? { title: '종자 도감', html: bookPanel(s, icon) } : basePanel?.(s, id, icon);

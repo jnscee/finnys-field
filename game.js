@@ -1429,7 +1429,7 @@
     const show=started&&!!modalType&&(MONEY_VIEWS.has(modalType)||(modalType==='panel'&&MONEY_PANELS.has($('modal').dataset.panel)));
     if(!show){el?.remove();return;}
     if(!el){el=document.createElement('span');el.id='modalCoin';el.className='modal-coin';el.title='정원 예산';head.insertBefore(el,$('closeModal'));}
-    const t=coin(S.gold);if(el.dataset.v!==t){el.dataset.v=t;el.innerHTML=`<span class="coin"></span><b>${esc(t)}</b>`;}
+    const t=window.farthingNumber(S.gold);if(el.dataset.v!==t){el.dataset.v=t;el.innerHTML=`<span class="coin"></span><b>${esc(t)}</b>`;}
   }
   function openModal(type,title,content,tabs=[]){
     queueMicrotask(modalCoin);
@@ -1500,13 +1500,13 @@
     const it=F.ITEMS[id],qty=S.inventory[id],slots=assigned(id),c=F.CROPS[it.crop||it.prime||id];
     let facts='', actions='',note=it.description;
     if(it.type==='seed'&&c){
-      facts=`<li>재배 <b>${c.days}일</b></li><li>기본가 <b>${coin(c.sell)}</b></li>`;
+      facts=`<li>재배 <b>${c.days}일</b></li><li>기본가 <b>${window.priceTag(c.sell)}</b></li>`;
       note=`오늘 심고 매일 물을 주면 <em>${shortDate(c.days)}</em>에 수확합니다.${c.regrow?` 이후 ${c.regrow}일마다 다시 열립니다.`:''}`;
       actions=`<button class="primary" data-seed="${id}">${keyOf(2)}번에 들기</button>`;
     }else if(it.field){
-      facts=`<li>구입가 <b>${coin(it.price)}</b></li>`;actions=`<button class="primary" data-seed="${id}">${keyOf(2)}번에 들기</button>`;
+      facts=`<li>구입가 <b>${window.priceTag(it.price)}</b></li>`;actions=`<button class="primary" data-seed="${id}">${keyOf(2)}번에 들기</button>`;
     }else if(it.type==='weapon'){
-      const lv=Math.floor(+S.content?.combat?.wlv?.[id]||0);facts=`<li>공격력 <b>+${it.attack||0}${lv?` · 강화 +${lv}`:''}</b></li><li>출하 <b>${coin(F.shippingPrice(S,id))}</b></li>`;
+      const lv=Math.floor(+S.content?.combat?.wlv?.[id]||0);facts=`<li>공격력 <b>+${it.attack||0}${lv?` · 강화 +${lv}`:''}</b></li><li>출하 <b>${window.priceTag(F.shippingPrice(S,id))}</b></li>`;
     }else if(it.type==='tool'){
       facts='<li>쓰임 <b>손에 들고 쓰는 도구</b></li><li>출하 <b>할 수 없음</b></li>';
       if(id==='hoe'){
@@ -1516,7 +1516,7 @@
     }else if(it.type==='sapling'){
       facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note=touchUI()?'남쪽 과수원의 빈 자리에 다가가 ‘사용’을 누르세요.':'남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
     }else{
-      facts=`<li>개당 <b>${coin(F.shippingPrice(S,id))}</b></li><li>출하 가능액 <b>${coin((availableToShip(id)*F.shippingPrice(S,id)))}</b></li>`;
+      facts=`<li>개당 <b>${window.priceTag(F.shippingPrice(S,id))}</b></li><li>출하 가능액 <b>${window.priceTag((availableToShip(id)*F.shippingPrice(S,id)))}</b></li>`;
       if(it.type==='food'){
         const p=S.player;
         note=`체력 +${it.hp} · 기력 +${it.rp} 회복<br>현재 체력 ${Math.ceil(p.hp)}/${p.maxHp} · 기력 ${Math.floor(p.rp)}/${p.maxRp}`;
@@ -1693,7 +1693,7 @@
   let bagPos=-1, pocketChosen=false;
   function bagTip(){
     const n=F.bagCapacity(S),lv=S.upgrades.satchel||0,u=F.UPGRADES.satchel;
-    return `<div class="expansion-tip">${artIcon('bag')}<div>${n===40?'가방 최대 확장 완료':`<b>메이린에게 부탁해 ${n+10}칸으로 확장</b><br>${coin(u.cost*(lv+1))} · ${Object.entries(u.materials).filter(([,n])=>n>0).map(([k,n])=>`${F.ITEMS[k]?.name||k} ${(S.inventory[k]||0)}/${n*(lv+1)}`).join(' · ')}`}</div></div>`;
+    return `<div class="expansion-tip">${artIcon('bag')}<div>${n===40?'가방 최대 확장 완료':`<b>메이린에게 부탁해 ${n+10}칸으로 확장</b><br>${window.priceTag(u.cost*(lv+1))} · ${Object.entries(u.materials).filter(([,n])=>n>0).map(([k,n])=>`${F.ITEMS[k]?.name||k} ${(S.inventory[k]||0)}/${n*(lv+1)}`).join(' · ')}`}</div></div>`;
   }
   function storageButtons(id){
     const here=modalTab==='storage',qty=(here?S.storage:S.inventory)?.[id]||0;
@@ -1750,7 +1750,7 @@
     }).join('');
     // 비워 둔 단축칸은 용량을 차지하지 않는다. 나머지 물건은 두 번째 줄부터 정렬한다.
     const extras=tab==='all'?'<span class="free-pocket" aria-hidden="true"></span>'.repeat(Math.max(0,cap-stacks.length))+'<span class="locked-pocket" aria-hidden="true" title="메이린에게 가방 확장을 부탁하면 열립니다"></span>'.repeat(Math.max(0,40-Math.max(cap,stacks.length))):'';
-    const html=`<div class="satchel"><section><div class="pocket-top"><span class="${used===cap?'packed':''}">${stored?`보관 중 ${total}개`:`가방 ${used} / ${cap}칸`} · ${coin(S.gold)}</span><button data-reorder="next" title="종류순, 많은 순, 출하 단가순으로 전환">${sortNames[bagOrder]} <span aria-hidden="true">↕</span></button></div>
+    const html=`<div class="satchel"><section><div class="pocket-top"><span class="${used===cap?'packed':''}">${stored?`보관 중 ${total}개`:`가방 ${used} / ${cap}칸`} · ${window.priceTag(S.gold)}</span><button data-reorder="next" title="종류순, 많은 순, 출하 단가순으로 전환">${sortNames[bagOrder]} <span aria-hidden="true">↕</span></button></div>
     <div class="pockets">${pockets}${extras}${!extras&&!pockets?'<span class="pack-none">'+(stored?'보관 중인 물건이 없습니다.':itemGroups[tab]+' 없음')+'</span>':''}</div>
     ${stored?'<p class="modal-footer-note">보관한 물건은 가방으로 꺼낸 뒤 사용할 수 있습니다.</p>':pocketRack()}</section>
     <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}${stored?`<div class="bag-note">가방 ${used} / ${cap}칸</div>`:''}</section></div>`;
@@ -1788,7 +1788,7 @@
     modalTab='';
     openModal('seeds','씨앗 고르기',`<div class="seed-catalog">${S.inventory.box_seed?`<button data-seed="box_seed">${itemIcon('box_seed')}<strong>상자의 백딸기 씨앗</strong><small>시식용 · ${F.CROPS.white_strawberry.days}일</small></button>`:''}${Object.values(F.CROPS).filter(c=>F.itemUnlocked(S,c.id+'_seed')).map(c=>{
       const id=c.id+'_seed',qty=S.inventory[id]||0;
-      return `<button data-seed="${id}" ${qty?'':'disabled'} aria-pressed="${S.selectedSeed===id}">${itemIcon(id)}<strong>${c.name} <b>×${qty}</b></strong><small>${c.days}일${c.regrow?` · 재수확 ${c.regrow}일`:''}</small><small>${qty?shortDate(c.days)+' 수확':'창고에서 '+coin(c.price)}</small></button>`;
+      return `<button data-seed="${id}" ${qty?'':'disabled'} aria-pressed="${S.selectedSeed===id}">${itemIcon(id)}<strong>${c.name} <b>×${qty}</b></strong><small>${c.days}일${c.regrow?` · 재수확 ${c.regrow}일`:''}</small><small>${qty?shortDate(c.days)+' 수확':'창고에서 '+window.priceTag(c.price)}</small></button>`;
     }).join('')}</div><p class="modal-footer-note">오늘 심고 매일 물을 줬을 때의 수확일입니다. 씨앗을 고르면 ${keyOf(2)}번에 듭니다.</p>`);
   }
   function plotStatus(p){
@@ -1882,9 +1882,9 @@
     const card=id=>{const it=F.ITEMS[id],c=shopCropOf(id),own=S.inventory[id]||0,crop=c&&F.ITEMS[c.item||id.replace(/_seed$/,'')];
       const off=c&&!inSeason(id),sc=c?(c.seasons?'s'+c.seasons[0]:'all'):(it.type==='food'?'food':'tool');
       const stat=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
-      const stats=c?[stat('재배',`${c.days}일`),stat(c.regrow?'다시':'수확',c.regrow?`${c.regrow}일`:`${c.yield>1?c.yield+'개':'1번'}`),crop?.sell?stat('출하',coin(crop.sell)):'']:[it.hp?stat('체력',`+${it.hp}`):'',it.rp?stat('기력',`+${it.rp}`):'',!it.hp&&!it.rp?`<p class="sh-desc">${esc(it.description||'')}</p>`:''];
+      const stats=c?[stat('재배',`${c.days}일`),stat(c.regrow?'다시':'수확',c.regrow?`${c.regrow}일`:`${c.yield>1?c.yield+'개':'1번'}`),crop?.sell?stat('출하',window.priceTag(crop.sell)):'']:[it.hp?stat('체력',`+${it.hp}`):'',it.rp?stat('기력',`+${it.rp}`):'',!it.hp&&!it.rp?`<p class="sh-desc">${esc(it.description||'')}</p>`:''];
       const when=c?(c.seasons?c.seasons.map(i=>SEASON_NAMES[i]).join('·'):'사계절'):it.type==='food'?'음식':it.type==='sapling'?'묘목':'도구';
-      const buy=n=>`<button class="sh-btn" data-buy="${id}:${n}" ${S.gold<it.price*n?'disabled':''}>${n===1?coin(it.price):`×${n}`}</button>`;
+      const buy=n=>`<button class="sh-btn" data-buy="${id}:${n}" ${S.gold<it.price*n?'disabled':''}>${n===1?window.priceTag(it.price):`×${n}`}</button>`;
       return `<article class="sh-tile ${sc} ${off?'off':''}" title="${esc(it.description||'')}"><span class="sh-when">${when}</span>${own?`<span class="sh-own">${own}</span>`:''}<div class="sh-icon">${itemIcon(id)}</div><h3>${esc(it.name.replace(/ 씨앗$/,''))}</h3><dl class="sh-stats">${stats.join('')}</dl>${off?'<small class="sh-note">온실 전용</small>':''}<div class="sh-buy">${buy(1)}${it.type==='seed'||it.type==='food'?buy(5):''}</div></article>`;};
     let body='';
     if(tab==='seed'){
@@ -1893,7 +1893,7 @@
       body=groups.map(([name,f])=>{const g=list.filter(f);return g.length?`<h3 class="sh-group">${name}${name===SEASON_NAMES[season]?' <em>지금</em>':''}</h3><div class="sh-grid">${g.map(card).join('')}</div>`:'';}).join('');
     }else{const list=pick(tab);body=list.length?`<div class="sh-grid">${list.map(card).join('')}</div>`:'<p class="sh-empty">지금은 살 수 있는 물건이 없습니다.</p>';}
     const counts=Object.fromEntries(SHOP_TABS.map(([k])=>[k,pick(k).length]));
-    openModal('shop','물품 창고',`${tab==='now'?window.EstateLife?.notice(S,itemIcon)||'':''}<div class="sh-top"><span class="sh-coin">정원 예산 <b>${coin(S.gold)}</b></span><small>${SEASON_NAMES[season]} ${F.getSeason(S).day}일 · 세바스찬이 준비해 둔 씨앗과 물품입니다.</small></div>
+    openModal('shop','물품 창고',`${tab==='now'?window.EstateLife?.notice(S,itemIcon)||'':''}<div class="sh-top"><span class="sh-coin">정원 예산 <b>${window.priceTag(S.gold)}</b></span><small>${SEASON_NAMES[season]} ${F.getSeason(S).day}일 · 세바스찬이 준비해 둔 씨앗과 물품입니다.</small></div>
       <nav class="ck-tabs">${SHOP_TABS.map(([k,n])=>`<button data-shoptab="${k}" aria-pressed="${k===tab}">${n}<em>${counts[k]}</em></button>`).join('')}</nav>${body}`);
   }
   function availableToShip(id){
@@ -1928,13 +1928,13 @@
       const st=stacks[i];
       if(!st){cells.push('<div class="sb-cell empty"></div>');continue;}
       const it=F.ITEMS[st.id],ok=it?.sell&&it.type!=='seed',n=ok?Math.min(st.qty,availableToShip(st.id)):0,price=ok?F.shippingPrice(S,st.id):0;
-      cells.push(`<button class="sb-cell ${n?'':'locked'}" ${n?`data-ship="${st.id}:${shipSingle?1:n}" data-ship-one="${st.id}"`:'disabled'} title="${esc(it?.name||st.id)}${ok?` · 1개 ${window.coin(price)}`:''}${ok&&!n?' · 납품용 보류':!ok?' · 출하할 수 없음':''}">${itemIcon(st.id)}<em>${st.qty}</em>${ok?`<small>${window.coin(price)}</small>`:''}</button>`);
+      cells.push(`<button class="sb-cell ${n?'':'locked'}" ${n?`data-ship="${st.id}:${shipSingle?1:n}" data-ship-one="${st.id}"`:'disabled'} title="${esc(it?.name||st.id)}${ok?` · 1개 ${window.coin(price)}`:''}${ok&&!n?' · 납품용 보류':!ok?' · 출하할 수 없음':''}">${itemIcon(st.id)}<em>${st.qty}</em>${ok?`<small>${window.priceTag(price)}</small>`:''}</button>`);
     }
     const last=lastShipped&&S.shipping[lastShipped]?lastShipped:shipped.at(-1)?.[0];
     openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}
       <div class="sb-top">
         <div class="sb-bin ${last?'full':''}"><div class="sb-lid"></div><div class="sb-box">${last?`<span class="sb-last">${itemIcon(last)}</span>`:''}</div></div>
-        <div class="sb-info"><small>내일 아침 받을 대금</small><b class="balance">${coin(income)}</b>
+        <div class="sb-info"><small>내일 아침 받을 대금</small><b class="balance">${window.priceTag(income)}</b>
           <div class="sb-today">${shipped.length?shipped.map(([k,v])=>`<span>${itemIcon(k)}<em>${v}</em></span>`).join(''):'<i>아직 넣은 물건이 없습니다</i>'}</div></div>
       </div>
       <div class="sb-help">${touchUI()?`<div class="sb-mode" aria-label="출하 수량"><button data-ship-mode="one" aria-pressed="${shipSingle}">한 개씩</button><button data-ship-mode="stack" aria-pressed="${!shipSingle}">한 칸 전부</button></div>`:'<span><kbd>좌클릭</kbd> 한 칸 통째로</span><span><kbd>우클릭</kbd> 1개만</span>'}<span class="sb-warn">넣은 물건은 되돌릴 수 없습니다</span></div>
@@ -2072,9 +2072,9 @@
     }
     const cost=u.cost*(lv+1),materials=Object.fromEntries(Object.entries(u.materials).map(([k,n])=>[k,n*(lv+1)]));
     const can=lv<u.maxLevel&&(u.id==='satchel'||S.gold>=cost&&Object.entries(materials).every(([k,n])=>owned(k)>=n));   // 가방은 모자라도 눌러서 메이린에게 필요한 재료를 듣는다
-    return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${coin(cost)} · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
+    return `<div class="list-card"><div class="row"><h3>${u.id==='satchel'?artIcon('bag')+'가방 '+F.bagCapacity(S)+'칸'+(lv<2?' → '+(F.bagCapacity(S)+10)+'칸':''):u.name} ${lv&&u.id!=='satchel'?`+${lv}`:''}</h3><span class="tag">${lv}/${u.maxLevel}</span></div><p>${description}</p>${lv<u.maxLevel?`<div class="recipe-cost">${window.priceTag(cost)} · ${costText(materials)}</div><button class="small-btn" data-upgrade="${u.id}" ${can?'':'disabled'}>${u.id==='satchel'?'메이린에게 가방 확장 부탁하기':'개량하기'}</button>`:'<span class="tag complete">개량 완료</span>'}</div>`;
   }
-  function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${coin(S.gold)}</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${window.GardenContent?.chestBench?.(S,itemIcon)||''}${window.GardenContent?.weaponBench?.(S,itemIcon)||''}${window.GardenContent?.trapBench?.(S,itemIcon)||''}${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
+  function openWorkbench(){modalTab='';openModal('workbench','정원사의 작업대',`<div class="notice">정원 예산 <b class="balance">${window.priceTag(S.gold)}</b> · 재료와 예산을 사용해 도구를 개량합니다.</div>${window.GardenContent?.chestBench?.(S,itemIcon)||''}${window.GardenContent?.weaponBench?.(S,itemIcon)||''}${window.GardenContent?.trapBench?.(S,itemIcon)||''}${Object.values(F.UPGRADES).filter(u=>u.id!=='satchel').map(upgradeCard).join('')}`);}
   function questRatio(id){if(S.quests[id])return 1;switch(id){case'prepare':return(Math.min(3,S.stats.tilled)+Math.min(3,S.stats.planted)+Math.min(3,S.stats.watered))/9;case'firstHarvest':return Math.min(3,S.inventory.turnip||0)/3;case'patrol':return Math.min(3,S.stats.enemiesDefeated)/3;case'camp':return S.flags.campCleared?1:0;case'greenhouse':{
       const {costs,goldCost}=F.QUESTS.greenhouse;
       const ratios=Object.entries(costs).map(([item,n])=>Math.min(1,(S.inventory[item]||0)/n));
@@ -2438,7 +2438,7 @@
       g.beginPath();g.moveTo(P.x-6,y+h-1);g.lineTo(P.x,y+h+8);g.lineTo(P.x+6,y+h-1);g.closePath();g.fill();g.stroke();
       g.fillStyle='#3b2a1c';g.textAlign='center';g.textBaseline='middle';g.fillText(text,P.x,y+h/2+1);g.restore();}}];
   }});
-  function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=F.allPlots(S).filter(p=>plotStatus(p)==='dry').length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${coin(shipping)}</div><button class="primary" data-command="sleep">수면</button></div>`);}
+  function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=F.allPlots(S).filter(p=>plotStatus(p)==='dry').length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${window.priceTag(shipping)}</div><button class="primary" data-command="sleep">수면</button></div>`);}
   let panelId='';
   function openPanel(id){
     const p=window.GardenContent.panel(S,id,itemIcon);if(!p)return;
@@ -2471,7 +2471,7 @@
   function openWardrobe(){
     const levels=S.upgrades,p=S.player,wear=F.UPGRADES.bag,lv=levels.bag||0;
     const dots=(id)=>`<span class="wd-level" aria-label="개량 ${levels[id]||0}단계">${Array.from({length:F.UPGRADES[id].maxLevel},(_,i)=>`<i class="${i<levels[id]?'on':''}"></i>`).join('')}</span>`;
-    const cost=lv>=wear.maxLevel?'최대 개량 완료':`<strong>다음 개량</strong><b>${coin(wear.cost*(lv+1))}</b>${Object.entries(wear.materials).map(([id,n])=>`<span>${itemIcon(id)} ${F.ITEMS[id].name} × ${n*(lv+1)}</span>`).join('')}`;
+    const cost=lv>=wear.maxLevel?'최대 개량 완료':`<strong>다음 개량</strong><b>${window.priceTag(wear.cost*(lv+1))}</b>${Object.entries(wear.materials).map(([id,n])=>`<span>${itemIcon(id)} ${F.ITEMS[id].name} × ${n*(lv+1)}</span>`).join('')}`;
     const gear=[
       ['hoe','hoe','괭이',`한 번에 ${F.hoeSize(levels).count}칸`],
       ['water','water','물뿌리개',`용량 ${F.canCapacity(S)}칸`],
@@ -2663,7 +2663,7 @@
         <div class="day-energy">${bars('체력',p.hp,p.maxHp)}${bars('기력',p.rp,p.maxRp)}</div>
       </header>
       <div class="fp-results">
-        ${tile('paid','출하 대금',coin(r.income||0),r.shipped||{},'<em>펜스</em>')}
+        ${tile('paid','출하 대금',window.farthingNumber(r.income||0),r.shipped||{},'<em aria-label="파딩">¼d</em>')}
         ${tile('ripe','수확 가능',count(ready)+'칸',ready,itemIcon(Object.keys(ready)[0]||'turnip'))}
         ${tile('watering','물 주기',count(dry)+'칸',dry,itemIcon('water'))}
       </div>
@@ -2709,7 +2709,7 @@
   // 같은 행 안에 아이콘·이름 / 진행 막대 / 보유량과 목표량을 맞춘다.
   function questMeter(label,have,total,item='',money=false){
     const current=Math.min(total,Math.max(0,have||0)),complete=current>=total;
-    const format=n=>money?coin(n):String(n);
+    const format=n=>money?window.farthingNumber(n):String(n);
     const art=money?'<i class="coin"></i>':item?itemIcon(item):'';
     return `<div class="task-meter${complete?' full':''}${money?' cost':''}">
       <span class="task-resource">${art?`<span class="task-art" aria-hidden="true">${art}</span>`:''}${esc(label)}</span>
@@ -3719,7 +3719,7 @@
       const ic={rain:[RAIN,'비'],storm:[RAIN.replace('#88bcce','#6a7f96'),'폭풍'],snow:['<svg viewBox="0 0 28 28"><path d="M14 3v22M4.5 8.5l19 11M4.5 19.5l19-11" stroke="#9cc8e0" stroke-width="2.6" stroke-linecap="round"/></svg>','눈'],
         wind:['<svg viewBox="0 0 28 28"><path d="M3 10h15a4 4 0 1 0-4-4M3 16h20a4 4 0 1 1-4 4M3 22h9" fill="none" stroke="#8fb35a" stroke-width="2.6" stroke-linecap="round"/></svg>','바람'],
         fog:['<svg viewBox="0 0 28 28"><path d="M4 9h20M2 14h24M5 19h18M8 24h12" stroke="#b8bcc4" stroke-width="2.6" stroke-linecap="round"/></svg>','안개']}[k]||[SUN,'맑음'];return ic[0]+ic[1];})());hudText('time',`${String(Math.floor(S.minutes/60)%24).padStart(2,'0')}:${String(Math.floor(S.minutes%60/10)*10).padStart(2,'0')}`);
-    hudText('gold',coin(S.gold));modalCoin();hudText('placeName',F.getRoom(S)?.name||map().shortName);hudText('placeSub',map().floor?`${map().floor}층`:'');hudText('slotBadge',S.saveSlotId?`저장 슬롯 ${S.saveSlotId}`:'자동 저장에서 플레이');
+    hudText('gold',window.farthingNumber(S.gold));modalCoin();hudText('placeName',F.getRoom(S)?.name||map().shortName);hudText('placeSub',map().floor?`${map().floor}층`:'');hudText('slotBadge',S.saveSlotId?`저장 슬롯 ${S.saveSlotId}`:'자동 저장에서 플레이');
     const activeQuests=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).active&&!S.quests[q]);
     const qid=activeQuests.includes(S.trackedQuest)?S.trackedQuest:activeQuests.find(q=>F.getQuestStatus(S,q).ready)||activeQuests[0];
     const guide=window.GardenTutorial?.firstWeek(S);

@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..'), html = fs.readFileSync(path.join(root, 
 for (const m of html.matchAll(/<script src="([^"?]+)\?/g)) { const f = m[1]; if (/^(game|windows|ms-icons|orient|renderer|edge|estate-map|field-pointer|manor|greenhouse)/.test(f)) continue; try { require(path.join(root, f)); } catch (e) {} }
 window.GardenScene = { state: () => null, npcs: () => [], toast() {}, reset() {} };
 const F = window.FarmModel, G = window.GardenContent, B = window.GardenBusiness, I = F.ITEMS, C = F.CROPS;
-const coin = n => Math.round(n).toLocaleString('en-US') + '펜스';
+const coin = window.coin;
 
 // 작물 한 칸의 하루 수익(씨앗값을 뺀 값): 계절 작물 평균
 function tileDay(seasonIdx) {
@@ -40,7 +40,7 @@ for (const P of PERIODS) {
   const farm = tileDay(P.season) * P.tiles * 7;
   // 목축(주): 닭 하루 달걀 1, 소 하루 우유 1
   const ranch = (P.animals.hen * num(I.egg.sell) + P.animals.cow * num(I.milk.sell)) * 7;
-  // 가공(주): 기계 한 대가 이틀에 한 번, 재료값 £200어치를 1.4배로 → 순증가분
+  // 가공(주): 기계 한 대가 이틀에 한 번, 재료값 200파딩어치를 1.4배로 → 순증가분
   const proc = P.machines * 3.5 * 200 * .4;
   // 팬텀 사(주): 수요만큼 팔리고, 생산 한도(하루 묶음×묶음 개수×7)를 넘지 않는다
   let demand = 0, rev = 0, ing = 0, pack = 0;
@@ -53,10 +53,10 @@ for (const P of PERIODS) {
   rows.push({ P, farm, ranch, proc, units: demand, capUnits, rev, ing, pack, bizNet, stageCost: B.STAGES[P.stage + 1]?.cost || 0 });
 }
 const out = [];
-out.push('# 경제 밸런스 시뮬레이션 (5-7)', '', `\`node tools/economy-sim.cjs\`로 만든 문서입니다. 값은 게임 코드(출하가·단가·수요 공식)를 그대로 불러 계산했습니다. 화폐는 파운드(£)이고, 시작 예산은 £500입니다(balance.js). 게임의 £1은 스타듀밸리의 1골드에 맞춰져 있습니다.`, '');
+out.push('# 경제 밸런스 시뮬레이션 (5-7)', '', `\`node tools/economy-sim.cjs\`로 만든 문서입니다. 값은 게임 코드(출하가·단가·수요 공식)를 그대로 불러 계산했습니다. 시작 예산은 ${coin(F.START_BUDGET)}입니다.`, '');
 out.push('## 가정', '', '| 구간 | 밭(칸) | 닭·소 | 가공 기계 | 사업 단계 | 출시 상품 | 거래처 평판 | 인기 | 등급 |', '|---|---|---|---|---|---|---|---|---|');
 for (const r of rows) out.push(`| ${r.P.name} | ${r.P.tiles} | ${r.P.animals.hen}·${r.P.animals.cow} | ${r.P.machines} | ${B.STAGES[r.P.stage].name} | ${r.P.products.length}종 | ${r.P.rep} | ${r.P.pop} | ${r.P.grade} |`);
-out.push('', '- 농사: 그 계절 작물 가운데 수익이 높은 절반의 칸당 하루 순수익(씨앗값 뺌) × 밭 칸 수.', '- 목축: 닭은 하루 달걀 1개, 소는 하루 우유 1통(보통 품질).', '- 가공: 기계 한 대가 이틀에 한 번, 재료값 £200어치를 1.4배로 만든다고 보고 늘어난 몫만 셈.', '- 팬텀 사: 거래처 주간 수요(계절·평판·인기·등급 반영, 축제 주간은 제외)만큼 팔리되, 하루 생산 묶음 × 묶음 개수 × 7을 넘지 않음. **순증가분 = 매출 − 재료를 그냥 출하했을 때의 값 − 포장비.**', '');
+out.push('', '- 농사: 그 계절 작물 가운데 수익이 높은 절반의 칸당 하루 순수익(씨앗값 뺌) × 밭 칸 수.', '- 목축: 닭은 하루 달걀 1개, 소는 하루 우유 1통(보통 품질).', '- 가공: 기계 한 대가 이틀에 한 번, 재료값 200파딩어치를 1.4배로 만든다고 보고 늘어난 몫만 셈.', '- 팬텀 사: 거래처 주간 수요(계절·평판·인기·등급 반영, 축제 주간은 제외)만큼 팔리되, 하루 생산 묶음 × 묶음 개수 × 7을 넘지 않음. **순증가분 = 매출 − 재료를 그냥 출하했을 때의 값 − 포장비.**', '');
 out.push('## 주간 수익 비교', '', '| 구간 | 농사 | 목축 | 가공(순증) | 팬텀 사 매출 | 팬텀 사 순증 | 판매 개수(생산 한도) | 상품에 드는 재료값 |', '|---|---|---|---|---|---|---|---|');
 for (const r of rows) out.push(`| ${r.P.name} | ${coin(r.farm)} | ${coin(r.ranch)} | ${coin(r.proc)} | ${coin(r.rev)} | ${coin(r.bizNet)} | ${Math.round(r.units)} (${r.capUnits}) | ${coin(r.ing)} |`);
 out.push('', '## 시설·투자 시점과 투자 회수 기간', '', '| 구간 | 다음 사업 단계 투자금 | 팬텀 사 주간 순증 | 회수 기간 |', '|---|---|---|---|');
@@ -75,7 +75,7 @@ out.push('## 판단', '',
   '- 1년 차 초반: 상품 하나·거래처 두 곳뿐이라 팬텀 사 순증이 농사의 약 1/10이다. 백딸기 시험 재배 이야기를 이어 가는 맛보기 단계.',
   '- 1년 차 중반: 순증이 농사의 약 1/3. 가공 기계와 비슷한 부수입이고, 단계 투자금은 몇 주 안에 회수된다.',
   '- 1년 차 후반(겨울): 밭 수입이 줄어드는 계절을 사업이 받쳐 준다. 다만 상품에 드는 재료값이 그 주 농사 수익보다 커서, 가을에 저장해 둔 수확물·목장 산물이 있는 만큼만 만들 수 있다.',
-  '- 2년 차·엔딩 이후: 농사의 약 3/4~9/10. 하루씩 굴린 시뮬레이션으로 보면 재료값 £1을 넣어 상품으로 팔면 £1.6~1.85가 돌아온다(스타듀밸리 잼·와인 같은 장인 상품과 비슷한 배율). 가공 기계(1.25~1.5배)보다 낫지만 주간 수요와 생산 한도가 있어 무한히 늘지는 않는다.',
+  '- 2년 차·엔딩 이후: 농사의 약 3/4~9/10. 하루씩 굴린 시뮬레이션으로 보면 재료값 1파딩을 넣어 상품으로 팔면 1.6~1.85파딩가 돌아온다(스타듀밸리 잼·와인 같은 장인 상품과 비슷한 배율). 가공 기계(1.25~1.5배)보다 낫지만 주간 수요와 생산 한도가 있어 무한히 늘지는 않는다.',
   '- 사업 단계는 하루씩 굴린 시뮬레이션 기준(재료가 늘 충분하다고 가정한 빠른 진행)으로 런던 진출 1년 차 여름, 정식 브랜드 가을, 귀족 사회 겨울, 왕실 납품 엔딩 직후, 해외 진출 2년 차 가을. 실제 플레이는 재료 때문에 이보다 늦다.',
   '- 1년 차에는 개발비·단계 투자·설비 투자로 사업 현금이 마이너스다. 투자 회수는 2년 차부터.', '');
 fs.mkdirSync(path.join(root, 'docs'), { recursive: true });

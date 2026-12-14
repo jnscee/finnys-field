@@ -10,7 +10,7 @@
   if (!F || !G?.extend) return;
   const { rec, ok, fail, josa, esc } = G._, I = F.ITEMS, T = F.TILE;
   const num = (v, d = 0) => Number.isFinite(+v) && v !== null && v !== '' ? +v : d;
-  const coin = n => window.coin ? window.coin(n) : Math.round(n).toLocaleString('en-US') + '펜스';
+  const coin = window.coin;
 
   // ---------- 새 아이템 ----------
   if (!I.dark_iron) I.dark_iron = { id: 'dark_iron', name: '흑철', icon: '⚫', color: '#3a3a44', type: 'goods', sell: 60, description: '검은 숲 미궁 깊은 곳에서 나는 검고 무거운 쇠입니다. 무기를 강화하는 데 씁니다.' };
@@ -207,7 +207,7 @@
     const lv = wl(s, id); if (lv >= 5) return fail('이미 최대(+5)까지 강화했습니다.');
     const cost = upCost(lv), short = Object.entries(cost).filter(([k, n]) => num(s.inventory[k]) < n);
     if (short.length) return fail('재료가 모자랍니다 · ' + short.map(([k, n]) => `${I[k].name} ${num(s.inventory[k])}/${n}`).join(', '));
-    if (s.gold < upGold(lv)) return fail(`${coin(upGold(lv))}가 필요합니다.`);
+    if (s.gold < upGold(lv)) return fail(`${coin(upGold(lv))}이 필요합니다.`);
     for (const [k, n] of Object.entries(cost)) F.removeItem(s, k, n);
     s.gold -= upGold(lv); st(s).wlv[id] = lv + 1; F.save(s);
     const w = (G.WEAPONS || []).find(x => x[0] === id);
@@ -217,7 +217,7 @@
   G.weaponBench = (s, icon) => {
     const own = (G.WEAPONS || []).filter(w => num(s.inventory?.[w[0]]) + num(s.storage?.[w[0]]) > 0);
     const rows = own.map(w => { const lv = wl(s, w[0]), cost = upCost(lv);
-      return `<article class="${held(s) === w[0] ? 'on' : 'own'}">${icon(w[0])}<div><h4>${w[1]} <em>+${lv}</em></h4><small>${lv >= 5 ? '최대 강화' : `${coin(upGold(lv))} · ${Object.entries(cost).map(([k, n]) => `${I[k].name} <b class="${num(s.inventory[k]) >= n ? 'ok' : 'no'}">${num(s.inventory[k])}/${n}</b>`).join(' · ')}`}</small></div>${lv >= 5 ? '' : `<button class="primary" data-content="weapon2:up:${w[0]}">강화</button>`}</article>`; }).join('');
+      return `<article class="${held(s) === w[0] ? 'on' : 'own'}">${icon(w[0])}<div><h4>${w[1]} <em>+${lv}</em></h4><small>${lv >= 5 ? '최대 강화' : `${window.priceTag(upGold(lv))} · ${Object.entries(cost).map(([k, n]) => `${I[k].name} <b class="${num(s.inventory[k]) >= n ? 'ok' : 'no'}">${num(s.inventory[k])}/${n}</b>`).join(' · ')}`}</small></div>${lv >= 5 ? '' : `<button class="primary" data-content="weapon2:up:${w[0]}">강화</button>`}</article>`; }).join('');
     return (baseBench?.(s, icon) || '') + (own.length ? `<section class="weapon-bench"><h3>무기 강화 <small>강화마다 공격력 +15%와 +2 · 흑철은 검은 숲 미궁 5층부터</small></h3><div class="wb-list">${rows}</div></section>` : '');
   };
   // 기술: 돌 던지기(U). 전투 숙련 3부터, 돌 1개.
@@ -346,7 +346,7 @@
         <h3>${esc(title)}</h3><p>${esc(area)}</p>
         <div class="job-meter"><span>${m.kind==='depth'?'도달 층수':'제압 인원'}</span><strong>${n} / ${goal}${units}</strong></div>
         <div class="job-track" style="--count:${goal};--ratio:${n/goal*100}%"><i></i></div>
-        <div class="job-pay"><small>보수</small><strong>${coin(m.pay)}</strong>${items}</div>
+        <div class="job-pay"><small>보수</small><strong>${window.priceTag(m.pay)}</strong>${items}</div>
         ${action?`<button class="fp-btn" data-content="missions:${action}:${i}">${action==='accept'?'수주하기':'보고하기'}</button>`:`<footer>${m.accepted&&!late&&!m.claimed?'진행 중':state}</footer>`}
       </article>`;
     })()).join('');
