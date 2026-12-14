@@ -1185,8 +1185,8 @@
     const eventsOn = day => {                      // day: 이번 계절의 1~28일
       const abs = s.day + day - d.day, list = [];
       const f = FESTIVALS.find(x => x.season === d.index && x.day === day);
-      if (f) list.push({ kind: 'fest', title: f.name, note: `${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}` });
-      for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) list.push({ kind: 'bday', title: `${F.NPC_NAMES[id]} 생일`, note: '선물 친밀도 두 배' });
+      if (f) list.push({ kind: 'fest', title: f.name, note: '' });
+      for (const [id, b] of Object.entries(BIRTHDAYS)) if (b[0] === d.index && b[1] === day) list.push({ kind: 'bday', title: `${F.NPC_NAMES[id]} 생일`, note: '' });
       if (F.opened(s) && ((d.year - 1) * 112 + d.index * 28 + day) % 7 === 0) list.push({ kind: 'taste', title: '시식회', note: '주방의 바르도' });
       for (const x of EXT) { const t = strip(x.dayMarks?.(s, abs)); if (t) list.push({ kind: 'guest', title: `${t} 방문`, note: '저택에 손님이 옵니다' }); }
       const sky = day === d.day && F.hooks.sky ? F.hooks.sky(abs, s) : '';   // 19세기라 예보는 없다: 오늘 날씨만
@@ -1215,9 +1215,9 @@
       <div class="fp-season"><b>${d.name} 작물</b>${crops.map(x=>`<span>${icon(x.id)}${x.name}</span>`).join('')}</div>
       <details class="fp-year"><summary>한 해 축제와 생일</summary><div class="fp-year-grid">${SEASONS.map((name, si) => {
         // 계절별로 날짜 순서대로: 축제와 생일을 한 줄씩
-        const rows = [...FESTIVALS.filter(f => f.season === si).map(f => ({ day: f.day, kind: 'fest', title: f.name, note: `${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}` })),
-          ...Object.entries(BIRTHDAYS).filter(([, b]) => b[0] === si).map(([id, b]) => ({ day: b[1], kind: 'bday', title: `${F.NPC_NAMES[id]} 생일`, note: '선물 친밀도 두 배' }))].sort((a, b) => a.day - b.day);
-        return `<section class="season-${si}"><h4>${name}</h4>${rows.map(r => `<p><b>${r.day}일</b><i class="${r.kind}">${glyph[r.kind]}</i><span>${esc(r.title)}<small>${esc(r.note)}</small></span></p>`).join('') || '<p class="none">없음</p>'}</section>`;
+        const rows = [...FESTIVALS.filter(f => f.season === si).map(f => ({ day: f.day, kind: 'fest', title: f.name })),
+          ...Object.entries(BIRTHDAYS).filter(([, b]) => b[0] === si).map(([id, b]) => ({ day: b[1], kind: 'bday', title: `${F.NPC_NAMES[id]} 생일` }))].sort((a, b) => a.day - b.day);
+        return `<section class="season-${si}"><h4>${name}</h4>${rows.map(r => `<p><b>${r.day}일</b><i class="${r.kind}">${glyph[r.kind]}</i><span>${esc(r.title)}</span></p>`).join('') || '<p class="none">없음</p>'}</section>`;
       }).join('')}</div></details>
       ${note?`<details class="fp-audit"><summary>올해 정원 감사</summary>${note}</details>`:''}</div>`;
   }

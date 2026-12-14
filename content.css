@@ -1005,3 +1005,22 @@ body.farm-editing #acDock{visibility:hidden}
 .fp-year-grid{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
 .fp-year-grid p span{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
 .fp-year-grid p small{text-align:right;white-space:nowrap}
+/* 할 일 화면: 카드 안쪽 여백을 넉넉하게 */
+#modal[data-view="journal"] .q-board{gap:18px}
+#modal[data-view="journal"] .daily-card{padding:20px 22px!important}
+#modal .daily-card .daily-list{gap:10px;margin:14px 0 10px}
+#modal .daily-card .daily-list li{padding:14px 16px;gap:10px 10px}
+#modal[data-view="journal"] .q-list{gap:14px}
+#modal[data-view="journal"] .j-page .q-list .q-card{padding:20px 22px;gap:12px}
+#modal[data-view="journal"] .q-list .q-steps{gap:8px}
+#modal[data-view="journal"] .q-list .q-steps li{padding:5px 13px 5px 7px}
+#modal[data-view="journal"] .q-list .q-card footer{gap:8px;padding-top:4px}
+#modal[data-view="journal"] .q-list .q-reward{gap:6px}
+#modal[data-view="journal"] .q-list .q-reward span{padding:4px 10px}
+#modal[data-view="journal"] .q-done,#modal[data-view="journal"] .q-more{padding-top:14px}
+#modal[data-view="journal"] .q-done-grid{gap:14px;margin-top:14px}
+#modal[data-view="journal"] .q-done-grid section{padding:16px 18px}
+#modal[data-view="journal"] .q-done .q-done-who{margin:0 0 10px}
+#modal[data-view="journal"] .q-done-grid ul{gap:10px}
+.fp-year-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.fp-year-grid section{padding:14px 16px;gap:8px}
