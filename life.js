@@ -29,7 +29,7 @@
       [450, 540, 'hall2', 'cielBedroom', '도련님을 깨우는 중', '도련님의 아침 시중을 드는 중입니다. 피니, 용건은 짧게 부탁합니다.'],
       [540, 720, 'hall2', 'study', '도련님의 서류를 정리하는 중', '오전 서류를 정리하고 있습니다. 밭에 필요한 게 있으면 말씀하세요.'],
       [720, 780, 'grandHall', 'dining', '점심 식탁을 보는 중', '점심 식탁을 보는 중입니다. 피니, 오후 물 주기 전에 뭐라도 드세요.'],
-      [780, 840, 'garden', [21.8, 15.6], '도련님의 산책을 모시는 중', '도련님께서 산책 중이십니다. 피니가 정원을 안내해 드리시겠어요?', 'sunny'],
+      [780, 870, 'garden', [21.8, 15.6], '도련님의 산책을 모시는 중', '도련님께서 산책 중이십니다. 피니가 정원을 안내해 드리시겠어요?', 'sunny'],
       [780, 870, 'grandHall', 'reception', '응접실을 점검하는 중', '응접실의 꽃을 보고 있었습니다. 피니가 기른 것이죠? 물을 갈아 두었습니다.'],
       [870, 930, 'hall', 'kitchen', '오후 다과를 굽는 중', '도련님의 오후 다과를 굽고 있습니다. 피니, 문은 살살 닫아 주세요. 반죽이 꺼집니다.'],
       [930, 990, 'hall2', 'privateLounge', '오후 차를 올리는 중', '도련님의 오후 차 시간입니다. 피니, 흙 묻은 장화는 문 앞에서 털고 오셨겠지요.'],
@@ -67,8 +67,8 @@
       [360, 540, 'hall2', 'cielBedroom', '아침 준비 중', '아침부터 무슨 일이야? 준비하면서 들을 테니 얘기해.'],
       [540, 720, 'hall2', 'study', '서류를 보는 중', '서류 보는 중이야. 급한 일 아니면 세바스찬한테 말해.'],
       [720, 780, 'grandHall', 'dining', '점심 식사 중', '이 당근, 네 밭에서 난 거지? 세바스찬도 참 많이 넣었네.'],
-      [780, 840, 'garden', [20.6, 15.3], '정원을 산책하는 중', '밭 좀 구경하러 왔어. 얼마나 자랐나 볼까?', 'sunny'],
-      [840, 930, 'hall2', 'study', '오후 서류를 보는 중', '아직 결재할 게 산더미야. 네 보고부터 듣지.'],
+      [780, 870, 'garden', [20.6, 15.3], '정원을 산책하는 중', '밭 좀 구경하러 왔어. 얼마나 자랐나 볼까?', 'sunny'],
+      [780, 930, 'hall2', 'study', '오후 서류를 보는 중', '아직 결재할 게 산더미야. 네 보고부터 듣지.'],
       [930, 1020, 'hall2', 'privateLounge', '차를 마시는 중', '차 마시는 중이야. 보고할 게 있으면 지금 해.'],
       [1020, 1140, 'grandHall', 'dining', '저녁 식사 중', '이거 네 밭에서 나온 거라며? 한 접시 더 달라고 해 줘.'],
       [1140, 1500, 'hall2', 'library', '서고에서 책을 읽는 중', '책 좀 보려던 참이야. 농사 책은 저쪽 선반에 있어.']]
@@ -142,11 +142,48 @@
     let i = at(slot); if (i === at(slot - 1)) i = (i + 1 + hash(s.day, slot) % (n - 1)) % n;   // 40분마다 다른 자리로(같은 자리가 이어지지 않게)
     return [slot * 40, slot * 40 + 40, 'garden', SEB_WALK[i], '정원을 둘러보는 중', '피니, 일은 잘 되어 갑니까? 저는 정원을 한 바퀴 둘러보는 중입니다.'];
   }
-  function slot(s, id) {
-    if (id === 'sebastian' && window.GardenTutorial?.inGarden(s)) return sebWalk(s);
+  function slotAt(s, id, m) {
     // 다른 사용인은 첫날부터 평소 일과를 따른다.
     const table = s.weather === 'rain' && RAIN[id] ? RAIN[id] : SCHED[id] || [];   // 비 오는 날은 비 오는 날의 일과표
-    return table.find(e => s.minutes >= e[0] && s.minutes < e[1] && !(e[6] === 'sunny' && s.weather === 'rain')) || null; // 'sunny' 표시는 비 오는 날 건너뛴다
+    return table.find(e => m >= e[0] && m < e[1] && !(e[6] === 'sunny' && s.weather === 'rain')) || null; // 'sunny' 표시는 비 오는 날 건너뛴다
+  }
+  // 걸어서 갈 수 있는 일과: 다른 층·건물로 옮길 때는 문 하나를 지날 때마다 HOP분씩 일찍 나선다.
+  // 그동안은 지나가는 층마다 다음 문 앞까지 걸어가므로, 정원에 있던 사람이 갑자기 2층에 나타나지 않는다.
+  const HOP = 15, SEEK = 150;
+  function mapRoute(a, b) {
+    if (a === b) return [a];
+    const prev = { [a]: null }, q = [a];
+    for (let i = 0; i < q.length; i++) for (const p of F.MAPS[q[i]]?.portals || []) {
+      if (!p.to || p.to in prev || !F.MAPS[p.to]) continue; prev[p.to] = q[i]; if (p.to === b) { const r = [b]; for (let k = q[i]; k; k = prev[k]) r.unshift(k); return r; } q.push(p.to);
+    }
+    return [a, b];
+  }
+  const placeKey = e => e ? e[2] + ':' + e[3] : '';
+  const GOING = {
+    sebastian: '지금은 가는 길입니다. 용건은 걸으면서 듣지요, 피니.', bard: '지금 가는 길이야. 걸으면서 말해.',
+    meyrin: '지금 가는 중입니다요! 걸으면서 들으셔도 되겠습니까요?', tanaka: '호호호. 가는 길입니다. 이 걸음으로는 조금 걸리지요.', ciel: '가는 중이야. 걸으면서 말해.'
+  };
+  function transit(s, id, cur) {
+    const m = s.minutes, fromMap = cur ? cur[2] : HOME[id]?.map; if (!fromMap) return null;
+    let at = -1, next = null;
+    for (let t = Math.floor(m) + 1; t <= m + SEEK; t++) { const e = slotAt(s, id, t); if (placeKey(e) !== placeKey(cur)) { at = t; next = e; break; } }
+    if (!next || next[2] === fromMap) return null;   // 같은 층 안에서는 렌더러가 걸어서 옮긴다
+    const route = mapRoute(fromMap, next[2]), hops = route.length - 1;
+    let start = at - hops * HOP;
+    if (cur) { let b = Math.floor(m); while (b > 0 && placeKey(slotAt(s, id, b - 1)) === placeKey(cur)) b--; start = Math.max(start, b + 10); }   // 도착하자마자 다시 나서지는 않는다
+    if (m < start || m >= at) return null;
+    const per = (at - start) / hops, j = Math.min(hops - 1, Math.floor((m - start) / per)), here = route[j];
+    const door = F.MAPS[here].portals.find(p => p.to === route[j + 1]); if (!door) return null;
+    const dest = Array.isArray(next[3]) ? F.MAPS[next[2]].shortName : (F.MAPS[next[2]].floor ? F.MAPS[next[2]].floor + '층 ' : '') + roomName(next[2], next[3]);
+    return [start, at, here, [door.x + door.w / 2, door.y + door.h / 2], `${dest}${josa(dest, '으로', '로')} 가는 중`, GOING[id] || '가는 길이야.', null, true];
+  }
+  // 일과표상 그 시각에 있는 층(이동 중 표시 없이). 일상 이벤트가 너무 먼 곳에서 사람을 불러오지 않게 쓴다.
+  G.schedMap = (s, id, m) => { const e = slotAt({ ...s, minutes: m }, id, m); return e ? e[2] : HOME[id]?.map || null; };
+  G.mapHops = (a, b) => mapRoute(a, b).length - 1;
+  function slot(s, id) {
+    if (id === 'sebastian' && window.GardenTutorial?.inGarden(s)) return sebWalk(s);
+    const cur = slotAt(s, id, s.minutes);
+    return transit(s, id, cur) || cur;
   }
   function where(s, id) {
     const e = slot(s, id); if (!e) return HOME[id];
@@ -178,6 +215,7 @@
   }
   function whereNow(s, id) {
     const e = slot(s, id); if (!e) return id === 'sebastian' && window.GardenTutorial?.inGarden(s) ? '뒤뜰 · 밭일을 안내하는 중' : '';
+    if (e[7]) return `${F.MAPS[e[2]].floor ? F.MAPS[e[2]].floor + '층 ' : ''}${F.MAPS[e[2]].shortName} · ${e[4]}`;
     return `${Array.isArray(e[3]) ? F.MAPS[e[2]].shortName : (F.MAPS[e[2]].floor ? F.MAPS[e[2]].floor + '층 ' : '') + roomName(e[2], e[3])} · ${e[4]}`;
   }
 

@@ -188,7 +188,7 @@ console.log('progression: chapter gates, affinity, first week, party, batch cook
     assert(F.MAPS.garden.objects.some(o=>o.id==='sebastian'));
     const flowers=t.poll(s);assert.equal(flowers.id,'flowers');assert.match(flowers.lines.join(' '),/도련님을 모시러/);
     assert(F.getQuestStatus(s,'receptionFlowers').active);assert.equal(t.poll(s),null);
-    assert(!t.inGarden(s));G.schedule(s);assert(!F.MAPS.garden.objects.some(o=>o.id==='sebastian'));
+    assert(!t.inGarden(s));G.schedule(s);for(let k=0;k<6;k++){s.minutes+=10;G.schedule(s);}assert(!F.MAPS.garden.objects.some(o=>o.id==='sebastian'),'문을 지나 저택으로 걸어 들어간다');
     assert.equal(t.lessonFor(s,'bard').id,'tools');
     s.day=4;assert.equal(t.poll(s),null);assert.equal(t.lessonFor(s,'snake').id,'ranch');
     for(const id of ['week2','week3','week4'])assert.equal(tale.start(s,id,false),null);

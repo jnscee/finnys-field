@@ -37,7 +37,7 @@
   const joinOf = e => e.k === 'g' ? GA[e.id][3][e.ep].join : EV[e.id][4];
 
   // ---------- 조건 ----------
-  function okAt(s, c, start, len) {
+  function okAt(s, c, start, len, daily) {
     if (!F.opened?.(s)) return false;
     if (c.from !== undefined && (start < c.from || start > c.to)) return false;
     if (!weatherOK(s, c.w)) return false;
@@ -46,6 +46,12 @@
     if (c.rel && Object.entries(c.rel).some(([k, v]) => num(s.relationships?.[k]) < v)) return false;
     if (c.need && !D.NEED[c.need]?.(s)) return false;
     if (c.who.includes('snake') && !D.NEED.snake(s)) return false;
+    // 사용인: 일과표상 앞뒤 자리에서 문 하나 안에 있는 곳의 이벤트만(층 셋을 오가며 뛰어다니지 않게)
+    const evMap = D.LOC[c.at]?.[0];
+    if (daily && evMap && G.schedMap && G.mapHops) for (const id of c.who) {
+      if (!STAFF.has(id) || id === 'snake') continue;
+      for (const t of [start - 1, start + len]) { const m = G.schedMap(s, id, t); if (m && G.mapHops(m, evMap) > 1) return false; }
+    }
     // 손님: 시작과 끝 무렵 모두 와 있고, 같은 맵이어야 한다
     const guests = c.who.filter(id => !STAFF.has(id));
     if (guests.length) {
@@ -81,7 +87,7 @@
       const c = EV[id][2], len = c.len || 30, cool = pass === 1 ? (c.cool || 7) : 3;
       if (L.last[id] && s.day - L.last[id] < cool) continue;
       const times = TIMES.filter(t => c.from === undefined || (t >= c.from && t <= c.to)).sort((a, b) => hash(s.day, id, a) - hash(s.day, id, b));
-      const t = times.find(t => list.filter(e => e.start < t + len && t < e.start + e.len).length < 2 && !busy(c.who, t, t + len) && okAt(s, c, t, len));
+      const t = times.find(t => list.filter(e => e.start < t + len && t < e.start + e.len).length < 2 && !busy(c.who, t, t + len) && okAt(s, c, t, len, true));
       if (t === undefined) continue;
       list.push({ k: 'e', id, start: t, len }); L.last[id] = s.day; n++;
     }
