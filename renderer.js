@@ -72,7 +72,7 @@ class WorldRenderer {
           const img = new Image();
           img.onload = () => { this.art[key]=img; this.cache.delete(key); resolve(true); };
           img.onerror = () => resolve(false);
-          img.src = 'assets/'+file+'?v=8';
+          img.src = 'assets/'+file+'?v=9';
         });
       };
       this.loadSheet = loadSheet;
