@@ -666,3 +666,5 @@
   & .fp-days button.today{background:var(--ink)}
   & .fp-days button{height:60px}
 }
+/* 아침 알림 「출하 대금」 동전: ¼d 글자가 동전 안에 들어가게 */
+#modal #modalContent .fp-morning .day-head i em{font:700 15px/1 var(--round);white-space:nowrap;letter-spacing:-.5px}

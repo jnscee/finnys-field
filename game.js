@@ -3194,8 +3194,11 @@
     {const G=window.GardenContent,seen=(S.content.guestCame||={});if(G?.GUESTS&&F.opened(S)){
       const came=Object.entries(G.GUESTS).filter(([id,g])=>!g.resident&&seen[id]!==S.day&&G.guestStay?.(id,S.day)?.k===0&&(!g.gate||g.gate(S))&&S.minutes>=g.hours[0]&&S.minutes<g.hours[1]&&G.whereNow?.(S,id));
       if(came.length){for(const [id] of came)seen[id]=S.day;
-        const names=came.map(([,g])=>g.name),first=came[0],hello=first[1].hello?.[(S.day+first[0].length)%first[1].hello.length]||'';
-        systemNotice('손님이 오셨습니다',names.join(' · '),`${came.length>1?first[1].name.split(' ').pop()+' ':''}「${hello}」 · ${G.whereNow(S,first[0]).split(' · ')[0]}`,'tab',7000);}}}
+        const names=came.map(([,g])=>g.name),first=came[0],pick=(id,g)=>g.hello?.[(S.day+id.length)%g.hello.length]||'';
+        // 저택과 뒤뜰에 있을 때는 스탠딩과 대사창으로 인사한다. 숲에 나가 있으면(전투 중일 수 있다) 위쪽 알림으로만.
+        const away=!!map().wild||['woods','camp','deepwoods','ruins','maze'].includes(S.mapId);
+        if(away||!came.some(([id,g])=>pick(id,g)))systemNotice('손님이 오셨습니다',names.join(' · '),`「${pick(...first)}」 · ${G.whereNow(S,first[0]).split(' · ')[0]}`,'tab',7000);
+        else showDialogue(first[0],came.filter(([id,g])=>pick(id,g)).map(([id,g])=>({speaker:id,text:pick(id,g)})),null,[],{sceneTitle:`손님이 오셨습니다 · ${G.whereNow(S,first[0]).split(' · ')[0]}`,ensemble:came.length>1});}}}
     const extra=window.GardenContent?.extraSpawns?.(S,S.mapId)||[];
     const fresh=extra.filter(e=>e.defender&&!S.defeated[`${S.mapId}:${e.id}`]&&!enemies.some(x=>x.id===e.id));
     if(!fresh.length)return;
