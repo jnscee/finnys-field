@@ -1292,7 +1292,7 @@
       if(c.menu){
         const showMenu=()=>{
           const back=c.fitting ? parentMenu : ()=>openGuest(id,true);
-          showDialogue(id,c.prompt,null,[...c.menu.map(item=>wrap(item,showMenu)),{text:'뒤로가기',run:back}]);
+          showDialogue(id,c.prompt,null,[...c.menu.map(item=>wrap(c.stay?{...item,stay:true}:item,showMenu)),{text:'뒤로가기',run:back}]);
           presentChoices();
         };
         showMenu();
@@ -1302,7 +1302,7 @@
       if(!r.ok){toast(r.text,'error');openGuest(id,true);return;}
       if(r.choices?.length){   // 질문 뒤에 대답을 고른다(이야기 나누기 · 물어보기)
         if(r.text)toast(r.text,'good');updateHUD(true);
-        showDialogue(id,r.lines,null,[...r.choices.map(x=>wrap({text:x.title,start:x.start},parentMenu)),...(c.back?[{text:'뒤로가기',run:()=>openGuest(id,true)}]:[])]);
+        showDialogue(id,r.lines,null,[...r.choices.map(x=>wrap({text:x.title,start:x.start,stay:c.stay},parentMenu)),...(c.back?[{text:'뒤로가기',run:()=>openGuest(id,true)}]:[])]);
         return;
       }
       updateHUD(true);miniDirty=true;sfx(r.short?'error':'quest');
@@ -1310,7 +1310,7 @@
         showDialogue(id,r.lines,()=>{focusWorld();if(r.text)toast(r.text);},[],{sceneTitle:r.sceneTitle});
         return;
       }
-      showDialogue(id,r.lines,()=>{if(r.accepted){focusWorld();systemNotice('의뢰를 받았습니다',r.accepted[0],r.accepted[1]);return;}if(r.text)toast(r.text,r.short?'error':'good');if(r.ending)window.GardenContent.playEnding(S);else openGuest(id,true);},[],{sceneTitle:r.sceneTitle});
+      showDialogue(id,r.lines,()=>{if(r.accepted){focusWorld();systemNotice('의뢰를 받았습니다',r.accepted[0],r.accepted[1]);return;}if(r.text)toast(r.text,r.short?'error':'good');if(r.ending)window.GardenContent.playEnding(S);else if(c.stay&&parentMenu)parentMenu();else openGuest(id,true);},[],{sceneTitle:r.sceneTitle});   // 물어보기는 답을 들은 뒤 다시 물어보기 목록으로
     }});
     // 방문객도 첫 메뉴는 이야기 나누기 / 의뢰 / 대화 마치기 세 가지.
     const talk=g.choices.find(c=>c.text==='이야기 나누기'),end=g.choices.find(c=>c.end),tasks=g.choices.filter(c=>c!==talk&&c!==end),top=[];
@@ -1321,7 +1321,7 @@
       top.push({text:invite.title,start:invite.start,invite:true});
     }
     const ask=window.GardenContent.guestAskMenu?.(S,id);if(ask)top.push(ask);   // 손님에게도 물어보기
-    const now=window.GardenContent.guestNow?.(S,id);if(now)tasks.unshift(now);   // 지금 뭐 하고 있어요?
+    const now=window.GardenContent.guestNow?.(S,id);if(now)top.push(now);   // 지금 뭐 하고 있어요?(의뢰가 아니므로 첫 메뉴에 둔다)
     if(tasks.length)top.push({text:'의뢰',prompt:last,menu:tasks,count:taskCount(tasks),ready:tasks.some(c=>c.ready),fresh:tasks.some(c=>c.fresh)});
     top.push({text:'선물하기',gift:true});
     if(end)top.push(end);
@@ -1404,6 +1404,7 @@
     // 첫 메뉴는 세 가지로 줄인다: 이야기 나누기 / 의뢰(나머지 전부) / 대화 마치기.
     const hello=window.Household.hello(S,npc),talk=choices.find(c=>c.text==='이야기 나누기'),direct=choices.filter(c=>['씨앗과 물품','요리하기','저택 기여'].includes(c.text)),social=choices.filter(c=>c.social),events=choices.filter(c=>c.event),tasks=choices.filter(c=>c!==talk&&!direct.includes(c)&&!c.social&&!c.event),top=[...events];   // 이야기 이벤트(낚싯대 빌리기 같은 것)는 첫 메뉴에 바로 보인다
     if(talk)top.push(talk);
+    { const nowAt=tasks.findIndex(c=>/^지금 뭐 하고/.test(c.text));if(nowAt>=0)top.push(...tasks.splice(nowAt,1)); }   // 「지금 뭐 하고 있어요?」는 의뢰가 아니므로 첫 메뉴에 둔다
     if(social.length)top.push({text:'함께하기',run:()=>{showDialogue(npc,hello,null,[...social,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
     top.push({text:'선물하기',run:()=>openGiftPicker(npc)});
@@ -3234,7 +3235,7 @@
     tanaka:['호호호…… 아이고 허리야.','호호호. 젊은이는 힘이 넘치는군요.','호호호. 하마터면 차를 쏟을 뻔했군요.'],
     ciel:['……피니안. 지금 뭐 한 거야?','아파! 당주를 치는 정원사가 어디 있어!','세바스찬! ……아니, 됐어.'],
     snake:['스네이크도 아프니까 살살 해, 라고 에밀리가 말했어.','왜 때려, 라고 오스카가 물었어.','물어 버릴 거야. 농담이야, 라고 키츠가 말했어.'],
-    lizzy:['꺄! 피니, 왜 때려!','리본이 풀렸잖아!'],frances:['……좋은 주먹이다. 다시 해 보겠나?','자세가 틀렸다. 다시.'],
+    lizzy:['꺄! 피니, 왜 때려!','리본이 풀렸잖아!'],frances:['……좋은 주먹이군. 다시 해 보겠나?','자세가 틀렸어. 다시.'],
     soma:['아야! 왜 때려, 피니!','아그니! 피니가 때렸어!'],agni:['소마 님이 아니라 다행입니다.','좋은 힘입니다, 피니안 님.'],
     phipps:['……소년. 방금 그건 못 본 걸로 하지.','소매가 터졌다. ……꿰매 주지.'],grey:['오, 한판 하자는 거냐고~?','아프잖아~! 백작한테 이를 거야.'],
     nina:['어머! 옷에 주름 가잖아!','정원사 소년! 이건 실크라고!'],lau:['아야. ……방금 뭐였지?','이런, 손이 맵군.']
@@ -3510,7 +3511,8 @@
   }
   // 머리 위 표시: 보고·납품할 수 있으면 "!", 새 의뢰나 이벤트가 있으면 "?".
   const REPEAT=/지금 뭐 하고|저녁|함께 시간|동행|물어보기|시식/;
-  const taskCount=tasks=>tasks.filter(c=>!REPEAT.test(c.text||c.title||'')).length;
+  // 의뢰 칸의 숫자: 지금 할 수 있는 것만 센다(새로 맡을 부탁 · 보고·전달할 수 있는 일 · 새 이야기). 이미 맡아 진행 중인 일은 세지 않는다.
+  const taskCount=tasks=>tasks.filter(c=>!REPEAT.test(c.text||'')&&(c.ready||c.fresh||/^부탁 듣기|^일화 ·|· 맡기$/.test(c.text||''))).length;
   let markAt=0;const markCache={};
   function npcMark(id){
     const G=window.GardenContent,H=window.Household,inv=k=>S.inventory[k]||0,enough=w=>Object.entries(w||{}).every(([k,n])=>inv(k)>=n);

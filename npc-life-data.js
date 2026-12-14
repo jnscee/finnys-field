@@ -249,7 +249,7 @@
       ['떨어진 케이크를 수습한다', { meyrin: 2 }, [['meyrin', '[놀람] 피니, 그걸 드시면 안 됩니다요! 바닥에 떨어진 겁니다요!'], ['ciel', '……벌써 반 먹었어.']]]
     ] }],
     ['frances_inspect', '후작부인의 점검', { at: 'anchor:frances', who: ['frances', 'sebastian'], act: { frances: 'window', sebastian: 'carry' }, guests: ['frances'], cool: 12 }, [
-      ['frances', '세바스찬, 저 화단 모서리. 각도가 2도 틀어졌다.'],
+      ['frances', '세바스찬, 저 화단 모서리. 각도가 2도 틀어졌군.'],
       ['sebastian', '어제 정원사가 손을 본 자리입니다.'],
       ['frances', '그리고 저 하녀의 앞치마 끈. 그리고 저 요리사의 머리. 왜 폭발해 있지?'],
       ['sebastian', '아침에 오븐이 폭발했습니다.'],
@@ -501,9 +501,9 @@
       ['lizzy', '그건 시엘이 너무 빨리 돌아서 그래!']
     ]],
     ['ciel_frances_posture', '고모님의 자세 검사', { at: 'anchor:frances', who: ['frances', 'ciel', 'sebastian'], act: { frances: 'sit', ciel: 'sit', sebastian: 'carry' }, guests: ['frances'], cool: 8 }, [
-      ['frances', '시엘. 등이 굽었다. 서류만 들여다보니 그렇지.'],
+      ['frances', '시엘. 등이 굽었어. 서류만 들여다보니 그렇지.'],
       ['ciel', '고모님, 오늘은 일이 많았을 뿐입니다.'],
-      ['frances', '핑계다. 집사, 저 아이 책상 높이를 다시 재도록.'],
+      ['frances', '핑계야. 집사, 저 아이 책상 높이를 다시 재도록.'],
       ['sebastian', '이미 재 두었습니다, 후작부인. 높이에는 문제가 없습니다.'],
       ['frances', '그럼 문제는 앉는 사람이로군. 내일 아침 검술 연습에 나와라, 시엘.'],
       ['ciel', '……알겠습니다, 고모님.']
@@ -710,11 +710,11 @@
       ['lizzy', '그럼 둘이 같이 해! 그게 제일 귀엽잖아!']
     ]],
     ['frances_bard_kitchen', '후작부인의 주방 검사', { at: 'anchor:frances', who: ['frances', 'bard'], act: { frances: 'sit', bard: 'cook' }, guests: ['frances'], cool: 9 }, [
-      ['frances', '요리사. 냄비가 기울어져 있다. 바로 세워라.'],
+      ['frances', '요리사. 냄비가 기울었잖나. 바로 세워라.'],
       ['bard', '이건 일부러 기울인 거야. 불이 고르게 닿게.'],
-      ['frances', '……그런 요령이 있었나. 핑계라면 용서하지 않는다.'],
+      ['frances', '……그런 요령이 있었나. 핑계라면 용서 안 한다.'],
       ['bard', '진짜야. 군대에서 배운 거거든.'],
-      ['frances', '좋다. 군대식이라면 믿겠다. 냄비는 그대로 둬라.']
+      ['frances', '좋아. 군대식이라면 믿지. 냄비는 그대로 둬라.']
     ]],
     ['phipps_meyrin_mend', '핍스의 바느질', { at: 'anchor:phipps', who: ['phipps', 'meyrin'], act: { phipps: 'sit', meyrin: 'sit' }, guests: ['phipps'], cool: 9 }, [
       ['meyrin', '핍스 님, 앞치마 끈이 또 끊어졌습니다요…….'],
