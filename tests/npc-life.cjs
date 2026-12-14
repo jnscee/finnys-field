@@ -288,6 +288,7 @@ voiceTest('같은 시각의 다른 저장 슬롯으로 전환하면 의상, 자�
     for (const slot of [1, 2, 1]) {
       S = F.loadSlot(slot);
       G.applyOutfit(S);
+      G.schedule(S);   // 일과가 사람을 이벤트 자리에 옮겨 놓은 뒤에만 그 자리의 동작을 쓴다
       const action = N.actNow('ciel');
       assert.equal(action, slot === 1 ? 'sit' : 'read', '슬롯 ' + slot);
       assert.equal(G.outfitSheet('ciel',action), slot === 1 ? 'life-ciel-winter-cape-sit' : 'life-ciel-summer-sailor-read');

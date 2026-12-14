@@ -335,13 +335,15 @@
     return hit && D.ACTS[hit[1]] ? hit[1] : '';
   }
   // 지금 이 인물이 이벤트 자리에서 하고 있는 생활 동작(손님 포함). 렌더러가 생활 동작 그림을 고를 때 쓴다.
+  // 그 사람이 지금 이벤트 자리에 와 있는가(일과가 옮겨 놓은 자리 기준). npc-walk.js가 문 앞에 붙잡아 둔 동안에는 아니다.
+  const atSlot = (id, p) => { const [m, o] = findObj(id), q = p?.who?.[id]; return !!o && !!q && m === p.map && Math.hypot(o.x - q.x, o.y - q.y) < .6; };
   let actMemo = { key: '', map: {}, lift: {} };
   function actNow(id) {
     const s = window.GardenScene?.state?.(); if (!s?.content?.npcLife) return '';
     const key = s.day + ':' + Math.floor(num(s.minutes));
     if (actMemo.state !== s || actMemo.plan !== s.content.npcLife.plan || actMemo.key !== key) {
       const m = {}, lift = {};
-      try { for (const e of activeAt(s, s.minutes)) { const c = condOf(e), p = place(s, e); for (const w of c.who) { if (c.act?.[w]) m[w] = actFor(c, w, p?.who?.[w]); if (p?.who?.[w]?.seat && m[w] === 'sit') lift[w] = p.who[w].lift || SEAT_LIFT; } } } catch (_) {}
+      try { for (const e of activeAt(s, s.minutes)) { const c = condOf(e), p = place(s, e); for (const w of c.who) { if (STAFF.has(w) && !atSlot(w, p)) continue;   /* 아직 그 자리에 오지 않았으면(다른 층·가는 길) 앉거나 일하는 그림을 쓰지 않는다 */ if (c.act?.[w]) m[w] = actFor(c, w, p?.who?.[w]); if (p?.who?.[w]?.seat && m[w] === 'sit') lift[w] = p.who[w].lift || SEAT_LIFT; } } } catch (_) {}
       actMemo = { key, state: s, plan: s.content.npcLife.plan, map: m, lift };
     }
     if (actMemo.map[id]) return actMemo.map[id];

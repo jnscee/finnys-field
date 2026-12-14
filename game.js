@@ -2882,7 +2882,8 @@
       if(score<bestScore){best=o;bestDistance=dist;bestScore=score;}
     };
     const inReach=(o,dist)=>!!cursor||dist<=34||((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)/(dist||1)>=-.1;
-    for(const n of npcs){if(n.arrival?.departing)continue;const dist=distance(S.player,n);if(dist<87&&inReach(n,dist)&&interiorInteractionPath(n))consider(n,dist);}
+    for(const n of npcs){const dist=distance(S.player,n);   // 막 도착했거나 떠나는 길인 손님에게도 말을 걸 수 있다
+     if(dist<87&&inReach(n,dist)&&interiorInteractionPath(n))consider(n,dist);}
     // Objects added at runtime (ranch doors, wandering animals) are read fresh because they move or appear after the cache.
     for(const o of map().objects){
       if(!o.live || (o.act?.[0]==='forage' && S.content?.foraged?.[o.act[1]]===S.day))continue;
