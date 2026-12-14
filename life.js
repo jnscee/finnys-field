@@ -330,7 +330,7 @@
   const bundleDone = s => Object.keys(ensure(s).bundles.done).length;
   function bundlesTab(s, icon) {
     const c = ensure(s).bundles;
-    return `<div class="notice">저택 곳곳을 채울 물품을 모아 세바스찬에게 납품합니다. 목록 하나를 다 채우면 그 자리가 정돈되고 보상을 받습니다. 완료 ${bundleDone(s)} / ${BUNDLES.length}<br><small>일곱 목록을 모두 채우면 팬텀하이브 정원 인증패를 받습니다.</small></div>` +
+    return `<div class="notice">완료 ${bundleDone(s)} / ${BUNDLES.length}</div>` +
       BUNDLES.map(([id, name, place, need, reward]) => {
         const done = !!c.done[id], got = c.given[id] || {};
         const rows = Object.entries(need).map(([item, n]) => got[item] ? `<span class="bundle-item given">${icon(item)} ${I[item].name} ${n}개 ✓</span>`
@@ -440,7 +440,7 @@
     }).join('');
     const shop = Object.entries(DECO).filter(([id, d]) => d[2] && !c.owned[id]).map(([id, d]) => `<button class="small-btn" data-content="decor:buy:${id}" ${s.gold >= d[2] ? '' : 'disabled'}>${d[1]} ${d[0]} · ${coin(d[2])}</button>`).join('');
     const locked = Object.entries(DECO).filter(([id, d]) => !d[2] && !c.owned[id]).map(([, d]) => `${d[0]}(${d[4]})`).join(', ');
-    return `<div class="notice">피니안의 방 다섯 곳과 정원 세 곳에 장식을 놓습니다. 놓은 장식은 그 자리에 보이고, 연간 감사 점수에도 들어갑니다. 현재 예산 ${coin(s.gold)}</div>${slots}
+    return `<div class="notice">현재 예산 ${coin(s.gold)}</div>${slots}
       ${shop ? `<h3 class="book-heading">세바스찬에게 주문하기</h3><div class="bundle-row">${shop}</div>` : ''}${locked ? `<p class="progress-copy">아직 없는 장식 · ${locked}</p>` : ''}`;
   }
   function decorAct(s, a, b, d) {

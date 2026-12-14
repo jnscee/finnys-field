@@ -567,9 +567,9 @@
         }
         return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag ${here ? 'complete' : ''}">${here ? (x.who?.length ? WHO[x.who[0]] + josaW(x.who[0]) + ' 있는 곳에서 열림' : MAPS[[].concat(x.map)[0]] + '에서 열림') : '준비 중'}</span></div><p>${esc(x.hint)}</p></article>`;
       }).join('');
-      return `<section class="tale-arc"><div class="notice"><h3>${name} <small>${done} / ${list.length}</small></h3><p>${blurb}</p></div>${cards}</section>`;
+      return `<section class="tale-arc"><div class="notice"><h3>${name} <small>${done} / ${list.length}</small></h3></div>${cards}</section>`;
     }).join('');
-    return `<section class="story-journal"><div class="notice"><h3>피니의 수첩</h3><p>조건을 채우고 해당 장소에 가면 이야기가 열립니다. 같은 날 여러 편을 볼 수 있습니다.</p><strong>적은 일 ${total} / ${visible.length}</strong></div>${arcs}</section>`;
+    return `<section class="story-journal"><div class="notice"><h3>피니의 수첩</h3><strong>적은 일 ${total} / ${visible.length}</strong></div>${arcs}</section>`;
   }
 
   G.extend({

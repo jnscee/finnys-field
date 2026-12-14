@@ -673,7 +673,7 @@
       return `<div class="list-card"><div class="row"><h3>${known ? g.name : '？？？'} <small>${known ? g.role : ''}</small></h3><span class="tag">${g.resident ? '저택에 삶' : visitDays(g)}${id === 'lizzy' ? ' · 숙박' : ''}</span></div>
         ${known ? `${window.heartRow ? window.heartRow(st.rel) : ''}<small class="progress-copy">선물 취향: ${G.tasteLine?.(s, id) || ''}</small>` : '<small class="progress-copy">아직 만나지 않았습니다.</small>'}</div>`; }).join('');
     const keeps = Object.keys(c.owned).filter(k => G.DECO[k]).map(k => `<span class="keepsake">${G.ART[k] && icon ? icon(k) : ''}${G.DECO[k][0]}</span>`).join(' ');
-    return `<div class="notice">1장 ‘흰 열매의 쓰임새’에서 이어지는 이야기입니다. ${sg.ended ? `<b>엔딩을 보았습니다 (${sg.ended}일째).</b> <button class="small-btn" data-content="saga:ending">엔딩 다시 보기</button>` : '백딸기가 상회를 거쳐 여왕 폐하의 식탁에 오르기까지.'}</div>
+    return `${sg.ended ? `<div class="notice"><b>엔딩을 보았습니다 (${sg.ended}일째).</b> <button class="small-btn" data-content="saga:ending">엔딩 다시 보기</button></div>` : ''}
       ${chapters}<h3 class="book-heading">스네이크와 방문객</h3>${people}${keeps ? `<h3 class="book-heading">받은 기념품</h3><div class="list-card"><p>${keeps}</p></div>` : ''}`;
   }
 

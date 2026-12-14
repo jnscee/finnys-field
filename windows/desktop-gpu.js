@@ -5,8 +5,8 @@
   if(!installed && new URLSearchParams(location.search).get('preview')!=='windows')return;
   window.FinnyDesktop=true;
   if(!installed){
-    const link=document.getElementById('pcPreview');
-    link.href='./';link.textContent='기본 웹판으로';
+    const link=document.getElementById('pcDownload');
+    if(link){link.href='./';link.removeAttribute('download');link.textContent='기본 웹판으로';}
     document.title+=' · Windows판 미리보기';
   }
   const Base = window.WorldRenderer;

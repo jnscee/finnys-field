@@ -200,7 +200,7 @@
       const action = done ? `<button data-story-replay="${chapter.id}">기록 다시 보기</button>` : unlocked ? `<button data-story-open="${chapter.id}" ${here ? '' : 'disabled'}>${here ? '이어서 보기' : esc(chapter.location) + '에서 이어 보기'}</button>` : '';
       return `<article class="list-card story-chapter ${done ? 'completed' : ''}"><div class="row"><h3>${index + 1}장 · ${esc(chapter.title)}</h3><span class="tag ${done ? 'complete' : ''}">${status}</span></div>${details}<div class="story-duties">${duties}</div>${action}</article>`;
     }).join('');
-    return `<section class="story-journal"><div class="notice"><h3>${TITLE}</h3><p>희귀 작물의 첫 시험품을 준비합니다. 필요한 일을 마치고 각 장소에서 이야기를 이어 보세요.</p><strong>이야기 ${completed} / ${chapters.length}</strong><div class="journal-meter"><i style="width:${100 * completed / chapters.length}%"></i></div><small>같은 날 여러 장을 볼 수 있습니다. ‘이어서 보기’로 직접 진행하거나 읽은 기록을 다시 볼 수 있습니다.</small></div>${cards}</section>`;
+    return `<section class="story-journal"><div class="notice"><h3>${TITLE}</h3><strong>이야기 ${completed} / ${chapters.length}</strong><div class="journal-meter"><i style="width:${100 * completed / chapters.length}%"></i></div></div>${cards}</section>`;
   }
 
   window.GardenStory = { init, normalize, poll, start, finish, defer, get, journal, TITLE };

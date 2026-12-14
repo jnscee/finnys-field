@@ -6,7 +6,7 @@ on:
       - '.github/workflows/windows-install.yml'
       - 'windows/**'
 permissions:
-  contents: read
+  contents: write
 jobs:
   installer:
     runs-on: windows-latest
@@ -50,3 +50,13 @@ jobs:
           name: FinnysField-Windows-x64
           path: FinnysField-Windows-x64-Setup.exe
           compression-level: 0
+      - name: Publish the download link (main only)
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view windows -R $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE) { gh release create windows -R $env:GITHUB_REPOSITORY --title 'Windows판' --notes '놀러와요 피니의 밭 Windows 설치 파일입니다. 설치한 뒤에는 게임이 스스로 새 버전을 받습니다.' --latest }
+          gh release upload windows FinnysField-Windows-x64-Setup.exe --clobber -R $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

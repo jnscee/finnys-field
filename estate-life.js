@@ -90,7 +90,7 @@
         <header>${icon(p.pic)}<h3>${p.name}</h3><strong>${done?'✓ 설치 완료':coin(p.price)}</strong></header>
         <p>${perks[id]}</p><footer>${done?controls(id):costs(p.cost)+btn(id,label,build)}</footer></section>`;
     }).join('')}</div>
-    ${here&&(s.visited?.hall3||s.mapId==='hall3')?`<div class="fp-retire">${btn('bed','내 방에서 쉬기',true)}</div>`:''}</div>`;
+</div>`;
   }
   window.EstateLife={collect,pantryReady,act,notice,overview};
 })();
