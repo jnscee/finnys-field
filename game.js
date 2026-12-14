@@ -3052,7 +3052,17 @@
     if(/stairs/i.test(p.id||''))stairSound();   // 계단을 오르내릴 때 계단 소리
     switchMap(p.to,p.spawn);
   }
+  // 손에 든 물건(걷는 그림에 함께 그린다): 4번 칸은 든 무기, 1~3번 칸은 도구, 퀵슬롯은 그림이 있는 도구만.
+  const HELD_TOOLS=new Set(['fishing_rod','milk_pail','shears','animal_brush','animal_medicine']);
+  function heldId(){
+    const info=slotInfo(selectedSlot);if(!info||info.empty)return null;
+    if(info.id==='hand')return window.GardenContent?.weaponId?.(S)||null;
+    if(info.id==='hoe'||info.id==='water')return info.id;
+    if(info.item&&HELD_TOOLS.has(info.item))return info.item;
+    return selectedSlot===2&&info.item&&F.ITEMS[info.item]?.type==='seed'?'seed':null;
+  }
   function update(dt,time){
+    S.player.held=heldId();
     if(cutscene&&started&&!dialogue&&!modalType){openingStep(dt);return;}
     if(paused())return;cooldown=Math.max(0,cooldown-dt);dodgeCooldown=Math.max(0,dodgeCooldown-dt);heavyCooldown=Math.max(0,heavyCooldown-dt);dodgeTime=Math.max(0,dodgeTime-dt);invincible=Math.max(0,invincible-dt);actionCooldown=Math.max(0,actionCooldown-dt);interactionCooldown=Math.max(0,interactionCooldown-dt);S.player.attackT=Math.max(0,(S.player.attackT||0)-dt);S.player.invincible=invincible;
     const input=movementInput();let dx=input.x,dy=input.y;if(dodgeTime<=0)faceMovement(input);

@@ -32,7 +32,10 @@
   function shadow(c, x, y, rx = 18, ry = 8) { ellipse(c, x, y + 3, rx, ry, window.FinnyDesktop?'#1b302c42':'#1b28325a'); }
   function roundRect(c, x, y, w, h, r, fill, stroke) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } }
 
-  class WorldRenderer {
+  const HELD_ITEMS={"w_rake":[0,0,90,197,45,157],"w_club":[92,0,54,201,26,160],"w_spade":[148,0,60,202,30,162],"w_pestle":[210,0,69,186,34,149],"w_cane":[281,0,40,202,19,161],"w_shears":[323,0,38,202,19,161],"w_scythe":[363,0,95,196,10,157],"hoe":[460,0,74,207,10,166],"water":[536,0,141,104,40,6],"fishing_rod":[679,0,41,210,18,168],"seed":[722,0,99,98,48,5],"milk_pail":[823,0,114,144,56,8],"shears":[939,0,56,146,27,116],"animal_brush":[0,212,137,95,68,5],"animal_medicine":[139,212,80,127,40,7]};
+const HELD_SHORT=new Set(['water','seed','milk_pail','animal_brush','animal_medicine']);
+const HOLD_FIST=[[[111,141],[109,138],[110,138],[110,137]],[[93,153],[96,151],[93,153],[93,153]],[[91,122],[93,122],[91,122],[87,123]],[[153,129],[154,129],[154,129],[155,129]]];
+class WorldRenderer {
     constructor(canvas, model, options = {}) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d', { alpha: false });
@@ -470,6 +473,19 @@
       c.fillStyle=ready?'#6b3d06':'#1f5a3a';c.font='18px "Garden Round","Noto Sans KR",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(mark,0,-2);
       c.restore();
     }
+    // 주먹 위치(walk-finnian-hold.webp, 256칸 기준)와 물건 도트(held-items.webp)를 맞춰 그린다.
+    heldItem(c,id,dir,col,x,y,sc,time,p){
+      const m=HELD_ITEMS[id];if(!m)return;
+      if(!this.heldImg){this.heldImg=new Image();this.heldImg.src='assets/held-items.webp?v=1';}
+      const im=this.heldImg;if(!im.complete||!im.naturalWidth)return;
+      const f=HOLD_FIST[dir][col],fx=x+(f[0]-128)*sc,fy=y+(f[1]-241)*sc;
+      const short=HELD_SHORT.has(id),k=short?.19:.21;
+      const sway=p.moving?Math.sin((p.walkTime||0)/165*Math.PI)*.08:Math.sin(time*.002)*.02;
+      let rot=short?sway*.6:[-.28,.22,-.62,.62][dir]+sway,flip=dir===2&&short;   // 옆을 볼 때는 물건 머리가 가는 쪽으로 기운다
+      if(dir===3&&!short)flip=true;   // 오른쪽을 볼 때는 좌우를 뒤집어 날이 앞을 보게
+      c.save();c.translate(fx,fy);c.rotate(rot);if(flip)c.scale(-1,1);c.imageSmoothingEnabled=true;
+      c.drawImage(im,m[0],m[1],m[2],m[3],-m[4]*k,-m[5]*k,m[2]*k,m[3]*k);c.restore();
+    }
     illustratedActor(c,p,time,state) {
       const id=(p.id||'').toLowerCase(),isPlayer=p.type==='player'||id==='finnian';
       const bases={down:0,up:2,left:4,right:6};
@@ -585,7 +601,14 @@
         c.save();
         if(p.invincible>0&&Math.sin(time*.035)>0)c.globalAlpha=.48;
         const thrust=isPlayer&&p.actionKind==='punch'&&p.attackT>0&&!calm?Math.sin(p.attackT*Math.PI/.4)*7:0;
-        this.anchoredPose(c,walkKey,4,4,dir*4+col,p.x+side*thrust,p.y+(dir===0?thrust:dir===1?-thrust:0),h/224,128,241);
+        // 손에 든 물건: 물건 쥐고 걷는 시트(walk-finnian-hold.webp) + 주먹 위치에 물건 도트(held-items.webp)
+        const hold=isPlayer&&p.held&&HELD_ITEMS[p.held]&&!(p.actionKind==='punch'&&p.attackT>0);
+        if(hold&&!this.artLoads.walk_finnian_hold)this.loadSheet(['walk_finnian_hold','walk-finnian-hold.webp']);
+        const useHold=hold&&this.art.walk_finnian_hold;
+        const px=p.x+side*thrust,py=p.y+(dir===0?thrust:dir===1?-thrust:0);
+        if(useHold&&dir===1)this.heldItem(c,p.held,dir,col,px,py,h/224,time,p);   // 뒷모습: 물건이 몸 뒤에
+        this.anchoredPose(c,useHold?'walk_finnian_hold':walkKey,4,4,dir*4+col,px,py,h/224,128,241);
+        if(useHold&&dir!==1)this.heldItem(c,p.held,dir,col,px,py,h/224,time,p);
         c.restore();
         if(!isPlayer&&this.interactionTarget?.kind==='npc'&&this.interactionTarget.id===p.id)this.label(c,p.x,p.y-h-20,'X · '+(p.name||p.label||this.model.NPC_NAMES[id]),'#fff0c7');
         if(!isPlayer&&p.mark)this.questMark(c,p.x,p.y-h-(this.interactionTarget?.id===p.id?52:26),p.mark,time);
