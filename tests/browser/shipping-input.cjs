@@ -147,7 +147,7 @@ async function desktop(browser) {
   assert.equal(paid.gold,before.gold+due);
   assert.equal(paid.earned,before.earned+due);
   assert.deepEqual(paid.shipping,{});
-  assert.equal(await page.locator('.dawn-tiles .gold b').textContent(),'+'+money);
+  assert.equal(await page.locator('.fp-results .paid b').textContent(),money);
   const next = await page.evaluate(() => {
     const F = FarmModel, s = F.loadSlot('auto'), first = s.gold;
     const r = F.sleep(s);

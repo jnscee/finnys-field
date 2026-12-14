@@ -248,11 +248,24 @@
 }
 /* 정원 일지와 편지 */
 #modal #modalContent .fp-log{
+  display:grid;grid-template-columns:minmax(184px,23%) minmax(0,1fr);gap:22px;align-items:start;
+  & nav{display:grid;gap:6px;position:sticky;top:50px}
+  & nav h3{padding:7px 5px}
+  & .fp-dates{display:grid;gap:6px;overflow-y:auto;scrollbar-width:thin;max-height:min(34vh,316px)}
+  & nav button:not(.small-btn){justify-content:space-between;padding:12px 14px;background:#f0e8d5}
+  & nav button[aria-pressed=true]{color:white;background:#326750}
+  & nav button[aria-pressed=true] small{color:#ffecb0}
+  & section{--wash:#dfedd2;--edge:#87ac68;margin-bottom:12px}
+  & section[data-season="1"]{--wash:#dcefed;--edge:#609b94}
+  & section[data-season="2"]{--wash:#fae5ca;--edge:#d98946}
+  & section[data-season="3"]{--wash:#e4ecf5;--edge:#809dc0}
+  & header{display:flex;gap:10px;align-items:center;padding:9px 14px;background:var(--wash);border-radius:6px 14px 14px 6px;border-left:5px solid var(--edge)}
+  & header b{font:400 13px/1.4 var(--round);background:var(--pine);color:white;border-radius:12px;padding:2px 10px}
+  & header small{margin-left:auto;color:var(--ink);font-size:15px}
   & ol{padding:0;list-style:none;margin:0}
-  & li{--writing:#315e4d;--light:#dfead1;--pen:var(--finny-hand);display:grid;grid-template-columns:85px 1fr;gap:18px;align-items:start;padding:14px 4px;border-top:1px dashed #d8cda9}
-  & li.butler-note{--writing:#344f72;--light:#e0e9f1;--pen:var(--butler-hand)}
-  & time{border-radius:14px;background:var(--light);color:var(--writing);text-align:center;font-size:23px;padding:9px 0}
-  & time small{display:block;color:inherit}
+  & li{--writing:#315e4d;--pen:var(--finny-hand);padding:14px 6px;overflow-wrap:anywhere}
+  & li+li{border-top:1px dashed #d8cda9}
+  & li.butler-note{--writing:#344f72;--pen:var(--butler-hand)}
   & li h3{font:400 26px/1.28 var(--pen);color:var(--writing);width:fit-content;background:linear-gradient(transparent 65%,#ffe392 65% 93%,transparent 93%)}
   & li p{font:400 22px/34px var(--pen);margin:6px 0 0;color:#393a30;background:repeating-linear-gradient(transparent 0 33px,#e0dbc5 33px 34px)}
   & li.butler-note p{color:var(--writing)}
@@ -345,8 +358,13 @@
     & .fp-mail article{padding:14px}
     &.fp-mail nav{max-height:170px}
     &.fp-mail article{padding:14px}
-    &.fp-log li{grid-template-columns:58px 1fr;gap:9px;padding:9px 0}
-    &.fp-log time{font-size:18px}
+    &.fp-log{grid-template-columns:minmax(0,1fr);gap:12px}
+    &.fp-log nav{position:static;display:flex;align-items:start}
+    &.fp-log nav h3{display:none}
+    &.fp-log .fp-dates{display:flex;overflow:auto;padding-bottom:4px}
+    &.fp-log nav button:not(.small-btn){flex:none;flex-direction:column;padding:6px 10px;gap:2px;font-size:14px}
+    &.fp-log header{padding:7px 10px}
+    &.fp-log li{padding:9px 0}
     &.fp-log li p{font-size:19px}
     & .fp-cover{padding:11px;background-position:40% 50%}
     & .fp-cover>div{width:45%}

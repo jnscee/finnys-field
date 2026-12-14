@@ -2062,15 +2062,42 @@
   function journalEntry(j){
     const fromButler=j.author==='세바스찬'||(!j.author&&/^피니[,，]/.test(j.text)&&
       Object.values(F.QUESTS).some(q=>q.name===j.title&&q.giver==='세바스찬'));
-    const d=F.getSeason({day:+j.day||1});
-    return `<li class="${fromButler?'butler-note':'garden-note'}"><time><small>${d.year}년 ${d.name}</small>${d.day}일</time>
+    return `<li class="${fromButler?'butler-note':'garden-note'}">
       <div><h3>${esc(j.title)}</h3><p>${esc(j.text)}</p>${fromButler?'<span class="note-signature">세바스찬</span>':''}</div></li>`;
+  }
+  function journalByDay(){
+    if(!S.journal.length)return '<div class="fp"><div class="fp-empty">아직 남긴 기록이 없습니다.</div></div>';
+    // 연도와 계절이 달라도 날짜가 섞이지 않게 누적 일수를 키로 쓴다. 같은 날에는 원래 순서를 유지한다.
+    const groups=new Map();
+    for(const entry of S.journal){
+      const day=Math.max(1,Math.floor(entry.day)||1);
+      if(!groups.has(day))groups.set(day,[]);
+      groups.get(day).push(entry);
+    }
+    const dates=[...groups.keys()].sort((a,b)=>b-a).map(day=>{
+      const {year,name,day:n,index}=F.getSeason({day});
+      return {day,label:`${year}년 ${name} ${n}일`,index,entries:groups.get(day)};
+    });
+    return `<div class="fp fp-log" data-folio>
+      <nav aria-label="기록 날짜">
+        <h3>${window.msIcon('menu_book')}정원 일지</h3>
+        <button data-leaf-tab="*" aria-pressed="true">전체 기록 <small>${S.journal.length}건</small></button>
+        <div class="fp-dates">${dates.map(({day,label,entries})=>
+          `<button data-leaf-tab="${day}" aria-pressed="false">${label}<small>${entries.length}건</small></button>`).join('')}</div>
+      </nav>
+      <div>${dates.map(({day,label,index,entries})=>
+        `<section data-leaf-body="${day}" data-season="${index}" aria-label="${label}">
+          <header><h3>${label}</h3>${day===S.day?'<b>오늘</b>':''}<small>${entries.length}건</small></header>
+          <ol>${entries.map(journalEntry).join('')}</ol>
+        </section>`).join('')}</div>
+    </div>`;
   }
   function selectLeaf(folio,key){
     const tabs=[...folio.querySelectorAll('[data-leaf-tab]')];
     if(!tabs.some(t=>t.dataset.leafTab===key))return;
     for(const t of tabs)t.setAttribute('aria-pressed',String(t.dataset.leafTab===key));
-    for(const body of folio.querySelectorAll('[data-leaf-body]'))body.hidden=body.dataset.leafBody!==key;
+    for(const body of folio.querySelectorAll('[data-leaf-body]'))body.hidden=key!=='*'&&body.dataset.leafBody!==key;
+    if(folio.classList.contains('fp-log'))$('modalContent').scrollTop=0;
   }
   function openEstate(){
     modalTab='';delete $('modal').dataset.jtab;
@@ -2087,11 +2114,7 @@
     if(['calendar','book','ranch','bundles','saga','mail','feats','tale'].includes(tab))html=window.GardenContent.tab(S,tab,itemIcon);
     if(tab==='people'&&window.Household)html=window.Household.journal(S);
     else if(tab==='people')html=Object.keys(names).map(id=>`<div class="list-card"><div class="npc-row"><div class="portrait ${id}"></div><div style="flex:1"><h3>${names[id]}</h3><p>${id==='sebastian'?'뒤뜰에서 밭과 순찰을 살핍니다.':id==='bard'?'저택 1층 주방에서 재료를 기다리고 있습니다.':id==='ciel'?'저택 2층 서재에서 업무를 봅니다.':id==='meyrin'?'저택 1층 홀을 정리하며 일하고 있습니다.':'1층 북관 연회 식당에서 차를 마십니다.'}</p><div class="relationship-bar"><i style="width:${Math.min(100,S.relationships[id]||0)}%"></i></div><small class="progress-copy">친밀도 ${S.relationships[id]||0}</small></div></div></div>`).join('');
-    if(tab==='memories'){
-      const days=new Set(S.journal.map(j=>j.day));
-      html=`<div class="fp fp-log"><div class="fp-row"><h3>${window.msIcon('menu_book')}정원 일지</h3><span>${days.size}일 · ${S.journal.length}건</span></div>
-        ${S.journal.length?`<ol>${S.journal.map(journalEntry).join('')}</ol>`:'<div class="fp-empty">아직 남긴 기록이 없습니다.</div>'}</div>`;
-    }
+    if(tab==='memories')html=journalByDay();
     // 큰 탭 아래에 작은 탭을 둔다. 큰 탭의 id는 그 묶음의 첫 화면이다.
     const groups=[['할 일',[['quests','의뢰'],['saga','본편'],['story','이야기'],['tale','수첩'],['bundles','납품 목록']]],['달력',[['calendar','달력']]],['농장',[['field','작물'],['ranch','목장']]],['사람들',[['people','저택 사람들']]],['기록',[['memories','기록'],['skills','숙련'],['book','도감'],['mail','편지']]],['업적',[['feats','업적']]]];
     const gi=Math.max(0,groups.findIndex(([,list])=>list.some(([id])=>id===tab))),sub=groups[gi][1];
