@@ -1738,6 +1738,11 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     const price=id===featuredCrop(s)?Math.round(base*1.5):base;
     return hooks.price?Math.round(hooks.price(s,id,price)):price; // 주력 작물 같은 가격 보정
   }
+  function shippingQuote(s) {
+    const base = Object.entries(s.shipping).reduce((sum, [id, count]) => sum + shippingPrice(s, id) * count, 0);
+    const bonus = hooks.shippingBonus?.(s) || 0;
+    return { base, bonus, total: base + bonus };
+  }
   const TASTINGS = [
     {name:'밭에서 온 첫 수프', costs:{turnip:2,carrot:1}, note:'순무와 당근으로 저택의 첫 시식 수프를 준비합니다.'},
     {name:'응접실의 꽃과 차', costs:{rose:1,tea:1}, note:'저택 오른쪽 화단의 장미로 상을 꾸미고, 허브 두 잎으로 차를 끓이세요.'},
@@ -1784,13 +1789,14 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     return text;
   }
   function sleep(s) {
-    let grew = 0, ready = 0, income = 0;
+    let grew = 0, ready = 0;
     const plots = allPlots(s);
     for (const p of plots) {
       if (p.crop && plotWet(s, p) && cropInSeason(s, p.crop, p)) { const c = CROPS[p.crop]; if (p.growth < c.days) { p.growth++; grew++; } if (p.growth >= c.days) ready++; }
     }
     const shipped = { ...s.shipping };
-    for (const [id, count] of Object.entries(shipped)) income += shippingPrice(s,id) * count;
+    const { total: income, bonus: shipBonus } = shippingQuote(s);
+    hooks.clearShippingBonus?.(s);
     s.gold += income; s.stats.earned += income; s.shipping = {};
     const tastingReport=serveTasting(s);
     s.day++; s.minutes = 360; s.weather = hooks.weather ? hooks.weather(s) : (getSeason(s).day !== 1 && Math.random() < .24 ? 'rain' : 'sunny');
@@ -1809,7 +1815,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
       s.player.face = 'down'; }
     s.talkedToday = {}; s.giftsToday = {}; for (const k of Object.keys(s.gathered || {})) if (!(s.day - (+s.gathered[k] || 0) < 3)) delete s.gathered[k]; s.defeated = {}; s.stats.daysPlayed++;
     save(s);
-    return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${coinJosa(income,'을','를')} 받았습니다.` : ''}`, { tastingReport, shipped, income, grew, irrigated, ready, day: s.day, weather: s.weather });
+    return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${coinJosa(income,'을','를')} 받았습니다.` : ''}`, { tastingReport, shipped, income, shipBonus, grew, irrigated, ready, day: s.day, weather: s.weather });
   }
   // 물뿌리개: 한 번 채우면 몇 칸까지 줄 수 있다. 비면 연못·물받이·세면대에서 다시 긷는다. 개량하면 용량이 는다.
   const WATER_SOURCES = ['pond', 'birdbath', 'basin'];
@@ -2219,7 +2225,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   MAPS.garden.npcAvoid=[{x:0,y:7.6,w:18.4,h:2.9},{x:21.6,y:7.6,w:24,h:2.9}];   // 저택 벽 앞 화분 뒤쪽 띠(뒷문 앞 18.4~21.6은 통로)
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, shippingQuote, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };

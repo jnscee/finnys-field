@@ -349,6 +349,16 @@
   let visitSeed = 0;
   const useSeed = s => { visitSeed = Math.floor(num(s?.content?.guestSeed)) || 0; };
   const mix = (...parts) => { let h = 2166136261; for (const ch of parts.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  // 새 게임은 첫 슬롯을 쓰기 전에 정한다. 구버전은 같은 원본을 다시 읽어도 일정이 같다.
+  G.initGuestSeed = (s, fresh = false) => {
+    if (!rec(s.content)) s.content = {};
+    const c = s.content;
+    if (!Number.isSafeInteger(c.guestSeed) || c.guestSeed <= 0) {
+      c.guestSeed = fresh ? 1 + Math.floor(Math.random() * 1e9)
+        : 1 + mix('legacy', s.musicSeed ?? '', s.savedAt ?? '', s.saveSlotId ?? '', s.day) % 1e9;
+    }
+    useSeed(s);
+  };
   // 하루에 도착하는 일행은 많아야 두 팀(축제 날의 전원 방문은 별개). 자리가 찬 날을 뽑으면 다음 날로 민다.
   // 같은 손님은 도착과 도착 사이를 닷새 이상 띄운다(주기가 바뀌는 경계도 포함). 맞는 날이 없으면 두 팀 제한만 지킨다.
   const DAY_TEAMS = 2, VISIT_GAP = 5, cycleMemo = {};
@@ -564,13 +574,18 @@
   }
   const affinityText = F.AFFINITY.text;
   function guestGift(s, id, k) {
-    const g = GUESTS[id], st = G.ensure(s).guests[id];
-    if (!g || !st) return fail('건넬 수 없습니다.');
+    if (!Object.hasOwn(GUESTS, id)) return fail('건넬 수 없습니다.');
+    if (GUESTS[id].resident) return F.gift(s, id, k);
+    const g = GUESTS[id];
     if (!F.GIFT_TYPES.includes(I[k]?.type) || !(num(s.inventory[k]) > 0)) return fail('선물할 수 없는 물건입니다.');
-    if (st.gift === s.day) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
-    const wk = Math.floor((s.day - 1) / 7); if (st.giftWeek !== wk) { st.giftWeek = wk; st.giftN = 0; }
-    if (num(st.giftN) >= 2) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다.', refuse: GIFT_NO[id] || '이번 주에는 충분히 받았어요. 다음 주에 받을게요.' };
-    const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; const tierName = tier === 2 ? 'love' : tier > 1 ? 'like' : 'neutral', newTaste = G.learnTaste?.(s, id, k, tierName); F.removeItem(s, k, 1); st.gift = s.day; st.giftN = num(st.giftN) + 1; const delta = addAffinity(st, tier); F.save(s);
+    const status = G.giftStatus(s, id);
+    if (status.today) return fail('오늘은 이미 선물을 건넸습니다.', { already: true });
+    if (status.weekly) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다.', refuse: GIFT_NO[id] || '이번 주에는 충분히 받았어요. 다음 주에 받을게요.' };
+    const st = gstate(s, id);
+    if (!F.removeItem(s, k, 1)) return fail('선물할 수 없는 물건입니다.');
+    if (!st.met) st.met = s.day;
+    st.gift = s.day; st.giftWeek = status.week; st.giftN = status.count + 1;
+    const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; const tierName = tier === 2 ? 'love' : tier > 1 ? 'like' : 'neutral', newTaste = G.learnTaste?.(s, id, k, tierName); const delta = addAffinity(st, tier); F.save(s);
     return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. ${affinityText(delta)}${newTaste && tierName !== 'neutral' ? ` · 취향 발견: ${G.TIER_NAME?.[tierName] || ''}` : ''}`, { dialogue: [g.thanks], liked: tier > 1 });
   }
   G.arrivalPose = (s,id,fraction=0) => GUESTS[id]?.resident ? null : present(s,id,s.minutes+fraction,true);
