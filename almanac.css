@@ -642,3 +642,27 @@
     & .duty-summary b{font-size:18px}
   }
 }
+/* 달력 머리: 계절마다 다른 밝은 바탕 + 짙은 글씨(읽기 쉽게). 봄 꽃잎 · 여름 햇살 · 가을 낙엽 · 겨울 눈 */
+#modal #modalContent .fp-calendar{
+  --h1:#ffdfe8;--h2:#fff4d8;--ink:#8f2f52;--dot:#ffffffb3;--dot2:#f7a9c0;
+  &.season-1{--h1:#c9ecf4;--h2:#fff5c4;--ink:#125a68;--dot:#ffffffb3;--dot2:#ffd95e}
+  &.season-2{--h1:#fbd3a0;--h2:#f9ecc9;--ink:#7c3b12;--dot:#ffffff8c;--dot2:#e58a3c}
+  &.season-3{--h1:#d6e3f6;--h2:#f5f8fd;--ink:#27436e;--dot:#ffffff;--dot2:#b9cdea}
+  & header{padding:16px 20px;gap:14px;color:var(--ink);overflow:hidden;
+    background:
+      radial-gradient(circle at 12% 18%,var(--dot) 0 5px,transparent 6px),
+      radial-gradient(circle at 34% 82%,var(--dot2) 0 4px,transparent 5px),
+      radial-gradient(circle at 58% 24%,var(--dot) 0 7px,transparent 8px),
+      radial-gradient(circle at 76% 78%,var(--dot2) 0 5px,transparent 6px),
+      radial-gradient(circle at 92% 30%,var(--dot) 0 4px,transparent 5px),
+      linear-gradient(100deg,var(--h1),var(--h2));
+    border-bottom:3px solid color-mix(in srgb,var(--ink) 22%,transparent)}
+  & header div small{display:inline-block;color:var(--ink);font-size:14px;font-weight:700;background:#ffffffb8;border-radius:99px;padding:2px 10px;margin-bottom:4px}
+  & header h3{font-size:32px;line-height:1.1;color:var(--ink);margin:0}
+  & header aside{display:grid;justify-items:end;gap:5px;font-size:14px;color:var(--ink)}
+  & header aside b{display:inline-block;font-size:17px;background:var(--ink);color:#fff;border-radius:99px;padding:3px 14px}
+  & header aside span{background:#ffffffb8;border-radius:99px;padding:2px 10px;font-weight:700}
+  & .fp-season-art{--art:60px;transform:rotate(-8deg);filter:drop-shadow(0 3px 0 #ffffffa6) drop-shadow(0 4px 3px #0002)}
+  & .fp-days button.today{background:var(--ink)}
+  & .fp-days button{height:60px}
+}
