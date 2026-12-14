@@ -559,7 +559,7 @@
       const cards = list.map(x => {
         const d = seen(s, x.id), can = open(s, x), here = can && ready(s, x);
         if (d) return `<article class="list-card story-chapter completed"><div class="row"><h3>${esc(x.title)}</h3><span class="tag complete">${d}일째</span></div><p>${esc(x.memory)}</p><button data-tale-replay="${x.id}">다시 보기</button></article>`;
-        if (x.lesson) return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag">${esc(x.hint)}</span></div><p>세바스찬의 밭일 안내와 함께 기록됩니다.</p></article>`;
+        if (x.lesson) return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag">${esc(x.hint)}</span></div></article>`;
         if (!can) return '';   // 아직 열리지 않은 다음 이야기는 보여 주지 않는다(스포일러 방지)
         if(x.id==='uninvited' && here){
           const present=leadHere(s,'sebastian');
@@ -569,7 +569,7 @@
       }).join('');
       return `<section class="tale-arc"><div class="notice"><h3>${name} <small>${done} / ${list.length}</small></h3></div>${cards}</section>`;
     }).join('');
-    return `<section class="story-journal"><div class="notice"><h3>피니의 수첩</h3><strong>적은 일 ${total} / ${visible.length}</strong></div>${arcs}</section>`;
+    return `<section class="story-journal tale-notes"><div class="notice"><h3>피니의 수첩</h3><strong>적은 일 ${total} / ${visible.length}</strong></div>${arcs}</section>`;
   }
 
   G.extend({

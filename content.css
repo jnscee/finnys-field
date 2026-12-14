@@ -1025,3 +1025,34 @@ body.farm-editing #acDock{visibility:hidden}
 .fp-year-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .fp-year-grid section{padding:14px 16px;gap:8px}
 .mc-art.mc-sheet{display:inline-block;flex:none;background-repeat:no-repeat;image-rendering:auto}.mc-top .mc-art.mc-sheet{width:56px;height:56px}.mc-bench .ch-ico .mc-art.mc-sheet{width:40px;height:40px}
+/* ── 수첩: 피니가 직접 적은 메모장처럼(줄 공책 · 손글씨 · 형광펜 제목) ── */
+#modal[data-view="journal"] #modalContent .tale-notes{--hand:"Griun BaengE","Garden Round",sans-serif;--ink:#33403a;display:grid;gap:18px}
+#modal[data-view="journal"] #modalContent .tale-notes>.notice{background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;display:flex;align-items:baseline;gap:14px;transform:none}
+#modal[data-view="journal"] #modalContent .tale-notes>.notice h3{font-family:var(--hand);font-size:30px;font-weight:400;color:var(--ink);margin:0;background:linear-gradient(transparent 62%,#ffe58a 62%);padding:0 6px}
+#modal[data-view="journal"] #modalContent .tale-notes>.notice strong{font-family:var(--hand);font-size:20px;font-weight:400;color:#6f6650}
+#modal[data-view="journal"] #modalContent .tale-arc{position:relative;background:#fffdf3 repeating-linear-gradient(#0000 0 37px,#d9e3ee 37px 38px);background-position:0 58px;border:1.5px solid #e4d9bb;border-radius:6px 14px 14px 6px;box-shadow:0 2px 0 #eadfc4,4px 5px 0 #f1e7cd;padding:14px 22px 20px 58px;display:grid;gap:0}
+#modal[data-view="journal"] #modalContent .tale-arc::before{content:"";position:absolute;left:42px;top:0;bottom:0;width:2px;background:#f0b3b3}
+#modal[data-view="journal"] #modalContent .tale-arc>.notice{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 6px;transform:none}
+#modal[data-view="journal"] #modalContent .tale-arc>.notice h3{font-family:var(--hand);font-size:26px;font-weight:400;color:#255844;margin:0;line-height:38px}
+#modal[data-view="journal"] #modalContent .tale-arc>.notice h3 small{font-family:var(--hand);font-size:18px;color:#8a7b62;margin-left:8px}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:start}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card+.list-card{margin-top:38px}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card .row{display:contents}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card h3{font-family:var(--hand);font-size:23px;font-weight:400;line-height:38px;margin:0;color:var(--ink);justify-self:start;background:linear-gradient(transparent 60%,#ffe9a3 60%);padding:0 4px}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card .tag{font-family:var(--hand);font-size:17px;line-height:38px;background:none!important;border:0;padding:0;color:#2f6a4f;white-space:nowrap}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card .tag.complete::before{content:"✎ "}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card p{grid-column:1/-1;font-family:var(--hand);font-size:21px;line-height:38px;color:var(--ink);margin:0}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card button{grid-column:1/-1;justify-self:start;font-family:var(--hand);font-size:18px;font-weight:400;line-height:38px;min-height:0;height:38px;padding:0 2px;background:none!important;border:0!important;box-shadow:none!important;color:#3a6ea5;text-decoration:underline wavy #9dbbe0 1px;text-underline-offset:5px}
+/* 아직 적지 않은 일: 연필로 흐리게 */
+#modal[data-view="journal"] #modalContent .tale-arc .list-card:not(.completed) h3{background:none;color:#8a8577}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card:not(.completed) p{color:#8a8577;font-size:19px}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card:not(.completed) .tag{color:#a8782c}
+@media(max-width:700px){#modal[data-view="journal"] #modalContent .tale-arc{padding-left:40px}#modal[data-view="journal"] #modalContent .tale-arc::before{left:28px}}
+#modal[data-view="journal"] #modalContent .tale-arc{padding-top:20px}
+#modal[data-view="journal"] #modalContent .tale-arc>.notice{margin:0;min-height:0;height:38px;display:block}
+#modal[data-view="journal"] #modalContent .tale-arc>.notice h3{height:38px}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card{row-gap:0;gap:0 12px;min-height:0}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card h3{background:linear-gradient(transparent 58%,#ffe9a3 58% 92%,transparent 92%)}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card button{text-decoration:underline dotted #7fa3cf 2px;margin:0}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card :is(h3,p,.tag,button){padding-top:6px;padding-bottom:0;line-height:32px;height:auto;min-height:38px;box-sizing:border-box}
+#modal[data-view="journal"] #modalContent .tale-arc .list-card p{line-height:38px;padding-top:0;background:none;transform:translateY(5px)}
