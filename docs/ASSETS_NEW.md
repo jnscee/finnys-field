@@ -685,3 +685,83 @@ cell 1: a mossy old stone stairwell descending into the ground among forest gras
 cell 2: the exact same stairwell but overgrown and blocked by thick thorny brambles
 ```
 
+## 17. 옛 수도원 폐허 바닥 타일 (전투 심화 · 그림이 오면 연결)
+
+| 항목 | 값 |
+|---|---|
+| 파일명 | `maze-floor.webp` |
+| 저장 경로 | `assets/maze-floor.webp` |
+| 실제 사용 크기 | 한 칸이 화면 96 × 96px(게임 타일 2 × 2칸) |
+| 권장 원본 해상도 | 512 × 512 (칸 256 × 256) |
+| 스프라이트 시트 구조 | 2열 × 2행 |
+| 애니메이션 프레임 수 | 없음(정지 그림) |
+
+**칸 내용과 순서**
+
+| 칸 | 내용 |
+|---|---|
+| 1 | 기본 돌바닥 — worn grey-beige monastery flagstones, large irregular slabs |
+| 2 | 이끼 낀 돌바닥 — the same flagstones with moss in the joints and a few small weeds |
+| 3 | 깨진 돌바닥 — the same flagstones cracked, with a patch of bare earth and grass breaking through |
+| 4 | 무늬 돌바닥 — the same flagstones with a faded circular inlay pattern, half worn away |
+
+- 네 칸 모두 **상하좌우로 이어 붙여도 이음매가 보이지 않게**(seamless) 그려 주세요. 네 칸의 밝기와 색이 같아야 섞어 깔 수 있습니다.
+- 바닥이므로 투명 배경이 아니라 칸을 가득 채웁니다. 위에서 똑바로 내려다본 시점입니다.
+
+참고 이미지: `assets/b-garden-atlas.webp`(정원 돌길 화풍). 지금은 숲 바닥이 그대로 나옵니다.
+
+**영문 이미지 생성 프롬프트**
+
+```
+seamless tileable pixel art floor textures for a top-down cozy Victorian farming game, a 512x512 sheet, 2 columns x 2 rows of 256x256 cells, each cell fully filled edge to edge and seamlessly tileable on all four sides,
+soft pixel-art illustration for a cozy Victorian farming game, thin dark brown outline (#3a2418),
+warm calm muted colors, gentle top-left light, viewed from the front and slightly above,
+same pixel density as the attached reference (do not use oversized chunky pixels),
+no text, no letters, no UI, no frame lines, keep the original aspect ratio,
+viewed straight from above, flat even lighting with no cast shadows, all four cells share exactly the same base color and brightness so they can be mixed,
+cell 1: worn grey-beige monastery flagstones, large irregular slabs;
+cell 2: the same flagstones with moss in the joints and a few small weeds;
+cell 3: the same flagstones cracked, with a patch of bare earth and grass breaking through;
+cell 4: the same flagstones with a faded circular inlay pattern, half worn away
+```
+
+## 18. 옛 수도원 폐허 벽·기둥 (전투 심화 · 그림이 오면 연결)
+
+| 항목 | 값 |
+|---|---|
+| 파일명 | `maze-walls.webp` |
+| 저장 경로 | `assets/maze-walls.webp` |
+| 실제 사용 크기 | 화면 너비 약 110px, 높이 약 130px(지금 벽으로 쓰는 나무 한 그루 자리) |
+| 권장 원본 해상도 | 1024 × 512 (칸 256 × 256) |
+| 스프라이트 시트 구조 | 4열 × 2행 |
+| 애니메이션 프레임 수 | 없음(정지 그림) |
+
+**칸 내용과 순서**
+
+| 칸 | 내용 |
+|---|---|
+| 1 | 무너진 돌벽 — a chunk of ruined monastery stone wall, top broken unevenly, ivy on one side |
+| 2 | 창틀이 남은 벽 — a ruined wall chunk with half of a pointed gothic window frame, no glass |
+| 3 | 부러진 기둥 — a broken round stone column on a square base, top snapped off |
+| 4 | 쓰러진 기둥과 돌무더기 — a heap of fallen stone blocks with a toppled column drum |
+| 5 | 아치 밑동 — the stub of a collapsed gothic arch, two courses of carved stone |
+| 6 | 깨진 석상 — a weathered headless stone saint statue on a plinth, mossy |
+| 7 | 덩굴에 덮인 벽 — a ruined wall chunk almost covered in ivy and brambles |
+| 8 | 무너진 제단 — a cracked stone altar block with a fallen iron candlestick |
+
+- 길을 막는 물건입니다. 밑동이 칸 아래쪽 가운데에 오고, 바닥에 닿는 폭이 칸 너비의 70~80%가 되게 그려 주세요. 여덟 칸의 키가 비슷해야 벽처럼 이어져 보입니다.
+
+참고 이미지: `assets/b-garden-atlas.webp`. 지금은 숲의 나무가 벽으로 서 있습니다.
+
+**영문 이미지 생성 프롬프트**
+
+```
+pixel art ruin props for a top-down cozy Victorian farming game, a 1024x512 sheet, 4 columns x 2 rows of 256x256 cells, each prop standing on the bottom center of its cell with a footprint about 75% of the cell width, all eight about the same height,
+soft pixel-art illustration for a cozy Victorian farming game, thin dark brown outline (#3a2418),
+warm calm muted colors, gentle top-left light, viewed from the front and slightly above,
+same pixel density as the attached reference (do not use oversized chunky pixels),
+no text, no letters, no UI, no frame lines, keep the original aspect ratio,
+fully transparent background, no shadow on the ground, every object centered in its own cell, weathered grey-beige stone matching old English monastery ruins, touches of moss and ivy,
+items in order: a chunk of ruined stone wall with an unevenly broken top and ivy on one side; a ruined wall chunk with half of a pointed gothic window frame, no glass; a broken round stone column on a square base; a heap of fallen stone blocks with a toppled column drum; the stub of a collapsed gothic arch with carved stones; a weathered headless stone saint statue on a plinth; a ruined wall chunk almost covered in ivy and brambles; a cracked stone altar block with a fallen iron candlestick
+```
+
