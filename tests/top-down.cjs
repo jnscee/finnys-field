@@ -151,3 +151,28 @@ for(const o of [...camp.objects,...camp.spawns,{x:18,y:12.5},{x:1.4,y:12.3}]) {
   assert.deepEqual(F.outdoorPath('camp',pos(3,12.2),goal).at(-1),goal);
 }
 console.log('OK · old ruins forage and 12 camp trees');
+
+// The deep forest arch, trail and return point must stay on one walkable axis.
+{
+  const m=F.MAPS.woods,gate=m.portals.find(p=>p.id==='deepPath');
+  const back=F.MAPS.deepwoods.portals.find(p=>p.id==='deepBack').spawn;
+  const route=m.trails.at(-1)[0],x=gate.x+gate.w/2,y=gate.y+gate.h/2;
+  assert.deepEqual(route.at(-1),[x,y]);
+  assert.equal(back.x,x*T);
+  assert.equal(back.face,'down');
+  assert(back.y>(gate.y+gate.h)*T+30);
+  assert(!F.canStand('woods',x*T,gate.y*T,10));
+  for(let i=route.length-2;i<route.length;i++){
+    const [u,v]=route[i-1],[w,h]=route[i];
+    for(let j=0;j<=32;j++)assert(F.canStand('woods',(u+(w-u)*j/32)*T,(v+(h-v)*j/32)*T,10));
+  }
+  const old=F.newGame();g.ensure(old);old.mapId='woods';
+  const rock={id:'old-rock',m:'woods',k:'rock',n:2,v:1,x,y:3.5};
+  old.content.debris={seeded:1,wild:{woods:1},list:[rock]};
+  D.facing(old,0,0);
+  const moved=harvest(old,'woods').find(o=>o.id==='old-rock');
+  assert.equal(moved.n,2);
+  assert(Math.hypot(x-moved.x,y-moved.y)>=2.4);
+  assert(D.spots('woods').every(([u,v])=>Math.hypot(x-u,y-v)>=2.4));
+  console.log('OK · deep forest entrance, trail, return and legacy gathering progress');
+}

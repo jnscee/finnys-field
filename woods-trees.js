@@ -24,8 +24,8 @@
       placed.push([x, y]); added++;
     }
   }
-  const ROUTES = [[[[0, 14.6], [8, 14.6], [13, 10], [21, 10], [26, 13], [40, 12.2]], 2], [[[14, 10], [15, 21], [29, 22]], 1.25], [[[26, 13], [29, 6], [34, 4]], 1.05]];
-  plant(F.MAPS.woods,ROUTES,34);
+  // 옛 입구도 비워 두어 기존 저장의 벌목 번호가 밀리지 않게 한다.
+  plant(F.MAPS.woods,F.MAPS.woods.trails,34,[[34.2,3.35]]);
   const deep=F.MAPS.deepwoods;
   if(deep){
     // Append only. Existing trees keep their save IDs. Leave room to fish

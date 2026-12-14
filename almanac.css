@@ -237,7 +237,7 @@
   & .fp-traits article.ready button{background:#fff2cc;color:#794312;box-shadow:0 2px #d9b46c}
   & .fp-traits button.picked{background:var(--leaf);color:var(--pine)}
 }
-#modal #modalContent .fp-profiles {
+#modal #modalContent :is(.fp-profiles,.fp-dining) {
   & .portrait{background-image:url(assets/dialogue-portraits.webp?v=faces3);background-repeat:no-repeat}
   & .portrait.snake{background-size:224% auto!important;background-position:50% -4%!important}
   & .portrait.sebastian{background-size:730% auto;background-position:49.46% 4.50%}
@@ -306,8 +306,98 @@
   & footer button.fp-btn:disabled{opacity:1;color:#786449;background:#efe7d4;box-shadow:none;white-space:normal}
   & .fp-retire{display:flex;justify-content:flex-end;margin-top:16px}
 }
-#modal #modalContent .fp-dining{margin-bottom:14px}
-#modal #modalContent .fp-dining .fp-row{background:#e2efd8;border-radius:14px;padding:12px 16px;justify-content:space-between;gap:9px}
+/* 식탁: 함께 먹는 시간에는 초대장 전체가 한 버튼이다. */
+#modal[data-view=interior] .modal-card:has(.fp-dining){
+  height:auto;max-height:calc(100% - 20px)!important
+}
+#modal #modalContent .fp.fp-dining {
+  --art:19px;
+  & .px-ic{display:inline-grid;place-items:center;flex:none;width:var(--art);height:var(--art)}
+  & .px-ic .item-art{width:var(--art)!important;height:var(--art)!important}
+  & .dt-invite,& .dt-schedule{
+    display:flex;align-items:center;gap:20px;width:100%;padding:24px;border-radius:20px;
+    background:#265845;color:#fff9e7;box-shadow:inset 0 0 0 5px #265845,inset 0 0 0 6px #e7cd7c80,0 3px #decfa8;
+    text-align:left
+  }
+  & .dt-invite:hover{filter:none;background:#30674e}
+  & .dt-invite:focus-visible{outline:3px solid #ffc447;outline-offset:-4px}
+  & .dt-faces{display:flex;flex:none;align-items:center}
+  & .dt-faces .portrait{width:64px;height:64px;border-radius:50%;box-shadow:0 0 0 3px #fff9e5;margin:0;background-color:#ffe5ae}
+  & .dt-faces .meyrin{background-color:#ffdada;margin-left:-9px}
+  & .dt-faces .tanaka{background-color:#d3e8cc;margin-left:-9px}
+  & .dt-intro{display:grid;gap:6px}
+  & :is(.dt-intro,.dt-schedule) strong{font:600 22px/1.15 var(--round);color:#ffefbd}
+  & .dt-time,& .dt-hour,& .dt-gains,& .dt-gains>span,& .dt-stat{display:flex;align-items:center;gap:5px}
+  & .dt-time{font-size:16px}
+  & .dt-gains{gap:7px;flex-wrap:wrap;--art:17px}
+  & .dt-gains>span{font-size:14px;color:#944035;background:#ffebe1;border-radius:20px;padding:4px 9px;white-space:nowrap}
+  & .dt-gains>span+span{color:#205c4d;background:#ddf4e6}
+  & .dt-join{
+    --art:35px;display:flex;justify-content:center;align-items:center;gap:11px;margin-left:auto;
+    background:#ffdc80;color:#543617;border-radius:16px;box-shadow:0 4px #c18c37,inset 0 2px #fff1bd;
+    padding:20px 23px;font:600 24px/1.2 var(--round);white-space:nowrap
+  }
+  & .dt-join>span:last-child{height:11px;width:11px;border:solid currentColor;border-width:3px 3px 0 0;transform:rotate(45deg)}
+  & .dt-invite:hover .dt-join{background:#ffe598}
+  & .dt-schedule{flex-wrap:wrap;gap:15px}
+  & .dt-hour{padding:10px 13px;background:#194636;border-radius:10px;font-size:16px}
+  & .dt-hour b{color:#ffdf8a;margin-right:6px}
+  & .dt-schedule strong{margin-right:auto}
+  & .dt-hour.done{color:#cde8b9}
+  & .dt-bag{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;margin:23px 0 12px}
+  & .dt-bag h3{margin-right:auto;font-size:21px}
+  & .dt-stat{--fill:#e87b66;font-size:15px;white-space:nowrap}
+  & .dt-stat.energy{--fill:#3ba981}
+  & .dt-track{width:80px;background:#eae1cb;border-radius:20px;height:8px}
+  & .dt-track i{display:block;height:100%;border-radius:inherit;background:var(--fill)}
+  & .dt-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(365px,100%),1fr));gap:12px;padding-bottom:5px}
+  & .dt-menu article{display:flex;align-items:center;gap:12px;padding:15px;background:#fffdf7;border:1px solid #ddcfae;box-shadow:0 2px #e7dbbe;border-radius:17px}
+  & .dt-food{--art:48px;display:grid;place-items:center;width:67px;height:67px;flex:none;background:#fff0cf;border-radius:50%}
+  & .dt-info{flex:1;display:grid;gap:8px}
+  & .dt-info h3{flex-wrap:wrap;gap:5px;color:#47341f;font-size:18px}
+  & .dt-info small{padding:2px 7px;border-radius:12px;background:#ffeaac;color:#694716}
+  & .dt-eat{font:600 17px/1.2 var(--round);color:#225642;background:#d3f1df;box-shadow:0 3px #9bcbb1;border-radius:14px;padding:12px 17px;min-width:74px;white-space:nowrap}
+  & .dt-eat:disabled{background:#eee8d9;color:#735f41;box-shadow:none;font-size:14px;padding:11px 8px}
+}
+@container folio (max-width:785px){
+  #modal #modalContent .fp.fp-dining{
+    & .dt-invite,& .dt-schedule{gap:15px;padding:20px 17px}
+    & .dt-faces .portrait{width:46px;height:46px}
+    & .dt-join{font-size:20px;--art:27px;padding:16px 14px}
+    & .dt-track{width:48px}
+    & .dt-schedule{gap:9px}
+    & .dt-hour{font-size:14px}
+  }
+}
+@container folio (max-width:630px){
+  #modal #modalContent .fp.fp-dining{
+    & .dt-invite,& .dt-schedule{display:grid;grid-template-columns:auto auto;justify-content:center;gap:13px 15px}
+    & .dt-intro{justify-self:start}
+    & .dt-faces{justify-self:end}
+    & .dt-join{grid-column:1/-1;width:100%;padding:12px 8px}
+    & .dt-schedule{grid-template-columns:1fr 1fr}
+    & .dt-hour{display:grid;justify-items:center;gap:3px;padding:7px 4px}
+    & .dt-hour .px-ic{display:none}
+    & .dt-bag{margin:16px 0 10px;gap:8px 12px}
+    & .dt-track{display:none}
+    & .dt-stat{font-size:14px}
+    & .dt-bag h3{width:100%;font-size:18px}
+  }
+}
+@container folio (max-width:385px){
+  #modal #modalContent .fp.fp-dining{
+    margin-left:6px;
+    & .dt-join{font-size:18px;gap:7px;--art:23px}
+    & .dt-invite,& .dt-schedule{padding:16px 12px;gap:10px}
+    & .dt-faces .portrait{width:35px;height:35px;box-shadow:0 0 0 2px #fff9e5}
+    & .dt-gains{gap:4px;--art:14px}
+    & .dt-gains>span{font-size:13px;padding:4px 6px;gap:3px}
+    & .dt-menu article{padding:11px 9px;gap:7px}
+    & .dt-food{width:42px;height:42px;--art:34px}
+    & .dt-eat{min-width:49px;font-size:15px;padding:10px}
+    & .dt-stat{font-size:13px;--art:15px;gap:3px}
+  }
+}
 @container folio (max-width:730px){
   #modal #modalContent .fp{
     & .fp-month,& .fp-farm{grid-template-columns:minmax(0,1fr)}

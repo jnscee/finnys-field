@@ -524,11 +524,18 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
   const s=fresh(1);s.mapId='grandHall';s.quests.prepare=false;s.inventory={};s.player.rp=20;
   for (const m of [719,780,1019,1140]){s.minutes=m;assert(!G.tableMeal(s));}
   s.minutes=770;
+  assert.equal(G.tableMeal(s).period,'점심');
+  assert.deepEqual(G.tableSchedule(s).map(t=>t.done),[false,false]);
   const lunch=G.tableMeal(s).start().choices.at(-1);
   assert(lunch.start().ok);assert(!lunch.start().ok);assert(!G.tableMeal(s));
   s.minutes=1050;s.inventory.bread=2;
+  assert.deepEqual(G.tableSchedule(s).map(t=>t.done),[true,false]);
+  const {period,from,to,recovery}=G.tableMeal(s);
+  assert.deepEqual([period,from,to,recovery],['저녁',1020,1140,20]);
   const dinner=G.tableMeal(s).start().choices[0];
   assert(dinner.start().ok);assert.equal(s.inventory.bread,1);assert.equal(s.content.social.count,2);
+  assert.deepEqual(G.tableSchedule(s).map(t=>t.done),[true,true]);
+  assert.equal(s.player.rp,60);
   s.minutes=1090;s.quests.prepare=true;
   assert(!G.npcScenes(s,'bard').some(c=>c.title.includes('식사 함께하기')));
   s.day++;assert(G.tableMeal(s));
