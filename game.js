@@ -960,7 +960,7 @@
     setTimeout(()=>{if(cutscene)fade.classList.add('out');},800);
   }
   function openingStep(dt){
-    const c=cutscene;c.t+=dt;
+    const c=cutscene;c.t+=dt;invincible=0;   // 걷는 장면에서는 무적 깜빡임을 끈다(장면 중에는 무적 시간이 줄지 않아 계속 깜빡였다)
     if(!c.doorSound&&c.t>1.4){c.doorSound=true;sfx('door');}
     for(const l of c.lines)if(!l.shown&&c.t>=l[0]){l.shown=true;addEffect('say',l[1].x,l[1].y-132,{text:l[2],maxAge:2.4,follow:l[1],lift:132});sfx('talk');}
     for(const a of c.actors){
