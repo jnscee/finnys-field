@@ -136,5 +136,15 @@
   }
   // 가공하면 오히려 손해이던 것: 재료값의 1.2배 안팎이 되게 올린다(버터 우유2 → 1개, 털실 양털2 → 2개, 염소 치즈 염소젖2 → 1개, 숙성 치즈 진한 우유2 → 1개).
   sv('butter', 300); sv('yarn', 410); sv('goat_cheese', 560); sv('aged_cheese', 460);
+  // 값이 오른 버터·털실 등이 들어가는 요리를 다시 셈한다(재료값보다 싸지지 않게).
+  for (let pass = 0; pass < 3; pass++) for (const r of Object.values(R)) {
+    const out = Object.keys(r.output || {}); if (out.length !== 1 || !I[out[0]] || !r.ingredients) continue;
+    const item = I[out[0]], n = r.output[out[0]] || 1, cost = Object.entries(r.ingredients).reduce((a, [k, q]) => a + (I[k]?.sell || 0) * q, 0);
+    const floor = penny((cost * (item.type === 'goods' ? 1.25 : 1.12) + (r.priceWeight ?? r.rp ?? 0) * 2) / n);
+    if ((item.sell || 0) < floor) item.sell = floor;
+    if (item.price && item.price < item.sell * 1.5) item.price = penny(item.sell * 1.5);
+  }
+  // 해바라기: 씨앗값(125)이 출하가(80)보다 비싸 심으면 손해였다. 씨앗 50으로.
+  sv('sunflower_seed', 16, 50);
   F.BALANCE = { eliteHpCap: 110, royalMarkup: 1.5 };
 })();
