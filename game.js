@@ -3221,7 +3221,7 @@
   };
   function defeatEnemy(e){
     foeSay(e,'down',true);
-    e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;for(const line of window.GardenContent?.partyWin?.(S,!!(e.boss||e.elite),Math.random())||[])toast(line,'good');F.gainSkill(S,'combat',e.boss?40:12);window.GardenContent?.growth?.onDefeat(S);const xp=e.boss?100:25;S.player.xp+=xp;
+    e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;for(const line of window.GardenContent?.partyWin?.(S,!!(e.boss||e.elite),Math.random())||[])toast(line,'good');F.gainSkill(S,'combat',e.boss?40:e.elite?15:6);window.GardenContent?.growth?.onDefeat(S);const xp=e.boss?100:25;S.player.xp+=xp;
     const loot=F.receiveItems(S,e.boss?{iron:3}:e.type==='raider'?{fiber:2,iron:1}:{fiber:2});
     if(loot.text)toast(loot.text);
     {const more=window.GardenContent?.defeated?.(S,e);if(more)toast(more,'good');}

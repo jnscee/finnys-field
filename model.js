@@ -1017,6 +1017,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const defaults = newGame();
     if (!s || typeof s !== 'object' || !Array.isArray(s.plots)) return null;
     for (const key of ['player','skills','skillXP','quests','flags','relationships','stats','upgrades','shipping','gathered','openedChests','talkedToday','giftsToday','defeated']) s[key] = Object.assign({}, defaults[key], s[key] || {});
+    // 숙련 경험치 표를 스타듀밸리식으로 바꾼 뒤: 예전 세이브는 지금 레벨과 다음 레벨까지의 진행 비율을 그대로 새 표로 옮긴다(레벨이 내려가지 않게).
+    if (!s.flags.xpCurve2) {
+      for (const k of Object.keys(s.skillXP)) {
+        const xp = Math.max(0, num(s.skillXP[k])), l = Math.max(1, Math.min(10, Math.floor(num(s.skills[k], 1)))), a = 90 * (l - 1) ** 2, b = 90 * l ** 2;
+        const f = l >= 10 ? 0 : Math.max(0, Math.min(.99, (xp - a) / (b - a)));
+        s.skillXP[k] = Math.round(SKILL_XP[l] + (l >= 10 ? 0 : f * (SKILL_XP[l + 1] - SKILL_XP[l]))); s.skills[k] = l;
+      }
+      s.flags.xpCurve2 = true;
+    }
     s.inventory = itemCounts(s.inventory);
     s.storage = itemCounts(s.storage);
     s.shipping = itemCounts(s.shipping);
@@ -1643,7 +1652,13 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function hasItems(s, costs) { return Object.entries(costs || {}).every(([id, n]) => num(s.inventory[id]) >= n); }
   function spendItems(s, costs) { for (const [id, n] of Object.entries(costs || {})) removeItem(s, id, n); }
   function inventoryText(items) { return Object.entries(items || {}).map(([id, n]) => `${ITEMS[id]?.name || id} ${n}`).join(' · '); }
-  function gainSkill(s, key, amount) { s.skillXP[key] = num(s.skillXP[key]) + amount; s.skills[key] = 1 + Math.floor(Math.sqrt(s.skillXP[key] / 90)); }
+  // 숙련 경험치: 스타듀밸리와 같은 누적 경험치 표(1레벨 100 · 5레벨 2,150 · 10레벨 15,000).
+  // 피니안은 Lv.1에서 시작하므로 Lv.2~9는 스타듀 1~8레벨 문턱, Lv.10은 스타듀 10레벨 문턱.
+  const SKILL_XP = [0, 0, 100, 380, 770, 1300, 2150, 3300, 4800, 6900, 15000];
+  const skillLevel = xp => { let l = 1; while (l < 10 && num(xp) >= SKILL_XP[l + 1]) l++; return l; };
+  function gainSkill(s, key, amount) { s.skillXP[key] = num(s.skillXP[key]) + amount; s.skills[key] = Math.max(num(s.skills[key], 1), skillLevel(s.skillXP[key])); }
+  // 작물·요리 경험치: 스타듀밸리 농사 공식(값이 비쌀수록 조금 더)
+  const priceXP = price => Math.max(1, Math.round(16 * Math.log(0.018 * num(price) + 1)));
   function advanceMinutes(s, minutes) { s.minutes = Math.min(1440, s.minutes + Math.max(0, num(minutes))); return result(true, '', { exhausted: s.minutes >= 1440, dayEnded: s.minutes >= 1440 }); }
   function benchRestStatus(s) {
     const near = MAPS[s.mapId]?.objects.some(o=>o.rest && Math.hypot(s.player.x-o.x*TILE,s.player.y-o.y*TILE)<=100);
@@ -1771,7 +1786,6 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     }
     const shipped = { ...s.shipping };
     for (const [id, count] of Object.entries(shipped)) income += shippingPrice(s,id) * count;
-    { let xp = 0; for (const [id, count] of Object.entries(s.shipping)) if (ITEMS[id]?.type === 'crop') xp += count; if (xp) gainSkill(s, 'farming', Math.min(60, xp)); }   // 출하한 작물만큼 농사 경험
     s.gold += income; s.stats.earned += income; s.shipping = {};
     const tastingReport=serveTasting(s);
     s.day++; s.minutes = 360; s.weather = hooks.weather ? hooks.weather(s) : (getSeason(s).day !== 1 && Math.random() < .24 ? 'rain' : 'sunny');
@@ -1856,7 +1870,6 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
         tiles.push({ x, y });
       }
       s.stats.tilled += tiles.length;
-      gainSkill(s, 'farming', 2 * tiles.length);
       save(s);
       return result(true, tiles.length > 1 ? `밭 ${tiles.length}칸을 갈았습니다.` : '땅을 부드럽게 갈았습니다.', { plotIndex, tool, tiles });
     } else if (tool === 'water') {
@@ -1864,7 +1877,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       if (p.watered) return result(false, '오늘은 물을 충분히 주었습니다.');
       if (num(s.can) <= 0) return result(false, '물뿌리개가 비었습니다. 연못이나 물받이 앞에서 물뿌리개를 쓰면 물을 길을 수 있어요.', { emptyCan: true });
       if (!adjacent && !payRP(s)) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
-      p.watered = true; s.can = num(s.can) - 1; s.stats.watered++; gainSkill(s, 'farming', 1); message = num(s.can) ? `촉촉하게 물을 주었습니다. (물 ${s.can}/${canCapacity(s)})` : '촉촉하게 물을 주었습니다. 물뿌리개가 비었어요.';
+      p.watered = true; s.can = num(s.can) - 1; s.stats.watered++; message = num(s.can) ? `촉촉하게 물을 주었습니다. (물 ${s.can}/${canCapacity(s)})` : '촉촉하게 물을 주었습니다. 물뿌리개가 비었어요.';
     } else if (tool === 'seed') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
       if (p.crop) return result(false, '이미 작물이 자라고 있습니다.');
@@ -1885,7 +1898,6 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       p.growth = 0;
       p.quality = s.skills.farming >= 4 ? 2 : 1;
       s.stats.planted++;
-      gainSkill(s, 'farming', 2);
       message = `${crop.name} 씨앗을 심었습니다. 물을 주고 ${crop.days}일 기다려 주세요.`;
     } else if (tool === 'harvest' || tool === 'hand' || tool === 'interact') {
       if (!p.crop) return result(false, p.tilled ? '씨앗을 심을 수 있는 땅입니다.' : '괭이로 땅을 갈아 보세요.');
@@ -1898,7 +1910,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       if (!canStow(s, item, 1 + more) || !stow(s, item)) return bagFull();
       if(sample){s.flags.boxStage=2;p.boxTrial=false;}
       if (more) stow(s, item, more);
-      s.stats.harvested++; gainSkill(s, 'farming', 8);
+      s.stats.harvested++; gainSkill(s, 'farming', priceXP(c.sell));
       if (c.regrow) p.growth = c.days - c.regrow;
       else { p.crop = null; p.growth = 0; }
       p.watered = !p.greenhouse && s.weather === 'rain';
@@ -1937,7 +1949,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (!status.ready) return result(false, `${status.name} · 수확까지 ${status.daysRemaining}일`);
     const spec = TREES[status.tree];
     if (!addItem(s, spec.fruit, spec.yield)) return bagFull();
-    slot.lastHarvestDay = s.day; s.stats.harvested += spec.yield; gainSkill(s, 'farming', 8);
+    slot.lastHarvestDay = s.day; s.stats.harvested += spec.yield; gainSkill(s, 'farming', priceXP(ITEMS[spec.fruit]?.sell) * spec.yield);
     save(s);
     return result(true, `${ITEMS[spec.fruit].name} ${spec.yield}개를 수확했습니다. ${spec.regrow}일 뒤에 다시 열립니다.`,
       { item: spec.fruit, amount: spec.yield, harvested: true, orchardId: id });
@@ -1975,7 +1987,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (!payRP(s, r.rp)) return result(false, '요리할 기력이 부족합니다.');
     spendItems(s, r.ingredients);
     for (const [item, n] of Object.entries(r.output)) addItem(s, item, n);
-    s.stats.cooked++; gainSkill(s, 'cooking', 10);
+    s.stats.cooked++; gainSkill(s, 'cooking', priceXP(ITEMS[Object.keys(r.output)[0]]?.sell));
     save(s);
     return result(true, `${josa(r.name, '을', '를')} 만들었습니다!`, { item: id });
   }
@@ -2094,7 +2106,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     const key = mapId + ':' + objectId; if (s.gathered[key]) return result(false, '최근에 모은 곳입니다. 사흘마다 다시 쌓입니다.');
     if (!canStow(s, obj.resource, obj.amount)) return bagFull();
     // 쌓인 재료를 줍는 일에는 기력이 들지 않는다(스타듀밸리의 채집처럼).
-    s.gathered[key] = s.day; stow(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',6);
+    s.gathered[key] = s.day; stow(s, obj.resource, obj.amount); s.stats.gathered += obj.amount; gainSkill(s,'foraging',7);
     const clue=mapId==='woods' && objectId==='woodsWoodA' && s.flags.patrolPacked && !s.flags.seedLabel;
     if(clue)s.flags.seedLabel=true;
     save(s);
@@ -2205,5 +2217,5 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   window.FarmModel = { STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
-    autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
+    autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };
 })();

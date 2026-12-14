@@ -300,7 +300,7 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
   s.player.rp=1;
   const r=F.farmAction(s,i,'hoe');
   assert(r.ok,r.text);assert.deepEqual(r.tiles,preview);
-  assert.equal(s.player.rp,0);assert.equal(s.stats.tilled,count);assert.equal(s.skillXP.farming,2*count);
+  assert.equal(s.player.rp,0);assert.equal(s.stats.tilled,count);assert.equal(s.skillXP.farming,0,'스타듀밸리처럼 땅 갈기는 경험치가 없다');
   const saved=F.loadSlot('auto');
   assert.equal(saved.plots.filter(p=>p.tilled&&p.watered).length,count);
   s.player.rp=5;assert(!F.farmAction(s,i,'hoe').ok);assert.equal(s.player.rp,5);
@@ -316,7 +316,7 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
   assert.equal(F.farmAction(s,at(13,14),'hoe').tiles.length,6);
   assert.equal(plant.growth,1);assert.equal(plant.crop,'turnip');
   assert.equal(s.content.sprinklers[sprinkler],s.day);assert(!s.plots[sprinkler].tilled);
-  assert.equal(s.skillXP.farming,12);
+  assert.equal(s.skillXP.farming,0);
   const rp=s.player.rp;assert(F.farmAction(s,sprinkler,'hoe').ok);
   assert.equal(s.player.rp,rp);assert.equal(s.stats.tilled,6);
 }

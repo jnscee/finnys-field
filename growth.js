@@ -42,7 +42,7 @@
       if (P[key]?.some(r => r[0] === after)) notes.push(`${SKILLS[key][0]} ${after} 특기를 고를 수 있습니다. 일지 → 숙련에서 고르세요.`);
     }
   };
-  const xpFor = l => 90 * (l - 1) ** 2;
+  const xpFor = l => F.SKILL_XP?.[Math.min(10, l)] ?? 90 * (l - 1) ** 2;   // 스타듀밸리와 같은 경험치 표(model.js)
   function skillCards(s,icon=()=>'') {
     const symbols={farming:'turnip',foraging:'mushroom',fishing:'crucian',cooking:'bread',combat:'hand'};
     return `<nav class="fp-training">${Object.entries(SKILLS).map(([k, [name, how, eff]]) => {
