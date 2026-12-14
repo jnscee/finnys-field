@@ -115,7 +115,7 @@
   const stand = (map, x, y) => F.canStand(map, x * T, y * T, 10);
   const SEAT = /chair|sofa|bench|seat|stool/i, SEAT_LIFT = 34;
   // 앉을 자리를 못 찾으면 허공에 앉지 않게 앉는 그림을 쓰지 않는다(서 있는 기본 그림).
-  const actFor = (c, id, slot) => { const a = c.act?.[id] || ''; return a === 'sit' && !slot?.seat && !c.floor?.includes?.(id) ? '' : a; };   // floor: 바닥에 주저앉는 인물(넘어짐 등)
+  const actFor = (c, id, slot) => { const a = c.act?.[id] || ''; return ['sit', 'eat', 'sleep'].includes(a) && !slot?.seat && !c.floor?.includes?.(id) ? '' : a; };   // floor: 바닥에 주저앉는 인물(넘어짐 등)
   function place(s, e) {
     const plan = s.content?.npcLife?.plan;
     if (positions?.state !== s || positions.day !== s.day || positions.plan !== plan)
@@ -323,7 +323,8 @@
   };
 
   // 이벤트가 없을 때: 평소 일과(「서류를 보는 중」 등)의 내용으로 생활 동작을 고른다. 그림이 없는 조합은 렌더러가 걷기 그림으로 둔다.
-  const ROUTINE = [[/조는|눈을 붙이|낮잠/, 'sleep'], [/차를 마시|다과를 드/, 'tea'], [/시중/, 'carry'], [/식사 중|먹는 중|점심을 드는|저녁을 드는/, 'eat'],
+  // 먹기·잠자기 그림은 앉은 자세라 의자 없이 쓰면 허공에 앉아 보인다: 평소 일과에서는 쓰지 않는다(의자를 찾는 일상 장면에서만).
+  const ROUTINE = [[/차를 마시|다과를 드/, 'tea'], [/시중/, 'carry'],
     [/읽|서류|장부|신문|세는/, 'read'], [/닦|청소|먼지|정리하는|점검|빨래|말리는/, 'clean'], [/창|빗소리|밤바람|비를 보는/, 'window'],
     [/끓이|굽는|준비|손질|재료/, 'cook'], [/올리는|나르|시중을 돕|시중을 드는/, 'carry'], [/돌보|동물을 살피|쓰다듬/, 'pet']];
   function routineAct(s, id) {
