@@ -386,6 +386,45 @@
     return tableTimes.find(t=>(atTable || t.key==='lunch') && m>=t.from && m<t.to)?.key || '';
   }
   G.tableSchedule = s => tableTimes.map(t=>({...t,done:social(s)[t.key]===s.day}));
+  // 식탁에 실제로 있는 사람: 바르도(차리는 사람)와, 지금 일과상 식당·주방에 있거나 시중을 드는 사용인.
+  function attendees(s) {
+    const out = ['bard'];
+    for (const id of ['meyrin', 'tanaka', 'sebastian']) if (/^1층 (연회 식당|주방)/.test(String(G.whereNow?.(s, id) || ''))) out.push(id);
+    const sn = (G.SNAKE_DAY?.[s.weather === 'rain' ? 'SNAKE_RAIN' : 'SNAKE_DAY'] || []).find(x => s.minutes >= x[0] && s.minutes < x[1]);
+    if (sn && /시중|하인 홀/.test(sn[2])) out.push('snake');
+    return out;
+  }
+  const MEAL = {
+    intro: {
+      lunch: ['피니, 얼른 앉아. 네 몫은 덜어 놨어.', '점심이야, 피니. 손 씻었지? ……씻었다고 해.', '마침 잘 왔어. 의자 하나 더 가져와. 부서지지 않은 걸로.', '앉아, 앉아. 오늘은 내가 국자를 잡았어.'],
+      meal: ['왔어, 피니? 마침 저녁 먹으려던 참이야. 앉아.', '늦은 저녁이야. 남은 게 제일 맛있는 시간이지.', '앉아, 피니. 도련님 상 치우고 남은 거 데웠어.', '오늘 저녁은 우리끼리야. 접시 크기는 신경 쓰지 마.']
+    },
+    menu: ['오늘은 스튜야. 피니, 빵 찍어 먹을 국물 좀 더 줄까?', '오늘 메뉴는 아침에 남은 걸로 만든 「여진」이야. 이름이 맛을 살려.', '감자 파이 구웠어. 겉이 좀 까맣지만 그건 장식이야.',
+      '오늘은 고기 많이 넣었어. 세바스찬이 장부 볼 때까진 비밀이야.', '수프는 냄비째 가져왔어. 국자는 하나니까 싸우지 마.', '빵이 좀 딱딱해. 수프에 오래 담가. 오래.'],
+    thanks: ['잘 먹겠습니다!', '와, 냄새 좋아요! 잘 먹겠습니다!', '제가 수저 놓을게요! ……하나 휘었어요.'],
+    dishFinny: [n => `${n}${josa(n, '을', '를')} 가져왔어요! 같이 먹어요!`, n => `${n}${josa(n, '을', '를')} 들고 왔어요! 아직 따뜻해요!`, n => `제가 만든 ${n}${josa(n, '이에요', '예요')}! 다 같이 나눠 먹어요!`],
+    plain: {
+      meyrin: ['저는 벌써 두 그릇째입니다요!', '빵은 제가 잘랐습니다요! ……두께는 제각각입니다요!', '소금을 집으려다 후추를 집었습니다요. 제 수프만 조금 맵습니다요!',
+        '피니 옆자리는 제 자리입니다요! 오늘은 컵을 안 엎겠습니다요!', '식탁보를 새로 깔았습니다요! 다들 흘리지 마십시오요!'],
+      tanaka: ['호호호. 잘 먹겠습니다.', '호호호. 다 같이 먹으니 한 그릇이 금방이군요.', '호호호. 이 늙은이는 차부터 한 잔 하겠습니다.',
+        '호호호. 바르도 군, 오늘은 숯 맛이 덜하군요.', '호호호. 피니 군, 빵은 천천히 드시지요. 아무도 안 뺏어 갑니다.'],
+      sebastian: ['식사 중에 실례합니다. 바르도, 도련님 디저트는 제가 가져가겠습니다.', '다들 식사 중이군요. 메이린, 냅킨은 무릎 위에.', '피니, 흙 묻은 장갑은 식탁 밖에 두세요.',
+        '식사가 끝나면 접시는 제가 셉니다. 숫자가 맞기를 바랍니다.'],
+      snake: ['……뱀들한테도 한 조각씩 줘도 돼? 라고 오스카가 물었어.', '……수프가 식을 때까지 기다릴게, 라고 단이 말했어.', '……식탁 밑이 따뜻해. 여기 있을게, 라고 에밀리가 말했어.',
+        '……메이린 옆은 접시가 자주 떨어져. 피할게, 라고 와일드가 말했어.']
+    },
+    dish: {
+      bard: [n => `오, ${n}${josa(n, '이야', '야')}? 마침 한 가지가 모자랐어. 이리 줘 봐.`, n => `${n}${josa(n, '이라', '라')}. 재료 맛이 살아 있네. 밭이 좋은 거야.`,
+        n => `${n}? 내 거보다 색이 밝네. ……불이 약했던 거지?`, n => `좋아, ${n}${josa(n, '은', '는')} 가운데 놓자. 내 스튜는 옆으로.`],
+      meyrin: ['맛있습니다요! 한 접시 더 먹어도 됩니까요?', '피니는 못하는 게 없습니다요! ……화분 받침은 제가 옮기겠습니다요!',
+        n => `${n}! 접시는 제가 나르겠습니다요! ……두 손으로 들겠습니다요!`, '반은 지금 먹고 반은 내일 먹겠습니다요! ……지금 다 먹었습니다요.'],
+      tanaka: ['호호호. 잘 먹겠습니다.', '호호호. 차와 잘 어울리는군요.', n => `호호호. ${n}${josa(n, '이라', '라')}. 이 늙은이가 좋아하는 맛입니다.`, '호호호. 피니 군 솜씨가 늘었군요. 바르도 군이 긴장하겠습니다.'],
+      sebastian: ['피니가 만든 겁니까. ……도련님 상에도 한 접시 올려 볼까요.', '맛을 보겠습니다. ……합격입니다, 피니.', '……간이 딱 맞군요. 바르도에게는 비밀로 하지요.',
+        n => `${n}${josa(n, '이군요', '군요')}. 그 접시는 바르도의 실험용입니다. 다른 접시로 바꿔 두지요.`],
+      snake: ['……좋은 냄새야. 뱀들도 고개를 들었어, 라고 키츠가 말했어.', n => `……${n}${josa(n, '은', '는')} 우리 몫도 있어? 라고 오스카가 물었어.`, '……피니가 만든 거면 먹어 볼게. 한 입만, 라고 단이 말했어.']
+    }
+  };
+  G.MEAL_LINES = MEAL;
   function meal(s, atTable=false) {
     const so = social(s), key = mealPeriod(s, atTable), day = s.day;
     if (!key || so[key] === day) return null;
@@ -394,20 +433,15 @@
     const serve = dish => () => {
       if (unavailable()) return fail('지금은 함께 식사할 수 없습니다.');
       if (dish && num(s.inventory[dish]) < 1) return fail('내놓을 요리가 없습니다.');
-      so[key] = day; so.count = num(so.count) + 1; const v = hash(s.day, 'meal') % 2, name = dish ? I[dish].name : '';
-      let lines;
-      if (dish) {
-        F.removeItem(s, dish, 1);
-        lines = [L('finnian', `${name}${josa(name, '을', '를')} 가져왔어요! 같이 먹어요!`),
-          L('bard', v ? `오, ${name}${josa(name, '이야', '야')}? 마침 한 가지가 모자랐어. 이리 줘 봐.` : `${name}${josa(name, '이라', '라')}. 재료 맛이 살아 있네. 밭이 좋은 거야.`),
-          L('meyrin', v ? '맛있습니다요! 한 접시 더 먹어도 됩니까요?' : '피니는 못하는 게 없습니다요! ……화분 받침은 제가 옮기겠습니다요!'),
-          L('tanaka', v ? '호호호. 잘 먹겠습니다.' : '호호호. 차와 잘 어울리는군요.'),
-          L('sebastian', v ? '피니가 만든 겁니까. ……도련님 상에도 한 접시 올려 볼까요.' : '맛을 보겠습니다. ……합격입니다, 피니.')];
-        for (const id of ['bard', 'meyrin', 'tanaka', 'sebastian']) rel(s, id);
-      } else {
-        lines = [L('bard', '오늘은 스튜야. 피니, 빵 찍어 먹을 국물 좀 더 줄까?'), L('finnian', '잘 먹겠습니다!'), L('meyrin', v ? '저는 벌써 두 그릇째입니다요!' : '빵은 제가 잘랐습니다요! ……두께는 제각각입니다요!'), L('tanaka', '호호호.')];
-        for (const id of ['bard', 'meyrin', 'tanaka']) rel(s, id);
+      so[key] = day; so.count = num(so.count) + 1; const name = dish ? I[dish].name : '';
+      const who = attendees(s), pick = (arr, id) => arr[hash(s.day, key, id, dish || '') % arr.length];
+      if (dish) F.removeItem(s, dish, 1);
+      const lines = dish ? [L('finnian', pick(MEAL.dishFinny, 'finnian')(name))] : [L('bard', pick(MEAL.menu, 'bard')), L('finnian', pick(MEAL.thanks, 'finnian'))];
+      for (const id of who) {
+        const pool = (dish ? MEAL.dish : MEAL.plain)[id]; if (!pool) continue;
+        const line = pick(pool, id); lines.push(L(id, typeof line === 'function' ? line(name) : line));
       }
+      for (const id of who) if (id !== 'sebastian' || dish) rel(s, id);
       const p = s.player, rp = Math.min(p.maxRp, p.rp + tableRecovery) - p.rp, hp = Math.min(p.maxHp, p.hp + tableRecovery) - p.hp; p.rp += rp; p.hp += hp;
       F.save(s);
       return ok(`사용인들과 ${title}을 먹었습니다${rp ? ` · 기력 +${rp}` : ''}${hp ? ` · 체력 +${hp}` : ''}`, { lines, sceneTitle: '사용인들의 ' + title });
@@ -415,7 +449,8 @@
     return { social: true, period: title, ...(atTable?{from,to,recovery:tableRecovery}:{}), title: title + ' 식사 함께하기', start: () => {
       if (unavailable()) return fail('지금은 함께 식사할 수 없습니다.');
       const foods = Object.keys(s.inventory).filter(id => I[id]?.type === 'food' && num(s.inventory[id]) > 0).slice(0, 4);
-      const intro = [L('bard', key === 'lunch' ? '피니, 얼른 앉아. 네 몫은 덜어 놨어.' : '왔어, 피니? 마침 저녁 먹으려던 참이야. 앉아.'), L('meyrin', '피니 자리는 여기입니다요!')];
+      const who = attendees(s), intro = [L('bard', MEAL.intro[key][hash(s.day, key, 'intro') % MEAL.intro[key].length])];
+      if (who.includes('meyrin')) intro.push(L('meyrin', '피니 자리는 여기입니다요!'));
       return ok('', { lines: intro, choices: [...foods.map(id => ({ title: `${I[id].name} 내놓기`, start: serve(id) })), { title: '그냥 앉기', start: serve(null) }] });
     } };
   }
