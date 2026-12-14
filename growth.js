@@ -141,7 +141,7 @@
     cookMinutes: (s, m) => has(s, 'quick') ? Math.max(5, Math.round(m / 2 / 5) * 5) : m,
     fishBar: s => (lv(s, 'fishing') - 1) * 2 + (has(s, 'steady') ? 10 : 0),
     fishFill: s => has(s, 'master') ? 1.5 : 1,
-    fishRp: s => has(s, 'bait') ? 0 : F.ACTION_RP,
+    fishRp: s => has(s, 'bait') ? 0 : F.FISH_RP,
     fishWeight: (s, diff) => has(s, 'bigfish') && diff >= 3 ? 2 : 1,
   };
 })();

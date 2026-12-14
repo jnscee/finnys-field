@@ -53,11 +53,11 @@
     const st = state(s), id = tree.chopId;
     if (isDown(s, id)) {   // 그루터기 뽑기: 피니안은 힘이 세서 뿌리째 뽑는다
       if (pulled(s, id)) return { ok: false, text: '이미 뽑은 그루터기입니다.' };
-      if (!F.payRP(s)) return { ok: false, text: '그루터기를 뽑을 기력이 부족합니다.' };
+      if (!F.payRP(s, F.HEAVY_RP)) return { ok: false, text: '그루터기를 뽑을 기력이 부족합니다.' };
       if (!rec(st.pulled)) st.pulled = {}; st.pulled[id] = s.day; (F.stow || F.addItem)(s, 'timber', 2); F.save(s);
       return { ok: true, fell: true, text: permanent(id) ? '그루터기를 뿌리째 뽑았습니다! 목재 2개 · 이 자리는 깨끗해졌습니다.' : `그루터기를 뿌리째 뽑았습니다! 목재 2개 · ${REGROW}일쯤 뒤에 새 나무가 자랍니다.` };
     }
-    if (!F.payRP(s)) return { ok: false, text: '나무를 밀 기력이 부족합니다.' };
+    if (!F.payRP(s, F.HEAVY_RP)) return { ok: false, text: '나무를 밀 기력이 부족합니다.' };
     const n = (st.hits[id]?.day === s.day ? num(st.hits[id].n) : 0) + 1;
     if (n < HITS) { st.hits[id] = { day: s.day, n }; F.save(s); return { ok: true, text: n === 1 ? '나무를 힘껏 밀었습니다. 뿌리가 흔들립니다.' : '조금만 더 밀면 넘어갈 것 같습니다.' }; }
     delete st.hits[id]; st.cut[id] = s.day; sync(s);

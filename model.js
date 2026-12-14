@@ -11,6 +11,8 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   const TILE = 48;
   const QUICK_COUNT = 4;
   const ACTION_RP = 1;
+  // 힘쓰는 일은 기력이 더 든다: 괭이질·바위·통나무·나무 2, 낚시 3. 물 주기·채집·요리는 1.
+  const HEAVY_RP = 2, FISH_RP = 3;
   // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
   const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개
@@ -1862,7 +1864,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
       if (p.tilled) return result(false, '이미 부드럽게 갈아 둔 땅입니다. 씨앗을 심어 주세요.');
       const area = hoeArea(s, p);
       if (!area.length) return result(false, '이 자리는 갈 수 없습니다.');
-      if (!payRP(s)) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
+      if (!payRP(s, HEAVY_RP)) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
       const plots = activePlots(s), tiles = [];
       // 개간지는 빈 칸 번호를 재사용하므로 첫 칸부터 순서대로 확정한다.
       for (const { x, y } of area) {
@@ -2219,7 +2221,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   MAPS.garden.npcAvoid=[{x:0,y:7.6,w:18.4,h:2.9},{x:21.6,y:7.6,w:24,h:2.9}];   // 저택 벽 앞 화분 뒤쪽 띠(뒷문 앞 18.4~21.6은 통로)
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, HEAVY_RP, FISH_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };

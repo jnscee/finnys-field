@@ -297,7 +297,7 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
   assert.equal(preview.length,count);
   assert(preview.every(p=>Math.abs(p.x-13)<=blade&&p.y>=12&&p.y<=12+level));
   s.player.rp=0;assert(!F.farmAction(s,i,'hoe').ok);assert.equal(s.stats.tilled,0);
-  s.player.rp=1;
+  s.player.rp=F.HEAVY_RP;
   const r=F.farmAction(s,i,'hoe');
   assert(r.ok,r.text);assert.deepEqual(r.tiles,preview);
   assert.equal(s.player.rp,0);assert.equal(s.stats.tilled,count);assert.equal(s.skillXP.farming,0,'스타듀밸리처럼 땅 갈기는 경험치가 없다');
@@ -358,18 +358,18 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
 // Every paid action works with the last point of energy. Free actions stay free.
 {
   const s=fresh(5);
-  const once=act=>{
-    s.player.rp=1;
+  const once=(act,cost=1)=>{
+    s.player.rp=cost;
     const r=act();assert.ok(r.ok,r.text);assert.equal(s.player.rp,0);
   };
   assert.equal(F.ACTION_RP,1);
   for(const recipe of Object.values(F.RECIPES))assert.equal(recipe.rp,1,recipe.id);
   assert.equal(G.growth.heavyCost(s),1);
   const tree=GardenChop.gardenTrees()[0];
-  for(let i=0;i<4;i++)once(()=>GardenChop.hit(s,tree));
+  for(let i=0;i<4;i++)once(()=>GardenChop.hit(s,tree),F.HEAVY_RP);
   s.player.rp=1;assert(!GardenChop.hit(s,tree).ok);assert.equal(s.player.rp,1);
   s.content.rod=true;
-  once(()=>G.cast(s,'garden'));
+  once(()=>G.cast(s,'garden'),F.FISH_RP);
   assert(!G.cast(s,'garden').ok);
   s.stats.enemiesDefeated=4;assert(G.action(s,'deep','start').ok);
   once(()=>G.action(s,'deep','forage'));
@@ -378,7 +378,7 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
   once(()=>G.action(s,'rch','clean','barn'));
   s.upgrades.wideHoe=s.upgrades.wideWater=1;
   const row=F.activePlots(s).slice(0,3);
-  once(()=>F.farmAction(s,1,'hoe'));
+  once(()=>F.farmAction(s,1,'hoe'),F.HEAVY_RP);
   assert(row.every(p=>p.tilled));
   const n=s.can;once(()=>F.farmAction(s,1,'water'));
   assert(row.every(p=>p.watered));assert.equal(s.can,n-3);

@@ -59,7 +59,7 @@ for(const [k,hits] of [['weed',1],['stone',2],['branch',1],['log',3]]){
   const d={id:'test',k,v:2,x:12.5,y:19.5};
   // Isolate these four hits from construction-lot weed generation.
   s.content.debris={seeded:1,lotsSeeded:true,wild:{woods:1,deepwoods:1,ruins:1},list:[d]};
-  const before=s.player.rp;assert.equal(D.KIND[k].rp,hits===1?0:1);
+  const before=s.player.rp;assert.equal(D.KIND[k].rp,hits===1?0:F.HEAVY_RP);
   for(let i=1;i<=hits;i++){
     const result=D.hit(s,d);
     assert(result.ok);assert.equal(!!result.done,i===hits);

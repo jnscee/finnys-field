@@ -1511,7 +1511,7 @@
       facts='<li>쓰임 <b>손에 들고 쓰는 도구</b></li><li>출하 <b>할 수 없음</b></li>';
       if(id==='hoe'){
         const {cols,rows,count}=F.hoeSize(S.upgrades);
-        note=`한 번에 최대 ${count}칸 · 가로 ${cols}칸 × 세로 ${rows}칸 · 기력 1`;
+        note=`한 번에 최대 ${count}칸 · 가로 ${cols}칸 × 세로 ${rows}칸 · 기력 ${F.HEAVY_RP}`;
       }
     }else if(it.type==='sapling'){
       facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note=touchUI()?'남쪽 과수원의 빈 자리에 다가가 ‘사용’을 누르세요.':'남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
@@ -2068,7 +2068,7 @@
     if(u.id==='hoe'||u.id==='wideHoe'){
       const now=F.hoeSize(S.upgrades).count;
       const next=F.hoeSize({...S.upgrades,[u.id]:lv+1}).count;
-      description=`한 번에 최대 ${now}칸${lv<u.maxLevel?' → '+next+'칸':''} · 기력 1. ${u.id==='hoe'?'세로로 한 칸씩 더 갑니다.':'양옆도 함께 갑니다.'}`;
+      description=`한 번에 최대 ${now}칸${lv<u.maxLevel?' → '+next+'칸':''} · 기력 ${u.id==='hoe'?F.HEAVY_RP:1}. ${u.id==='hoe'?'세로로 한 칸씩 더 갑니다.':'양옆도 함께 갑니다.'}`;
     }
     const cost=u.cost*(lv+1),materials=Object.fromEntries(Object.entries(u.materials).map(([k,n])=>[k,n*(lv+1)]));
     const can=lv<u.maxLevel&&(u.id==='satchel'||S.gold>=cost&&Object.entries(materials).every(([k,n])=>owned(k)>=n));   // 가방은 모자라도 눌러서 메이린에게 필요한 재료를 듣는다

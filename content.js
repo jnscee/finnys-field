@@ -852,7 +852,7 @@
     const c = ensure(s);
     if (!c.rod) return fail('낚싯대가 없습니다. 타나카 씨에게 이야기해 보세요.');
     if (s.minutes > 1410) return fail('너무 늦었습니다. 침대로 돌아가 쉬세요.');
-    const cost = window.GardenContent?.growth?.fishRp(s) ?? F.ACTION_RP;
+    const cost = window.GardenContent?.growth?.fishRp(s) ?? F.FISH_RP;
     const pool = FISH.filter(([, at, seasons, cond]) => at === spot && (!seasons || seasons.includes(season(s).index)) && (!cond || cond(s)));
     const fog = F.hooks.sky?.(s.day, s) === 'fog';
     const w = f => f[4] * (window.GardenContent?.growth?.fishWeight?.(s, f[5]) || 1) * (fog && f[5] >= 3 ? 1.8 : 1);   // 대어 감각: 어려운 물고기 가중치 ×2
@@ -896,7 +896,7 @@
       </div>
       <div class="fg-side"><ol class="fg-steps" aria-hidden="true"><li>기다리기</li><li>낚아채기</li><li>버티기</li></ol><p class="fishing-hint fg-say">찌를 던졌습니다. 입질을 기다리세요…</p>
         <div class="fg-keys"><kbd>Space</kbd><kbd>X</kbd><span class="fg-keytext">찌에 <b>!</b>가 뜨면 누르세요</span></div>
-        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −${(window.GardenContent?.growth?.fishRp(s) ?? F.ACTION_RP)} · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
+        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −${(window.GardenContent?.growth?.fishRp(s) ?? F.FISH_RP)} · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
     const $ = q => box.querySelector(q), say = $('.fg-say'), barEl = $('.fg-bar'), fishEl = $('.fg-fish'), gauge = $('.fg-gauge i'), root = $('.fg2'), btn = $('.fg-btn');
     barEl.style.height = barH + '%';
     fishing = { phase: 'wait', biteAt: performance.now() + 1200 + Math.random() * 2600, last: performance.now(), done: false, fish: c.fish, s, onDone, raf: 0,
