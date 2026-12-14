@@ -26,7 +26,7 @@
     for (const art of root.querySelectorAll('.weapon-bench article')) {
       const trap = !!art.closest('.trap-bench'), h = art.querySelector('h4'), em = h?.querySelector('em');
       const icon = art.querySelector('.item-art')?.outerHTML || '';
-      add(trap ? '덫' : '무기', icon, text(h).replace(text(em), '').trim(), art.querySelector('p')?.innerHTML || '', (art.querySelector('small')?.innerHTML || '').split(' · ').map(x => `<span>${x}</span>`).join(''), art.querySelector('button'), em ? text(em) : '');
+      add(trap ? '덫' : art.closest('.gear-bench') ? '장비' : '무기', icon, text(h).replace(text(em), '').trim(), art.querySelector('p')?.innerHTML || '', (art.querySelector('small')?.innerHTML || '').split(' · ').map(x => `<span>${x}</span>`).join(''), art.querySelector('button'), em ? text(em) : '');
     }
     for (const card of root.querySelectorAll('.list-card')) {
       const btn = card.querySelector('[data-upgrade]'); if (!btn) continue;

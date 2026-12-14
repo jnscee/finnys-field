@@ -3214,6 +3214,13 @@
   }catch(e){}},2000);   // 대화 밖에서 바뀐 부탁 진행도도 오른쪽 의뢰 칸에 곧 반영
   function checkQuestNotice(){{const seen=S.flags.questSeen||(S.flags.questSeen={}),first=!S.flags.questSeenInit;for(const q of Object.keys(F.QUESTS)){const st=F.getQuestStatus(S,q);if(st.active&&!S.quests[q]&&!seen[q]){seen[q]=S.day;if(!first&&S.quests.prepare)systemNotice('새 의뢰가 들어왔습니다',`${st.giver} · ${st.title}`,st.progress||st.description);}}S.flags.questSeenInit=true;}const ready=Object.keys(F.QUESTS).filter(q=>F.getQuestStatus(S,q).ready).join(',');if(ready&&ready!==lastQuestReady){toast('의뢰 조건 달성. 해당 인물에게 보고하세요.','good');sfx('quest');}lastQuestReady=ready;}
   function moveEntity(e,dx,dy){if(!dx&&!dy)return;const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/8)),sx=dx/steps,sy=dy/steps;for(let i=0;i<steps;i++){if(sx&&F.canStand(S.mapId,e.x+sx,e.y,10))e.x+=sx;if(sy&&F.canStand(S.mapId,e.x,e.y+sy,10))e.y+=sy;}}
+  // 무기 기술·출혈 같은 추가 피해를 한 군데서 넣는다(combat-plus.js가 부른다).
+  function strike(e,dmg,o={}){
+    if(!e||e.dead)return false;dmg=Math.max(1,Math.round(dmg));e.hp-=dmg;e.flash=.12;if(!o.quiet)e.hitT=.16;
+    if(o.push){const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy)||1,k=o.push*(e.boss?.25:1);moveEntity(e,dx/dist*k,dy/dist*k);}
+    addEffect('text',e.x,e.y-30-(o.lift||0),{text:String(dmg),color:o.color||'#ffdc83',maxAge:.8});if(!o.quiet)addEffect('hit',e.x,e.y-16,{maxAge:.3});
+    if(e.hp<=0)defeatEnemy(e);return true;
+  }
   function attack(heavy=false){
     if(paused()||cooldown>0||(heavy&&heavyCooldown>0))return;
     const heavyRp=window.GardenContent?.growth?.heavyCost(S)??F.ACTION_RP;
@@ -3222,7 +3229,8 @@
     const d=DIR[S.player.face];let hits=0,crit=false;
     if(!heavy){combo=comboT>0?combo+1:1;comboT=.7;}const finisher=!heavy&&combo>=3;if(finisher){combo=0;comboT=0;addEffect('shockwave',S.player.x+d.x*40,S.player.y+d.y*40,{maxAge:.35,color:'#fff0c4',radius:70});}
     const counter=perfectT>0;if(counter)perfectT=0;
-    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0))*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1)*(finisher?1.5:1)*(counter?1.8:1);const isCrit=counter||Math.random()<.08;const dmg=isCrit&&!counter?damage*1.5:damage;if(isCrit)crit=true;e.hp-=dmg;e.flash=.12;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:finisher?42:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(dmg))+(isCrit?'!':''),color:isCrit?'#ff8a6b':heavy||finisher?'#ffdc83':'#fff0c4',maxAge:isCrit?1:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
+    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0))*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1)*(finisher?1.5:1)*(counter?1.8:1);const isCrit=counter||Math.random()<.08;const guard=heavy||finisher||counter?1:(window.GardenContent?.foeGuard?.(e)||1);const dmg=(isCrit&&!counter?damage*1.5:damage)*guard;if(guard<1)addEffect('text',e.x,e.y-52,{text:'막음',color:'#b9c4d6',maxAge:.6});if(isCrit)crit=true;e.hp-=dmg;e.flash=.12;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:finisher?42:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(dmg))+(isCrit?'!':''),color:isCrit?'#ff8a6b':heavy||finisher?'#ffdc83':'#fff0c4',maxAge:isCrit?1:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
+    if(finisher)window.GardenContent?.weaponArt?.({S,enemies,dir:d,strike,addEffect,moveEntity,base:(S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0)});
     if(hits){shake=heavy?8:finisher||crit?5:3;hitStop=heavy?.09:finisher||crit?.07:.045;if(crit)sfx('quest');}
     // 사람을 치면: 맞은 사람이 한마디 한다(같은 사람은 잠깐 동안 한 번만).
     {const now=performance.now();for(const n of [...npcs,...buddies]){if(!n?.id||n.arrival?.departing)continue;const dx=n.x-S.player.x,dy=n.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);
@@ -3268,7 +3276,7 @@
     // 적이 내리치기 직전에 피하면 완벽 회피: 다음 한 방이 반격(1.8배)
     if(enemies.some(e=>!e.dead&&e.phase===1&&e.attackT>0&&e.attackT<.32&&Math.hypot(e.x-S.player.x,e.y-S.player.y)<(e.boss?130:95))){perfectT=1.5;invincible=.5;addEffect('text',S.player.x,S.player.y-70,{text:'완벽 회피!',color:'#9fe6c0',maxAge:1});}addEffect('dust',S.player.x,S.player.y,{maxAge:.35});}
   function damagePlayer(amount,from){
-    if(invincible>0||defeatPending)return;S.player.hp=Math.max(0,S.player.hp-amount);invincible=.85;shake=6;sfx('hurt');addEffect('text',S.player.x,S.player.y-36,{text:`−${amount}`,color:'#ffb395'});
+    if(invincible>0||defeatPending)return;amount=Math.max(1,Math.round(amount*(window.GardenContent?.guardRate?.(S)??1)));window.GardenContent?.onHurt?.(S,from);S.player.hp=Math.max(0,S.player.hp-amount);invincible=.85;shake=6;sfx('hurt');addEffect('text',S.player.x,S.player.y-36,{text:`−${amount}`,color:'#ffb395'});
     if(from){const d=distance(S.player,from);moveEntity(S.player,(S.player.x-from.x)/(d||1)*24,(S.player.y-from.y)/(d||1)*24);}updateHUD();
     if(S.player.hp<=0){defeatPending=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started)showDialogue('sebastian',['꽤 무리를 하셨군요, 피니.','오늘은 돌아가서 쉬세요. 밭은 내일 다시 살펴보면 됩니다.'],()=>sleepNow(true));},100);}
   }
@@ -3289,6 +3297,7 @@
   }
   function updateEnemies(dt){
     for(const e of enemies){if(e.dead)continue;e.hitT=Math.max(0,e.hitT-dt);e.flash=Math.max(0,(e.flash||0)-dt);e.attackCooldown-=dt;e.attackT=Math.max(0,e.attackT-dt);const aim=enemyTarget(e),dx=aim.x-e.x,dy=aim.y-e.y,dist=Math.hypot(dx,dy);e.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+      if(window.GardenContent?.foeTick?.(e,dt,{S,dist:Math.hypot(S.player.x-e.x,S.player.y-e.y),damagePlayer,addEffect,moveEntity,foeSay,strike}))continue;   /* 기절·출혈·특수 침입자(combat-plus.js) */
       if(e.phase===1){if(e.attackT<=0){if(Math.hypot(S.player.x-e.x,S.player.y-e.y)<(e.boss?110:70))damagePlayer(e.attack,e);for(const m of [...buddies])if(Math.hypot(m.x-e.x,m.y-e.y)<(e.boss?110:70))hurtBuddy(m,e.attack);e.phase=0;e.attackCooldown=e.boss?1.35:1.4;}continue;}
       if(e.hitT>0 && e.wind?.kind!=='zone')continue;
       if(e.pattern&&window.GardenContent?.bossAI?.(e,{S,dt,damagePlayer,addEffect,moveEntity,foeSay,spawn:x=>enemies.push({...x,kind:x.type,homeX:x.x,homeY:x.y,maxHp:x.hp,hitT:0,attackT:0,attackCooldown:1,phase:0,face:'down',dead:false})}))continue;/* 보스 패턴(combat.js) */
@@ -3715,7 +3724,7 @@
     if(keys.KeyJ&&cooldown===0)attack();if((keys.KeyC||mouseHeld)&&(tool==='hand'?cooldown===0:actionCooldown===0))useTool(true);
     if(keys.KeyX&&interactionCooldown===0)interact(true);
     if(paused())return;
-    updateEnemies(dt);updateNPCs(dt,time);buddyStep(dt);
+    updateEnemies(dt);window.GardenContent?.combatTick?.(dt,{S,enemies,addEffect,toast,updateHUD,say:(npc,lines,choices)=>{showDialogue(npc,lines,null,choices);},busy:()=>!!dialogue||!!modalType||!!cutscene||transition||defeatPending});updateNPCs(dt,time);buddyStep(dt);
     if(!window.FarmEdit?.on){tick+=dt/.7;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}}/* 편집 모드 중에는 시간이 멈춘다 *//* 스타듀밸리와 같은 빠르기: 실제 7초에 게임 속 10분(0.7초에 1분). 시계는 10분 단위로 넘어간다. */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
     if(!window.FarmEdit?.on){
       tutorialStep(dt);
@@ -4366,7 +4375,7 @@
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    window.GardenScene={npcRoute:(a,b,who)=>npcTravel(a,b,false,who),reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},get renderer(){return renderer;},state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,peopleHere,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};watchDisplay();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
+    window.GardenScene={npcRoute:(a,b,who)=>npcTravel(a,b,false,who),reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},get renderer(){return renderer;},state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,foes:()=>enemies,peopleHere,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};watchDisplay();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');
   }
