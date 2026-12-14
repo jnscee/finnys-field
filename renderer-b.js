@@ -1779,7 +1779,7 @@
       draw(); this.bBillboard = previous; c.restore();
     }
     label(c, x, y, text, color) {
-      if (text?.startsWith('X · ')) text=(window.GardenTutorial?.touch?.()?'사용 · ':'좌클릭 · ')+text.slice(4);
+      text=this.actionText(text);
       if (!this.bOutdoor || !this.bBillboard) return super.label(c, x, y, text, color);
       const a = this.bBillboard;
       this.bLabels.push({ x: a.p.x + (x - a.x) * a.p.scale, y: a.p.y + (y - a.y) * a.p.scale, text, color });
@@ -1793,7 +1793,7 @@
         let x = clamp(label.x, width / 2 + 8, this.width - width / 2 - 8), y = label.y;
         if (Math.abs(x - pp.x) < width / 2 + 25 && y > pp.y - 96 && y < pp.y + 20) y = pp.y - 105;
         // The same action remains available above the toolbar on small screens.
-        if (/^(?:좌클릭|사용) · /.test(label.text)) {
+        if (/^(?:좌클릭|우클릭|사용) · /.test(label.text)) {
           if (this.width < 540 && y < 90) continue;
           if (this.interactionTarget) this.actionLabel={x,y,width,mapId:state.mapId,target:this.interactionTarget};
         }

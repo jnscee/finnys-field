@@ -72,7 +72,7 @@ def build(source, runtime, compiler, output):
             archive.extractall(install)
         from exe_icon import embed_icon
         executable = (install / 'electron.exe').rename(install / 'FinnysField.exe')
-        icon = install / 'FinnyLeaf-202.ico'
+        icon = install / 'FinnyLeaf-203.ico'
         shutil.copyfile(source / 'assets' / 'leaf.ico', icon)
         embed_icon(executable, icon)
         (install / 'resources/default_app.asar').unlink(missing_ok=True)

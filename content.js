@@ -436,7 +436,7 @@
   const TRACK = new Set(['crop', 'food', 'goods', 'forage', 'fish', 'animal']);
   const tracked = id => !!I[id] && TRACK.has(I[id].type) && !id.startsWith('box_') && !id.endsWith('_prime') && !id.endsWith('_gold');
   // 낚싯대는 가방에 보이는 별도 아이템(팔거나 선물할 수 없음). 예전 저장은 처음 불러올 때 가방에 넣어 준다.
-  I.fishing_rod = { id: 'fishing_rod', name: '낚싯대', icon: '🎣', color: '#8a6a3a', type: 'tool', sell: 0, description: '선대 백작님 시절의 낚싯대. 단축칸에 올려 손에 든 채로 연못·개울 낚시터 앞에서 좌클릭(또는 X)하면 낚시를 합니다. 팔거나 선물할 수 없습니다.' };
+  I.fishing_rod = { id: 'fishing_rod', name: '낚싯대', icon: '🎣', color: '#8a6a3a', type: 'tool', sell: 0, description: '선대 백작님 시절의 낚싯대. 단축칸에 올려 손에 든 채로 연못·개울 낚시터 앞에서 좌클릭(또는 C)하면 낚시를 합니다. 팔거나 선물할 수 없습니다.' };
   function ensure(s) {
     if (!rec(s)) return {};
     if (!rec(s.content)) s.content = {};

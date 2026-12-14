@@ -13,7 +13,7 @@ app.setPath('userData', path.join(app.getPath('appData'), 'FinnysField'));
 // Stable taskbar identity, independent of the versioned game content directory.
 const appId = 'FinnysField.Garden';
 const title = '놀러와요 피니의 밭';
-const shortcutIcon = path.join(path.dirname(process.execPath), 'FinnyLeaf-202.ico');
+const shortcutIcon = path.join(path.dirname(process.execPath), 'FinnyLeaf-203.ico');
 if (process.platform === 'win32') app.setAppUserModelId(appId);
 function refreshShortcuts() {
   if (process.platform !== 'win32' || !app.isPackaged) return;
@@ -120,7 +120,7 @@ function watchDisplays(win) {
 }
 function openWindow() {
   const { maximized, ...bounds } = initialWindow();
-  const icon = nativeImage.createFromPath(path.join(bundleDir, 'assets', 'leaf-512.png'));
+  const icon = nativeImage.createFromPath(path.join(root, 'assets', 'leaf-512.png'));
   window = new BrowserWindow({ ...bounds, icon,
     title: '놀러와요 피니의 밭', autoHideMenuBar: true, backgroundColor: '#203b30',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
