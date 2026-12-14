@@ -134,7 +134,7 @@
     return (spots[key] = { x, y });
   }
   const roomName = (mapId, room) => F.MAPS[mapId].rooms?.find(r => r.id === room)?.name || F.MAPS[mapId].shortName;
-  // 첫 일주일의 세바스찬: 뒤뜰에 서 있기만 하면 어색하다. 둘째 날부터 아침~저녁에 30분마다 정원 안의 다른 자리로 걸어간다.
+  // 첫 사흘 중 꽃 부탁을 마치기 전까지만 뒤뜰에서 안내한다.
   const SEB_WALK = [[20.7, 12.2], [22.6, 12.2], [25.4, 20.2], [20.7, 18], [23, 16], [20.7, 27.5], [26.5, 28], [20.7, 22.6], [14.7, 11.8], [7.3, 25.4]];   // 밭 칸·벽 안이 아닌 길과 잔디만
   function sebWalk(s) {
     if (s.minutes < 360 || s.minutes >= 1260) return null;
@@ -143,8 +143,8 @@
     return [slot * 40, slot * 40 + 40, 'garden', SEB_WALK[i], '정원을 둘러보는 중', '피니, 일은 잘 되어 갑니까? 저는 정원을 한 바퀴 둘러보는 중입니다.'];
   }
   function slot(s, id) {
-        if (id === 'sebastian' && !(s.content?.tale?.seen?.week7 || s.day > 14)) return sebWalk(s);
-        // 메이린·바르도·타나카·시엘은 첫날부터 일과대로 움직인다(세바스찬만 첫 주 특별 일정).
+    if (id === 'sebastian' && window.GardenTutorial?.inGarden(s)) return sebWalk(s);
+    // 다른 사용인은 첫날부터 평소 일과를 따른다.
     const table = s.weather === 'rain' && RAIN[id] ? RAIN[id] : SCHED[id] || [];   // 비 오는 날은 비 오는 날의 일과표
     return table.find(e => s.minutes >= e[0] && s.minutes < e[1] && !(e[6] === 'sunny' && s.weather === 'rain')) || null; // 'sunny' 표시는 비 오는 날 건너뛴다
   }
@@ -177,7 +177,7 @@
     return changed;
   }
   function whereNow(s, id) {
-    const e = slot(s, id); if (!e) return id === 'sebastian' && !(s.content?.tale?.seen?.week7 || s.day > 14) ? '뒤뜰 · 피니안이 사고를 치지 않는지 지켜보는 중' : '';
+    const e = slot(s, id); if (!e) return id === 'sebastian' && window.GardenTutorial?.inGarden(s) ? '뒤뜰 · 밭일을 안내하는 중' : '';
     return `${Array.isArray(e[3]) ? F.MAPS[e[2]].shortName : (F.MAPS[e[2]].floor ? F.MAPS[e[2]].floor + '층 ' : '') + roomName(e[2], e[3])} · ${e[4]}`;
   }
 

@@ -877,11 +877,12 @@
     $('dialogue').classList.add('hidden');$('fade').classList.remove('show','resting','overnight');closeModal();
     bagItem='';S=state;tick=0;saveTick=0;hudTick=0;miniTick=0;walkTime=0;shake=0;lastQuestReady='';defeatPending=false;
     window.GardenStory?.init(S,{legacy:!!S.flags.introSeen});
+    if(!S.flags.introSeen)window.GardenTutorial?.start(S);
     cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
     // 화단 위처럼 설 수 없는 곳에 저장됐으면 가장 가까운 자리로, 그래도 없으면 시작 위치로 옮긴다.
     if(!F.canStand(S.mapId,S.player.x,S.player.y)){const near=F.nearestStand?.(S.mapId,S.player.x,S.player.y);if(near){S.player.x=near.x;S.player.y=near.y;}else{const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}}
     started=true;restartFrames();initAudio();mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
-    const startTutorial=()=>{window.GardenTutorial?.start(S);S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[
+    const startTutorial=()=>{S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[
       '피니. 오늘부터 뒤뜰의 밭을 맡아 주세요. 주방에서 쓸 채소를 조금 길러 볼 생각입니다.',
       '피니안|네! 아, 그럼 저기 울타리 안을 전부 갈아엎으면 될까요?',
       '……우선 세 칸만, 부탁합니다. 순무를 심고 매일 물을 주면 이틀 뒤에는 수확할 수 있을 겁니다.',
@@ -931,7 +932,7 @@
     if(c.actors.every(a=>a.done)){c.end+=dt;if(c.end>.55)finishOpening(false);}
     else if(c.t>25)finishOpening(true);   // 끝나지 않으면 25초 뒤 도착한 것으로
   }
-  // 2일째 일터 안내: 세바스찬이 앞장서고 피니가 따라 물품 창고 앞까지 걷는다. 도착하면 씨앗 사는 법을 듣는다.
+  // 첫날 밭 준비 보고 직후: 세바스찬이 앞장서고 피니가 따라 물품 창고 앞까지 걷는다. 도착하면 씨앗 사는 법을 듣는다.
   function walkToShop(){
     const shop=map().objects.find(o=>o.kind==='shop');
     let seb=npcs.find(n=>n.id==='sebastian');
@@ -966,13 +967,32 @@
   function teach(id,done){
     const lines=window.GardenTutorial?.explain(S,id);
     if(!lines?.length)return false;
-    closeModal();F.save(S);showDialogue('sebastian',lines,done,[],{tutorialMusic:true});return true;
+    showTutorialStep({id,lines},done);return true;
+  }
+  function showTutorialStep(step,done){
+    const scene=window.GardenTale?.lessonScene?.(S,step.id);
+    const lines=[...(scene?.lines||[]),...step.lines];
+    if(step.id==='shop' && S.day===1 && S.quests.prepare)lines.push(...(window.GardenTutorial.explain(S,'bed')||[]));
+    closeModal();
+    if(scene)window.GardenTale.finish(S,scene.id);
+    else F.save(S);
+    const finish=()=>{
+      if(step.id==='flowers'){schedulePhase=-1;miniDirty=true;}
+      done?.();
+    };
+    showDialogue('sebastian',lines,finish,[],{tutorialMusic:true});
+  }
+  function afterReport(who,quest){
+    if(quest==='prepare' && window.GardenTutorial?.shopTourDue(S)){walkToShop();return;}
+    openNPC(who);
   }
   function tutorialStep(dt){
     if(paused()||S.player.moving||field?.dragging||keys.KeyC||keys.KeyX||mouseHeld||interactHeld){tutorialIdle=0;return;}
     if((tutorialIdle+=dt)<.55)return;tutorialIdle=0;
+    // 저장 후 창고까지 걷는 도중에 종료했다면 도착 전에는 수업을 들은 것으로 표시하지 않는다.
+    if(window.GardenTutorial?.shopTourDue(S)){walkToShop();return;}
     const step=window.GardenTutorial?.poll(S);
-    if(step){F.save(S);showDialogue('sebastian',step.lines,null,[],{tutorialMusic:true});return;}
+    if(step)showTutorialStep(step);
   }
   // 사용인이 맡은 안내(바르도·타나카·스네이크)를 들려준다. then: 끝난 뒤 할 일.
   function playLesson(npc,lesson,then){
@@ -1025,7 +1045,7 @@
   function showTale(scene,back=false){
     if(!scene?.lines?.length)return false;
     const session=gameSession,state=S;
-    const finish=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay){const text=window.GardenTale.finish(S,scene.id);saved();updateHUD(true);if(text)toast(text,'good');if(scene.id==='week2'&&!back&&S.tutorial?.enabled===true&&!S.tutorial?.seen?.shop){walkToShop();return;}}if(back)openJournal('tale');};
+    const finish=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay){const text=window.GardenTale.finish(S,scene.id);saved();updateHUD(true);if(text)toast(text,'good');}if(back)openJournal('tale');};
     const cancel=()=>{if(session!==gameSession||state!==S)return;if(!scene.replay)window.GardenTale.defer(S);if(back)openJournal('tale');};
     closeModal();showDialogue(scene.npc,scene.lines,finish,[],{sceneTitle:scene.title,cancel});return true;
   }
@@ -1383,7 +1403,7 @@
     let content=`<div class="npc-row"><div class="portrait ${id}"></div><div><h3>${names[id]}</h3><p>친밀도 ${S.relationships[id]||0}</p><div class="relationship-bar"><i style="width:${relation}%"></i></div></div></div>`;
     qs.forEach(q=>{const st=F.getQuestStatus(S,q);content+=`<div class="list-card"><div class="row"><h3>${esc(st.title)}</h3><span class="tag">${st.ready?'보고 가능':'진행 중'}</span></div><p>${esc(st.description)}</p><div class="progress-copy">${esc(st.progress)}</div><p>보상 · ${esc(st.reward)}</p><button class="small-btn" data-claim="${q}" ${st.ready?'':'disabled'}>완료 보고하기</button></div>`;});
     if(id==='bard')content+='<div class="big-actions"><button data-open="cook">주방에서 요리하기</button></div>';
-    if(id==='sebastian'&&!(S.content?.tale?.seen?.week7||S.day>14))content+='<div class="big-actions"><button data-open="shop">씨앗과 물품 보기</button></div>';
+    if(id==='sebastian'&&window.GardenTutorial?.inGarden(S))content+='<div class="big-actions"><button data-open="shop">씨앗과 물품 보기</button></div>';
     content+=`<h3 style="margin-top:24px">선물</h3><p>하루에 한 번, 직접 기른 것이나 준비한 음식을 건넬 수 있습니다.</p>`;
     if(S.giftsToday[id])content+='<div class="notice">오늘 선물 완료. 다음 날 다시 건넬 수 있습니다.</div>';
     else if(gifts.length)content+=`<div class="inventory-grid">${gifts.map(k=>itemCard(k,S.inventory[k],`<button class="small-btn" data-gift="${id}:${k}">선물하기</button>`)).join('')}</div>`;
@@ -3419,7 +3439,7 @@
       const r=F.claimQuest(S,d.commission);
       if(!r.ok&&F.QUESTS[d.commission]?.costs&&!F.getQuestStatus(S,d.commission).complete){sfx('error');closeModal();showDialogue(who,[window.GardenContent?.SHORT?.[who]||'이걸로는 부족한데요?'],()=>{openNPC(who);toast(F.getQuestStatus(S,d.commission).progress,'error');});return;}
       applyResult(r,{sound:'quest',silent:r.ok});
-      if(r.ok){miniDirty=true;closeModal();showDialogue(who,claimLines(r),()=>{openNPC(who);toast(r.text,'good');},[],{tutorialMusic:r.quest==='prepare'});}
+      if(r.ok){miniDirty=true;closeModal();showDialogue(who,claimLines(r),()=>{afterReport(who,r.quest);toast(r.text,'good');},[],{tutorialMusic:r.quest==='prepare'});}
       return;
     }
     if(d.plantTree&&modalType==='orchard'){
@@ -3513,7 +3533,7 @@
       }
       return;
     }
-    if(d.claim){const npc=modalTab,r=F.claimQuest(S,d.claim);applyResult(r,{sound:'quest'});if(r.ok){closeModal();showDialogue(npc,claimLines(r),()=>openNPC(npc),[],{tutorialMusic:r.quest==='prepare'});}return;}
+    if(d.claim){const npc=modalTab,r=F.claimQuest(S,d.claim);applyResult(r,{sound:'quest'});if(r.ok){closeModal();showDialogue(npc,claimLines(r),()=>afterReport(npc,r.quest),[],{tutorialMusic:r.quest==='prepare'});}return;}
     if(d.gift){const[npc,item]=d.gift.split(':');applyResult(F.gift(S,npc,item),{sound:'gift'});openNPC(npc);return;}
     if(d.setting){if(d.setting==='clickEffects'){clickEffects=!clickEffects;storeSetting('garden-click-effects',clickEffects?'on':'off');sfx('tab');openSettings();}else if(d.setting==='markers'){targetMarkers=!targetMarkers;sfx('click');openSettings();}else setSound(d.setting);return;}
     switch(d.command){case'close':closeModal();break;case'sleep':sleepNow();break;case'bench-rest':restOnBench();break;case'save':openSaveMenu('save');break;case'export':exportSave();break;case'import':{sfx('tab');const input=$('saveImport');input.value='';input.click();break;}case'confirm-slot':if(pendingSaveAction)commitSlotAction(pendingSaveAction);break;case'cancel-slot':openSaveMenu(pendingSaveAction?.returnMode||saveMenuMode);break;case'title':returnToTitle();break;case'title-force':returnToTitle(true);break;}

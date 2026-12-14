@@ -33,82 +33,58 @@
   ];
 
   const SCENES = [
-    /* ───────── 첫 일주일 (날마다 하나씩, 뒤뜰에서) ───────── */
-    { id: 'week2', arc: 'week', title: '일터 안내', map: 'garden', who: ['sebastian'],
-      when: s => s.day >= 2 && s.day <= 9, hint: '2일째',
-      memory: '세바스찬 씨가 씨앗 사는 물품 창고까지 직접 데려가 보여 줬다. 저택 사람들에게 말을 걸면 이것저것 물어볼 수 있다. 의자에 앉으면 기력이 돌아온다.',
+    // week2~4의 기존 저장 키는 유지한다. 실제 재생은 세바스찬의 세 수업과 묶는다.
+    { id: 'week2', lesson: 'shop', arc: 'week', title: '일터 안내', map: 'garden', who: ['sebastian'],
+      when: s => s.day >= 1 && s.quests?.prepare, hint: '첫날 · 밭 준비 보고',
+      memory: '씨앗은 밭 남쪽의 물품 창고에서 산다. 다음에 심을 작물은 내가 골라도 된다고 하셨다.',
       lines: [
-        se('피니, 좋은 아침입니다. 어제 심은 씨앗에 물은 주셨습니까?'),
-        se('이번 주에는 제가 뒤뜰에서 피니가 일하는 모습을 좀 지켜볼 생각입니다.'),
-        f('[당황] 가, 감시예요?'),
-        se('[기쁨] 감시입니다.'),
-        f('지금 주려고요! 다 주고 나면 뭘 하면 돼요?'),
-        se('텃밭 일로 모르는 게 생기면 다른 사람들에게도 물어보세요. 1층에는 메이린과 바르도가 있고, 2층 서재에는 도련님이 계십니다.'),
-        se('말을 걸면 이것저것 물어볼 수 있습니다. 요리사는 요리를 태우고 메이드는 접시를 깨지만, 어딘가에서는 분명 도움이 될 겁니다.'),
-        f('[기쁨] 저도 지난번에 화단을 통째로 뽑았으니까 괜찮아요!'),
-        se('……괜찮지는 않습니다만, 그래서 이 밭부터 시작하는 겁니다.'),
-        se('쉬고 싶을 때는 의자에 앉으세요. 기력이 조금 돌아옵니다. 그럼 씨앗 사는 곳부터 보여 드리지요. 따라오세요.'),
-        f('네!')] },
-    { id: 'week3', arc: 'week', title: '쓸 만한 것들', map: 'garden', who: ['sebastian'], need: ['week2'],
-      when: s => s.day >= 3 && s.day <= 10, hint: '3일째',
-      memory: '뒤뜰의 나무와 돌과 풀은 버리지 않고 모아 둔다. 밭을 넓히거나 도구를 고칠 때 쓴다.',
+        f('순무를 다 거두고 나면 그다음엔 뭘 심어요?'),
+        se('그건 피니가 정하시면 됩니다.'),
+        f('[기쁨] 그럼 바르도 씨한테 저녁에 뭐가 필요한지 물어봐야겠어요!')] },
+    { id: 'week3', lesson: 'shipping', arc: 'week', title: '쓸 만한 것들', map: 'garden', who: ['sebastian'],
+      when: s => s.day >= 2, hint: '2일째 · 출하 상자',
+      memory: '목재와 돌, 풀에서 얻은 섬유는 모아 둔다. 순무 세 개는 납품용으로 남기고 나머지는 출하해도 된다.',
       lines: [
-        se('피니, 뒤뜰 가장자리에 쓰러진 나무와 돌이 보이죠?'),
-        f('네! 치울까요?'),
-        se('치우되 버리지는 마세요. 목재와 돌은 밭을 넓히거나 도구를 고칠 때 씁니다. 풀에서는 섬유가 나오고요.'),
-        f('그럼 보이는 대로 다 모아 둘게요!'),
-        se('머지않아 밭을 넓혀야 하니, 그때 쓸 수 있게 미리 모아 두세요.'),
-        se('[화남] 그리고 가지치기 가위는 당분간 제가 보관하겠습니다. 정원수가 전부 해골 모양이 되는 건 한 번으로 충분합니다.'),
-        f('그, 그건 예쁘게 다듬으려다가……. 죄송합니다!')] },
-    { id: 'week4', arc: 'week', title: '정원 벤치의 쓸모', map: 'garden', who: ['sebastian'], need: ['week3'],
-      when: s => s.day >= 4 && s.day <= 11, hint: '4일째',
-      memory: '지치면 벤치나 의자에 앉아 잠깐 쉬어도 된다. 쓰러질 때까지 일하는 것은 성실함이 아니라고 한다.',
+        f('세바스찬 씨, 어제 치운 나무랑 돌도 팔까요?'),
+        se('아뇨. 밭을 넓히거나 도구를 손볼 때 필요합니다. 풀에서 얻은 섬유도 모아 두세요.'),
+        f('그럼 제가 기른 채소는요?')] },
+    { id: 'week4', lesson: 'flowers', arc: 'week', title: '정원 벤치의 쓸모', map: 'garden', who: ['sebastian'],
+      when: s => s.day >= 3, hint: '3일째 · 응접실 꽃',
+      memory: '벤치에 앉으면 기력이 돌아온다. 응접실에 놓을 장미 세 송이를 부탁받았다. 세바스찬 씨는 도련님을 모시러 돌아가셨다.',
       lines: [
-        se('피니, 어제 해 질 녘에 밭 한가운데서 그대로 주저앉아 계시더군요.'),
-        f('[놀람] 보, 보셨어요? 잠깐 다리에 힘이 풀려서……!'),
-        se('정원 곳곳의 벤치와 의자는 장식이 아닙니다. 지치면 앉아서 숨을 돌리세요. 그 정도로 일정이 무너지지는 않습니다.'),
-        f('……앉아서 쉬어도 혼나지 않아요?'),
-        se('[기본] 그럼요. 쓰러질 때까지 일하는 게 성실한 건 아니니까요.')] },
-    { id: 'week5', arc: 'week', title: '주방의 규칙', map: 'garden', who: ['sebastian', 'bard'], need: ['week4'],
+        se('피니, 잠깐 저 벤치에 앉으세요.'),
+        f('아직 화단에 할 일이 남았는데요?'),
+        se('지칠 때는 앉아서 쉬는 편이 기력을 되찾는 데 좋습니다.'),
+        f('아, 그러고 보니 장미도 곧 피겠어요!')] },
+    { id: 'week5', arc: 'week', title: '주방의 규칙', map: 'garden', credit: ['sebastian', 'bard'], who: ['bard'],
       when: s => s.day >= 5 && s.day <= 12, hint: '5일째', items: { bread: 2 },
-      memory: '오늘부터 주방 화덕을 쓸 수 있다. 내가 요리해 보고 싶어 하는 걸 바르도 씨는 벌써 알고 계셨다.',
+      memory: '바르도 씨가 앞치마를 꺼내 주셨다. 오늘부터 주방 화덕을 써도 된다!',
       lines: [
-        se('피니, 오늘부터 주방 화덕을 써도 좋습니다. 수확한 것으로 직접 요리해 보세요.'),
-        f('제가요? 요리는 바르도 씨가 하는 거 아니에요?'),
-        se('바르도가 먼저 제안한 일입니다. 피니가 직접 해 보고 싶어 한다고요.'),
-        ba('[화남] 지난번에 수프 끓일 때 내 옆에서 한 발짝도 안 움직이던데. 잊었어?'),
-        se('[기쁨] 저택 식사는 평소대로 준비할 테니 피니는 약한 불부터 써 보세요.'),
-        f('네! 약한 불로요!'),
-        ba('[화남] 쳇. 피니, 뭐 만들면 나도 한 입 줘.')] },
-    { id: 'week6', arc: 'week', title: '담장 너머', map: 'garden', who: ['sebastian'], need: ['week5'],
+        ba('피니, 손 좀 닦아 봐. 빵 두 개, 하나는 지금 먹고 하나는 이따 먹어.'),
+        f('어라? 이 앞치마도 제 거예요?'),
+        ba('네가 수프 끓이는 내내 옆에서 기웃거릴 때부터 꺼내 놨지.'),
+        ba('오늘부터 주방 화덕 써도 돼. 네가 기른 걸로 한 솥 끓여 보자고.'),
+        f('[기쁨] 그럼 첫 그릇은 바르도 씨 거예요!')] },
+    { id: 'week6', arc: 'week', title: '담장 너머', map: 'garden', credit: ['sebastian'], who: ['bard'], need: ['week5'],
       when: s => s.day >= 6 && s.day <= 13, hint: '6일째',
-      memory: '뒷숲에는 장작과 버섯, 그리고 초대받지 않은 손님이 있다. 나무는 세 번 밀면 넘어간다. 도끼는 안 쓴다.',
+      memory: '숲에 갈 땐 바르도 씨가 싸 주신 도시락을 챙긴다. 나무를 세 번 밀면 장작을 얻을 수 있다.',
       lines: [
-        se('피니, 뒷숲 쪽 담장은 살펴보셨습니까?'),
-        f('아직요. 숲에는 뭐가 있어요?'),
-        se('장작과 버섯, 그리고 가끔 초대받지 않은 손님이 있습니다.'),
-        f('손님이요?'),
-        se('정원사가 직접 돌려보내면 되는 손님입니다. 피니의 힘이라면 맨손으로 충분하겠죠. 다만 나가기 전에 든든히 먹어 두세요.'),
-        se('그리고 장작이 모자라면 숲의 나무를 쓰셔도 됩니다. 나무 앞에서 세 번쯤 힘껏 밀면 넘어갈 겁니다.'),
-        f('[놀람] 밀어요? 도끼 없이요?'),
-        se('[기쁨] 피니에게 도끼를 쥐여 주면 도끼가 먼저 부러지니까요. 그루터기는 이레쯤 지나면 다시 자랍니다.'),
-        f('네! 조심히 다녀올게요.'),
-        se('순찰은 의뢰로 따로 맡기겠습니다. 준비가 되면 의뢰 목록을 확인하세요.')] },
-    { id: 'week7', arc: 'week', title: '첫 일주일', map: 'garden', who: ['sebastian', 'ciel'], need: ['week6'],
+        ba('피니, 숲으로 갈 거면 이거 챙겨.'),
+        f('와, 도시락! 저 숲에 가는 줄 어떻게 아셨어요?'),
+        ba('장작 주우러 간다면서 바구니를 두 개나 챙기더구먼.'),
+        ba('나무는 세 번쯤 밀면 넘어가. 그루터기는 그대로 놔둬. 이레 지나면 다시 자라니까.'),
+        f('버섯도 따 올게요!'),
+        ba('그래. 낯선 놈이 보이면 무리하지 말고 돌아와. 순찰 의뢰는 따로 확인하고.')] },
+    { id: 'week7', arc: 'week', title: '첫 일주일', map: 'garden', credit: ['sebastian', 'ciel'], who: ['ciel'], need: ['week6'],
       when: s => s.day >= 7 && s.day <= 14, hint: '7일째', gold: 120, items: { strawberry_seed: 4 },
-      memory: '텃밭을 맡은 지 일주일. 도련님이 매일 아침 서재 창으로 밭을 보셨다고 한다. 씨앗을 받았다.',
+      memory: '텃밭을 맡은 지 일주일. 도련님이 서재 창으로 밭을 보셨다고 한다. 딸기 씨앗과 수당을 받았다.',
       lines: [
-        se('피니, 텃밭 돌보는 일을 맡기 시작한 뒤 첫 일주일이군요. 수고했습니다.'),
+        ci('피니, 텃밭을 맡은 지 일주일이군.'),
         f('[기쁨] 벌써요? 매일 물을 주다 보니까 금방 갔어요!'),
-        se('도련님께서 매일 아침 서재 창으로 밭을 보셨습니다.'),
-        ci('내 정원에서 나는 첫 수확인데 당연히 내가 봐야지.'),
-        f('도련님!'),
-        ci('싹이 줄을 맞춰 났더라. 다음 주에도 그렇게 해 줘. 이건 다음에 심을 씨앗이야.'),
-        f('[기쁨] 감사합니다! 잘 키울게요!'),
-        se('그리고 피니, 이제 어느 정도 마음이 놓였으니 저도 제 일을 하러 가겠습니다. 내일부터는 뒤뜰에 계속 있지는 않을 겁니다.'),
-        f('[놀람] 네? 그럼 세바스찬 씨는 어디에 계세요?'),
-        se('주방이나 서재, 식당에 있을 겁니다. 지도를 보면 알 수 있죠. 아침 7시에는 밭을 보러 나오겠습니다.'),
-        se('그럼 앞으로도 잘 부탁합니다.')] },
+        ci('서재 창에서 보니 싹이 제법 가지런히 났더군.'),
+        f('도련님도 보셨어요?'),
+        ci('내 밭인데 당연하지. 자, 이번엔 딸기를 길러 봐.'),
+        f('[기쁨] 감사합니다! 잘 키울게요!')] },
 
     /* ───────── 밤의 저택 ───────── */
     { id: 'uninvited', arc: 'night', title: '정문으로 오지 않는 손님', map: 'hall', who: ['sebastian'],
@@ -538,12 +514,12 @@
   const state = s => { const c = ensure(s); if (!rec(c.tale)) c.tale = {}; const t = c.tale; if (!rec(t.seen)) t.seen = {}; t.lastDay = num(t.lastDay); t.deferredDay = num(t.deferredDay); return t; };
   const seen = (s, id) => num(state(s).seen[id]);
   const open = (s, x) => !seen(s, x.id) && (x.need || []).every(id => seen(s, id) && seen(s, id) < s.day);
-  const ready = (s, x) => open(s, x) && !!x.when(s);
+  const ready = (s, x) => !x.lesson && open(s, x) && !!x.when(s);
   const pack = (x, replay) => ({ id: x.id, title: x.title, npc: x.lines.find(l => l.speaker !== 'finnian').speaker, lines: x.lines, replay });
 
   // 장면은 주인공(who의 첫 사람)이 지금 있는 곳에서 열린다. 주인공이 없는 장면만 정해 둔 장소에서 열린다.
   const leadHere = (s, id) => (F.MAPS[s.mapId]?.objects || []).some(o => o.kind === 'npc' && o.id === id) || (s.content?.social?.party || []).some(p => p.id === id && p.day === s.day);
-  const here = (s, x) => x.who?.length ? leadHere(s, x.who[0]) : Array.isArray(x.map) ? x.map.includes(s.mapId) : x.map === s.mapId;
+  const here = (s, x) => x.arc === 'week' ? x.map === s.mapId : x.who?.length ? leadHere(s, x.who[0]) : Array.isArray(x.map) ? x.map.includes(s.mapId) : x.map === s.mapId;
   function poll(s) {
     const t = state(s);
     if (!s.flags?.introSeen && s.day < 2) return null;
@@ -555,27 +531,34 @@
   function finish(s, id) {
     const x = BY[id], t = state(s); if (!x || t.seen[id]) return '';
     t.seen[id] = s.day; t.lastDay = s.day;
-    for (const who of x.who) if (who in (s.relationships || {})) { G.relBonus?.(s, who, 1.5); s.relationships[who] = (+s.relationships[who] || 0) + 1.5; }   // 하트 이벤트 한 번 = 50점
+    for (const who of x.credit || x.who) if (who in (s.relationships || {})) { G.relBonus?.(s, who, 1.5); s.relationships[who] = (+s.relationships[who] || 0) + 1.5; }   // 하트 이벤트 한 번 = 50점
     if (x.gold) s.gold += x.gold;
     const got = Object.entries(x.items || {}).filter(([id, n]) => F.ITEMS[id] && F.addItem(s, id, n)).map(([id, n]) => `${F.ITEMS[id].name} ${n}개`);
     remember(s, x.title, x.memory); F.save(s);
     return [`수첩에 적었습니다 · ${x.title}`, x.gold ? `수당 ${window.coin(x.gold)}` : '', got.join(', '), x.toast || ''].filter(Boolean).join(' · ');
   }
+  // 강의와 수첩 회상은 같은 대사를 쓴다. 다시 읽어도 관계도나 일지는 중복 지급하지 않는다.
+  function lessonScene(s, lesson) {
+    const x = SCENES.find(x => x.lesson === lesson);
+    return x && !seen(s, x.id) ? pack(x, false) : null;
+  }
   function defer(s) { state(s).deferredDay = s.day; F.save(s); }
 
   function tab(s) {
-    const total = SCENES.filter(x => seen(s, x.id)).length;
+    const visible = SCENES.filter(x => !x.lesson || seen(s, x.id) || (window.GardenTutorial?.guiding(s) && !s.tutorial.seen?.[x.lesson]));
+    const total = visible.filter(x => seen(s, x.id)).length;
     const arcs = ARCS.map(([arc, name, blurb]) => {
-      const list = SCENES.filter(x => x.arc === arc), done = list.filter(x => seen(s, x.id)).length;
+      const list = visible.filter(x => x.arc === arc), done = list.filter(x => seen(s, x.id)).length;
       const cards = list.map(x => {
         const d = seen(s, x.id), can = open(s, x), here = can && ready(s, x);
         if (d) return `<article class="list-card story-chapter completed"><div class="row"><h3>${esc(x.title)}</h3><span class="tag complete">${d}일째</span></div><p>${esc(x.memory)}</p><button data-tale-replay="${x.id}">다시 보기</button></article>`;
+        if (x.lesson) return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag">${esc(x.hint)}</span></div><p>세바스찬의 밭일 안내와 함께 기록됩니다.</p></article>`;
         if (!can) return `<article class="list-card story-chapter"><div class="row"><h3>？？？</h3><span class="tag">앞 이야기 대기</span></div></article>`;
         return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag ${here ? 'complete' : ''}">${here ? (x.who?.length ? WHO[x.who[0]] + josaW(x.who[0]) + ' 있는 곳에서 열림' : MAPS[[].concat(x.map)[0]] + '에서 열림') : '준비 중'}</span></div><p>${esc(x.hint)}</p></article>`;
       }).join('');
       return `<section class="tale-arc"><div class="notice"><h3>${name} <small>${done} / ${list.length}</small></h3><p>${blurb}</p></div>${cards}</section>`;
     }).join('');
-    return `<section class="story-journal"><div class="notice"><h3>피니의 수첩</h3><p>조건이 맞는 날 그 장소에 가면 장면이 열립니다. 장면은 하루에 하나만 열립니다.</p><strong>적은 일 ${total} / ${SCENES.length}</strong></div>${arcs}</section>`;
+    return `<section class="story-journal"><div class="notice"><h3>피니의 수첩</h3><p>조건이 맞는 날 그 장소에 가면 장면이 열립니다. 장면은 하루에 하나만 열립니다.</p><strong>적은 일 ${total} / ${visible.length}</strong></div>${arcs}</section>`;
   }
 
   G.extend({
@@ -583,5 +566,5 @@
     tabs: { tale: tab }
   });
   G.FOES = FOES;
-  window.GardenTale = { poll, start, finish, defer, SCENES, ARCS, seen };
+  window.GardenTale = { poll, start, finish, lessonScene, defer, SCENES, ARCS, seen };
 })();
