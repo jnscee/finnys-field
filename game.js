@@ -2114,7 +2114,7 @@
       <p>${esc(q.description)}</p><ul class="q-steps">${chips(q.progress)}</ul><div class="journal-meter"><i style="width:${ratio(q)*100}%"></i></div>
       <footer><span class="q-giver">${esc(q.giver)}</span><div class="q-reward">${tags(q.reward)}</div>${q.favor?'<small>직접 찾아가서 보고</small>':`<button class="small-btn" data-track="${q.id}" ${S.trackedQuest===q.id?'disabled':''}>${S.trackedQuest===q.id?'추적 중':'화면에 표시'}</button>`}</footer></article>`;
     const group=(name,list)=>list.length?`<h4 class="q-group ${name==='보고 가능'?'ready':''}"><span>${name}</span><b>${list.length}</b></h4><div class="q-list">${list.map(card).join('')}</div>`:'';
-    return `<div class="q-board"><div class="q-next"><p>${journalHint()}</p>${window.GardenTutorial?.upcoming?.(S)?`<small class="q-lesson">${window.GardenTutorial.upcoming(S)}</small>`:''}</div>
+    return `<div class="q-board">
       <div class="q-count"><span class="ready"><b>${ready.length}</b>보고 가능</span><span><b>${doing.length}</b>진행 중</span><span><b>${done.length}</b>완료</span></div>
       ${window.GardenContent?.dailyCard?.(S)||''}${window.GardenContent?.royalCard?.(S)||''}${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
       ${locked>0?`<p class="q-locked"><span>아직 열리지 않은 의뢰 ${locked}개</span></p>`:''}
@@ -3096,7 +3096,8 @@
     }
     return match;
   }
-  function facingWater(){const d=DIR[S.player.face]||DIR.down;return !!F.nearWater?.(S,S.player.x+d.x*34,S.player.y+d.y*34);}
+  // 물가 판정: 보는 방향 앞이 물이거나, 방향과 상관없이 물가 바로 곁(약 한 칸 반)에 서 있으면 된다(모바일 패드로는 방향을 딱 맞추기 어렵다).
+  function facingWater(){const d=DIR[S.player.face]||DIR.down;return !!F.nearWater?.(S,S.player.x+d.x*34,S.player.y+d.y*34)||!!F.nearWater?.(S,S.player.x,S.player.y,72);}
   function refillHere(){const d=DIR[S.player.face]||DIR.down,r=F.refillCan(S);if(r.ok){hopFinny(.6);actionCooldown=.4;sfx('water');addEffect('water',S.player.x+d.x*34,S.player.y+d.y*34);toast(r.text,'good');updateHUD(true);}else toast(r.text);return r.ok;}
   function collect(obj){
     stopWorkInput();
@@ -3163,8 +3164,8 @@
   function mobileUse(){
     if(dialogue){nextDialogue();return;}
     if(F.nearestGroundItem(S)||F.canReachTools(S)){if(commonWork())return;}
-    if(tool==='water'&&facingWater()&&!activePlot()){refillHere();return;}   // 모바일: 물뿌리개를 든 채 물가에서 「사용」 = 물 긷기
     const target=interactionTarget();
+    if(tool==='water'&&facingWater()&&!activePlot()&&target?.kind!=='npc'){refillHere();return;}   // 모바일: 물뿌리개를 든 채 물가에서 「사용」 = 물 긷기(사람 앞에서는 말 걸기)
     if(isPickup(target))collect(target);
     else if(target&&target.action!=='inspectCrop')interact(false,target);
     else if(tool==='food')eatHeld();
