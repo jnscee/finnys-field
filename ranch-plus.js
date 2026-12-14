@@ -361,7 +361,7 @@
     if (['door', 'clean', 'water', 'collect'].includes(a0)) {
       const h = x; if (!r[h]) return fail('아직 짓지 않았습니다.');
       if (a0 === 'door') { r.doors[h] = !r.doors[h]; F.save(s); return ok(r.doors[h] ? `${BUILDINGS[h].name} 문을 열었습니다. 낮에는 동물들이 목초지로 나옵니다.` : `${BUILDINGS[h].name} 문을 닫았습니다. 동물들이 안에서 지냅니다.`, back()); }
-      if (a0 === 'clean') { if (r.clean[h] >= 100) return fail('이미 깨끗합니다.'); if (s.player.rp < 4) return fail('기력이 부족합니다.'); s.player.rp -= 4; r.clean[h] = 100; F.save(s); return ok(`${BUILDINGS[h].name}${josa(BUILDINGS[h].name, '을', '를')} 청소했습니다. 동물들이 더 건강하고 행복해집니다.`, back()); }
+      if (a0 === 'clean') { if (r.clean[h] >= 100) return fail('이미 깨끗합니다.'); if (!F.payRP(s)) return fail('기력이 부족합니다.'); r.clean[h] = 100; F.save(s); return ok(`${BUILDINGS[h].name}${josa(BUILDINGS[h].name, '을', '를')} 청소했습니다. 동물들이 더 건강하고 행복해집니다.`, back()); }
       if (a0 === 'water') { if (watered(s, r, h)) return fail('오늘은 물통이 가득합니다.'); r.water[h] = s.day; F.save(s); return ok(`${BUILDINGS[h].name} 물통을 채웠습니다.`, back()); }
       const items = {}; for (const id of r.loot[h]) items[id] = num(items[id]) + 1;
       if (!Object.keys(items).length) return fail('주울 것이 없습니다.');
@@ -521,7 +521,7 @@
       <button class="small-btn" data-content="rch:door:${h}">${r.doors[h] ? '문 닫기' : '문 열기'}</button></div>
       <p class="rk-note">문이 열려 있으면 낮에 울타리 안 목초지로 나와 풀을 뜯습니다(3시간 넘게 방목하면 먹이를 먹은 것으로 칩니다). 비·폭풍이 오면 들어가고 저녁에는 스스로 돌아옵니다.</p>
       <div class="rk-bars">${bar(r.clean[h], '#8fb0c8', '청결')}</div>
-      <div class="rk-acts"><button class="small-btn" data-content="rch:clean:${h}" ${r.clean[h] >= 100 ? 'disabled' : ''}>축사 청소 (기력 4)</button>
+      <div class="rk-acts"><button class="small-btn" data-content="rch:clean:${h}" ${r.clean[h] >= 100 ? 'disabled' : ''}>축사 청소 (기력 ${F.ACTION_RP})</button>
         <button class="small-btn" data-content="rch:water:${h}" ${watered(s, r, h) ? 'disabled' : ''}>${watered(s, r, h) ? (r.waterer ? '자동 급수 중' : '물통 가득') : '물통 채우기'}</button>
         <button class="small-btn" data-content="rch:collect:${h}" ${loot ? '' : 'disabled'}>${h === 'coop' ? '달걀 줍기' : '산물 줍기'} (${loot})</button></div>
       ${inc}<div class="rk-buy"><small>동물 들이기</small>${buy}</div></div>`;

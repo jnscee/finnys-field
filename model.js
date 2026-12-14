@@ -6,6 +6,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   'use strict';
   const TILE = 48;
   const QUICK_COUNT = 4;
+  const ACTION_RP = 1;
   // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
   const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개
@@ -78,15 +79,15 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   ITEMS.box_seed={id:'box_seed',name:'삼나무 상자의 백딸기 씨앗',type:'seed',crop:'white_strawberry',icon:'✦',get description(){return `표찰을 확인한 시험 종자. 채소밭에 심고 ${CROPS.white_strawberry.days}일간 물을 주세요.`;}};
   ITEMS.box_sample={id:'box_sample',name:'시식용 백딸기',type:'material',icon:'🍓',description:'상자에서 찾은 씨앗으로 기른 첫 열매. 바르도에게 가져가세요.'};
   const RECIPES = {
-    patrolLunch: {id:'patrolLunch',name:'순찰용 허브 도시락',ingredients:{potato:1,herb:1},output:{lunch:1},rp:3,tasting:true,description:'감자와 허브로 정원사의 도시락 1개를 만듭니다. 체력 80 · 기력 85 회복'},
-    soup: { id: 'soup', name: '채소 수프', ingredients: { turnip: 1, carrot: 1 }, output: { soup: 1 }, rp: 3, description: '체력 40 · 기력 65 회복' },
-    tea: { id: 'tea', name: '허브차', ingredients: { herb: 2 }, output: { tea: 1 }, rp: 2, description: '체력 10 · 기력 48 회복' },
-    lunch: { id: 'lunch', name: '정원사의 도시락', ingredients: { potato: 1, carrot: 1, bread: 1 }, output: { lunch: 1 }, rp: 5, description: '체력 80 · 기력 85 회복' },
-    jam: { id: 'jam', name: '딸기잼', ingredients: { strawberry: 3 }, output: { jam: 1 }, rp: 4, description: '판매하거나 선물할 수 있는 잼' }
+    patrolLunch: {id:'patrolLunch',name:'순찰용 허브 도시락',ingredients:{potato:1,herb:1},output:{lunch:1},rp: ACTION_RP, priceWeight: 3,tasting:true,description:'감자와 허브로 정원사의 도시락 1개를 만듭니다. 체력 80 · 기력 85 회복'},
+    soup: { id: 'soup', name: '채소 수프', ingredients: { turnip: 1, carrot: 1 }, output: { soup: 1 }, rp: ACTION_RP, priceWeight: 3, description: '체력 40 · 기력 65 회복' },
+    tea: { id: 'tea', name: '허브차', ingredients: { herb: 2 }, output: { tea: 1 }, rp: ACTION_RP, priceWeight: 2, description: '체력 10 · 기력 48 회복' },
+    lunch: { id: 'lunch', name: '정원사의 도시락', ingredients: { potato: 1, carrot: 1, bread: 1 }, output: { lunch: 1 }, rp: ACTION_RP, priceWeight: 5, description: '체력 80 · 기력 85 회복' },
+    jam: { id: 'jam', name: '딸기잼', ingredients: { strawberry: 3 }, output: { jam: 1 }, rp: ACTION_RP, priceWeight: 4, description: '판매하거나 선물할 수 있는 잼' }
   };
   const UPGRADES = {
     satchel: { id: 'satchel', name: '가방 확장', cost: 180, materials: { timber: 3, fiber: 5 }, maxLevel: 2, description: '가방을 한 번에 10칸씩, 최대 40칸까지 늘립니다.' },
-    hoe: { id: 'hoe', name: '튼튼한 괭이', cost: 180, materials: { timber: 6, iron: 2 }, maxLevel: 2, description: '경작 기력 소모가 줄어듭니다.' },
+    hoe: { id: 'hoe', name: '튼튼한 괭이', cost: 180, materials: { timber: 6, iron: 2 }, maxLevel: 2, description: '개량 단계마다 땅을 갈 때 얻는 농사 숙련도가 1씩 늘어납니다.' },
     water: { id: 'water', name: '가벼운 물뿌리개', cost: 160, materials: { iron: 2, fiber: 5 }, maxLevel: 2, description: '개량할 때마다 물뿌리개 용량이 15칸씩 늘어납니다.' },
     fists: { id: 'fists', name: '튼튼한 작업 장갑', cost: 240, materials: { fiber: 8, iron: 3 }, maxLevel: 2, description: '공격력 +5, 최대 체력 +10' },
     bag: { id: 'bag', name: '정원사의 작업복', cost: 220, materials: { fiber: 10, timber: 4 }, maxLevel: 2, description: '최대 기력 +20' }
@@ -1103,6 +1104,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function slotKey(id) { return id === 'auto' ? AUTO_SAVE_KEY : validManualSlot(id) ? SAVE_SLOT_PREFIX + id : null; }
   function slotLabel(id) { return id === 'auto' ? '자동 저장' : `저장 슬롯 ${id}`; }
   function record(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
+  // 방문객이 저택 식구가 된 날에도 같은 인물과는 한 번만 이야기한다.
+  function talkedToday(s, id) {
+    return s.household?.[id]?.spoke === s.day || s.content?.guests?.[id]?.talked === s.day;
+  }
   // 인물별로 이야기를 한 바퀴씩 섞되, 새 묶음의 첫 이야기도 직전과 겹치지 않게 한다.
   function dailyTopic(s, key, count) {
     if (count < 2) return 0;
@@ -1598,7 +1603,6 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${coinJosa(income,'을','를')} 받았습니다.` : ''}`, { tastingReport, income, grew, irrigated, ready, day: s.day, weather: s.weather });
   }
   // 물뿌리개: 한 번 채우면 몇 칸까지 줄 수 있다. 비면 연못·물받이·세면대에서 다시 긷는다. 개량하면 용량이 는다.
-  const WATER_RP = 1;
   const WATER_SOURCES = ['pond', 'birdbath', 'basin'];
   function canCapacity(s) { return 30 + 15 * Math.max(0, Math.floor(num(s?.upgrades?.water))); }
   function nearWater(s, x, y, reach = 30) {
@@ -1610,20 +1614,20 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.can = cap; save(s);
     return result(true, `물뿌리개에 물을 가득 길었습니다. (${cap}/${cap})`, { refill: true });
   }
-  function payRP(s, amount) { if (s.player.rp < amount) return false; s.player.rp = Math.max(0, s.player.rp - amount); return true; }
-  function farmAction(s, plotIndex, tool, seedId) {
+  function payRP(s, amount = ACTION_RP) { if (s.player.rp < amount) return false; s.player.rp = Math.max(0, s.player.rp - amount); return true; }
+  function farmAction(s, plotIndex, tool, seedId, adjacent = false) {
     const p = activePlots(s)[plotIndex]; if (!p) return result(false, '밭 위에서 농기구를 사용해 주세요.');
     let message;
     if (tool === 'hoe') {
       if (p.crop) return result(false, '작물이 자라고 있어요. 수확할 때까지 기다려 주세요.');
       if (p.tilled) return result(false, '이미 부드럽게 갈아 둔 땅입니다. 씨앗을 심어 주세요.');
-      if (!payRP(s, Math.max(1, 3 - s.upgrades.hoe))) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
-      p.tilled = true; p.watered = !p.greenhouse && s.weather === 'rain'; s.stats.tilled++; gainSkill(s, 'farming', 2); message = '땅을 부드럽게 갈았습니다.';
+      if (!adjacent && !payRP(s)) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
+      p.tilled = true; p.watered = !p.greenhouse && s.weather === 'rain'; s.stats.tilled++; gainSkill(s, 'farming', 2 + num(s.upgrades.hoe)); message = '땅을 부드럽게 갈았습니다.';
     } else if (tool === 'water') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
       if (p.watered) return result(false, '오늘은 물을 충분히 주었습니다.');
       if (num(s.can) <= 0) return result(false, '물뿌리개가 비었습니다. 연못이나 물받이 앞에서 물뿌리개를 쓰면 물을 길을 수 있어요.', { emptyCan: true });
-      if (!payRP(s, WATER_RP)) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
+      if (!adjacent && !payRP(s)) return result(false, '기력이 부족해요. 연못 벤치나 주방 긴의자에서 쉬어 주세요.');
       p.watered = true; s.can = num(s.can) - 1; s.stats.watered++; gainSkill(s, 'farming', 1); message = num(s.can) ? `촉촉하게 물을 주었습니다. (물 ${s.can}/${canCapacity(s)})` : '촉촉하게 물을 주었습니다. 물뿌리개가 비었어요.';
     } else if (tool === 'seed') {
       if (!p.tilled) return result(false, '먼저 괭이로 땅을 갈아 주세요.');
@@ -1934,7 +1938,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   MAPS.garden.npcAvoid=[{x:0,y:7.6,w:18.4,h:2.9},{x:21.6,y:7.6,w:24,h:2.9}];   // 저택 벽 앞 화분 뒤쪽 띠(뒷문 앞 18.4~21.6은 통로)
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { AFFINITY, WATER_RP, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

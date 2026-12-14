@@ -102,7 +102,7 @@ test('실내외 같은 번호의 퇴비·스프링클러·넓은 도구를 각�
   ok(F.sleep(s));
   assert.equal(s.greenhousePlots[0].watered,true);
   assert.equal(s.greenhousePlots[2].watered,true);
-  assert.equal(s.plots[0].watered,false);
+  assert.equal(s.plots[0].watered,s.weather==='rain','실외에는 비가 올 때만 물이 들어간다');
   enter(F,s);ok(F.farmAction(s,1,'hoe'));
   assert.equal(s.inventory.sprinkler,2);
 });

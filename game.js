@@ -719,6 +719,40 @@
       case 'snap': note(330,.12,.045,0,196,'triangle');note(196,.22,.04,.1,123);break;
       case 'hoe': rustle(3600,.07,.055,.105);rustle(1250,.08,.045,.15);rustle(2400,.145,.095);note(185,.132,.094,0,69,'triangle');note(94,.112,.044,.034,63);break;
       case 'seed': note(215,.057,.035,.09,140,'triangle');rustle(2300,.062,.044);note(480,.107,.042,0,681);note(864,.121,.029,.043,1032);break;
+      case 'woodHit':
+      case 'woodBreak': {
+        // 짧은 나뭇결 소리, 속이 빈 줄기의 낮은 울림. 마지막엔 쪼개져 떨어지는 소리.
+        const v=.95+Math.random()*.1;
+        rustle(3200,.042,.092);
+        note(355*v,.086,.093,0,298*v,'triangle');
+        note(158*v,.145,.113,.004,124*v);
+        note(806*v,.050,.033,.003,663*v);
+        if(type==='woodBreak'){
+          for(const t of [.032,.061,.107])rustle(5100,.043,.082,t);
+          note(196,.125,.064,.065,86,'triangle');
+          rustle(930,.21,.119,.163);note(109,.20,.108,.17,54);
+        }
+        break;
+      }
+      case 'stoneHit':
+      case 'stoneBreak': {
+        // 돌이 맞부딪히는 단단한 첫음과 짧은 잔향. 부서질 때는 작은 조각이 튄다.
+        const v=.97+Math.random()*.06;
+        rustle(8900,.036,.102);
+        note(465*v,.066,.084,0,292*v,'triangle');
+        note(1270*v,.115,.070);
+        note(2087*v,.084,.041);
+        note(3420*v,.049,.021);
+        if(type==='stoneBreak'){
+          rustle(5400,.19,.089,.025);
+          [1920,1080,2350,850].forEach((hz,i)=>{
+            const t=[.038,.077,.131,.202][i];
+            note(hz*v,.065,.049-i*.007,t);
+            rustle(7500,.041,.061-i*.009,t);
+          });
+        }
+        break;
+      }
       case 'hit': note(140,.08,.08,0,94,'triangle');note(65,.1,.08,.02);break;
       case 'hurt': note(153,.17,.049,0,73,'triangle');break;
       case 'dodge': rustle(2700,.18,.046);note(240,.08,.025,0,330,'triangle');break;
@@ -727,12 +761,12 @@
   }
   // A single action may close a panel, award an item and open another.
   // Play only its most relevant cue, never a generic click on top of it.
-  const cuePriority={catch:8,snap:8,bite:7,splash:7,plop:5,reel:3,reelbad:3,sizzle:7,accept:7.5,cow:7,hen:7,sheep:7,cat:7,cook:7,rest:8,rested:8,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
+  const cuePriority={woodHit:6,woodBreak:7,stoneHit:6,stoneBreak:7,catch:8,snap:8,bite:7,splash:7,plop:5,reel:3,reelbad:3,sizzle:7,accept:7.5,cow:7,hen:7,sheep:7,cat:7,cook:7,rest:8,rested:8,sleep:8,wake:8,click:1,tab:2,close:2,open:3,talk:3,error:6,confirm:6,quest:7};
   const cueDelay={reel:95,reelbad:220,tool:46,tab:54,error:240,talk:74,quest:500,confirm:240,harvest:126};
   const lastCue=Object.create(null);
   let queuedCue=null, lastSound=-Infinity, cueRequests=0;
   // 물건을 받으면 띠리리링. 대화·창(보상·편지·가게 밖)에서 받은 것만. 수확·채집·구매처럼 제 소리가 있는 일은 그 소리를 둔다.
-  const OWN_CUE=new Set(['harvest','coin','cook','sizzle','food','hoe','seed','water','hit','tool','gift','accept','quest']);
+  const OWN_CUE=new Set(['harvest','coin','cook','sizzle','food','hoe','seed','water','hit','woodHit','woodBreak','stoneHit','stoneBreak','tool','gift','accept','quest']);
   let lastOwnCue=-1e9,dlgEndAt=-1e9,recvTimer=0;
   function noteReceive(){
     if(!started||!S)return;
@@ -2589,9 +2623,15 @@
     if(!repeat)toast(r.text,'error');return false;
   }
   // 앞에 있는 잔해나 나무를 치운다(X·우클릭과 좌클릭 모두). 치웠으면 true.
+  function debrisCue(kind,done){
+    if(['stone','rock','ore'].includes(kind))return done?'stoneBreak':'stoneHit';
+    if(kind==='log')return done?'woodBreak':'woodHit';
+    if(kind==='branch')return 'woodHit';
+    return 'harvest';
+  }
   function frontWork(){
-    if(window.GardenDebris){const d=DIR[S.player.face],db=window.GardenDebris.facing(S,S.player.x+d.x*34,S.player.y+d.y*34);if(db){faceToward(db.x*T-S.player.x,db.y*T-S.player.y);const r=window.GardenDebris.hit(S,db);if(r.ok){startWork('harvest');const soft=['weed','fern','shroom','berry','herbp'].includes(db.k);sfx(r.done?(soft?'harvest':'quest'):'hit');addEffect(soft?'sparkle':'dust',db.x*T,db.y*T);if(r.done)addEffect('text',db.x*T,db.y*T-24,{text:r.text.replace(/^[^.!]*[.!] ?/,'+ '),color:'#f6e6a9'});miniDirty=true;updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
-    if(window.GardenChop){const d=DIR[S.player.face],tree=window.GardenChop.facing(S,S.player.x+d.x*40,S.player.y+d.y*40);if(tree){const r=window.GardenChop.hit(S,tree);if(r.ok){startPull();sfx(r.fell?'quest':'hit');addEffect('shockwave',(tree.x+tree.w/2)*T,(tree.y+tree.h)*T,{maxAge:.35,color:'#c79a5a',radius:r.fell?90:40});if(r.fell){renderer?.bSceneCache?.delete(S.mapId);renderer?.bShadowCache?.clear?.();lastPaintKey='';}updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
+    if(window.GardenDebris){const d=DIR[S.player.face],db=window.GardenDebris.facing(S,S.player.x+d.x*34,S.player.y+d.y*34);if(db){faceToward(db.x*T-S.player.x,db.y*T-S.player.y);const r=window.GardenDebris.hit(S,db);if(r.ok){startWork('harvest');const soft=['weed','fern','shroom','berry','herbp'].includes(db.k);sfx(debrisCue(db.k,r.done));addEffect(soft?'sparkle':'dust',db.x*T,db.y*T);if(r.done)addEffect('text',db.x*T,db.y*T-24,{text:r.text.replace(/^[^.!]*[.!] ?/,'+ '),color:'#f6e6a9'});miniDirty=true;updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
+    if(window.GardenChop){const d=DIR[S.player.face],tree=window.GardenChop.facing(S,S.player.x+d.x*40,S.player.y+d.y*40);if(tree){const r=window.GardenChop.hit(S,tree);if(r.ok){startPull();sfx(r.fell?'woodBreak':'woodHit');addEffect('shockwave',(tree.x+tree.w/2)*T,(tree.y+tree.h)*T,{maxAge:.35,color:'#c79a5a',radius:r.fell?90:40});if(r.fell){renderer?.bSceneCache?.delete(S.mapId);renderer?.bShadowCache?.clear?.();lastPaintKey='';}updateHUD(true);saved();}toast(r.text,r.ok?'good':'error');return true;}}
     return false;
   }
   function touchAnimal(obj){
@@ -2703,9 +2743,9 @@
   function moveEntity(e,dx,dy){if(!dx&&!dy)return;const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/8)),sx=dx/steps,sy=dy/steps;for(let i=0;i<steps;i++){if(sx&&F.canStand(S.mapId,e.x+sx,e.y,10))e.x+=sx;if(sy&&F.canStand(S.mapId,e.x,e.y+sy,10))e.y+=sy;}}
   function attack(heavy=false){
     if(paused()||cooldown>0||(heavy&&heavyCooldown>0))return;
-    const heavyRp=window.GardenContent?.growth?.heavyCost(S)??10;
-    if(heavy&&S.player.rp<heavyRp){toast(`괴력 충격에는 기력 ${heavyRp}이 필요합니다.`,'error');return;}
-    cooldown=heavy?.85:.34*(window.GardenContent?.weaponQuick?.(S)||1);hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;S.player.attackDur=S.player.attackT;S.player.attackHeavy=!!heavy;S.player.actionSub='';if(heavy){S.player.rp-=heavyRp;heavyCooldown=window.GardenContent?.growth?.heavyWait(S)??4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
+    const heavyRp=window.GardenContent?.growth?.heavyCost(S)??F.ACTION_RP;
+    if(heavy&&!F.payRP(S,heavyRp)){toast(`괴력 충격에는 기력 ${heavyRp}이 필요합니다.`,'error');return;}
+    cooldown=heavy?.85:.34*(window.GardenContent?.weaponQuick?.(S)||1);hopFinny(heavy?1.3:.7);S.player.actionKind='punch';S.player.attackT=heavy?.4:.2;S.player.attackDur=S.player.attackT;S.player.attackHeavy=!!heavy;S.player.actionSub='';if(heavy){heavyCooldown=window.GardenContent?.growth?.heavyWait(S)??4;shake=7;addEffect('shockwave',S.player.x,S.player.y,{maxAge:.65,color:'#e9d098',radius:160});}else{const d=DIR[S.player.face];addEffect('slash',S.player.x+d.x*34,S.player.y+d.y*34,{face:S.player.face,maxAge:.25});}sfx('hit');
     const d=DIR[S.player.face];let hits=0;
     enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0))*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1);e.hp-=damage;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(damage)),color:heavy?'#ffdc83':'#fff0c4',maxAge:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
     if(hits)shake=heavy?8:3;
@@ -3209,7 +3249,7 @@
     $('seedPicker').classList.toggle('hidden',!F.activePlots(S).length||(!plot&&tool!=='seed')||!!(plot?.plot.crop&&tool!=='seed'));
     hudHTML('toolbar',hotOrder().map((i,pos)=>{
       const t=tools[i],slot=slotInfo(i),it=F.ITEMS[slot.item];
-      const detail=it?.crop?`${F.CROPS[it.crop].days}일 재배`:it?.type==='food'?`체력 +${it.hp} · 기력 +${it.rp}`:slot.empty?'가방에서 등록':i===0?`경작 · 기력 ${Math.max(1,3-S.upgrades.hoe)}`:i===1?`물 주기 · 기력 ${F.WATER_RP}`:'공격';
+      const detail=it?.crop?`${F.CROPS[it.crop].days}일 재배`:it?.type==='food'?`체력 +${it.hp} · 기력 +${it.rp}`:slot.empty?'가방에서 등록':i===0?`경작 · 기력 ${F.ACTION_RP}`:i===1?`물 주기 · 기력 ${F.ACTION_RP}`:'공격';
       return `<button class="tool-slot ${selectedSlot===i?'active':''} ${slot.empty?'empty':''}" data-tool="${t.id}" aria-pressed="${selectedSlot===i}" aria-label="${pos+1}번 ${esc(slot.name)} 선택" aria-description="${detail}"><span class="hotkey">${pos+1}</span>${slot.iconHTML}${slot.count!==null?`<span class="tool-count">${slot.count}</span>`:''}<span class="tool-name">${esc(slot.name)} <small>${detail}</small></span></button>`;
     }).join(''));
     hudHTML('soundBtn',icon(soundOn?'sound':'mute'));if(hudCache.soundAria!==soundOn){$('soundBtn').setAttribute('aria-label',soundOn?'소리 끄기':'소리 켜기');hudCache.soundAria=soundOn;}

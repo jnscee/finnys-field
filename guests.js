@@ -12,8 +12,8 @@
     ['curry_bun', '카레빵', '🥯', '#b9772a', 380, { hp: 60, rp: 90 }, '체력 60 · 기력 90 회복. 카레를 빵 반죽에 싸서 튀긴 팬텀 사의 명물입니다.'],
     ['chai', '짜이', '🍵', '#c8a070', 150, { hp: 15, rp: 70 }, '체력 15 · 기력 70 회복. 우유에 찻잎을 넣고 끓인 달콤한 차입니다.']
   ]);
-  for (const [id, ingredients, rp] of [['curry', { potato: 1, carrot: 1, herb: 1 }, 4], ['curry_bun', { curry: 1, bread: 1 }, 3], ['chai', { milk: 1, tea: 1 }, 2]])
-    R[id] = { id, name: I[id].name, ingredients, output: { [id]: 1 }, rp, description: `체력 ${I[id].hp} · 기력 ${I[id].rp} 회복`, learn: { teacher: 'agni', need: [], when: () => false, hint: '아그니에게 배움', line: '' } };
+  for (const [id, ingredients, priceWeight] of [['curry', { potato: 1, carrot: 1, herb: 1 }, 4], ['curry_bun', { curry: 1, bread: 1 }, 3], ['chai', { milk: 1, tea: 1 }, 2]])
+    R[id] = { id, name: I[id].name, ingredients, output: { [id]: 1 }, rp: F.ACTION_RP, priceWeight, description: `체력 ${I[id].hp} · 기력 ${I[id].rp} 회복`, learn: { teacher: 'agni', need: [], when: () => false, hint: '아그니에게 배움', line: '' } };
 
   /* ---------------- 인물 ---------------- */
   // when: 14일 주기 안의 방문일(day % 14). hours: 머무는 시간(분). at: 맑은 날 자리, rain: 비 오는 날 자리.
@@ -707,14 +707,13 @@
     if (!st.met) { st.met = s.day; F.save(s); }
     const letter = st.met === s.day && !c.npcLife?.letters?.[id] && firstGreeting[id];
     const story = sagaScene(s, id); if (story) choices.push(story);
-    choices.push({ text: '이야기 나누기', start: () => {
-      const first = st.talked !== s.day;
-      const delta = first ? addAffinity(st, F.AFFINITY.talk) : 0;
-      const key = 'guest:' + id, newTopic = s.dailyTopics?.[key]?.day !== s.day;
-      const line = g.chat[F.dailyTopic(s, key, g.chat.length)];
-      if (first) { st.talked = s.day; st.chat = num(st.chat) + 1; }
-      if (first || newTopic) F.save(s);
-      return ok(first ? `${g.name} ${affinityText(delta)}` : '', { lines: [line] });
+    if (!F.talkedToday(s, id)) choices.push({ text: '이야기 나누기', start: () => {
+      if (F.talkedToday(s, id)) return fail('오늘은 이미 이야기를 나눴습니다.');
+      const line = g.chat[F.dailyTopic(s, 'guest:' + id, g.chat.length)];
+      const delta = addAffinity(st, F.AFFINITY.talk);
+      st.talked = s.day; st.chat = num(st.chat) + 1;
+      F.save(s);
+      return ok(`${g.name} ${affinityText(delta)}`, { lines: [line] });
     } });
     const rq = g.requests[st.req];
     if (rq && (st.asked || has(s, rq.want))) {

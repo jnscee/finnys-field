@@ -513,13 +513,13 @@
     const c = ensure(s).deep, run = c.run;
     if (num(s.stats.enemiesDefeated) < 3) return `<div class="notice">덤불 너머로 좁은 길이 이어집니다. 아직은 들어갈 수 없습니다.</div>`;
     if (!run) return `<div class="notice">뒷숲보다 깊은 곳을 한 층씩 탐사합니다. 깊이 들어갈수록 귀한 것이 나오지만 침입자 잔당과 마주칠 수 있습니다.<br>가장 깊이 간 기록 · ${c.best}층 / ${DEEP_MAX}층</div>
-      <div class="list-card"><h3>탐사 준비</h3><p>한 층을 들어갈 때마다 20분이 지나고, 채집에는 기력 6이 듭니다. 체력이 바닥나면 쓰러져서 모은 것의 절반을 잃습니다. 음식을 챙겨 가세요.</p>
+      <div class="list-card"><h3>탐사 준비</h3><p>한 층을 들어갈 때마다 20분이 지나고, 채집에는 기력 ${F.ACTION_RP}이 듭니다. 체력이 바닥나면 쓰러져서 모은 것의 절반을 잃습니다. 음식을 챙겨 가세요.</p>
       <p class="progress-copy">체력 ${s.player.hp}/${s.player.maxHp} · 기력 ${s.player.rp}/${s.player.maxRp}</p><button class="primary" data-content="deep:start" ${s.player.hp > 20 && s.minutes < 1200 ? '' : 'disabled'}>탐사 시작</button>
       ${s.minutes >= 1200 ? '<p class="progress-copy">밤 8시 이후에는 들어갈 수 없습니다.</p>' : ''}</div>`;
     return `<div class="notice">깊은 숲 ${run.floor}층 · 체력 ${s.player.hp}/${s.player.maxHp} · 기력 ${s.player.rp}/${s.player.maxRp}<br>모은 것 · ${lootText(run.loot)}</div>
       <div class="list-card"><p>${esc(run.log)}</p></div>
       <div class="big-actions">${run.floor < DEEP_MAX ? '<button class="primary" data-content="deep:go">더 깊이 들어가기</button>' : ''}
-      <button data-content="deep:forage" ${s.player.rp >= 6 ? '' : 'disabled'}>주변 채집하기 (기력 6)</button><button data-content="deep:back">돌아가기</button></div>`;
+      <button data-content="deep:forage" ${s.player.rp >= F.ACTION_RP ? '' : 'disabled'}>주변 채집하기 (기력 ${F.ACTION_RP})</button><button data-content="deep:back">돌아가기</button></div>`;
   }
   function deepEnd(s, lost) {
     const c = ensure(s).deep, loot = c.run.loot, floor = c.run.floor; c.run = null;
@@ -540,8 +540,8 @@
     const addLoot = (id, n = 1) => { run.loot[id] = num(run.loot[id]) + n; return `${I[id].name} ${n}개`; };
     if (a === 'back') return ok(deepEnd(s, false), { panel: 'deep' });
     if (a === 'forage') {
-      if (p.rp < 6) return fail('기력이 부족합니다.');
-      p.rp -= 6; F.advanceMinutes(s, 10); const got = addLoot(deepLoot(s, run.floor), 1 + (Math.random() < .3 ? 1 : 0));
+      if (!F.payRP(s)) return fail('기력이 부족합니다.');
+      F.advanceMinutes(s, 10); const got = addLoot(deepLoot(s, run.floor), 1 + (Math.random() < .3 ? 1 : 0));
       run.log = `주변을 살펴 ${got}${josa(got, '을', '를')} 찾았습니다.`; F.save(s); return ok(run.log, { panel: 'deep' });
     }
     if (a === 'go') {

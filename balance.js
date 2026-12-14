@@ -22,7 +22,7 @@
     const out = Object.keys(r.output || {}); if (out.length !== 1 || !I[out[0]] || !r.ingredients) continue;
     const item = I[out[0]], n = r.output[out[0]] || 1;
     const cost = Object.entries(r.ingredients).reduce((a, [k, q]) => a + (I[k]?.sell || 0) * q, 0);
-    const floor = penny((cost * (item.type === 'goods' ? 1.25 : 1.12) + (r.rp || 0) * 2) / n);
+    const floor = penny((cost * (item.type === 'goods' ? 1.25 : 1.12) + (r.priceWeight ?? r.rp ?? 0) * 2) / n);
     if ((item.sell || 0) < floor) item.sell = floor;
     if (item.price && item.price < item.sell * 1.5) item.price = penny(item.sell * 1.5);
   }
@@ -39,7 +39,7 @@
   for (const [id, price] of Object.entries({ coop: 1500, barn: 3000 })) if (G?.BUILDINGS?.[id]) G.BUILDINGS[id].price = price;   // 스타듀밸리 규모           // 10s, £1
   // 달걀·우유 값이 내렸으니, 그것으로 만드는 것도 재료 값에서 다시 셈한다(그대로 두면 가공만 해도 값이 몇 배가 된다).
   const worth = list => Object.entries(list || {}).reduce((a, [k, q]) => a + (I[k]?.sell || 0) * q, 0);
-  for (const id of ['herb_omelet', 'cheese', 'carrot_cake', 'chai']) { const r = R[id], out = r && Object.keys(r.output)[0]; if (out && I[out]) I[out].sell = penny(worth(r.ingredients) * 1.12 + (r.rp || 0) * 2); }
+  for (const id of ['herb_omelet', 'cheese', 'carrot_cake', 'chai']) { const r = R[id], out = r && Object.keys(r.output)[0]; if (out && I[out]) I[out].sell = penny(worth(r.ingredients) * 1.12 + (r.priceWeight ?? r.rp ?? 0) * 2); }
   for (const row of G?.PROCESS || []) { const [id, , days, input, output] = row, out = Object.keys(output || {})[0]; if (['butter', 'aged'].includes(id) && I[out]) I[out].sell = penny(worth(input) * (id === 'aged' ? 2.1 : 1.25) / (output[out] || 1)); }   // 닷새 묵힌 치즈는 값이 두 배쯤
 
   /* 3. 깊은 숲과 폐허의 정예
@@ -130,7 +130,7 @@
   for (let pass = 0; pass < 3; pass++) for (const r of Object.values(R)) {
     const out = Object.keys(r.output || {}); if (out.length !== 1 || !I[out[0]] || !r.ingredients) continue;
     const item = I[out[0]], n = r.output[out[0]] || 1, cost = Object.entries(r.ingredients).reduce((a, [k, q]) => a + (I[k]?.sell || 0) * q, 0);
-    const floor = penny((cost * (item.type === 'goods' ? 1.25 : 1.12) + (r.rp || 0) * 2) / n);
+    const floor = penny((cost * (item.type === 'goods' ? 1.25 : 1.12) + (r.priceWeight ?? r.rp ?? 0) * 2) / n);
     if ((item.sell || 0) < floor) item.sell = floor;
     if (item.price && item.price < item.sell * 1.5) item.price = penny(item.sell * 1.5);
   }

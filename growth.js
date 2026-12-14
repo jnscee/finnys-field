@@ -24,7 +24,7 @@
   P.farming.push([10, ['golden', '황금 손', '최상품이 나올 확률이 두 배가 됩니다.'], ['seedkeep', '씨앗 갈무리', '수확할 때 20% 확률로 씨앗을 하나 돌려받습니다.']]);
   P.foraging.push([10, ['forestgift', '숲의 선물', '채집할 때 10% 확률로 꿀·송로버섯·호박석 중 하나를 더 얻습니다.'], ['botanist', '식물학자', '채집물 판매가가 30% 오릅니다.']]);
   P.cooking.push([10, ['chef', '주방장', '요리와 가공품 판매가가 25% 오릅니다.'], ['quick', '빠른 손', '요리 시간이 절반으로 줄어듭니다.']]);
-  P.combat.push([10, ['quake', '대지 울림', '괴력 충격의 기력이 5로 줄고 다시 쓰기까지 절반만 기다립니다.'], ['rally', '다시 일어서기', '침입자를 제압할 때마다 체력이 10 회복됩니다.']]);
+  P.combat.push([10, ['quake', '대지 울림', '괴력 충격에 기력이 들지 않고 재사용 대기 시간이 절반으로 줄어듭니다.'], ['rally', '다시 일어서기', '침입자를 제압할 때마다 체력이 10 회복됩니다.']]);
   // 퍼크 표 순서: 농사 · 채집 · 낚시 · 요리 · 전투
   { const order = ['farming', 'foraging', 'fishing', 'cooking', 'combat'], rows = Object.fromEntries(order.map(k => [k, P[k]])); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, rows); }
 
@@ -132,13 +132,13 @@
     has, lv, MAX, SKILLS, skillCards, goldChance,
     notices: () => notes.splice(0),
     attackBonus: s => lv(s, 'combat') - 1,                      // 전투 레벨마다 공격력 +1
-    heavyCost: s => has(s, 'quake') ? 5 : 10,
+    heavyCost: s => has(s, 'quake') ? 0 : F.ACTION_RP,
     heavyWait: s => has(s, 'quake') ? 2 : 4,
     onDefeat: s => { if (has(s, 'rally')) s.player.hp = Math.min(s.player.maxHp, s.player.hp + 10); },
     cookMinutes: (s, m) => has(s, 'quick') ? Math.max(5, Math.round(m / 2 / 5) * 5) : m,
     fishBar: s => (lv(s, 'fishing') - 1) * 2 + (has(s, 'steady') ? 10 : 0),
     fishFill: s => has(s, 'master') ? 1.5 : 1,
-    fishRp: s => has(s, 'bait') ? 0 : 4,
+    fishRp: s => has(s, 'bait') ? 0 : F.ACTION_RP,
     fishWeight: (s, diff) => has(s, 'bigfish') && diff >= 3 ? 2 : 1,
   };
 })();

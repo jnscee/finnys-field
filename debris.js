@@ -13,15 +13,15 @@
   const mapOf = d => d.m || MAP;
   const KIND = {
     weed: { label: '잡초 뽑기', hits: 1, rp: 0, min: 2, drop: (r) => ({ fiber: r < 35 ? 2 : 1 }), done: '잡초를 뽑았습니다.' },
-    stone: { label: '돌 치우기', hits: 2, rp: 2, min: 5, drop: (r) => ({ stone: r < 50 ? 2 : 1 }), done: '돌을 들어 옮겼습니다.', more: '돌이 들썩입니다. 한 번만 더!' },
+    stone: { label: '돌 치우기', hits: 2, rp: F.ACTION_RP, min: 5, drop: (r) => ({ stone: r < 50 ? 2 : 1 }), done: '돌을 들어 옮겼습니다.', more: '돌이 들썩입니다. 한 번만 더!' },
     branch: { label: '잔가지 줍기', hits: 1, rp: 0, min: 2, drop: (r) => ({ timber: r < 40 ? 2 : 1 }), done: '잔가지를 주웠습니다.' },
     fern: { label: '고사리 꺾기', hits: 1, rp: 0, drop: (r) => ({ fiber: r < 40 ? 3 : 2 }), done: '고사리를 꺾었습니다.' },
     shroom: { label: '버섯 따기', hits: 1, rp: 0, drop: (r) => ({ mushroom: r < 35 ? 2 : 1 }), done: '버섯을 땄습니다.' },
-    berry: { label: '덤불 뒤지기', hits: 1, rp: 1, drop: (r, s) => { const list = G._.FORAGE?.[F.getSeason(s).index] || ['wild_greens']; return { [list[r % list.length]]: r < 30 ? 2 : 1 }; }, done: '덤불에서 찾아냈습니다.' },
+    berry: { label: '덤불 뒤지기', hits: 1, rp: F.ACTION_RP, drop: (r, s) => { const list = G._.FORAGE?.[F.getSeason(s).index] || ['wild_greens']; return { [list[r % list.length]]: r < 30 ? 2 : 1 }; }, done: '덤불에서 찾아냈습니다.' },
     herbp: { label: '허브 뜯기', hits: 1, rp: 0, drop: (r) => ({ herb: r < 40 ? 2 : 1 }), done: '야생 허브를 뜯었습니다.' },
-    rock: { label: '큰 바위 치우기', hits: 3, rp: 3, drop: (r) => ({ stone: r < 40 ? 5 : 4 }), done: '큰 바위를 번쩍 들어 옮겼습니다.', more: '바위가 흔들립니다. 조금만 더!' },
-    ore: { label: '철광석 바위 깨기', hits: 3, rp: 3, drop: (r) => ({ iron: r < 30 ? 2 : 1, stone: 1 }), done: '맨손으로 바위를 쪼갰습니다.', more: '금이 가기 시작했습니다!' },
-    log: { label: '통나무 치우기', hits: 3, rp: 3, min: 10, drop: (r) => ({ timber: r < 30 ? 6 : 5 }), done: '통나무를 번쩍 들어 장작 더미로 옮겼습니다.', more: '꿈쩍도 안 합니다…… 아니, 조금 움직였습니다!' }
+    rock: { label: '큰 바위 치우기', hits: 3, rp: F.ACTION_RP, drop: (r) => ({ stone: r < 40 ? 5 : 4 }), done: '큰 바위를 번쩍 들어 옮겼습니다.', more: '바위가 흔들립니다. 조금만 더!' },
+    ore: { label: '철광석 바위 깨기', hits: 3, rp: F.ACTION_RP, drop: (r) => ({ iron: r < 30 ? 2 : 1, stone: 1 }), done: '맨손으로 바위를 쪼갰습니다.', more: '금이 가기 시작했습니다!' },
+    log: { label: '통나무 치우기', hits: 3, rp: F.ACTION_RP, min: 10, drop: (r) => ({ timber: r < 30 ? 6 : 5 }), done: '통나무를 번쩍 들어 장작 더미로 옮겼습니다.', more: '꿈쩍도 안 합니다…… 아니, 조금 움직였습니다!' }
   };
   // 길·밭·화단·과수원 자리를 피해 풀밭에만 생긴다. (renderer-b.js의 뒤뜰 길과 같은 좌표)
   const ROUTES = [
@@ -189,8 +189,7 @@
   function hit(s, target) {
     const st = fresh(s), d = st.list.find(x => x.id === target.id); if (!d) return { ok: false, text: '이미 치웠습니다.' };
     const k = KIND[d.k], rp = mapOf(d) !== MAP && !['rock', 'ore'].includes(d.k) ? 0 : k.rp;   // 숲에서는 큰 바위를 치울 때만 기력이 든다
-    if (num(s.player.rp) < rp) return { ok: false, text: '치울 기력이 부족합니다.' };
-    s.player.rp -= rp;
+    if (!F.payRP(s, rp)) return { ok: false, text: '치울 기력이 부족합니다.' };
     d.n = num(d.n) + 1;
     if (d.n < k.hits) { F.save(s); return { ok: true, text: k.more || '조금 더!' }; }
     st.list = st.list.filter(x => x !== d);

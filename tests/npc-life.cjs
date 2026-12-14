@@ -162,9 +162,12 @@ voiceTest('같은 날 같은 시간대의 인사, 화제별 답변과 친밀도�
     assert.equal(G.chatterLine(s,id),first,id);
   }
   for(const id of ['grey','phipps','lizzy']){
-    const answer=()=>G.guest(s,id).choices.find(c=>c.text==='이야기 나누기').start().lines;
-    const first=answer(), points=s.content.guests[id].rel;
-    assert.deepEqual(answer(),first);
+    const option=()=>G.guest(s,id).choices.find(c=>c.text==='이야기 나누기');
+    const original=option();
+    assert.ok(original.start().lines.length);
+    const points=s.content.guests[id].rel;
+    assert.ok(!option());
+    assert.ok(!original.start().ok);
     assert.equal(s.content.guests[id].rel,points);
   }
   const ask = (state,key) => G.npcScenes(state,'tanaka').find(c=>c.title==='물어보기').start().choices.find(c=>c.title===key).start().lines;

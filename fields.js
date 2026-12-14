@@ -51,9 +51,8 @@
     }
     const wide = tool === 'hoe' ? 'wideHoe' : tool === 'water' ? 'wideWater' : '';
     if (wide && num(s.upgrades[wide])) {
-      const rp = s.player.rp;
-      plots.forEach((q, j) => { if (q.y === p.y && Math.abs(q.x - p.x) === 1 && !c.sprinklers[bedKey(q, j)]) farm(s, j, tool); });
-      s.player.rp = rp; F.save(s);
+      // 넓은 도구의 양옆 칸은 이미 지불한 한 번의 작업에 포함된다.
+      plots.forEach((q, j) => { if (q.y === p.y && Math.abs(q.x - p.x) === 1 && !c.sprinklers[bedKey(q, j)]) farm(s, j, tool, seedId, true); });
     }
     return r;
   };

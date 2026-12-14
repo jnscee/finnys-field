@@ -325,10 +325,10 @@
       return {ok:true,text,dialogue:typeof dialogue==='string'?[dialogue]:dialogue,sound};
     }
     if(action==='reply1'||action==='reply2'){
-      const first=d.spoke!==s.day;
+      if(F.talkedToday(s,id))return fail('오늘은 이미 이야기를 나눴습니다.');
       const choice=+action.slice(-1),[answer,response]=topic(s,id)[choice];
-      if(first){d.spoke=s.day;d.choice=choice;}
-      const gain=first?affinity.greet(s,id):0;
+      d.spoke=s.day;d.choice=choice;
+      const gain=affinity.greet(s,id);
       return finish(gain?affinity.text(gain):'', [`피니안|${answer}`,response]);
     }
     if(action==='accept'){
@@ -372,6 +372,7 @@
     return fail('선택할 수 없습니다.');
   }
   function greeting(s,id){
+    if(F.talkedToday(s,id))return {text:id==='sebastian'?workReminder(s):profile[id].intro(s),choices:[]};
     const [question,...answers]=topic(s,id);
     const text=id==='sebastian'?workReminder(s)+'\n'+question:question;
     return {text,choices:answers.map(([text],i)=>({text,action:`reply${i+1}`}))};

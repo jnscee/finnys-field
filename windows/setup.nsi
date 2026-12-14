@@ -19,10 +19,12 @@ Section
   SetOutPath "$INSTDIR"
   File /r "@@PAYLOAD@@"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ; Refresh the existing executable's cached icon on upgrade.
+  System::Call 'shell32::SHChangeNotify(i 0x2000, i 0x0005, w "$INSTDIR\FinnysField.exe", p 0)'
   CreateShortcut "$SMPROGRAMS\놀러와요 피니의 밭.lnk" "$INSTDIR\FinnysField.exe" "" "$INSTDIR\resources\app\game\assets\leaf.ico" 0
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "DisplayIcon" "$INSTDIR\resources\app\game\assets\leaf.ico"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "DisplayName" "놀러와요 피니의 밭"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "DisplayVersion" "2.0.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "DisplayVersion" "2.0.1"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinnysField" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Uninstall"

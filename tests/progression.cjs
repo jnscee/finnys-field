@@ -46,7 +46,8 @@ for(const [id,direct] of [['lau',true],['lizzy',false]]){
   const talk=choice('이야기 나누기'), st=s.content.guests[id];
   assert.match(talk.start().text,/친밀도 \+0\.5/);
   assert.equal(st.rel,.5);
-  assert(!talk.start().text);
+  assert(!choice('이야기 나누기'));
+  assert(!talk.start().ok);
   assert.equal(st.rel,.5);
   if (!direct) choice('부탁 듣기').start();
   const want=G.GUESTS[id].requests[0].want;
@@ -111,13 +112,13 @@ for(const value of [0, 32.42, 99.75, 100]){
   assert(!window.EstateLife.act(s,'party').ok);
   assert.equal(s.inventory.bread,1);
 }
-for (const [available,rp,minutes,expect] of [[5,40,480,5],[3,40,480,3],[5,7,480,2],[5,40,1380,1],[5,40,1410,0]]){
+for (const [available,rp,minutes,expect] of [[5,40,480,5],[3,40,480,3],[5,7,480,5],[5,2,480,2],[5,40,1380,1],[5,40,1410,0]]){
   const s=fresh(16);s.inventory={turnip:available,carrot:available};s.player.rp=rp;s.minutes=minutes;
   const r=F.cookBatch(s,'soup',5,30);
   assert.equal(r.ok,expect>0);
   assert.equal(s.inventory.soup||0,expect);
   assert.equal(s.inventory.turnip||0,available-expect);
-  assert.equal(s.player.rp,rp-expect*3);
+  assert.equal(s.player.rp,rp-expect);
   assert.equal(s.minutes,minutes+30*expect);
 }
 {
@@ -187,40 +188,44 @@ console.log('progression: chapter gates, affinity, first week, party, batch cook
   assert(!tale.start(skipped,'week2',false));assert(!tale.poll(skipped)?.id.startsWith('week'));
 }
 
-// A daily conversation survives saving, re-opening the menu and changing the reply.
+// The same question survives a cancelled conversation. Once answered it stays hidden until tomorrow.
 // A full set is exhausted before it repeats, even across a season boundary.
 {
   const H=window.Household;
   for(const id of H.ids()){
     const s=fresh(27), first=H.greeting(s,id);
     assert.equal(first.choices.length,2);
-    const r=H.act(s,id,'reply1',true), affinity=s.relationships[id];
-    assert.equal(r.dialogue[0],'피니안|'+first.choices[0].text);
-    const reloaded=F.loadSlot('auto');
-    assert.deepEqual(H.greeting(reloaded,id),first);
-    assert.equal(H.act(reloaded,id,'reply2',true).dialogue[0],'피니안|'+first.choices[1].text);
-    assert.equal(reloaded.relationships[id],affinity);
+    F.save(s);
+    assert.deepEqual(H.greeting(F.loadSlot('auto'),id),first);
     const count=1+s.dailyTopics['staff:'+id].remaining.length;
     let last;
     for(let cycle=0;cycle<2;cycle++){
       const seen=new Set();
       for(let i=0;i<count;i++){
-        const line=H.greeting(s,id).text.split('\n').pop();
+        const prompt=H.greeting(s,id), line=prompt.text.split('\n').pop();
         assert.notEqual(line,last,id);
+        assert.equal(prompt.choices.length,2);
+        const r=H.act(s,id,'reply1',true), affinity=s.relationships[id];
+        assert.equal(r.dialogue[0],'피니안|'+prompt.choices[0].text);
+        assert.deepEqual(H.greeting(s,id).choices,[]);
+        const reloaded=F.loadSlot('auto');
+        assert.deepEqual(H.greeting(reloaded,id).choices,[]);
+        assert(!H.act(reloaded,id,'reply2',true).ok);
+        assert.equal(reloaded.relationships[id],affinity);
         seen.add(line);last=line;s.day++;
       }
       assert.equal(seen.size,count,id);
     }
   }
   for(const [id,g] of Object.entries(G.GUESTS)){
-    const s=fresh(27), talk=x=>G.guest(x,id).choices.find(c=>c.text==='이야기 나누기').start();
-    const first=talk(s).lines[0], reloaded=F.loadSlot('auto');
-    assert.equal(talk(reloaded).lines[0],first);
+    const s=fresh(27), option=x=>G.guest(x,id).choices.find(c=>c.text==='이야기 나누기');
+    const first=option(s).start().lines[0], reloaded=F.loadSlot('auto');
+    assert(!option(s));assert(!option(reloaded));
     assert.equal(reloaded.content.guests[id].rel,.5);
     const lines=new Set([first]);let last=first;
     for(let i=1;i<=g.chat.length;i++){
       s.day++;
-      const line=talk(s).lines[0];
+      const line=option(s).start().lines[0];
       assert.notEqual(line,last,id);
       if(i<g.chat.length)lines.add(line);
       last=line;
@@ -262,4 +267,33 @@ for(const level of [0,1,2]){
   s.can=2;assert(water().ok);assert.equal(s.player.rp,0);assert.equal(s.can,1);
   s.player.rp=5;assert(!water().ok);assert.equal(s.player.rp,5);assert.equal(s.can,1);
   p.watered=false;s.player.rp=0;assert(!water().ok);assert.equal(s.can,1);
+}
+
+// Every paid action works with the last point of energy. Free actions stay free.
+{
+  const s=fresh(5);
+  const once=act=>{
+    s.player.rp=1;
+    const r=act();assert.ok(r.ok,r.text);assert.equal(s.player.rp,0);
+  };
+  assert.equal(F.ACTION_RP,1);
+  for(const recipe of Object.values(F.RECIPES))assert.equal(recipe.rp,1,recipe.id);
+  assert.equal(G.growth.heavyCost(s),1);
+  const tree=GardenChop.gardenTrees()[0];
+  for(let i=0;i<4;i++)once(()=>GardenChop.hit(s,tree));
+  s.player.rp=1;assert(!GardenChop.hit(s,tree).ok);assert.equal(s.player.rp,1);
+  s.content.rod=true;
+  once(()=>G.cast(s,'garden'));
+  assert(!G.cast(s,'garden').ok);
+  s.stats.enemiesDefeated=4;assert(G.action(s,'deep','start').ok);
+  once(()=>G.action(s,'deep','forage'));
+  assert(!G.action(s,'deep','forage').ok);
+  const ranch=GardenRanch.st(s);ranch.barn=true;ranch.clean.barn=40;
+  once(()=>G.action(s,'rch','clean','barn'));
+  s.upgrades.wideHoe=s.upgrades.wideWater=1;
+  const row=F.activePlots(s).slice(0,3);
+  once(()=>F.farmAction(s,1,'hoe'));
+  assert(row.every(p=>p.tilled));
+  const n=s.can;once(()=>F.farmAction(s,1,'water'));
+  assert(row.every(p=>p.watered));assert.equal(s.can,n-3);
 }

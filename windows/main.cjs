@@ -101,7 +101,7 @@ function watchDisplays(win) {
 function openWindow() {
   const { maximized, ...bounds } = initialWindow();
   window = new BrowserWindow({ ...bounds,
-    icon: path.join(bundleDir, 'assets', 'leaf.ico'),
+    icon: path.join(root, 'assets', 'leaf.ico'),
     title: '놀러와요 피니의 밭', autoHideMenuBar: true, backgroundColor: '#203b30',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
   watchDisplays(window);

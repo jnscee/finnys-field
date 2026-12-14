@@ -370,11 +370,11 @@
   for (const ph of [0, 1, 2]) for (const [id, , , teacher] of RECIPES) if (phase(id) === ph) { const nth = TEACH_N[teacher] = (TEACH_N[teacher] ?? -1) + 1; HEART[id] = Math.min(60, 5 + nth * 5); }
   // 1.8에 더한 조리법은 기존 순서와 따로 센다: 사람마다 친밀도 10부터 6씩 올라 최대 50. 재료를 한 번 얻는 것이 먼저다.
   { const n = {}; for (const [id, , , teacher] of RECIPES) if (phase(id) === 3) { n[teacher] = (n[teacher] ?? -1) + 1; HEART[id] = Math.min(50, 10 + n[teacher] * 6); } }
-  for (let [id, ingredients, rp, teacher, need, when, hint, line] of RECIPES) {
+  for (let [id, ingredients, priceWeight, teacher, need, when, hint, line] of RECIPES) {
     const old = /친밀도 (\d+)/.exec(hint || ''), heart = Math.max(HEART[id], old ? +old[1] : 0);
     hint = (hint || '').split(' · ').filter(x => !/친밀도 \d+/.test(x)).join(' · ');
     const out = I[id];
-    R[id] = { id, name: out.name, ingredients, output: { [id]: 1 }, rp,
+    R[id] = { id, name: out.name, ingredients, output: { [id]: 1 }, rp: F.ACTION_RP, priceWeight,
       description: out.type === 'food' ? `체력 ${out.hp} · 기력 ${out.rp} 회복` : out.type === 'goods' ? '선물하거나 출하하는 가공품입니다.' : out.description,
       learn: { teacher, need, when, hint: `${TEACHERS[teacher]}${josa(TEACHERS[teacher], '과', '와')}의 친밀도 ${heart}${hint ? ' · ' + hint : ''}`, line, heart } };
   }
@@ -826,13 +826,13 @@
     const c = ensure(s);
     if (!c.rod) return fail('낚싯대가 없습니다. 타나카 씨에게 이야기해 보세요.');
     if (s.minutes > 1410) return fail('너무 늦었습니다. 침대로 돌아가 쉬세요.');
-    if (s.player.rp < ((window.GardenContent?.growth?.fishRp(s) ?? 4))) return fail('낚시할 기력이 부족합니다. 음식을 먹거나 쉬어 주세요.');
+    const cost = window.GardenContent?.growth?.fishRp(s) ?? F.ACTION_RP;
     const pool = FISH.filter(([, at, seasons, cond]) => at === spot && (!seasons || seasons.includes(season(s).index)) && (!cond || cond(s)));
     const fog = F.hooks.sky?.(s.day, s) === 'fog';
     const w = f => f[4] * (window.GardenContent?.growth?.fishWeight?.(s, f[5]) || 1) * (fog && f[5] >= 3 ? 1.8 : 1);   // 대어 감각: 어려운 물고기 가중치 ×2
     let roll = Math.random() * pool.reduce((n, f) => n + w(f), 0), pick = pool[0];
     for (const f of pool) { roll -= w(f); if (roll <= 0) { pick = f; break; } }
-    s.player.rp -= (window.GardenContent?.growth?.fishRp(s) ?? 4);
+    if (!F.payRP(s, cost)) return fail('낚시할 기력이 부족합니다. 음식을 먹거나 쉬어 주세요.');
     return ok('', { fish: pick[0], difficulty: pick[5] });
   }
   function reel(s, fish, success) {
@@ -870,7 +870,7 @@
       </div>
       <div class="fg-side"><ol class="fg-steps" aria-hidden="true"><li>기다리기</li><li>낚아채기</li><li>버티기</li></ol><p class="fishing-hint fg-say">찌를 던졌습니다. 입질을 기다리세요…</p>
         <div class="fg-keys"><kbd>Space</kbd><kbd>X</kbd><span class="fg-keytext">찌에 <b>!</b>가 뜨면 누르세요</span></div>
-        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −${(window.GardenContent?.growth?.fishRp(s) ?? 4)} · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
+        <div class="fishing-row"><button class="primary fg-btn" data-fish-hook="1">낚아채기</button><span class="progress-copy">기력 −${(window.GardenContent?.growth?.fishRp(s) ?? F.ACTION_RP)} · 난이도 ${'★'.repeat(d)}</span></div></div></div>`;
     const $ = q => box.querySelector(q), say = $('.fg-say'), barEl = $('.fg-bar'), fishEl = $('.fg-fish'), gauge = $('.fg-gauge i'), root = $('.fg2'), btn = $('.fg-btn');
     barEl.style.height = barH + '%';
     fishing = { phase: 'wait', biteAt: performance.now() + 1200 + Math.random() * 2600, last: performance.now(), done: false, fish: c.fish, s, onDone, raf: 0,
