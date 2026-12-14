@@ -11,6 +11,10 @@
   // The caller saves the lesson and its associated request together.
   const touch = () => !!window.matchMedia?.('(pointer: coarse)').matches;
   const control = (mouse, finger) => touch() ? finger : mouse;
+  function seedLocation(s) {
+    const pos=s.hotbarOrder?.findIndex(i=>window.FarmModel.hotbarItem(s,i)==='turnip_seed')??-1;
+    return pos<0?'가방에서':control(`${pos+1}번에 준비해 둔`,`아래 ${pos+1}번 칸에 든`);
+  }
   const lessons = {
     intro: () => [
       '피니, 당신에게 부탁할 일이 있습니다.',
@@ -28,9 +32,9 @@
       '자, 오늘은 순무부터 시작해 볼까요. ……피니, 울타리 끝까지 가실 것 없습니다. 딱 세 칸이면 됩니다.',
       control('1번에 준비해 둔 괭이를 들어 보세요. 가까운 밭 세 칸을 하나씩 좌클릭해서 흙을 뒤집어 주시겠어요?', '아래에서 괭이를 고르세요. 피니 발밑에서 한 칸 안쪽의 밭을 손끝으로 세 칸만 쓸어 보시겠어요?')
     ],
-    sowing: () => [
+    sowing: s => [
       '피니안|세바스찬 씨! 이만큼이면 돼요?',
-      '네, 흙이 잘 풀렸군요. 이번에는 ' + control('3번에 준비해 둔', '아래 세 번째 칸에 든') + ' 순무 씨앗을 꺼내세요. 방금 간 세 칸에 한 알씩 심어 주시겠습니까?',
+      '네, 흙이 잘 풀렸군요. 이번에는 ' + seedLocation(s) + ' 순무 씨앗을 꺼내세요. 방금 간 세 칸에 한 알씩 심어 주시겠습니까?',
       control('피니안|한 칸에 한 알씩…… 아까처럼 흙을 좌클릭하면 되는 거죠?', '피니안|한 칸에 한 알씩…… 씨앗 봉투를 고르고 방금 간 흙을 톡톡 누르면 되죠?')
     ],
     watering: () => [

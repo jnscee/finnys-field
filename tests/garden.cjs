@@ -12,6 +12,16 @@ const F=FarmModel,G=GardenContent,D=GardenDebris,T=F.TILE;
 const stand=(x,y,map='garden')=>F.canStand(map,x*T,y*T);
 const place=(s,x,y)=>Object.assign(s.player,{x:x*T,y:y*T});
 
+test('Extension has a clear east passage, with raised borders on both sides',()=>{
+  for(const y of [21,21.35,21.7]){
+    for(let x=17.5;x<=20.75;x+=.1)assert(stand(x,y),x+','+y);
+  }
+  for(const y of [20.3,22.5]){
+    assert(!stand(18.43,y));
+    assert(!stand(18.9,y));
+  }
+});
+
 test('Raised borders block movement, leaving the farm, shops and pond accessible',()=>{
   for(const [x,y,w,h,k] of F.GARDEN_PLANTINGS){
     if(['pink','lavender','white','herb','nursery'].includes(k))assert(!stand(x+w/2,y+h/2));
@@ -85,12 +95,12 @@ test('Lot weeds are saved per slot, give fibre once, and disappear on completion
   assert.equal(lots().length,all.length);
 });
 
-test('Rose edging, terrace planters and the former lamp site are protected',()=>{
-  for(const [x,y] of [[19.1,21.34],[15.77,8.14],[25.63,8.14],[29.6,15.7],[31,23.8]])
+test('Rose edging, terrace planters and the side of the extension gate are protected',()=>{
+  for(const [x,y] of [[19.1,20.1],[15.77,8.14],[25.63,8.14],[29.6,15.7],[31,23.8]])
     assert(!F.canStand('garden',x*T,y*T,0));
   assert(stand(32.7,23.8));
   assert(stand(20.7,21.34));
-  const s=F.newGame();place(s,19.1,21.34);s.gold=741;F.save(s);
+  const s=F.newGame();place(s,19.1,20.1);s.gold=741;F.save(s);
   const restored=F.load();
   assert.equal(restored.mapId,'garden');assert.equal(restored.gold,741);
   assert(F.canStand('garden',restored.player.x,restored.player.y));

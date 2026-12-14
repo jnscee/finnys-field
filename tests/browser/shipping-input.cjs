@@ -60,9 +60,8 @@ async function start(browser, touch = false) {
     await page.locator(visible('shipping')).waitFor();
   };
   const estate = async which => {
-    await page.keyboard.press('f');
-    await act('.q-more > summary');
-    await act('[data-estate="overview"]');
+    await page.keyboard.press('Escape');
+    await act('[data-open="estate"]');
     await act('[data-estate="' + which + '"]');
   };
   const state = () => page.evaluate(() => {

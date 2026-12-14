@@ -370,17 +370,26 @@
     } };
   }
 
-  /* ───────── 하인들의 저녁 식사 (주방의 바르도, 오후 6시 이후) ───────── */
+  /* ───────── 사용인 식사. 식당은 일과표에 맞추고 바르도의 늦은 저녁은 그대로 둔다. ───────── */
   const L = (speaker, text) => ({ speaker, text });
-  function meal(s) {
-    const so = social(s);
+  function mealPeriod(s, atTable) {
+    const m = s.minutes;
+    if (m >= 720 && m < 780) return 'lunch';
+    if (atTable ? m >= 1020 && m < 1140 : m >= 1080 && m < 1290) return 'meal';
+    return '';
+  }
+  function meal(s, atTable=false) {
+    const so = social(s), key = mealPeriod(s, atTable), day = s.day;
+    if (!key || so[key] === day) return null;
+    const title = key === 'lunch' ? '점심' : '저녁';
+    const unavailable = () => day !== s.day || mealPeriod(s, atTable) !== key || so[key] === day;
     const serve = dish => () => {
-      if (so.meal === s.day) return fail('오늘 저녁은 이미 먹었습니다.');
+      if (unavailable()) return fail('지금은 함께 식사할 수 없습니다.');
       if (dish && num(s.inventory[dish]) < 1) return fail('내놓을 요리가 없습니다.');
-      so.meal = s.day; so.count = num(so.count) + 1; const v = hash(s.day, 'meal') % 2, name = dish ? I[dish].name : '';
+      so[key] = day; so.count = num(so.count) + 1; const v = hash(s.day, 'meal') % 2, name = dish ? I[dish].name : '';
       let lines;
       if (dish) {
-        s.inventory[dish]--; if (s.inventory[dish] <= 0) delete s.inventory[dish];
+        F.removeItem(s, dish, 1);
         lines = [L('finnian', `${name}${josa(name, '을', '를')} 가져왔어요! 같이 먹어요!`),
           L('bard', v ? `오, ${name}${josa(name, '이야', '야')}? 마침 한 가지가 모자랐어. 이리 줘 봐.` : `${name}${josa(name, '이라', '라')}. 재료 맛이 살아 있네. 밭이 좋은 거야.`),
           L('meyrin', v ? '맛있습니다요! 한 접시 더 먹어도 됩니까요?' : '피니는 못하는 게 없습니다요! ……화분 받침은 제가 옮기겠습니다요!'),
@@ -393,12 +402,12 @@
       }
       const p = s.player, rp = Math.min(p.maxRp, p.rp + 20) - p.rp, hp = Math.min(p.maxHp, p.hp + 20) - p.hp; p.rp += rp; p.hp += hp;
       F.save(s);
-      return ok(`하인들과 저녁을 먹었습니다${rp ? ` · 기력 +${rp}` : ''}${hp ? ` · 체력 +${hp}` : ''}`, { lines, sceneTitle: '하인들의 저녁' });
+      return ok(`사용인들과 ${title}을 먹었습니다${rp ? ` · 기력 +${rp}` : ''}${hp ? ` · 체력 +${hp}` : ''}`, { lines, sceneTitle: '사용인들의 ' + title });
     };
-    return { social: true, title: '저녁 식사 함께하기', start: () => {
-      if (so.meal === s.day) return fail('오늘 저녁은 이미 먹었습니다.');
+    return { social: true, period: title, title: title + ' 식사 함께하기', start: () => {
+      if (unavailable()) return fail('지금은 함께 식사할 수 없습니다.');
       const foods = Object.keys(s.inventory).filter(id => I[id]?.type === 'food' && num(s.inventory[id]) > 0).slice(0, 4);
-      const intro = [L('bard', '왔어, 피니? 하인들 저녁은 지금이야. 앉아.'), L('meyrin', '피니 자리는 여기입니다요!')];
+      const intro = [L('bard', key === 'lunch' ? '피니, 얼른 앉아. 네 몫은 덜어 놨어.' : '왔어, 피니? 마침 저녁 먹으려던 참이야. 앉아.'), L('meyrin', '피니 자리는 여기입니다요!')];
       return ok('', { lines: intro, choices: [...foods.map(id => ({ title: `${I[id].name} 내놓기`, start: serve(id) })), { title: '그냥 앉기', start: serve(null) }] });
     } };
   }
@@ -417,11 +426,12 @@
       if (!TOGETHER[npc] || !(s.quests?.prepare || F.opened(s))) return [];
       const so = social(s), out = [];
       if (BUDDY[npc] && !partyOf(s).includes(npc)) out.push(party(s, npc));
-      if (npc === 'bard' && s.minutes >= 1080 && s.minutes < 1290 && so.meal !== s.day) out.push(meal(s));
+      if (npc === 'bard') { const event = meal(s); if (event) out.push(event); }
       out.push(ask(s, npc));
       return out;
     }
   });
+  G.tableMeal = s => meal(s, true);
   G.inviteCompanion = party;
   G.BUDDY = BUDDY; G.buddyOf = buddyOf; G.partyOf = partyOf; G.buddyStat = buddyStat; G.partyWin = partyWin; G.equipBuddy = equip; G.GEAR = GEAR;
   G.SOCIAL = { TOGETHER, SELF, OTHERS, TODAY, PROMPT };

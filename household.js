@@ -428,7 +428,7 @@
     rows.push(row(a.help,r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||help.label,button('help',today?'오늘 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)));
     if(!d.scene&&r>=25)rows.push(row(`새 일화 ${pill('열림',true)}`,a.boost,button('scene',a.story)));
     const tut=window.GardenTutorial?.inGarden(s);   // 안내를 마치면 물품 창고에서 직접 구입한다.
-    const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인')+(tut?'<button data-open="shop">씨앗과 물품</button>':''):id==='bard'?'<button data-open="cook">요리하기</button>':id==='tanaka'?'<button data-open="journal:estate">저택 정비</button>':'';   // 시엘의 주간 의뢰는 combat.js에서 의뢰 목록에 한 번만 넣는다.
+    const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인')+(tut?'<button data-open="shop">씨앗과 물품</button>':''):id==='bard'?'<button data-open="cook">요리하기</button>':id==='tanaka'?'<button data-open="estate">저택 기여</button>':'';   // 시엘의 주간 의뢰는 combat.js에서 의뢰 목록에 한 번만 넣는다.
     if(shortcuts)rows.push(row('바로 가기','',shortcuts));
     const gifted=s.giftsToday[id];
     return `<div class="hh-wrap hh-simple">${head(s,id,true)}
@@ -439,15 +439,24 @@
     </div>`;
   }
   function journal(s){
-    const p=progress(s);
-    return `${window.GardenContent?.tasteBookHtml?.(s)||''}<div class="hh-wrap"><div class="hh-line hh-heading"><span>부탁 진행 중 ${p.active} · 누적 완료 ${p.completed}</span><button data-open="map">지도 보기</button></div>
-      <small>맡은 부탁은 다음 날에도 이어집니다. 친밀도 10에 도움, 25에 일화가 열립니다.</small>
-      <div class="hh-pair">${Object.entries(profile).map(([id,a])=>{
-        const d=get(s,id);
-        return `<article>${head(s,id,false)}${favorCard(s,id,false)}
-          <small>${a.help} · ${rel(s,id)<10?'잠김':d.help===s.day?'오늘 완료':aid(s,id).block||'가능'}${s.giftsToday[id]?' · 선물 완료':''}</small>
-          ${d.scene?`<details><summary>${a.story}</summary><p>${a.memory}</p><small>${a.boost}</small></details>`:''}</article>`;
-      }).join('')}</div></div>`;
+    const p=progress(s),G=window.GardenContent;
+    const cards=Object.entries(profile).map(([id,a])=>{
+      const d=get(s,id),r=rel(s,id),q=favor(s,id);
+      const known=Object.keys(G?.knownTastes?.(s,id)||{}).length;
+      const place=G?.whereNow?.(s,id)||a.place;
+      const help=r<10?'친밀도 10':d.help===s.day?'오늘 완료':aid(s,id).block||'가능';
+      return `<article style="--person:${a.color}"><header><div class="portrait ${id}"></div>
+        <div><h3>${F.NPC_NAMES[id]}<small>♥ ${Math.floor(r)}</small></h3>${window.heartRow?.(r)||''}
+        <span>${window.msIcon?.('location_on')||''}${place}</span></div></header>
+        <div class="fp-aid"><b>${a.help}</b><span>${help}</span></div>
+        ${q?favorCard(s,id,false):''}
+        ${known||s.giftsToday[id]?`<small>${s.giftsToday[id]?'선물 완료　':''}${known?G.tasteLine(s,id):''}</small>`:''}
+        ${d.scene?`<details><summary>${a.story}</summary><p>${a.memory}</p><small>${a.boost}</small></details>`:r>=10?`<small>${a.story} · ${r>=25?'열림':'친밀도 25'}</small>`:''}</article>`;
+    }).join('');
+    return `<div class="fp fp-people" data-folio><div class="fp-row"><nav class="fp-switch">
+      <button data-leaf-tab="home" aria-pressed="true">저택 사람들</button><button data-leaf-tab="gift" aria-pressed="false">선물 취향</button></nav>
+      <span>진행 중 <b>${p.active}</b> · 완료 <b>${p.completed}</b></span><button class="fp-btn" data-open="map">${window.msIcon?.('map')||''} 지도</button></div>
+      <div class="fp-profiles" data-leaf-body="home">${cards}</div><div data-leaf-body="gift" hidden>${G?.tasteBookHtml?.(s)||''}</div></div>`;
   }
   // 튜토리얼로 시작한 첫 만남: 사용인들이 먼저 텃밭 일을 아는 척하며 말을 건다. 한 사람에 한 번.
   const WELCOME={

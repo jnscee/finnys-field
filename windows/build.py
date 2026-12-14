@@ -72,7 +72,9 @@ def build(source, runtime, compiler, output):
             archive.extractall(install)
         from exe_icon import embed_icon
         executable = (install / 'electron.exe').rename(install / 'FinnysField.exe')
-        embed_icon(executable, source / 'assets' / 'leaf.ico')
+        icon = install / 'FinnyLeaf-202.ico'
+        shutil.copyfile(source / 'assets' / 'leaf.ico', icon)
+        embed_icon(executable, icon)
         (install / 'resources/default_app.asar').unlink(missing_ok=True)
         stage(source, install / 'resources/app')
         # Delete only the files the installer owns. Saved games live under AppData/Roaming.

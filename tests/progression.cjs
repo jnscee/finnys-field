@@ -114,7 +114,7 @@ for(const value of [0, 32.42, 99.75, 100]){
 }
 for (const [available,rp,minutes,expect] of [[5,40,480,5],[3,40,480,3],[5,7,480,5],[5,2,480,2],[5,40,1380,1],[5,40,1410,0]]){
   const s=fresh(16);s.inventory={turnip:available,carrot:available};s.player.rp=rp;s.minutes=minutes;
-  const r=F.cookBatch(s,'soup',5,30);
+  const r=F.cookBatch(s,'soup',5);
   assert.equal(r.ok,expect>0);
   assert.equal(s.inventory.soup||0,expect);
   assert.equal(s.inventory.turnip||0,available-expect);
@@ -495,4 +495,53 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
   const old=F.loadSlot('auto');assert(!t.firstReport(old));
   assert.equal(t.seen(old,'seb20'),s.day);assert.equal(t.seen(old,'seb100'),s.day);
   old.day++;assert.equal(t.firstReport(old).id,'uninvited');
+}
+
+// 표시 순서가 섞여 있어도 처음 얻은 물건은 제일 왼쪽 빈 단축칸으로 간다.
+{
+  const s=fresh(1),front=()=>s.hotbarOrder.map(i=>F.hotbarItem(s,i));
+  assert.deepEqual(front().slice(0,5),['hoe','water','hand','turnip_seed','bread']);
+  s.hotbarOrder=[4,1,0,2,6,5,3,8,7];
+  F.clearHotbarSlot(s,1);
+  assert(F.addItem(s,'stone'));assert.equal(front()[1],'stone');
+  F.receiveItems(s,{fiber:3,carrot:104});
+  assert.equal(front()[4],'fiber');assert.equal(front()[5],'carrot');
+  const before=front();assert(F.addItem(s,'fiber',7));assert.deepEqual(front(),before);
+  assert(F.setHotbarSlot(s,4,'stone'));assert.equal(front()[1],'bread');
+  const layout=F.bagLayout(s,Object.keys(s.inventory).reverse());
+  assert.deepEqual(layout.slice(0,9).map(x=>x.id),front());
+  assert.equal(layout.filter(x=>x.id==='carrot').length,2);
+  assert.equal(layout.filter(x=>x.id).length,F.bagUsed(s));
+  const loaded=F.saveSnapshot(s);
+  assert.deepEqual(F.bagLayout(loaded).slice(0,9).map(x=>x.id),front());
+  assert(F.deposit(s,'hoe').ok);assert(F.withdraw(s,'hoe').ok);assert.equal(front()[2],'hoe');
+  F.receiveItems(s,{tea:2,herb:3});
+  const full=front();assert(!full.includes(null));assert(F.addItem(s,'iron'));assert.deepEqual(front(),full);
+  assert(F.bagLayout(s).slice(9).find(x=>x.id==='iron'));
+}
+// 식탁과 바르도는 같은 식사 기록을 사용하며 점심과 저녁은 별개다.
+{
+  const s=fresh(1);s.mapId='grandHall';s.quests.prepare=false;s.inventory={};s.player.rp=20;
+  for (const m of [719,780,1019,1140]){s.minutes=m;assert(!G.tableMeal(s));}
+  s.minutes=770;
+  const lunch=G.tableMeal(s).start().choices.at(-1);
+  assert(lunch.start().ok);assert(!lunch.start().ok);assert(!G.tableMeal(s));
+  s.minutes=1050;s.inventory.bread=2;
+  const dinner=G.tableMeal(s).start().choices[0];
+  assert(dinner.start().ok);assert.equal(s.inventory.bread,1);assert.equal(s.content.social.count,2);
+  s.minutes=1090;s.quests.prepare=true;
+  assert(!G.npcScenes(s,'bard').some(c=>c.title.includes('식사 함께하기')));
+  s.day++;assert(G.tableMeal(s));
+  const oldSave=F.saveSnapshot(s);oldSave.content.social.meal=s.day;
+  assert(!G.tableMeal(oldSave));oldSave.minutes=720;assert(G.tableMeal(oldSave));
+}
+// 허브 두 개는 한 종류. 연속 조리와 빠른 손에도 같은 기준 적용.
+{
+  const s=fresh(8);s.inventory.herb=6;s.minutes=600;
+  assert.equal(F.cookMinutes(s,F.RECIPES.tea),20);
+  assert.equal(F.cookMinutes(s,F.RECIPES.soup),30);
+  assert(F.cookBatch(s,'tea',2).ok);assert.equal(s.minutes,640);
+  s.content.perks={quick:true};
+  assert.equal(F.cookMinutes(s,F.RECIPES.tea),10);
+  assert(F.cookBatch(s,'tea',1).ok);assert.equal(s.minutes,650);
 }

@@ -54,21 +54,33 @@
     return `<div class="market-band">${icon(id)}<div><b>이번 주 ${F.ITEMS[id].name} · ${coin(F.shippingPrice(s,id))}</b> <span>출하가 1.5배</span><br>오늘 포함 ${7-(s.day-1)%7}일 남음 · 다음 주 ${F.ITEMS[next].name}</div></div>`;
   }
   function overview(s,icon=()=>''){
-    const e=s.estate||{},garden=s.mapId==='garden';
-    const btn=(key,label,ready)=>`<button class="small-btn" data-estate="${key}" ${ready?'':'disabled'}>${label}</button>`;
-    const costs=cost=>`<div class="project-cost">${Object.entries(cost).map(([id,n])=>`<span class="${(s.inventory[id]||0)<n?'short':''}">${icon(id)}${F.ITEMS[id].name} ${s.inventory[id]||0}/${n}</span>`).join('')}</div>`;
+    const e=s.estate||{},garden=s.mapId==='garden',here=home(s);
+    const btn=(key,label,ready)=>`<button class="fp-btn" data-estate="${key}" ${ready?'':'disabled'}>${label}</button>`;
+    const costs=cost=>`<div class="fp-materials">${Object.entries(cost).map(([id,n])=>{
+      const have=s.inventory[id]||0;
+      return `<span class="${have<n?'short':''}">${icon(id)}${F.ITEMS[id].name} <b>${have}/${n}</b></span>`;
+    }).join('')}</div>`;
     const controls=id=>{
       if(id==='cart')return btn('ship',garden?'출하 상자 열기':'뒤뜰에서 이용',garden);
-      if(id==='pantry')return e.supplied===s.day?'오늘 배급 완료':btn('bread','빵 1개',home(s))+btn('herb_seed','허브 씨앗 2개',home(s));
+      if(id==='pantry')return e.supplied===s.day?'오늘 배급 완료':btn('bread','빵 1개',here)+btn('herb_seed','허브 씨앗 2개',here);
       if(id==='terrace')return e.teaWeek===week(s)?'이번 주 다과회 완료':costs(menu(s))+btn('party',garden?'다과회 열기':'뒤뜰에서 개최',garden&&enough(s,menu(s)));
-      return '매일 아침 자동 급수';
+      return '자동 급수 중';
     };
-    return notice(s,icon)+`<div class="project-info"><b>시설 ${count(s)}/4 · 부탁 완료 ${favors(s)}건 · ${coin(s.gold)}</b>${!home(s)?'저택과 뒤뜰에서 이용할 수 있습니다.':(s.visited?.hall3||s.mapId==='hall3')?btn('bed','내 방에서 쉬기',true):'저택 3층에 다녀오면 여기서도 잠들 수 있습니다.'}</div>
-    <div class="project-list">${Object.entries(plans).map(([id,p])=>{
-      const done=e[id],ready=p.unlock(s);
-      return `<section class="project-card ${done?'installed':''}"><h3>${icon(p.pic)}${p.name}<small>${done?'설치 완료':coin(p.price)}</small></h3><p>${p.desc}</p>
-      <div>${done?controls(id):costs(p.cost)+btn(id,ready?'설치하기':p.goal(s),home(s)&&ready&&s.gold>=p.price&&enough(s,p.cost))}</div></section>`;
-    }).join('')}</div>`;
+    const crop=F.featuredCrop(s),next=F.featuredCrop(s,1),built=count(s),total=Object.keys(plans).length;
+    const perks={cart:'뒤뜰 어디서나 출하 가능',pantry:'매일 빵 1개 또는 허브 씨앗 2개',irrigation:'맑은 아침에 작물 최대 8칸 자동 급수',
+      terrace:'주 1회 · 친밀도 최대 +1 · £192 · 우대 씨앗 5개'};
+    return `<div class="fp fp-estate"><div class="fp-ledger">
+      <div>시설 설치 <b>${built} / ${total}</b><div class="fp-steps">${Object.keys(plans).map((_,i)=>`<i class="${i<built?'on':''}"></i>`).join('')}</div></div>
+      <div>부탁 완료 <b>${favors(s)}건</b></div><div>예산 <b>${coin(s.gold)}</b></div>
+      <aside>${icon(crop)}<div><small>이번 주 출하가 1.5배</small><h3>${F.ITEMS[crop].name} · ${coin(F.shippingPrice(s,crop))}</h3><small>${7-(s.day-1)%7}일 남음 · 다음 주 ${F.ITEMS[next].name}</small></div></aside>
+    </div><div class="fp-projects">${Object.entries(plans).map(([id,p])=>{
+      const done=e[id],ready=p.unlock(s),build=here&&ready&&s.gold>=p.price&&enough(s,p.cost);
+      const label=!here?'저택에서 설치':!ready?p.goal(s):s.gold<p.price?'예산 부족':!build?'재료 부족':'설치하기';
+      return `<section class="${done?'installed':build?'available':''}">
+        <header>${icon(p.pic)}<h3>${p.name}</h3><strong>${done?'✓ 설치 완료':coin(p.price)}</strong></header>
+        <p>${perks[id]}</p><footer>${done?controls(id):costs(p.cost)+btn(id,label,build)}</footer></section>`;
+    }).join('')}</div>
+    ${here&&(s.visited?.hall3||s.mapId==='hall3')?`<div class="fp-retire">${btn('bed','내 방에서 쉬기',true)}</div>`:''}</div>`;
   }
   window.EstateLife={act,notice,overview};
 })();

@@ -75,7 +75,7 @@
   const ranchTab = G.ranchTab;
   G.ranchTab = (s, icon) => { const r = ensure(s).ranch;
     return ranchTab(s, icon) + (r.coop ? `<div class="list-card ${r.feeder ? 'completed' : ''}"><div class="row"><h3>자동 먹이통</h3><span class="tag ${r.feeder ? 'complete' : ''}">${r.feeder ? '설치함' : '£288 · 목재 8개 · 철 2개'}</span></div>
-      <p>자기 전에 먹이를 주지 않은 동물에게 가방과 창고의 식물 섬유를 자동으로 줍니다. 양은 사흘 먹이를 먹을 때마다 양털을 냅니다.</p>${r.feeder ? '' : `<button class="small-btn" data-content="field:feeder" ${s.gold >= 300 && num(s.inventory.timber) >= 8 && num(s.inventory.iron) >= 2 ? '' : 'disabled'}>설치하기</button>`}</div>` : ''); };
+      <p>밤마다 식물 섬유로 자동 급여</p>${r.feeder ? '' : `<button class="small-btn" data-content="field:feeder" ${s.gold >= 288 && num(s.inventory.timber) >= 8 && num(s.inventory.iron) >= 2 ? '' : 'disabled'}>설치하기</button>`}</div>` : ''); };
   const tab = G.tab; G.tab = (s, id, icon) => id === 'ranch' ? (ensure(s), G.ranchTab(s, icon)) : tab(s, id, icon);
 
   /* ================= 물고기 ================= */

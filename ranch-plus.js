@@ -598,10 +598,6 @@
   // 쓰다듬기(기존 ranchAct) 위에 하트 효과
   const baseRanchAct = G.ranchAct;
   G.ranchAct = (s, key, arg) => { const r = baseRanchAct(s, key, arg); if (r.ok && key === 'pet') { const a = st(s).animals[num(arg)]; if (a) pop(a); } return r; };
-  // 일지 목장 탭에 '목장 관리' 바로가기
-  const baseTab = G.ranchTab;
-  G.ranchTab = (s, icon) => `<div class="notice"><button class="primary" data-open="panel:ranch">목장 관리 열기</button> 동물 하나하나의 상태·번식·품평회는 목장 관리에서 봅니다.</div>` + baseTab(s, icon);
-
   G.extend({
     ensure(c, s) { if (s) st(s); },
     actions: { rch: (s, a, b, c) => a === 'open' ? (byId(s, b) ? ok('', { panel: 'animal-' + b }) : fail('동물을 찾을 수 없습니다.')) : act(s, a, b, c) }
