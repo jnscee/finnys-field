@@ -87,7 +87,11 @@ for(const [i,map] of ['woods','camp','deepwoods','ruins','maze','woods'].entries
   assert.equal(hunt.got,i+1,map);
   const [row]=G.missionRows(S);
   assert.equal(row.ok,i===5);
-  if(!row.ok)assert.equal(row.need,(i+1)+'/6');
+  if(!row.ok){
+    assert.equal(row.need,(i+1)+'/6');
+    assert.equal(row.goal.have,i+1);
+    assert.equal(row.goal.total,6);
+  }else assert.equal(row.goal,null);
   if(i===2){F.save(S);assert.equal(G.missionRows(F.loadSlot('auto'))[0].need,'3/6');}
 }
 assert(hunt.done); const g1 = S.gold; r = G.action(S, 'missions', 'claim', list.indexOf(hunt)); assert(r.ok && S.gold > g1); assert(!G.action(S, 'missions', 'claim', list.indexOf(hunt)).ok, '한 번만');

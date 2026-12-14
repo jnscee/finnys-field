@@ -31,6 +31,19 @@ function game(){
   return {ctx,choose,tracks};
 }
 
+test('Nina keeps The Married Moana during tailoring and returns to the manor on exit',async()=>{
+  const {choose,ctx}=game(),area={interior:true};
+  const manor=choose(area);await manor.ready();
+  ctx.startConversationMusic('nina');
+  const theme=choose(area,'nina');await theme.ready();
+  assert.equal(theme.src,'https://pub-c0954cee5b6a4971833a3b23234b92ba.r2.dev/Suikoden%20Tierkreis%20OST%20-%20D3%20-%2004.%20The%20Married%20Moana%20-%20Skytherius.mp3');
+  assert(theme.loop);
+  theme.currentTime=13;
+  assert.equal(choose(area,'nina'),theme);
+  assert.equal(theme.currentTime,13);
+  assert.equal(choose(area),manor);
+});
+
 test('Handoff waits for playback, keeps the outgoing position and cancels obsolete loads',async()=>{
   const {ctx,choose,tracks}=game();
   const farm=choose();await farm.ready();farm.currentTime=27;

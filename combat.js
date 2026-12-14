@@ -361,6 +361,9 @@
   // 오른쪽에는 수주 후 보고를 마치기 전인 의뢰만 표시한다.
   G.missionRows = s => missions(s).filter(m => tracked(s, m)).map(m => ({
     title: m.kind === 'hunt' ? '숲속 침입자 제압' : m.kind === 'defend' ? `${m.dayName} 밤 습격 막기` : MISSION_TEXT[m.kind](m),
+    goal: m.done || m.kind==='boss' ? null : {
+      label: ({hunt:'제압',defend:'방어',depth:'최고 층수'})[m.kind], have:m.got, total:m.n
+    },
     need: m.done ? '시엘에게 보고' : m.kind === 'boss' ? '보스 격파' : m.kind === 'depth' ? `최고 ${m.got}/${m.n}층` : `${m.got}/${m.n}`,
     ok: !!m.done
   }));

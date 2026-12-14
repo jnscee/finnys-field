@@ -2663,14 +2663,61 @@
     const head=`<div class="gift-head">${face}<div class="gift-who"><b>${esc(name)}</b>${score!=null&&window.heartRow?window.heartRow(score):''}</div><span class="gift-status ${done?'done':''}">${done?'오늘은 선물했어요':'오늘 선물할 수 있어요'}</span></div>`;
     openModal('gift',`${name}에게 선물하기`,`${head}<p class="gift-note">${done?'내일 다시 건네 보세요.':'건넬 물건을 고르세요. 하루 한 번, 일주일에 두 번까지 · 생일에는 제한이 없습니다.'}${likes.length?' 좋아하는 물건이 앞에 있습니다.':''}</p>${body}`);
   }
-  // 오른쪽 패널: 추적 중인 의뢰 말고도 맡은 부탁과 필요한 양을 함께 보여 준다.
+  // 같은 행 안에 아이콘·이름 / 진행 막대 / 보유량과 목표량을 맞춘다.
+  function questMeter(label,have,total,item='',money=false){
+    const current=Math.min(total,Math.max(0,have||0)),complete=current>=total;
+    const format=n=>money?coin(n):String(n);
+    const art=money?'<i class="coin"></i>':item?itemIcon(item):'';
+    return `<div class="task-meter${complete?' full':''}${money?' cost':''}">
+      <span class="task-resource">${art?`<span class="task-art" aria-hidden="true">${art}</span>`:''}${esc(label)}</span>
+      <span class="task-track" aria-hidden="true"><i style="width:${total>0?100*current/total:0}%"></i></span>
+      <span class="task-numbers"><b>${esc(format(current))}</b>/${esc(format(total))}</span>
+    </div>`;
+  }
+  function questMaterials(costs,goldCost){
+    const materials=Object.entries(costs).map(([id,n])=>questMeter(F.ITEMS[id]?.name||id,S.inventory[id],n,id));
+    if(goldCost)materials.push(questMeter('수리비',Math.floor(S.gold),goldCost,'',true));
+    return materials.join('');
+  }
+  function questEntry(who,title,body,ready,detail=''){
+    return `<section class="task-entry${ready?' ready':''}">
+      <div class="task-heading"><strong>${esc(title)}</strong><span class="task-giver">${ready?'✓ ':''}${esc(who)}</span></div>
+      ${detail?`<p id="questDesc">${esc(detail)}</p>`:''}${body}
+    </section>`;
+  }
+  function mainTask(qid,guide){
+    if(!qid)return '<p id="questDesc">모든 의뢰 완료</p>';
+    const st=F.getQuestStatus(S,qid);
+    const detail=guide?.detail||(st.ready?`${st.giver}에게 완료 보고`:st.description);
+    const goals=st.costs?questMaterials(st.costs,st.goldCost):
+      qid==='prepare'?questMeter('경작',S.stats.tilled,3,'hoe')+questMeter('파종',S.stats.planted,3,'seed')+questMeter('물 주기',S.stats.watered,3,'water'):
+      qid==='patrol'?questMeter('침입자 제압',S.stats.enemiesDefeated,3):
+      `<div class="task-note">${esc(st.progress)}</div>`;
+    return questEntry(st.giver,st.title,goals,st.ready,detail);
+  }
+  // 추적 중인 의뢰의 설명을 접어도 나머지 부탁은 계속 표시한다.
   function questExtra(qid){
-    const rows=[],G=window.GardenContent,inv=k=>S.inventory[k]||0;
-    const line=(who,title,need,ok)=>rows.push(`<div><b>${esc(who)} · ${esc(title)}</b><span class="${ok?'ok':''}">${ok?'✓ ':''}${String(need).split(' · ').map(part=>`<i>${esc(part)}</i>`).join(' ')}</span></div>`);
-    for(const q of Object.keys(F.QUESTS)){if(q===qid||S.quests[q])continue;const st=F.getQuestStatus(S,q);if(st.active&&st.progress&&F.QUESTS[q].costs)line(st.giver,st.title,st.progress,st.ready);}
-    for(const id of window.Household?.ids?.()||[]){const f=window.Household.favor(S,id);if(f?.active&&!f.done)line(F.NPC_NAMES[id],f.title,`${f.label} ${f.qty}/${f.n}`,f.ready);}
-    for(const [id,g] of Object.entries(G?.GUESTS||{})){if(!guestOnly(id))continue;const st=G.ensure(S).guests?.[id],rq=st?.asked&&g.requests?.[st.req||0];if(!rq)continue;const parts=Object.entries(rq.want).map(([k,n])=>`${F.ITEMS[k]?.name||k} ${Math.min(n,inv(k))}/${n}`);line(g.name,rq.title,parts.join(' · '),Object.entries(rq.want).every(([k,n])=>inv(k)>=n));}
-    for(const m of window.GardenContent?.missionRows?.(S)||[])line('시엘',m.title,m.need,m.ok);   // 여왕의 번견 의뢰
+    const rows=[],G=window.GardenContent;
+    for(const q of Object.keys(F.QUESTS)){
+      if(q===qid||S.quests[q])continue;
+      const st=F.getQuestStatus(S,q);
+      if(st.active&&st.costs)rows.push(questEntry(st.giver,st.title,questMaterials(st.costs,st.goldCost),st.ready));
+    }
+    for(const id of window.Household?.ids?.()||[]){
+      const f=window.Household.favor(S,id);
+      if(f?.active&&!f.done)rows.push(questEntry(F.NPC_NAMES[id],f.title,questMeter(f.label,f.qty,f.n,f.it?f.key:''),f.ready));
+    }
+    for(const [id,g] of Object.entries(G?.GUESTS||{})){
+      if(!guestOnly(id))continue;
+      const st=G.ensure(S).guests?.[id],rq=st?.asked&&g.requests?.[st.req||0];
+      if(!rq)continue;
+      const ready=Object.entries(rq.want).every(([k,n])=>(S.inventory[k]||0)>=n);
+      rows.push(questEntry(g.name,rq.title,questMaterials(rq.want),ready));
+    }
+    for(const m of G?.missionRows?.(S)||[]){
+      const body=m.goal?questMeter(m.goal.label,m.goal.have,m.goal.total):`<div class="task-note">${esc(m.need)}</div>`;
+      rows.push(questEntry('시엘',m.title,body,m.ok));
+    }
     return rows.slice(0,6).join('');
   }
   function giveHeld(npc,id){
@@ -3537,8 +3584,7 @@
     const guided=guide && ['prepare','firstHarvest'].includes(qid) && !S.trackedQuest;
     const toolHint=guide?.tool||'';
     if($('toolbar').dataset.suggest!==toolHint)$('toolbar').dataset.suggest=toolHint;
-    if(qid){const st=F.getQuestStatus(S,qid);hudText('questDesc',guided?guide.detail:st.ready?`${st.giver}에게 완료 보고`:st.description);hudText('questCount',st.progress);hudWidth('questFill',`${questRatio(qid)*100}%`);}
-    else{hudText('questDesc','농사·제작·순찰을 계속 진행할 수 있습니다.');hudText('questCount','모든 의뢰 완료');hudWidth('questFill','100%');}
+    hudHTML('questDetails',mainTask(qid,guided?guide:null));
     hudHTML('questExtra',questExtra(qid));
     const tl=slotInfo(selectedSlot),aim=field?.aim(),plot=field?.pointing?aim:activePlot(),obj=aim?null:interactionHintTarget();
     let hint=frontHint(obj,plot).replace('C / 좌클릭',aim?'좌클릭':'C').replace('X / 우클릭',aim?'우클릭':obj?.kind==='plot'?'X':'X / 우클릭');
@@ -3704,6 +3750,7 @@
   const questKey='phantomhive-garden-quest-details';
   function questDetails(expanded){
     $('questDetails').classList.toggle('hidden',!expanded);
+    $('questDetails').parentElement.scrollTop=0;
     $('questToggle').setAttribute('aria-expanded',String(expanded));
     $('questToggle').setAttribute('aria-label',expanded?'의뢰 설명 접기':'의뢰 설명 펼치기');
   }
@@ -4049,8 +4096,14 @@
       hud.style.setProperty('--clock-width',(clock.offsetWidth*Number(clock.style.scale))+'px');
       hud.style.setProperty('--quest-top',(rail.offsetTop+rail.offsetHeight+10)+'px');
     }else hud.style.removeProperty('--quest-top');
-    const quest=hud.querySelector('.quest-panel');
-    quest.style.setProperty('--quest-room',Math.max(100,Math.min(hud.clientHeight*.46,hud.clientHeight-quest.offsetTop-parseFloat(hud.style.getPropertyValue('--clock-offset')||0)-86))+'px');
+    const quest=hud.querySelector('.quest-panel'),actions=hud.querySelector('.mobile-actions');
+    const top=quest.offsetTop+parseFloat(hud.style.getPropertyValue('--clock-offset')||0);
+    let bottom=hud.clientHeight-86;
+    if(actions?.offsetHeight){
+      const first=Math.min(0,...Array.from(actions.children,b=>b.offsetHeight?b.offsetTop:0));
+      bottom=Math.min(bottom,actions.offsetTop+first-8);
+    }
+    quest.style.setProperty('--quest-room',Math.max(100,Math.min(hud.clientHeight*.46,bottom-top))+'px');
     const canvas=$('world').getBoundingClientRect();
     const sx=(renderer?.width||canvas.width)/(canvas.width||1),sy=(renderer?.height||canvas.height)/(canvas.height||1);
     hudRegions=[];
