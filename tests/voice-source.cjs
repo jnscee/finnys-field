@@ -51,6 +51,15 @@ function speaker(file, p, ctx) {
   if ((p.includes('lines') || last==='playLine') && ctx.host) return ctx.host;
   if (p.includes('lines') && ctx.who) return ctx.who;
   if (direct[file]?.split(' ').includes(root)) return a;
+  // 계절 인사·이야기 나누기·손님 물어보기 보강 파일
+  if (file==='season-plus' && root==='SEASON') return a;
+  if ((file==='talk-topics' && (root==='MORE'||root==='MORE2')) || (file==='guest-topics' && root==='GuestTopics'))
+    return p.length===4 ? a : p.length===5 ? (last===0 ? 'finnian' : last===1 ? a : null) : null;
+  if (file==='guest-ask') {
+    if (['PROMPT','TODAY','ME'].includes(root)) return a;
+    if (root==='TALK') return c===0 ? a : null;
+    if (root==='SNAKE_DAY'||root==='SNAKE_RAIN') return b===3 ? 'snake' : null;
+  }
   switch (file) {
     case 'npc-life-data':
       if (ctx.pair && last === 1) return ctx.pair;
