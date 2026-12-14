@@ -62,6 +62,7 @@ function speaker(file, p, ctx) {
     if (['PROMPT','TODAY','ME'].includes(root)) return a;
     if (root==='TALK') return c===0 ? a : null;
     if (root==='SNAKE_DAY'||root==='SNAKE_RAIN') return b===3 ? 'snake' : null;
+    if (root==='NOW') return c===1 ? a : null;
   }
   switch (file) {
     case 'npc-life-data':

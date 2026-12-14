@@ -1312,6 +1312,7 @@
       top.push({text:invite.title,start:invite.start,invite:true});
     }
     const ask=window.GardenContent.guestAskMenu?.(S,id);if(ask)top.push(ask);   // 손님에게도 물어보기
+    const now=window.GardenContent.guestNow?.(S,id);if(now)tasks.unshift(now);   // 지금 뭐 하고 있어요?
     if(tasks.length)top.push({text:'의뢰',prompt:last,menu:tasks});
     top.push({text:'선물하기',gift:true});
     if(end)top.push(end);
@@ -3749,7 +3750,7 @@
     mixAudio();sfx('click');updateHUD();
     if(modalType==='settings')openSettings();
   }
-  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='estate')openEstate();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook(false);else if(kind==='workbench')openWorkbench();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));else if(String(kind).startsWith('gift:'))openGiftPicker(kind.slice(5));}
+  function routeOpen(kind){if(transition)return;if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='estate')openEstate();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook(false);else if(kind==='workbench')openWorkbench();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));else if(String(kind).startsWith('gift:'))openGiftPicker(kind.slice(5));else if(String(kind).startsWith('npc:')){const n=kind.slice(4);if(guestOnly(n))openGuest(n);else openNPC(n);}}
   window.GardenUI={open:k=>routeOpen(k),say:(npc,lines,done,choices,extra)=>showDialogue(npc,lines,done||undefined,choices||[],extra||{})};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
   $('newGameBtn').onclick=()=>openSaveMenu('new');
   // The first visit uses the available screen space. An explicit choice wins.
