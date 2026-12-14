@@ -136,7 +136,7 @@
     if (!Array.isArray(e.log)) e.log = []; if (!Array.isArray(e.rareLog)) e.rareLog = []; if (!rec(e.rew)) e.rew = {};
     return e;
   }
-  const REWARDS = [[5, 300, '품종 Lv.5 달성'], [10, 1500, '품종 Lv.10 달성 · 최고 품종']];
+  const REWARDS = [[5, 100, '품종 Lv.5 달성'], [10, 500, '품종 Lv.10 달성 · 최고 품종']];
   function reachLevel(s, crop, L, notes) {
     const e = bk(s, crop); if (L <= e.max) return;
     e.max = L;
@@ -311,7 +311,7 @@
       한 번 오른 품종은 여기 등록되어, 씨앗을 다 써도 다시 받을 수 있습니다.</p>
       <div class="vb-opts">${tog('plantHigh', '심을 때 높은 레벨부터')}${tog('useLow', '요리·의뢰에 낮은 레벨부터')}</div>
       <div class="vb-list">${rows}</div>
-      <p class="vb-note">보상: 작물마다 Lv.5에 300펜스, Lv.10에 1,500펜스.</p></div>`;
+      <p class="vb-note">보상: 작물마다 Lv.5에 100펜스, Lv.10에 500펜스.</p></div>`;
   }
   const basePanel = G.panel;
   G.panel = (s, id, icon) => id === 'seedbook' ? { title: '종자 도감', html: bookPanel(s, icon) } : basePanel?.(s, id, icon);

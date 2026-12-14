@@ -181,14 +181,21 @@
   function featAct(s, id) {
     const c = ensure(s), f = FEATS.find(x => x[0] === id); if (!f) return fail('없는 업적입니다.');
     if (c.feats[id]) return fail('이미 받았습니다.'); if (f[3](s) < f[4]) return fail('아직 이루지 못했습니다.');
-    c.feats[id] = s.day; s.gold += f[5]; F.save(s);
-    return ok(`업적 「${f[1]}」 달성! ${coinJosa(f[5],'을','를')} 받았습니다.`, { tab: 'feats' });
+    // 업적은 돈 대신 수첩 칭호를 준다(스타듀밸리처럼). 처음 얻은 칭호는 바로 단다.
+    c.feats[id] = s.day; if (!c.title) c.title = id; F.save(s);
+    return ok(`업적 「${f[1]}」 달성! 칭호 「${f[1]}」${josa(f[1], '을', '를')} 얻었습니다.`, { tab: 'feats' });
   }
+  function titleAct(s, id) {
+    const c = ensure(s), f = FEATS.find(x => x[0] === id); if (!f || !c.feats[id]) return fail('아직 얻지 못한 칭호입니다.');
+    c.title = id; F.save(s); return ok(`칭호를 「${f[1]}」${josa(f[1], '으로', '로')} 바꿨습니다.`, { tab: 'feats' });
+  }
+  const featTitle = s => { const id = ensure(s).title, f = id && FEATS.find(x => x[0] === id); return f ? f[1] : ''; };
   function featsTab(s) {
     const c = ensure(s), done = FEATS.filter(f => c.feats[f[0]]).length;
-    return `<div class="j-stats"><span><b>${done}</b>달성</span><span><b>${FEATS.length - done}</b>남음</span><span><b>${FEATS.filter(f => !c.feats[f[0]] && f[3](s) >= f[4]).length}</b>받을 수 있음</span></div>
+    const title = featTitle(s);
+    return `<p class="feat-title">수첩 칭호 <b>${title ? `「${title}」` : '아직 없음'}</b><small>업적을 이루면 칭호를 얻습니다. 얻은 칭호 중 하나를 골라 달 수 있습니다.</small></p><div class="j-stats"><span><b>${done}</b>달성</span><span><b>${FEATS.length - done}</b>남음</span><span><b>${FEATS.filter(f => !c.feats[f[0]] && f[3](s) >= f[4]).length}</b>받을 수 있음</span></div>
       <div class="feat-list feat-grid">${[...FEATS].sort((a, b) => { const r = f => { let v = 0; try { v = f[3](s); } catch (_) {} return c.feats[f[0]] ? 2 : v >= f[4] ? 0 : 1; }; return r(a) - r(b); }).map(f => { const now = Math.min(f[4], Math.max(0, f[3](s))), got = !!c.feats[f[0]], ready = !got && now >= f[4];
-        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3><i class="feat-medal">${got ? '🏅' : ready ? '🎁' : '🔒'}</i>${f[1]}</h3><em>${got ? '달성' : `${now.toLocaleString()} / ${f[4].toLocaleString()}`}</em></header><small>${f[2]} · 보상 ${coin(f[5])}</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">보상 받기</button>` : ''}</article>`; }).join('')}</div>`;
+        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3><i class="feat-medal">${got ? '🏅' : ready ? '🎁' : '🔒'}</i>${f[1]}</h3><em>${got ? '달성' : `${now.toLocaleString()} / ${f[4].toLocaleString()}`}</em></header><small>${f[2]} · 보상 칭호 「${f[1]}」</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">칭호 받기</button>` : got ? (c.title === f[0] ? '<span class="feat-on">달고 있는 칭호</span>' : `<button class="small-btn" data-content="title:${f[0]}">칭호로 달기</button>`) : ''}</article>`; }).join('')}</div>`;
   }
 
   /* ================= 연결: 기존 동작에 특기·효과를 얹는다 ================= */
@@ -251,7 +258,7 @@
       c.roomCount = num(c.roomCount);
     },
     tabs: { mail: mailTab, feats: featsTab },
-    actions: { perk: pickPerk, mail: mailAct, feat: featAct },
+    actions: { perk: pickPerk, mail: mailAct, feat: featAct, title: titleAct },
     caught(s, fish) { if (has(s, 'angler') && roll(s, 'angler' + fish, .25) && F.addItem(s, fish, 1)) { F.save(s); return ' 낚시 감각으로 한 마리를 더 낚았습니다.'; } return ''; },
     sleep(s, notes) {
       const got = deliver(s), luck = luckToday(s);
@@ -264,5 +271,5 @@
   const action = G.action;
   G.action = (s, key, a, b, d) => { const r = action(s, key, a, b, d); if (key === 'room' && r?.ok) { ensure(s).roomCount++; F.save(s); } return r; };
 
-  Object.assign(G, { featNotice, featsReady: s => FEATS.filter(f => { try { return !ensure(s).feats[f[0]] && f[3](s) >= f[4]; } catch (_) { return false; } }).length, sendLetter, perkPanel, statusChips, buffValue, luckToday, deliverMail: deliver, PERKS, BUFFS, LETTERS, FEATS });
+  Object.assign(G, { featTitle, featNotice, featsReady: s => FEATS.filter(f => { try { return !ensure(s).feats[f[0]] && f[3](s) >= f[4]; } catch (_) { return false; } }).length, sendLetter, perkPanel, statusChips, buffValue, luckToday, deliverMail: deliver, PERKS, BUFFS, LETTERS, FEATS });
 })();

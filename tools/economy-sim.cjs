@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..'), html = fs.readFileSync(path.join(root, 
 for (const m of html.matchAll(/<script src="([^"?]+)\?/g)) { const f = m[1]; if (/^(game|windows|ms-icons|orient|renderer|edge|estate-map|field-pointer|manor|greenhouse)/.test(f)) continue; try { require(path.join(root, f)); } catch (e) {} }
 window.GardenScene = { state: () => null, npcs: () => [], toast() {}, reset() {} };
 const F = window.FarmModel, G = window.GardenContent, B = window.GardenBusiness, I = F.ITEMS, C = F.CROPS;
-const coin = n => '£' + Math.round(n).toLocaleString('en-US');
+const coin = n => Math.round(n).toLocaleString('en-US') + '펜스';
 
 // 작물 한 칸의 하루 수익(씨앗값을 뺀 값): 계절 작물 평균
 function tileDay(seasonIdx) {

@@ -32,6 +32,7 @@
 
   // ---------- 사업 단계(5-6) ----------
   // [이름, 필요(출시 수, 누적 순이익, 평판 거래처, 평판), 투자금, 여는 거래처, 해금 설명]
+  const MARGIN = [1, .7, .65, .65, .65, .65];   // 사업 단계별 이윤 비율(시험 판매 단계는 그대로)
   const STAGES = [
     { name: '소규모 시험 판매', mult: 1.4, cap: 1, chans: ['manor', 'shop'] },
     { name: '런던 진출', mult: 1.45, cap: 2, chans: ['grocer'], need: { launched: 2, profit: 1500 }, cost: 2000, unlock: '고급 식료품점 거래 · 하루 생산 2묶음 · 홍차 찻잎 수입 · 새 상품 5종' },
@@ -186,7 +187,9 @@
   // 단가: 재료 출하가 합 × 단계 배율 × 등급 배율 × 포장 ÷ 한 묶음 개수
   function unitPrice(s, b, id, ch) {
     const p = PR[id], pr = b.prod[id];
-    let v = ingVal(s, p) * STAGES[b.stage].mult * gradeMult(pr?.grade || 'B') * (b.inv.package ? 1.08 : 1) / unitsOf(b);
+    // 이윤(재료값을 넘는 몫)은 단계마다 줄여 받는다: 1년 차에는 농사·목축을 돕는 정도의 수익(경제 조정)
+    const markup = STAGES[b.stage].mult * gradeMult(pr?.grade || 'B') * (b.inv.package ? 1.08 : 1);
+    let v = ingVal(s, p) * (1 + (markup - 1) * (MARGIN[b.stage] ?? .6)) / unitsOf(b);
     const c = CHANNELS[ch]; if (!c) return Math.round(v);
     v *= c.price;
     if (ch === 'royal') v *= 1 + .05 * Math.min(4, Math.floor(num(s.content?.royal?.seals) / 3));   // 왕실 문장(청동 3·은 6·금 10)마다 +5%
