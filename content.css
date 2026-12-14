@@ -826,8 +826,8 @@ body.winter-out #skyfx:not(.snow):not(.storm):not(.fog){display:block;background
 #game:has(#modal:not(.hidden)) :is(#toastStack,#areaBanner,#musicNotice),
 body:has(#modal:not(.hidden)) #systemNotice,
 body:has(#dialogue:not(.hidden)) :is(#systemNotice,#musicNotice){visibility:hidden}
-.mobile-actions :is(#mobileHeavy,#mobileStone){width:45px;height:45px;left:0;bottom:76px;background:#fae2a1}
-.mobile-actions #mobileStone{left:58px;bottom:116px;background:#c8e1eb}
+.mobile-actions :is(#mobileHeavy,#mobileStone){width:56px;height:56px;left:0;bottom:96px;background:#fae2a1}
+.mobile-actions #mobileStone{left:66px;bottom:146px;background:#c8e1eb}
 #mobileHeavy:disabled{opacity:.55}
 @media (pointer:coarse),(max-width:690px),(max-height:550px){
   #modal .acp{gap:9px}
