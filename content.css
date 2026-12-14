@@ -967,3 +967,41 @@ body.farm-editing #acDock{visibility:hidden}
 .fp-audit .audit-grid p .audit-bar{grid-column:1/-1;display:block;height:8px;border-radius:99px;background:#eee3c8;overflow:hidden}
 .fp-audit .audit-grid p .audit-bar span{display:block;height:100%;background:#6aa84f;border-radius:99px}
 .q-done .q-done-who{margin:10px 0 4px;font-size:15px;color:#2f5f4b}.q-done .q-done-who b{font-size:13px;background:#e6f0e2;border-radius:99px;padding:1px 8px;margin-left:4px}
+/* ── 할 일(의뢰) 화면 정리: 오늘 할 일은 세 칸 타일, 의뢰는 두 줄 카드, 완료 목록은 묶음 상자 ── */
+#modal[data-view="journal"] .q-board{gap:14px}
+#modal[data-view="journal"] .daily-card{padding:14px 16px!important}
+#modal .daily-card .daily-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+#modal .daily-card .daily-list li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 8px;padding:10px 12px;border-radius:12px;background:#f6efd9;min-width:0}
+#modal .daily-card .daily-list li>span:first-child{min-width:0;line-height:1.25}
+#modal .daily-card .daily-list li b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#modal .daily-card .dl-bar{grid-column:1/-1;display:block;height:7px;border-radius:99px;background:#e7dcbf;overflow:hidden}
+#modal .daily-card .dl-bar span{display:block;height:100%;border-radius:99px;background:#6aa84f}
+#modal .daily-card .daily-list li.done{background:#e2efdc}
+#modal .daily-card .butler-note{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:16px}
+#modal[data-view="journal"] .q-group{display:flex;align-items:center;gap:8px;margin:6px 2px -4px;font-size:16px;color:#2f5f4b;font-weight:700}
+#modal[data-view="journal"] .q-group b{background:#e6f0e2;color:#2f5f4b;border-radius:99px;padding:1px 10px;font-size:14px}
+#modal[data-view="journal"] .q-group.ready{color:#b0581a}#modal[data-view="journal"] .q-group.ready b{background:#e0862f;color:#fff}
+#modal[data-view="journal"] .q-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px;align-items:start}
+#modal[data-view="journal"] .j-page .q-list .q-card{padding:13px 15px;gap:8px;border-radius:14px;grid-template-rows:auto auto auto auto 1fr;height:100%}
+#modal[data-view="journal"] .q-list .q-card h3{font-size:17px}
+#modal[data-view="journal"] .q-list .q-card>p{font-size:14px;color:#7a6a4e;line-height:1.4}
+#modal[data-view="journal"] .q-list .q-steps li{font-size:14px;padding:3px 10px 3px 5px}
+#modal[data-view="journal"] .q-list .q-card footer{align-items:flex-start;gap:6px;align-self:end}
+#modal[data-view="journal"] .q-list .q-reward span{font-size:13px;padding:2px 8px}
+#modal[data-view="journal"] .q-list .q-giver{font-size:14px;line-height:24px;white-space:nowrap}
+#modal[data-view="journal"] .q-list .q-card footer .small-btn{font-size:13px;padding:4px 10px;min-height:0;margin-left:auto;white-space:nowrap}
+#modal[data-view="journal"] .q-locked{margin:2px 0}
+#modal[data-view="journal"] .q-locked span{display:inline-block;padding:4px 14px;border-radius:99px;background:#f1e8d0;color:#7a6a4e;font-size:14px}
+#modal[data-view="journal"] .q-done-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:10px;align-items:start}
+#modal[data-view="journal"] .q-done-grid section{background:#fff;border:1.5px solid #e6d7b6;border-radius:14px;padding:10px 12px}
+#modal[data-view="journal"] .q-done .q-done-who{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:15px}
+#modal[data-view="journal"] .q-done-grid ul{margin:0;gap:6px}
+#modal[data-view="journal"] .q-done-grid li{display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:start;font-size:15px}
+#modal[data-view="journal"] .q-done-grid li span{display:grid;min-width:0}
+#modal[data-view="journal"] .q-done-grid li b{font-weight:700;color:#3f3423;font-size:15px}
+#modal[data-view="journal"] .q-done-grid li small{font-size:13px;color:#7a6a4e;margin:0;text-align:left;line-height:1.35}
+@media(max-width:700px){#modal .daily-card .daily-list{grid-template-columns:1fr}#modal[data-view="journal"] .q-list{grid-template-columns:1fr}}
+/* 달력: 한 해 축제와 생일은 두 칸, 한 줄에 날짜 · 표시 · 이름 · 준비물 */
+.fp-year-grid{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.fp-year-grid p span{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.fp-year-grid p small{text-align:right;white-space:nowrap}

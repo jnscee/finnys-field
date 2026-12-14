@@ -25,7 +25,7 @@
     if (!s.quests?.prepare && !F.opened(s)) return '';
     const rows = progress(s, today(s)), done = rows.filter(r => r.done).length;
     return `<section class="list-card daily-card ${done === 3 ? 'completed' : ''}"><div class="row"><h3>오늘의 할 일</h3><span class="tag ${done === 3 ? 'complete' : ''}">${done} / 3</span></div>
-      <ul class="daily-list">${rows.map(r => `<li class="${r.done ? 'done' : ''}"><span>${r.done ? '✓ ' : ''}${r.name}</span><b>${r.now} / ${r.goal}</b></li>`).join('')}</ul>
+      <ul class="daily-list">${rows.map(r => `<li class="${r.done ? 'done' : ''}"><span>${r.done ? '✓ ' : ''}${r.name}</span><b>${r.now} / ${r.goal}</b><span class="dl-bar"><span style="width:${Math.round(100 * r.now / r.goal)}%"></span></span></li>`).join('')}</ul>
       <p class="butler-note">셋을 모두 마치면 다음 날 아침에 비료를 두고 가겠습니다.<span>―세바스찬―</span></p></section>`;
   }
   // 대화는 1인당 하루 한 번. 선물·부탁·장면·축제 보상은 별도로 인정한다.

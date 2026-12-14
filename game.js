@@ -2113,14 +2113,15 @@
     const card=q=>`<article class="q-card ${q.ready?'ready':''}"><header><h3>${esc(q.title)}</h3><span class="q-state">${q.ready?'보고 가능':Math.round(ratio(q)*100)+'%'}</span></header>
       <p>${esc(q.description)}</p><ul class="q-steps">${chips(q.progress)}</ul><div class="journal-meter"><i style="width:${ratio(q)*100}%"></i></div>
       <footer><span class="q-giver">${esc(q.giver)}</span><div class="q-reward">${tags(q.reward)}</div>${q.favor?'<small>직접 찾아가서 보고</small>':`<button class="small-btn" data-track="${q.id}" ${S.trackedQuest===q.id?'disabled':''}>${S.trackedQuest===q.id?'추적 중':'화면에 표시'}</button>`}</footer></article>`;
-    const group=(name,list)=>list.length?`<h4 class="q-group">${name} <b>${list.length}</b></h4>${list.map(card).join('')}`:'';
+    const group=(name,list)=>list.length?`<h4 class="q-group ${name==='보고 가능'?'ready':''}"><span>${name}</span><b>${list.length}</b></h4><div class="q-list">${list.map(card).join('')}</div>`:'';
     return `<div class="q-board"><div class="q-next"><p>${journalHint()}</p>${window.GardenTutorial?.upcoming?.(S)?`<small class="q-lesson">${window.GardenTutorial.upcoming(S)}</small>`:''}</div>
       <div class="q-count"><span class="ready"><b>${ready.length}</b>보고 가능</span><span><b>${doing.length}</b>진행 중</span><span><b>${done.length}</b>완료</span></div>
       ${window.GardenContent?.dailyCard?.(S)||''}${window.GardenContent?.royalCard?.(S)||''}${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
-      ${locked>0?`<p class="q-locked">아직 열리지 않은 의뢰 ${locked}개</p>`:''}
+      ${locked>0?`<p class="q-locked"><span>아직 열리지 않은 의뢰 ${locked}개</span></p>`:''}
       ${(()=>{const favs=Array.isArray(S.content?.favorLog)?S.content.favorLog:[],by={};for(const f of favs)(by[f.id]||=[]).push(f);const n=done.length+favs.length;if(!n)return '';
-        const ppl=Object.entries(by).map(([id,list])=>`<h5 class="q-done-who">${esc(F.NPC_NAMES[id]||window.GardenContent?.GUESTS?.[id]?.name||id)} <b>${list.length}</b></h5><ul>${list.map(f=>`<li><i>✓</i>${esc(f.title)}<small>${coin(f.gold)} · ${F.getSeason({day:f.day}).name} ${F.getSeason({day:f.day}).day}일</small></li>`).join('')}</ul>`).join('');
-        return `<details class="q-done"><summary>완료한 의뢰 ${n}개</summary>${done.length?`<h5 class="q-done-who">저택 업무 <b>${done.length}</b></h5><ul>${done.map(q=>`<li><i>✓</i>${esc(q.title)}<small>${esc(q.reward)}</small></li>`).join('')}</ul>`:''}${ppl}</details>`;})()}
+        const row=(t,sub)=>`<li><i>✓</i><span><b>${esc(t)}</b><small>${esc(sub)}</small></span></li>`,box=(name,n,rows)=>`<section><h5 class="q-done-who"><span>${esc(name)}</span><b>${n}</b></h5><ul>${rows}</ul></section>`;
+        const ppl=Object.entries(by).map(([id,list])=>box(F.NPC_NAMES[id]||window.GardenContent?.GUESTS?.[id]?.name||id,list.length,list.map(f=>row(f.title.replace(/^연습 · /,''),`${F.getSeason({day:f.day}).name} ${F.getSeason({day:f.day}).day}일 · ${coin(f.gold)}`)).join(''))).join('');
+        return `<details class="q-done"><summary>완료한 의뢰 ${n}개</summary><div class="q-done-grid">${done.length?box('저택 업무',done.length,done.map(q=>row(q.title,q.reward)).join('')):''}${ppl}</div></details>`;})()}
       <details class="q-more"><summary>종자 상자와 시식</summary>${contributionCard('journal')}${tastingCard()}</details></div>`;
   }
   // 예전 저장에는 작성자가 없어서 의뢰 제목과 첫 호칭을 함께 확인한다.
