@@ -3189,11 +3189,11 @@
   function defeatEnemy(e){
     foeSay(e,'down',true);
     e.dead=true;S.defeated[`${S.mapId}:${e.id}`]=true;S.stats.enemiesDefeated++;for(const line of window.GardenContent?.partyWin?.(S,!!(e.boss||e.elite),Math.random())||[])toast(line,'good');F.gainSkill(S,'combat',e.boss?40:12);window.GardenContent?.growth?.onDefeat(S);const xp=e.boss?100:25;S.player.xp+=xp;
-    const money=e.boss?100:12;S.gold+=money;const loot=F.receiveItems(S,e.boss?{iron:3}:e.type==='raider'?{fiber:2,iron:1}:{fiber:2});
+    const loot=F.receiveItems(S,e.boss?{iron:3}:e.type==='raider'?{fiber:2,iron:1}:{fiber:2});
     if(loot.text)toast(loot.text);
     {const more=window.GardenContent?.defeated?.(S,e);if(more)toast(more,'good');}
     while(S.player.xp>=S.player.level*160){S.player.xp-=S.player.level*160;S.player.level++;S.player.maxHp+=8;S.player.hp=Math.min(S.player.maxHp,S.player.hp+35);S.player.attack+=2;toast(`피니안 Lv. ${S.player.level} · 최대 체력과 공격력이 올랐습니다.`,'good');sfx('quest');}
-    addEffect('sparkle',e.x,e.y,{maxAge:.8});toast(`${e.name} 제압 · ${coin(money)}`,'good');
+    addEffect('sparkle',e.x,e.y,{maxAge:.8});toast(`${e.name} 제압`,'good');
     if(e.bossFlag)S.flags[e.bossFlag]=true;
     if(e.boss&&!e.bossFlag){S.flags.campCleared=true;const session=gameSession;setTimeout(()=>{if(session===gameSession&&started&&!dialogue&&!modalType)showDialogue('finnian',['이제 저택으로 가는 길은 조용해졌네. 저 상자도 살펴보고 돌아가자.','세바스찬 씨에게 보고하고… 오늘 밭에 물을 줬던가?']);},600);sfx('quest');}
     saved();updateHUD(true);checkQuestNotice();
