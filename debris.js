@@ -126,16 +126,13 @@
       used.add(x + ',' + y); i++;
     }
   }
-  // Preserve old forage and its progress when a newly planted tree occupies its tile.
-  function relocateRuinsDebris(items) {
-    const trees = reserved.ruins.trunks;
+  // Keep interrupted gathering progress while moving only newly blocked sites.
+  function relocateDebris(items,map,blocked) {
     const claimed = new Set(items.map(o => o.x + ',' + o.y));
     for (const item of items) {
-      const margin = 14 / T;
-      if (!trees.some(t => item.x + margin > t.x && item.x - margin < t.x + t.w &&
-          item.y + margin > t.y && item.y - margin < t.y + t.h)) continue;
+      if (!blocked(item)) continue;
       let best, distance = Infinity;
-      for (const p of spots('ruins')) {
+      for (const p of spots(map)) {
         if (claimed.has(p.join(','))) continue;
         const d = Math.hypot(p[0] - item.x, p[1] - item.y);
         if (d < distance) { best = p; distance = d; }
@@ -168,8 +165,17 @@
     if (!st.lotsSeeded) seedLots(s,st);
     if (!rec(st.wild)) st.wild = {};
     if (st.wild.ruins && !st.ruinsTreesUpdated) {
-      relocateRuinsDebris(st.list.filter(item => mapOf(item) === 'ruins'));
+      const margin=14/T;
+      relocateDebris(st.list.filter(item => mapOf(item) === 'ruins'),'ruins',item =>
+        reserved.ruins.trunks.some(t => item.x + margin > t.x && item.x - margin < t.x + t.w &&
+          item.y + margin > t.y && item.y - margin < t.y + t.h));
       st.ruinsTreesUpdated = true;
+    }
+    if (!st.woodsGateUpdated) {
+      const gate=F.MAPS.woods?.portals.find(p=>p.id==='deepPath');
+      if (gate && st.wild.woods) relocateDebris(st.list.filter(item=>mapOf(item)==='woods'),'woods',
+        item=>Math.hypot(item.x-gate.x-gate.w/2,item.y-gate.y-gate.h/2)<2.4);
+      if (gate) st.woodsGateUpdated=true;
     }
     for (const map of Object.keys(AREA)) if (map !== MAP && F.MAPS[map] && !st.wild[map]) { st.wild[map] = s.day || 1; spawn(s, AREA[map].start, 'seed-' + map, map); }
     st.list = st.list.filter(d => {

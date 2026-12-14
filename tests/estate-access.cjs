@@ -181,3 +181,7 @@ Object.assign(v13.player,{x:x13,y:y13});
 const v14=F.normalize(v13);
 assert.deepEqual([v14.player.x,v14.player.y,v14.day],[x13,y13,31]);
 console.log('OK · paired stair landings, main axis, 3F side rooms and v13 save');
+
+// Moving the arch must not reassign previously felled trees.
+assert.equal(F.MAPS.woods.solids.filter(o=>o.chopId).length,26);
+assert(F.MAPS.woods.solids.some(o=>o.chopId==='woods:tree11'&&o.x===32.61&&o.y===5.86));

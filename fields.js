@@ -124,6 +124,13 @@
 
   /* ================= 깊은 숲 · 폐허 ================= */
   const trees = list => list.map(([x, y]) => rect(x, y, 1.3, 1.3, 'tree'));
+  // 뒷숲 북쪽 나무 벽의 통행 한계에 문턱을 둔다. 길과 표지, 귀환 위치가 같은 중심선을 쓴다.
+  const gateX=31.5, gateY=2.55, gateWidth=1.5, gateDepth=.9;
+  F.MAPS.woods.trails = [
+    [[[0,14.6],[8,14.6],[13,10],[21,10],[26,13],[40,12.2]],2],
+    [[[14,10],[15,21],[29,22]],1.25],
+    [[[26,13],[29,6],[gateX,4],[gateX,gateY]],1.2]
+  ];
   F.MAPS.deepwoods = { id: 'deepwoods', name: '저택 외곽 · 깊은 숲', shortName: '깊은 숲', w: 44, h: 30, ground: 'forest', wild: true,
     trails: [[[[0, 15], [10, 15], [18, 11], [28, 12], [36, 16], [44, 16]], 1.7], [[[18, 11], [20, 22], [31, 24.5]], 1.15], [[[28, 12], [26, 8.6]], 1]],
     solids: [...trees([[5, 6], [9, 20], [12, 5], [13, 24], [16, 16], [22, 15.5], [23, 26], [30, 6], [32, 20], [35, 11], [38, 25], [40, 5], [6, 25], [3, 10], [15, 8], [34, 26], [41, 20], [27, 19]]),
@@ -132,7 +139,7 @@
       resource('dwHerb', 30, 15, 'herb', 3), resource('dwTruffle', 6.5, 22.5, 'truffle', 1), resource('dwAmber', 41, 8.5, 'amber', 1),
       { id: 'dwChest', kind: 'chest', x: 31.5, y: 25.6, label: '이끼 낀 상자', loot: { old_coin: 3, amber: 1 }, gold: 120 },
       { id: 'deepFishing', kind: 'inspect', fishing: 'deep', x: 26, y: 8.3, label: '깊은 숲 개울 · 낚시' }],
-    portals: [{ id: 'deepBack', x: .6, y: 13.7, w: 1.6, h: 2.6, to: 'woods', spawn: point(33.6, 5.6), label: '뒷숲으로 돌아가기' },
+    portals: [{ id: 'deepBack', x: .6, y: 13.7, w: 1.6, h: 2.6, to: 'woods', spawn: { ...point(gateX, gateY+1.5), face:'down' }, label: '뒷숲으로 돌아가기' },
       { id: 'ruinsPath', x: 41.9, y: 14.7, w: 1.6, h: 2.6, to: 'ruins', spawn: point(3, 11), label: '숲속 폐허', requiredFlag: 'ruinsOpen', lockedText: '덩굴이 길을 막고 있습니다. 본편 5장 ‘여왕의 집사들’을 마치면 길이 열립니다.' }],
     spawns: [{ id: 'dw1', x: 12, y: 13.5, type: 'scout', hp: 110, attack: 13, speed: 66, name: '밀렵단 정찰꾼' }, { id: 'dw2', x: 20, y: 18, type: 'raider', hp: 140, attack: 15, speed: 54, name: '밀렵단 덫꾼' },
       { id: 'dw3', x: 29, y: 13, type: 'scout', hp: 120, attack: 14, speed: 70, name: '밀렵단 정찰꾼' }, { id: 'dw4', x: 36, y: 18, type: 'raider', hp: 150, attack: 16, speed: 54, name: '밀렵단 덫꾼' }, { id: 'dw5', x: 26, y: 23.5, type: 'scout', hp: 120, attack: 14, speed: 68, name: '밀렵단 망꾼' }] };
@@ -150,7 +157,7 @@
     portals: [{ id: 'ruinsBack', x: .6, y: 9.7, w: 1.6, h: 2.6, to: 'deepwoods', spawn: point(40.3, 16), label: '깊은 숲으로 돌아가기' }],
     spawns: [{ id: 'rg1', x: 13, y: 11.5, type: 'raider', hp: 160, attack: 16, speed: 56, name: '밀렵단 경비' }, { id: 'rg2', x: 19, y: 14.5, type: 'scout', hp: 130, attack: 15, speed: 72, name: '밀렵단 망꾼' },
       { id: 'poacher', x: 23, y: 10, type: 'boss', hp: 380, attack: 22, speed: 48, name: '밀렵단 두목' }] };
-  F.MAPS.woods.portals.push({ id: 'deepPath', x: 33.1, y: 2.5, w: 2.2, h: 1.7, to: 'deepwoods', spawn: point(3.2, 15), label: '깊은 숲', requiredFlag: 'deepOpen', lockedText: '덤불이 우거져 있습니다. 숲의 침입자를 3명 제압하면 길이 열립니다.' });
+  F.MAPS.woods.portals.push({ id: 'deepPath', x: gateX-gateWidth/2, y: gateY-gateDepth/2, w: gateWidth, h: gateDepth, to: 'deepwoods', spawn: point(3.2, 15), label: '깊은 숲', requiredFlag: 'deepOpen', lockedText: '덤불이 우거져 있습니다. 숲의 침입자를 3명 제압하면 길이 열립니다.' });
   const BOSS = F.MAPS.ruins.spawns.find(e => e.id === 'poacher');
   const spotObjects = {};
   for (const [id, [mapId, x, y]] of Object.entries(FSPOTS)) { spotObjects[id] = { id: 'forage_' + id, kind: 'inspect', live: true, act: ['forage', id], x, y, label: '풀숲 · 채집' }; F.MAPS[mapId].objects.push(spotObjects[id]); }
@@ -216,10 +223,15 @@
     } },
     layers(s, map, now) {
       const out = [], c = s.content || {};
-      if (map.id === 'woods' || map.id === 'ruins') {
-        const woods = map.id === 'woods', im = H.img(woods ? 'deepwoods-sign.webp' : 'ruins-props.webp');
-        const props = woods ? [[0,31.8,4.6,60]] : map.scenery;
-        if (im) for (const [i,x,y,h] of props) out.push({x:x*T,y:y*T,draw:g=>H.cell(g,im,woods?1:4,1,i,x*T,y*T,h,.95)});
+      if (map.id === 'woods') {
+        const im=H.img('deepwoods-sign.webp');
+        // 그림 왼쪽의 팻말을 제외한 통로의 중심은 이미지 폭의 56% 지점이다.
+        // 피니가 문턱에 닿아도 나뭇잎 뒤로 사라지지 않게 북쪽 경계 바로 뒤에 그린다.
+        const size=168, x=gateX*T, y=(gateY-gateDepth/2)*T+6;
+        if(im)out.push({x,y,draw:g=>H.cell(g,im,1,1,0,x-size*.06,y,size,.80)});
+      } else if (map.id === 'ruins') {
+        const im=H.img('ruins-props.webp');
+        if(im)for(const [i,x,y,h] of map.scenery)out.push({x:x*T,y:y*T,draw:g=>H.cell(g,im,4,1,i,x*T,y*T,h,.95)});
       }
       for (const [id, [mapId, x, y]] of Object.entries(FSPOTS)) if (mapId === map.id && c.foraged?.[id] !== s.day) out.push({ x: x * T, y: y * T, draw: g => drawTuft(g, x * T, y * T, id, season(s).index) });
       if (map.id === 'garden' || map.id === 'greenhouse' || map.farm) {

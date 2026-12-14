@@ -375,16 +375,21 @@
 
   /* ───────── 사용인 식사. 식당은 일과표에 맞추고 바르도의 늦은 저녁은 그대로 둔다. ───────── */
   const L = (speaker, text) => ({ speaker, text });
+  const tableTimes=[
+    {key:'lunch',period:'점심',from:720,to:780},
+    {key:'meal',period:'저녁',from:1020,to:1140}
+  ];
+  const tableRecovery=20;
   function mealPeriod(s, atTable) {
     const m = s.minutes;
-    if (m >= 720 && m < 780) return 'lunch';
-    if (atTable ? m >= 1020 && m < 1140 : m >= 1080 && m < 1290) return 'meal';
-    return '';
+    if (!atTable && m >= 1080 && m < 1290) return 'meal';
+    return tableTimes.find(t=>(atTable || t.key==='lunch') && m>=t.from && m<t.to)?.key || '';
   }
+  G.tableSchedule = s => tableTimes.map(t=>({...t,done:social(s)[t.key]===s.day}));
   function meal(s, atTable=false) {
     const so = social(s), key = mealPeriod(s, atTable), day = s.day;
     if (!key || so[key] === day) return null;
-    const title = key === 'lunch' ? '점심' : '저녁';
+    const {period:title,from,to}=tableTimes.find(t=>t.key===key);
     const unavailable = () => day !== s.day || mealPeriod(s, atTable) !== key || so[key] === day;
     const serve = dish => () => {
       if (unavailable()) return fail('지금은 함께 식사할 수 없습니다.');
@@ -403,11 +408,11 @@
         lines = [L('bard', '오늘은 스튜야. 피니, 빵 찍어 먹을 국물 좀 더 줄까?'), L('finnian', '잘 먹겠습니다!'), L('meyrin', v ? '저는 벌써 두 그릇째입니다요!' : '빵은 제가 잘랐습니다요! ……두께는 제각각입니다요!'), L('tanaka', '호호호.')];
         for (const id of ['bard', 'meyrin', 'tanaka']) rel(s, id);
       }
-      const p = s.player, rp = Math.min(p.maxRp, p.rp + 20) - p.rp, hp = Math.min(p.maxHp, p.hp + 20) - p.hp; p.rp += rp; p.hp += hp;
+      const p = s.player, rp = Math.min(p.maxRp, p.rp + tableRecovery) - p.rp, hp = Math.min(p.maxHp, p.hp + tableRecovery) - p.hp; p.rp += rp; p.hp += hp;
       F.save(s);
       return ok(`사용인들과 ${title}을 먹었습니다${rp ? ` · 기력 +${rp}` : ''}${hp ? ` · 체력 +${hp}` : ''}`, { lines, sceneTitle: '사용인들의 ' + title });
     };
-    return { social: true, period: title, title: title + ' 식사 함께하기', start: () => {
+    return { social: true, period: title, ...(atTable?{from,to,recovery:tableRecovery}:{}), title: title + ' 식사 함께하기', start: () => {
       if (unavailable()) return fail('지금은 함께 식사할 수 없습니다.');
       const foods = Object.keys(s.inventory).filter(id => I[id]?.type === 'food' && num(s.inventory[id]) > 0).slice(0, 4);
       const intro = [L('bard', key === 'lunch' ? '피니, 얼른 앉아. 네 몫은 덜어 놨어.' : '왔어, 피니? 마침 저녁 먹으려던 참이야. 앉아.'), L('meyrin', '피니 자리는 여기입니다요!')];

@@ -2470,6 +2470,27 @@
         <div class="wd-tag">${window.msIcon?.('location_on')||''}개량 · 뒤뜰 농기구 작업대</div>
       </div></div>`);
   }
+  function diningTableView(){
+    const G=window.GardenContent, meal=G.tableMeal(S), p=S.player;
+    const food=Object.keys(S.inventory).filter(id=>S.inventory[id]>0&&F.ITEMS[id]?.type==='food');
+    const gains=(hp,rp)=>`<span class="dt-gains"><span>${px('ui_heart')}체력 +${hp}</span><span>${px('ui_energy')}기력 +${rp}</span></span>`;
+    const faces=`<span class="dt-faces" aria-hidden="true"><span class="portrait bard"></span><span class="portrait meyrin"></span><span class="portrait tanaka"></span></span>`;
+    const hours=t=>clockText(t.from)+' – '+clockText(t.to);
+    const together=meal?`<button class="dt-invite" data-table-meal="1" aria-label="다 같이 ${meal.period} 먹기" aria-describedby="dt-benefits">
+        ${faces}<span class="dt-intro" id="dt-benefits"><strong>사용인 식탁</strong><span class="dt-time">${px('ui_clock')}${hours(meal)}</span>
+        ${gains(meal.recovery,meal.recovery)}</span>
+        <span class="dt-join">${px('ui_cutlery')}다 같이 ${meal.period} 먹기<span aria-hidden="true"></span></span>
+      </button>`:`<div class="dt-schedule">${faces}<strong>사용인 식탁</strong>${G.tableSchedule(S).map(t=>`<span class="dt-hour${t.done?' done':''}"><b>${t.period}</b>${t.done?px('ui_check')+'식사 완료':hours(t)}</span>`).join('')}</div>`;
+    const meter=(id,name,value,max)=>`<span class="dt-stat ${id}">${px('ui_'+id)}${name}<span class="dt-track"><i style="width:${Math.min(100,Math.max(0,value/max*100))}%"></i></span><b>${Math.ceil(value)}<small> / ${max}</small></b></span>`;
+    return `<div class="fp fp-dining">${together}
+      <div class="dt-bag"><h3>가방 속 음식</h3>${meter('heart','체력',p.hp,p.maxHp)}${meter('energy','기력',p.rp,p.maxRp)}</div>
+      ${food.length?`<div class="dt-menu">${food.map(id=>{
+        const it=F.ITEMS[id],full=p.hp>=p.maxHp&&p.rp>=p.maxRp;
+        return `<article><span class="dt-food">${itemIcon(id)}</span><div class="dt-info"><h3>${esc(it.name)} <small>×${S.inventory[id]}</small></h3>
+          ${gains(it.hp,it.rp)}</div><button class="dt-eat" data-eat="${id}" aria-label="${esc(it.name)} 먹기" ${full?'disabled':''}>${full?'회복 완료':'먹기'}</button></article>`;
+      }).join('')}</div>`:'<div class="fp-empty">가방에 음식이 없습니다.</div>'}
+    </div>`;
+  }
   function openInterior(obj){
     modalTab='';let content='';
     if(obj.id==='pantry'){
@@ -2482,11 +2503,7 @@
       content=`<p class="notice">진행 중인 저택 업무입니다. 의뢰를 마치면 담당 인물에게 직접 보고하세요.</p>${active.length?active.map(q=>`<div class="list-card"><div class="row"><h3>${esc(q.title)}</h3><span class="tag">${q.ready?'보고 가능':'진행 중'}</span></div><p>${esc(q.description)}</p><p class="progress-copy">${esc(q.progress)}</p></div>`).join(''):'<div class="empty-state">진행 중인 의뢰가 없습니다.</div>'}<div class="big-actions"><button data-open="journal">전체 일지</button></div>`;
       if(S.quests?.rareTrial)content=`<div class="big-actions"><button class="primary" data-open="panel:biz">팬텀 사 사업 장부 열기</button></div>`+content;/* 5단계 */
     }else if(obj.id==='diningTable'){
-      const food=Object.keys(S.inventory).filter(id=>S.inventory[id]>0&&F.ITEMS[id]?.type==='food');
-      const meal=window.GardenContent.tableMeal(S);
-      content=`<div class="fp fp-dining"><div class="fp-row"><h3>사용인 식탁</h3>
-        ${meal?`<button class="fp-btn" data-table-meal="1">다 같이 ${meal.period} 먹기</button>`:'<span>점심 12:00~13:00 · 저녁 17:00~19:00</span>'}</div>
-        <h3>가방 속 음식</h3></div>${food.length?`<div class="inventory-grid">${food.map(id=>itemCard(id,S.inventory[id],`<button class="small-btn" data-eat="${id}">먹기</button>`)).join('')}</div>`:'<div class="empty-state">가지고 있는 음식이 없습니다. 주방에서 요리하거나 뒤뜰에서 빵을 구입하세요.</div>'}`;
+      content=diningTableView();
     }else if(obj.id==='wardrobe'){
       return openWardrobe();
     }else if(obj.rest){
@@ -2701,7 +2718,7 @@
       `<div class="task-note">${esc(st.progress)}</div>`;
     return questEntry(st.giver,st.title,goals,st.ready,detail);
   }
-  // 추적 중인 의뢰의 설명을 접어도 나머지 부탁은 계속 표시한다.
+  // 추적 의뢰 아래에 맡은 부탁과 수주한 의뢰를 표시한다.
   function questExtra(qid){
     const rows=[],G=window.GardenContent;
     for(const q of Object.keys(F.QUESTS)){
@@ -2724,7 +2741,7 @@
       const body=m.goal?questMeter(m.goal.label,m.goal.have,m.goal.total):`<div class="task-note">${esc(m.need)}</div>`;
       rows.push(questEntry('시엘',m.title,body,m.ok));
     }
-    return rows.slice(0,6).join('');
+    return rows.join('');
   }
   function giveHeld(npc,id){
     const guest=guestOnly(npc);
@@ -3514,7 +3531,8 @@
     if(!portalArmed)return;
     const len=Math.hypot(input.x,input.y),inside=px>=p.left&&px<=p.right&&py>=p.top&&py<=p.bottom;
     const toward=len>.1&&(inside||input.x*(p.x-px)+input.y*(p.y-py)>0);
-    if(!toward){portalPush=0;return;}
+    // 숲길 옆을 가로질러 달릴 때는 지도를 바꾸지 않는다. X로는 옆에서도 진입할 수 있다.
+    if(!toward || (p.id==='deepPath' && (input.y>=0 || px<p.left || px>p.right))){portalPush=0;return;}
     portalPush+=dt;if(portalPush<.12)return;
     portalPush=0;portalArmed=false;
     if(p.requiredFlag&&!S.flags[p.requiredFlag]){lockedPath(p);return;}
@@ -3755,15 +3773,16 @@
   // The first visit uses the available screen space. An explicit choice wins.
   const questKey='phantomhive-garden-quest-details';
   function questDetails(expanded){
-    $('questDetails').classList.toggle('hidden',!expanded);
-    $('questDetails').parentElement.scrollTop=0;
+    const body=$('questBody');
+    body.classList.toggle('hidden',!expanded);
+    body.scrollTop=0;
     $('questToggle').setAttribute('aria-expanded',String(expanded));
-    $('questToggle').setAttribute('aria-label',expanded?'의뢰 설명 접기':'의뢰 설명 펼치기');
+    $('questToggle').setAttribute('aria-label',expanded?'해야 할 일 접기':'해야 할 일 펼치기');
   }
   const detailsPreference=readSetting(questKey);
   questDetails(detailsPreference===null?!window.matchMedia?.('(max-width:760px), (max-height:610px)').matches:detailsPreference==='open');
   $('questToggle').onclick=()=>{
-    const expand=$('questDetails').classList.contains('hidden');
+    const expand=$('questBody').classList.contains('hidden');
     questDetails(expand);sfx(expand?'open':'close');storeSetting(questKey,expand?'open':'closed');
     focusWorld();
   };
@@ -3931,6 +3950,14 @@
     if(d.wequip&&modalType==='bag'){equipWeapon(d.wequip);return;}
     if(d.assign){const[i,id]=d.assign.split(':');if(!F.setHotbarSlot(S,+i,id))return;selectTool(tools[+i].id);closeModal();saved();toast(`${keyOf(+i)}번 슬롯에 ${F.ITEMS[id].name} 등록`,'good');return;}
     if(d.clearSlot){const[i,id]=d.clearSlot.split(':');if(clearHotbarItem(Number(i)))openQuickSlots(id);return;}
+    if(d.eat && modalType==='interior' && $('modalContent').querySelector('.fp-dining')){
+      if(applyResult(F.consume(S,d.eat),{sound:'food'})){
+        const list=$('modalContent'),scroll=list.scrollTop;
+        list.innerHTML=diningTableView();list.scrollTop=scroll;
+        (list.querySelector(`[data-eat="${d.eat}"]:enabled`)||list.querySelector('[data-eat]:enabled')||list.querySelector('[data-table-meal]')||$('closeModal')).focus({preventScroll:true});
+      }
+      return;
+    }
     if(d.eat){applyResult(F.consume(S,d.eat),{sound:'food'});openBag(modalTab);return;}
     if(d.shoptab&&modalType==='shop'){sfx('tab');openShop(d.shoptab);return;}
     if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}

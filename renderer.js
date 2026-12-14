@@ -197,9 +197,7 @@ class WorldRenderer {
           rect(c,x*T+4,y*T+4,T-8,3,'#d0d2b090');
         }
       } else if (map.id === 'woods') {
-        this.path(c,[{x:1,y:14},{x:8,y:14},{x:13,y:10},{x:21,y:10},{x:26,y:15},{x:39,y:15}],2.1);
-        this.path(c,[{x:14,y:10},{x:15,y:20},{x:24,y:22}],1.2);
-        this.path(c,[{x:26,y:15},{x:29,y:6},{x:33,y:4}],1.1);
+        for(const [points,width] of map.trails||[])this.path(c,points.map(([x,y])=>({x,y})),width);
         for(let i=0;i<15;i++){let x=(4+noise(i,3)*31)*T,y=(4+noise(i,2)*20)*T;this.mushrooms(c,x,y,i);}
       } else if (map.id === 'camp') {
         this.path(c,[{x:1,y:12},{x:9,y:12},{x:15,y:13},{x:24,y:12}],2.2);
@@ -1240,10 +1238,13 @@ class WorldRenderer {
       }else layer(Math.min(70,Math.floor(W*H/14000)),2,0,this.rainDrop[1],1);
       c.restore();
     }
-    atmosphere(c,state,map,time) {
-      if(map.interior)return;
+    nightTint(c,state) {
       const night=state.minutes>=1080?clamp((state.minutes-1080)/180,0,.58):state.minutes<420?.08:0;
       if(night>0)rect(c,0,0,this.width,this.height,`rgba(23,37,57,${night})`);
+    }
+    atmosphere(c,state,map,time) {
+      if(map.interior)return;
+      this.nightTint(c,state);
       if(state.weather==='rain')this.rainFx(c,time);
     }
     drawMini(canvas,state) {

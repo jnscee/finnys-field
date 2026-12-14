@@ -306,9 +306,6 @@
         for (const t of map.trails || []) path(t[0], t[1]);
         pave();
         for (const o of map.solids) if (o.kind === 'wall') this.retaining(c, o.x * T, o.y * T + 16, o.w * T, 4, frost);
-      } else if (map.id === 'woods') {
-        path([[0, 14.6], [8, 14.6], [13, 10], [21, 10], [26, 13], [40, 12.2]], 2);
-        path([[14, 10], [15, 21], [29, 22]], 1.25); path([[26, 13], [29, 6], [34, 4]], 1.05);
       } else if (map.id==='camp') {
         // Scuffed clearing. Keep the turf visible through compacted lanes.
         for (let i = 0; i < 220; i++) {
@@ -1385,32 +1382,37 @@
       const sx=m.a*x+m.c*y+m.e, sy=m.b*x+m.d*y+m.f;
       if(!Number.isFinite(sx)||!Number.isFinite(sy)||!Number.isFinite(s)||s<=0)return;
       if(sx < -150*s || sx>this.width+150*s || sy < -150*s || sy>this.height+150*s)return;
-      this.bLamps.push({x:sx,y:sy,s,amount,baseY:baseY==null?null:m.b*x+m.d*baseY+m.f});
+      this.bLamps.push({x:sx,y:sy,s,amount,core,baseY:baseY==null?null:m.b*x+m.d*baseY+m.f});
       if(core)this.lampHighlight(c,x,y,10*scale,amount);
     }
     lampHighlight(c,x,y,r,amount) {
       if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(r)||r<=0)return;
-      c.save();c.globalCompositeOperation='screen';c.globalAlpha*=amount;
+      c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=amount;
       const g=c.createRadialGradient(x,y,0,x,y,r);
-      g.addColorStop(0,'rgba(255,248,202,.95)');g.addColorStop(.36,'rgba(255,209,101,.5)');
-      g.addColorStop(1,'rgba(255,178,64,0)');
+      g.addColorStop(0,'#fff3b4');g.addColorStop(.34,'#ffcf69ae');g.addColorStop(1,'#ff942100');
       c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore();
     }
     drawLampGlows(c) {
       if(!this.bLamps.length)return;
-      c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='screen';
-      for(const {x,y,s,baseY,amount} of this.bLamps){
+      c.save();c.setTransform(1,0,0,1,0,0);
+      for(const {x,y,s,baseY,amount,core} of this.bLamps){
         c.globalAlpha=amount;
-        const r=150*s,g=c.createRadialGradient(x,y,0,x,y,r);
-        g.addColorStop(0,'rgba(255,222,150,.55)');g.addColorStop(.12,'rgba(255,205,125,.32)');
-        g.addColorStop(.35,'rgba(255,186,100,.13)');g.addColorStop(.7,'rgba(255,170,80,.04)');
-        g.addColorStop(1,'rgba(255,160,70,0)');
+        // 빛은 좁고 강하게 더한다. 피니가 가린 전구와 여러 촛불의 무게중심은 번짐만 남긴다.
+        c.globalCompositeOperation='lighter';
+        const r=88*s,g=c.createRadialGradient(x,y,0,x,y,r);
+        if(core){
+          g.addColorStop(0,'#fff3beed');g.addColorStop(.072,'#ffda7ebf');
+          g.addColorStop(.14,'#ffb33862');
+        }else g.addColorStop(0,'#ffba532e');
+        g.addColorStop(.23,'#ffae322b');g.addColorStop(.52,'#ff9e1c10');g.addColorStop(1,'#ff9e1c00');
         c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);
         if(baseY==null)continue;
-        const rx=120*s;
-        c.save();c.translate(x,baseY);c.scale(1,.42);
+        // 돌길과 잔디의 명암이 남도록 지면에만 따뜻한 닷지 조명을 투영한다.
+        const rx=105*s;
+        c.save();c.translate(x,baseY);c.scale(1,.45);
+        c.globalCompositeOperation='color-dodge';
         const f=c.createRadialGradient(0,0,0,0,0,rx);
-        f.addColorStop(0,'rgba(255,205,130,.2)');f.addColorStop(.5,'rgba(255,190,110,.07)');f.addColorStop(1,'rgba(255,180,100,0)');
+        f.addColorStop(0,'#ac803cce');f.addColorStop(.47,'#a5722d60');f.addColorStop(1,'#9a6a2200');
         c.fillStyle=f;c.fillRect(-rx,-rx,2*rx,2*rx);c.restore();
       }
       c.restore();this.bLamps.length=0;
@@ -2107,6 +2109,11 @@
       this.companionEffects(c,npcs);
       this.sunlight(c, state);
       this.colorBalance(c);
+      // 초점 효과에서 전경을 투명 캔버스로 분리하기 전에 배경과 직접 합성한다.
+      if (state.minutes >= 420 || state.weather === 'rain' || !this.presentation.lighting || this.presentation.quality === 'low') {
+        c.save();c.setTransform(1,0,0,1,0,0);this.nightTint(c,state);c.restore();
+      }
+      this.drawLampGlows(c);
       const focusStart=measuring?performance.now():0;
       this.edgeFocus(c,visual,player,npcs);
       c=this.focusForeground(c);
@@ -2124,8 +2131,7 @@
         const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.label(c, t.x, t.y - 65, 'X · ' + (t.label || ''), '#fff0c4'));
       }
       c.restore();
-      if (state.minutes >= 420 || state.weather === 'rain' || !this.presentation.lighting || this.presentation.quality === 'low') super.atmosphere(c, state, map, time);
-      this.drawLampGlows(c);
+      if(state.weather==='rain')this.rainFx(c,time);
       this.drawLabels(c, state);
       if(measuring){
         const t=this.frameTimings||(this.frameTimings={});
