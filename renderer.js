@@ -401,13 +401,14 @@ class WorldRenderer {
         const pad=Math.max(figure?3:2,radius+1),canvas=document.createElement('canvas');
         canvas.width=img.width+2*pad;canvas.height=img.height+2*pad;
         const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
-        for(const [u,v] of [[0,-1],[0,1],[1,0],[-1,0],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]])
+        // 인물은 위·아래·양옆 네 방향만 번지게 해 모서리가 두꺼워지지 않는 얇은 1픽셀 선으로
+        for(const [u,v] of figure?[[0,-1],[0,1],[1,0],[-1,0]]:[[0,-1],[0,1],[1,0],[-1,0],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]])
           g.drawImage(img,pad+Math.round(u*radius),pad+Math.round(v*radius));
         g.globalCompositeOperation='source-in';
         // A full source pixel can span several screen pixels on smaller sheets.
         // Fade the mask proportionally without changing the original sprite.
-        g.globalAlpha=Math.min(1,pixels/radius);
-        g.fillStyle=plant?'#1b251990':figure?'#1a1020e0':kind==='foliage'?'#11271f76':'#26182786';
+        g.globalAlpha=figure?1:Math.min(1,pixels/radius);
+        g.fillStyle=plant?'#1b251990':figure?'#24151cf0':kind==='foliage'?'#11271f76':'#26182786';
         g.fillRect(0,0,canvas.width,canvas.height);
         g.globalAlpha=1;
         g.globalCompositeOperation='source-over';
@@ -439,6 +440,9 @@ class WorldRenderer {
       // 줄여 그릴 때 뿌옇지 않게: 화면에 실제로 그려질 크기로 미리 단계적으로 줄이고 살짝 선명하게 한 그림을 쓴다(크기별로 한 번만 만든다).
       const t=c.getTransform(),px=unit*Math.hypot(t.a,t.b);
       const pose=px>0&&px<.95?this.sharpPose(frames,index,frames[index],px):frames[index];
+      if(pose!==frames[index]){   // 거의 1:1로 그리니 보간을 끄고 화면 픽셀에 맞춰 딱딱하게(도트 느낌)
+        c.imageSmoothingEnabled=false;const m=c.getTransform();c.setTransform(m.a,m.b,m.c,m.d,Math.round(m.e),Math.round(m.f));
+      }
       this.drawInked(c,pose,-anchorX*unit,-anchorY*unit,w*unit,h*unit);
       c.restore();
     }
