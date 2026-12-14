@@ -10,21 +10,21 @@ let S; window.GardenScene = { state: () => S, toast() {}, busy: () => false, ite
 const F = window.FarmModel, G = window.GardenContent, FL = window.GardenFlowers, E = window.FarmEdit, M = window.GardenMachines, T = F.TILE, I = F.ITEMS;
 const bed = (...a) => G.action(S, 'bed', ...a);
 
-S = F.newGame(); F.normalize(S); G.ensure(S); S.day = 10; S.mapId = 'garden';
+S = F.newGame(); F.normalize(S); G.ensure(S); S.day = 10; S.flags.fieldOpen = true; S.mapId = 'farmland';
 S.inventory = { stone: 40, timber: 30, fiber: 20, rose_seed: 6, tulip_seed: 2 };
 // 놓을 자리 찾기(3×2 화단)
 E._state.on = true; E._state.tool = 'place'; E._state.type = 'flowerbed'; E._state.opt = { border: 'stone', size: '3x2' };
 let spot;
-for (let y = 24; y < 40 && !spot; y++) for (let x = 4; x < 58 && !spot; x++) { const h = E.evaluate(S, { tx: x, ty: y, x: x + .5, y: y + .6, wx: x + .5, wy: y + .5 }); if (h.ok) spot = h; }
-assert(spot, '뒤뜰에 3×2 화단 자리가 있어야 합니다');
+for (let y = 6; y < 22 && !spot; y++) for (let x = 4; x < 58 && !spot; x++) { const h = E.evaluate(S, { tx: x, ty: y, x: x + .5, y: y + .6, wx: x + .5, wy: y + .5 }); if (h.ok) spot = h; }
+assert(spot, '남쪽 개간지에 3×2 화단 자리가 있어야 합니다');
 // 비용: 석재 3×2 = 돌 24
 E.act(S, spot);
 const b = FL.st(S).list[0];
 assert(b && b.w === 3 && b.h === 2 && b.border === 'stone');
 assert.equal(S.inventory.stone, 16);
 // 안으로 들어갈 수 있고, 앞에도 설 수 있다
-assert(F.canStand('garden', (b.x + 1.5) * T, (b.y + 1) * T, 8));
-assert(F.canStand('garden', (b.x + 1.5) * T, (b.y + 2.4) * T, 8));
+assert(F.canStand('farmland', (b.x + 1.5) * T, (b.y + 1) * T, 8));
+assert(F.canStand('farmland', (b.x + 1.5) * T, (b.y + 2.4) * T, 8));
 // 겹쳐 만들 수 없음, 옮길 수 없음
 assert(!E.evaluate(S, { tx: b.x + 1, ty: b.y, x: b.x + 1.5, y: b.y + .6, wx: b.x + 1.5, wy: b.y + .5 }).ok);
 E._state.tool = 'move';
@@ -60,13 +60,13 @@ assert(sprouted, '빈 칸에 새 포기가 돋아야 합니다');
 assert.equal(FL.child(S, 'rose', 'red', 'white', 'x'), 'pink');
 assert(['red', 'white'].includes(FL.child(S, 'rose', 'red', 'red', 'y') === 'red' ? 'red' : 'white'));
 // 벌통 꿀: 핀 장미 2송이 이상이 5칸 안
-const hive = { map: 'garden', x: b.x + 1.5, y: b.y + 3 };
+const hive = { map: 'farmland', x: b.x + 1.5, y: b.y + 3 };
 b.cells.forEach((f, i) => { b.cells[i] = { k: 'rose', c: 'red', g: 6, keep: false, again: 0 }; });
 assert.equal(M.honeyOf(S, hive), 'rose_honey');
-assert.equal(M.honeyOf(S, { map: 'garden', x: b.x + 30, y: b.y }), 'honey', '멀면 보통 꿀');
+assert.equal(M.honeyOf(S, { map: 'farmland', x: b.x + 30, y: b.y }), 'honey', '멀면 보통 꿀');
 // 겨울잠: 장식 아닌 꽃은 못 딴다
 S.day = 3 * 28 + 2; assert.equal(bed('cell', b.id, 1).ok, false);
-S.day = 10;
+S.day = 10; S.mapId='farmland';
 // 꽃이 있으면 철거 불가 → 캐내기(씨앗 돌려받음) → 철거(절반 환급)
 E._state.tool = 'remove';
 let h = E.evaluate(S, { wx: b.x + .5, wy: b.y + .5, x: 0, y: 0 }); assert(h.hit && !h.ok);

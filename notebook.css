@@ -979,3 +979,35 @@ html.web-fullscreen #hud.ac .ac-dock,html.web-fullscreen #hud.ac .ac-phone,html.
   #modal[data-view="journal"] #modalContent .j-timeline p {font-size:21px;word-break:normal}
   #modal[data-view="journal"] #modalContent .butler-note>div {padding:10px 11px 7px}
 }
+
+/* 가방에서 원하는 단축칸으로 드래그. 아이콘 바깥에서는 목록을 스크롤할 수 있다. */
+#modal[data-view="bag"] .pocket[draggable="true"] .pocket-piece {touch-action:none;-webkit-touch-callout:none}
+#modal[data-view="bag"] .pocket[draggable="true"] .pocket-piece * {pointer-events:none;-webkit-user-drag:none}
+#modal[data-view="bag"] .quick-row [data-pos].drop-to {background:#ffdf80;outline:3px solid #508766;outline-offset:1px}
+.pocket-drag-icon {position:fixed;left:0;top:0;z-index:9999;pointer-events:none;display:grid;place-items:center;width:48px;height:48px;background:#fff9e9;border:2px solid #70b194;border-radius:14px;box-shadow:0 4px 10px #4a392336}
+.pocket-drag-icon :is(.item-art,.seed-packet,svg){width:36px;height:36px}
+#modal[data-view="slotAssign"] .slot-sheet {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#modal[data-view="slotAssign"] .slot-sheet [data-assign] {min-height:78px;padding:6px 3px}
+#modal[data-view="slotAssign"] .slot-sheet :is(.item-art,.seed-packet,svg){width:40px;height:40px}
+#modal[data-view="slotAssign"] .slot-sheet strong{line-height:40px}
+
+/* 피니와 겹치는 부분만 흐리게 하고 수첩과 의뢰 버튼은 계속 사용할 수 있게 둔다. */
+#hud :is(.quest-panel,.ac-dock){transition:opacity .14s ease-out}
+#hud :is(.quest-panel,.ac-dock).near-finny{opacity:.32}
+@media(prefers-reduced-motion:reduce){#hud :is(.quest-panel,.ac-dock){transition:none}}
+@media(min-width:851px) and (min-height:596px){
+  #hud.ac .ac-dock{grid-template-columns:1fr 1fr 1.22fr 1fr}
+}
+
+#hud #toolBundle{position:absolute;transform:translate(-50%,6px);display:flex;align-items:center;gap:2px;padding:5px 9px;
+  background:#fff9e8;border:2px solid #ae824e;box-shadow:0 3px #58391733;border-radius:12px;color:#664524;font-size:13px;white-space:nowrap}
+#toolBundle .item-art{width:26px;height:26px}
+#toolBundle span:last-child{padding-left:3px}
+#hud .quick-row [data-pos],#modalContent .quick-row [data-pos]{touch-action:none}
+/* 낮은 창에서도 물건과 단축칸을 함께 보여 준다. */
+@media(max-height:680px){
+  #modal[data-view="bag"] .pockets {max-height:clamp(60px,calc(100dvh - 295px),262px);overflow-y:auto;scrollbar-width:thin}
+  #modal[data-view="bag"] .pocket-rack {display:flex;flex-direction:column;margin-top:5px;padding-top:4px;gap:8px}
+  #modal[data-view="bag"] .pocket-rack .quick-row {order:-1;margin:3px 2px 0}
+  #modal[data-view="bag"] .pocket-rack>div:first-child {margin:0}
+}

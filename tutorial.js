@@ -8,8 +8,7 @@
   const markSeen = (tutorial, id) => { tutorial.seen = { ...record(tutorial.seen), [id]: true }; };
   const number = value => Number.isFinite(+value) ? Math.max(0, Math.floor(+value)) : 0;
 
-  // These conversations belong to this farming AU. The module changes only its
-  // own seen flags; the caller displays one dialogue and saves the game once.
+  // The caller saves the lesson and its associated request together.
   const touch = () => !!window.matchMedia?.('(pointer: coarse)').matches;
   const control = (mouse, finger) => touch() ? finger : mouse;
   const lessons = {
@@ -54,6 +53,7 @@
     shipping: s => [
       '피니, 밭 오른쪽의 출하 상자가 보이시지요? 팔 물건을 여기에 넣어 두면 다음 날 아침에 대금이 정원 예산에 들어옵니다.',
       s.quests?.firstHarvest ? '납품할 몫은 따로 챙겨 두셨겠지요? 나머지만 상자에 넣으세요.' : '첫 납품에 쓸 순무 세 개는 제게 가져오세요. 상자에는 남은 것만 넣으시면 됩니다.',
+      '참고로 제가 밖에 나와 있는 이유는 당신이 사고를 치지 않나 감시하기 위해서입니다.',
       s.day < 3 ? '내일은 응접실에 쓸 꽃을 부탁드리겠습니다.' : '다음은 응접실에 쓸 꽃입니다.'
     ],
     bed: s => [
@@ -179,6 +179,7 @@
     const id = npcLessonDue(s, npc); if (!id) return null;
     const lines = explain(s, id); if (!lines) return null;
     enabled(s).npcLessonDay = number(s.day);
+    if (id === 'fishing') window.Household?.acceptFirstFish?.(s);
     return { id, lines, title: LESSON_TITLE[id] };
   }
   const lessonSeen = (s, id) => { const t = enabled(s); return !!t && hasSeen(t, id); };

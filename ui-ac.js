@@ -36,7 +36,7 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
       if(p.growth>=F.CROPS[p.crop].days)ripe++;
       else if(!F.plotWet(s,p))dry++;
     }
-    const canEdit=['garden','farmland'].includes(s.mapId) && (s.quests?.prepare || !s.tutorial?.enabled);
+    const canEdit=window.FarmEdit?.canEdit?.(s);
     const note=guide
       ? `<button class="week-note" data-open="journal:quests"><b>${s.day}일째 · ${guide.title}</b><span>${guide.detail}</span></button>`
       : `<button class="week-note" data-open="journal:field"><b>밭 살피기</b><span>수확 ${ripe}칸 · 물 주기 ${dry}칸</span></button>`;
@@ -79,7 +79,6 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
     else if (view === 'panel') cur = 'panel:' + modal.dataset.panel; else if (view === 'journal') { const jt = 'journal:' + (modal.dataset.jtab || ''); if (['memories', 'skills', 'mail'].includes(modal.dataset.jtab)) cur = 'journal:book'; else if (INDEX.some(r => r[0] === jt)) cur = jt; else if (!cur.startsWith('journal:')) cur = 'journal:quests'; }
     let ready = 0; try { ready = G.featsReady?.(s) || 0; } catch (_) {}
     const rows = INDEX.filter(a => { try { return a[3](s); } catch (_) { return false; } });
-    const canEdit = ['garden', 'farmland'].includes(s.mapId) && (s.quests?.prepare || !s.tutorial?.enabled);
     const html = rows.map(([k, n]) => `<button type="button" data-nb="${k}" class="${k === cur ? 'on' : ''}" style="--tab:${TAB_COLOR[k] || '#e6dcc0'}">${n}${k === 'journal:feats' && ready ? `<em class="nb-badge">${ready}</em>` : ''}</button>`).join('')
       + '';
     if (!el) { el = document.createElement('nav'); el.id = 'nbStrip'; el.className = 'nb-strip'; el.setAttribute('aria-label', '수첩 색인');
@@ -98,13 +97,18 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
         b.innerHTML = '<i class="nb-ico" aria-hidden="true"><u></u></i><span>수첩</span><kbd>P</kbd>'; b.onclick = e => { e.stopPropagation(); open(); };
         hud.append(b);
       }
-      // 시계 아래의 바로가기 아이콘(구글 머티리얼 심볼): 가방 · 할 일 · 지도 · 설정 (정원 편집은 수첩 아래 단추로)
+      // 시계 아래의 바로가기 아이콘(구글 머티리얼 심볼): 수첩 · 지도 · 정원 편집 · 설정
       if (hud && !document.getElementById('acDock')) {
         const d = document.createElement('nav'); d.id = 'acDock'; d.className = 'ac-dock'; d.setAttribute('aria-label', '바로가기');
         const ico = n => window.msIcon ? window.msIcon(n) : '';
-        d.innerHTML = [['bag', 'backpack', '가방'], ['journal:quests', 'checklist', '할 일'], ['map', 'map', '지도'], ['settings', 'settings', '설정']]
+        d.innerHTML = [['notebook', 'menu_book', '수첩'], ['map', 'map', '지도'], ['edit', 'potted_plant', '정원 편집'], ['settings', 'settings', '설정']]
           .map(([k, n, t]) => `<button type="button" data-dock="${k}" title="${t}" aria-label="${t}">${ico(n)}<span>${t}</span></button>`).join('');
-        d.addEventListener('click', e => { const b = e.target.closest('[data-dock]'); if (!b) return; e.stopPropagation(); const k = b.dataset.dock; if (k === 'edit') { window.FarmEdit?.toggle?.(true); return; } if (k.startsWith('journal:') || k === 'bag' || k === 'map' || k === 'cook') cur = k; window.GardenUI?.open?.(k); });
+        d.addEventListener('click', e => { const b = e.target.closest('[data-dock]'); if (!b) return; e.stopPropagation(); const k = b.dataset.dock;
+          if (k === 'notebook') return open();
+          if (k === 'edit') return window.FarmEdit?.toggle?.(true);
+          if (k === 'map') cur = k;
+          window.GardenUI?.open?.(k);
+        });
         hud.append(d);
       }
       // 의뢰 표시는 처음에 접어 둔다(한 번만)

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const jobs = new Set(['hoe','seed','water']);
-  function create({world, model, state, renderer, input, paused, movementHeld=()=>false, faceToward, farmFeedback, toast, updateHUD, start, interactionTarget}) {
+  function create({world, model, state, renderer, input, paused, movementHeld=()=>false, faceToward, farmFeedback, toast, updateHUD, start, interactionTarget, groundAction}) {
     const T = model.TILE;
     let cursor = null, stroke = null, lastIndex = -1, mouseFacing = false;
     function localPosition(e) {
@@ -122,8 +122,12 @@
       cursor=localPosition(e);
       mouseFacing=!!cursor;
       updateFacing();
-      if (!model.activePlots(state()).length) return false;
       const config=input(), hit=plotAt(ground(cursor));
+      // 방향을 먼저 맞춘 뒤 밭 밖의 작업을 처리한다. 실제 밭은 기존 드래그와 수확이 우선이다.
+      if (e.button===0 && cursor && (!hit || hit.virtual) && groundAction?.()) {
+        start();return true;
+      }
+      if (!model.activePlots(state()).length) return false;
       // 다 자란 작물은 좌클릭으로도 거둔다(줍기·도구는 좌클릭, 말 걸기·열기는 우클릭).
       const ripe=p=>!!(p&&p.crop&&model.CROPS?.[p.crop]&&p.growth>=model.CROPS[p.crop].days);
       const harvest=e.button===2||(e.button===0&&ripe(hit?.plot));

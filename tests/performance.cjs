@@ -14,7 +14,7 @@ function make(fps){
     gameSession:0,S:{player:{moving:true},mapId:'garden',minutes:420},keys:{},entities:[],npcs:[],buddies:[],
     enemies:[],effects:[],shake:0,walkTime:0,invincible:0,dodgeTime:0,dialogue:null,transition:false,
     cutscene:null,modalType:'',targetMarkers:false,field:null,compactHUD:true,tick:0,hudTick:0,miniTick:0,
-    updateHUD(){},recordMovingFrame(){},renderer:{draw(){draws++;},setPresentation(v){this.active=v;}}};
+    toolBundle:null,fadeNearbyHud(){},updateHUD(){},recordMovingFrame(){},renderer:{draw(){draws++;},setPresentation(v){this.active=v;}}};
   ctx.window=ctx;
   vm.runInNewContext(section('  let performanceStage','  function startSpringAppearance')+
     section('  let frameId','  function exportSave'),ctx);

@@ -234,6 +234,14 @@
     snake:['ranch',['연습 · 동물 잠자리','동물들 잠자리에 깔 식물 섬유를 다섯 개만 모아 와 줘, 라고 에밀리가 말했어.','fiber',5,'푹신해서 닭들도 좋아할 거야, 라고 오스카가 말했어.']]
   };
   const favorList=id=>TUTORIAL_FAVOR[id]?[...profile[id].favors,TUTORIAL_FAVOR[id][1]]:profile[id].favors;
+  // 타나카의 첫 붕어는 대화 자체가 수주다. 예전 저장에서도 이미 들은 부탁만 복구한다.
+  function acceptFirstFish(s){
+    const d=get(s,'tanaka'),index=profile.tanaka.favors.length;
+    if(!window.GardenTutorial?.lessonSeen?.(s,'fishing')||d.tutDone||
+       (Number.isInteger(d.index)&&favorList('tanaka')[d.index]))return false;
+    s.household={...record(s.household),tanaka:{...d,index,since:s.day,start:0}};
+    return true;
+  }
   const favorPlan={};
   function favorTurn(id,day,len){   // 지금 차례의 번호와 그 차례에 고른 부탁. 첫 부탁 전이면 null.
     day=Math.max(1,num(day));
@@ -321,6 +329,7 @@
     const a=profile[id],d={...get(s,id)},q=favor(s,id),score=rel(s,id);
     function finish(text,dialogue,sound='talk'){
       s.household={...record(s.household),[id]:d};
+      if(id==='tanaka'&&action==='finish'&&q?.ready&&!q.tutorial)acceptFirstFish(s);
       F.save(s);
       return {ok:true,text,dialogue:typeof dialogue==='string'?[dialogue]:dialogue,sound};
     }
@@ -455,5 +464,5 @@
     return WELCOME[id].slice();
   }
   const sceneReady=(s,id)=>!!profile[id]&&rel(s,id)>=25&&!get(s,id).scene;
-  window.Household={canWelcome,welcome,sceneReady,hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:()=>[],ids:()=>Object.keys(profile)};
+  window.Household={acceptFirstFish,canWelcome,welcome,sceneReady,hello:(s,id)=>profile[id].intro(s),panel,journal,act,greeting,progress,favor:(s,id)=>profile[id]?favor(s,id):null,likes:()=>[],ids:()=>Object.keys(profile)};
 })();

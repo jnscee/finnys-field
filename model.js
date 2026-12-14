@@ -11,7 +11,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
   const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개
   const MATERIAL_STACK = 999;   // 목재·돌·철·식물 섬유 같은 재료는 한 칸에 999개까지
-  const stackSize = id => ITEMS[id]?.type === 'material' ? MATERIAL_STACK : STACK_SIZE;
+  const stackSize = id => ITEMS[id]?.starter ? 1 : ITEMS[id]?.type === 'material' ? MATERIAL_STACK : STACK_SIZE;
   // 저택 식구와 방문객이 같은 척도를 쓴다. 개인 부탁 한 건은 이틀치 대화.
   const AFFINITY = Object.freeze({
     talk: .5, favor: 1,
@@ -57,7 +57,11 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     apple: { id: 'apple', name: '사과나무', fruit: 'apple', sapling: 'apple_sapling', days: 7, regrow: 3, yield: 2, icon: '🍎' },
     pear: { id: 'pear', name: '배나무', fruit: 'pear', sapling: 'pear_sapling', days: 7, regrow: 3, yield: 2, icon: '🍐' }
   };
+  const STARTER_TOOLS = Object.freeze({hoe:1, water:1, hand:1});
   const ITEMS = {
+    hoe: { id:'hoe', name:'괭이', type:'tool', starter:true, slot:0, icon:'🌱', color:'#986039', sell:0, description:'빈 땅을 갈아 씨앗을 심을 밭을 만듭니다.' },
+    water: { id:'water', name:'물뿌리개', type:'tool', starter:true, slot:1, icon:'💧', color:'#527988', sell:0, description:'밭에 물을 줍니다. 물가에서 물을 채울 수 있습니다.' },
+    hand: { id:'hand', name:'목장갑', type:'tool', starter:true, slot:3, icon:'🧤', color:'#b99b76', sell:0, description:'손을 보호하는 작업용 장갑입니다. 나무나 돌은 어떤 단축칸을 골라도 치울 수 있습니다.' },
     timber: { id: 'timber', name: '목재', icon: '🪵', color: '#a78052', type: 'material', sell: 5, description: '시설 보수와 농기구 제작에 사용합니다.' },
     stone: { id: 'stone', name: '돌', icon: '🪨', color: '#a1aba3', type: 'material', sell: 4, description: '단단한 정원 시설을 만드는 재료입니다.' },
     iron: { id: 'iron', name: '철', icon: '⚙', color: '#8d9d9d', type: 'material', sell: 18, description: '숲속에서 회수한 농기구 개량 재료입니다.' },
@@ -995,8 +999,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return {
       version: SAVE_VERSION, hallLayoutVersion: HALL_LAYOUT_VERSION, saveSlotId: null, day: 1, minutes: 390, weather: 'sunny', mapId: 'garden',
       player: { x: 13.5 * TILE, y: 10.5 * TILE, face: 'down', hp: 120, maxHp: 120, rp: 100, maxRp: 100, level: 1, xp: 0, attack: 25 },
-      gold: 180, inventory: { turnip_seed: 12, carrot_seed: 3, herb_seed: 2, bread: 3 }, storage: {},
-      quickSlots: ['carrot_seed','herb_seed',null,null], activeSlot: 0, selectedSeed: 'turnip_seed', selectedFood: 'bread',
+      gold: 180, starterToolsIssued:true, inventory: { ...STARTER_TOOLS, turnip_seed: 12, carrot_seed: 3, herb_seed: 2, bread: 3 }, storage: {},
+      quickSlots: ['carrot_seed','herb_seed',null,null], slotOverrides: ['hoe','water',null,'hand',null], activeSlot: 0, selectedSeed: 'turnip_seed', selectedFood: 'bread',
       greenhousePlots: [], landPlots: [], plots: [...makePlots(...GARDEN_BEDS.starter), ...makePlots(...GARDEN_BEDS.flowers, 'flowers')], orchard: makeOrchard(),
       skills: { farming: 1, combat: 1, foraging: 1, cooking: 1 }, skillXP: { farming: 0, combat: 0, foraging: 0, cooking: 0 },
       quests: { prepare: false, firstHarvest: false, gardenExtension: false, receptionFlowers: false, pantryDelivery: false, rareTrial: false, orchardStart: false, patrol: false, camp: false, greenhouse: false },
@@ -1021,8 +1025,10 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.player.xp = Math.min(s.player.xp, s.player.level * 160 - 1);
     s.upgrades.satchel = bagLevel(s);
     const oldKeys=Array.isArray(s.quickSlots)?s.quickSlots:Object.prototype.hasOwnProperty.call(s,'quickSlots')?[]:defaults.quickSlots;
-    const validQuick=id=>stockedHotbarItem(s,id,['seed','tool',...GIFT_TYPES])?id:null;
+    const validQuick=id=>stockedHotbarItem(s,id)?id:null;
     s.quickSlots=Array.from({length:QUICK_COUNT},(_,i)=>validQuick(oldKeys[i]));
+    const overrides = Array.isArray(s.slotOverrides) ? s.slotOverrides : [];
+    s.slotOverrides = Array.from({length:5}, (_,i)=>validQuick(overrides[i]));
     { const n=5+QUICK_COUNT,o=s.hotbarOrder; s.hotbarOrder=Array.isArray(o)&&o.length===n&&[...o].sort((x,y)=>x-y).every((v,i)=>v===i)?o.slice():Array.from({length:n},(_,i)=>i); }   // 단축칸 1~9의 순서(자리 → 칸)
     const active=Math.floor(num(s.activeSlot,0));
     s.activeSlot=active>=0&&active<5+QUICK_COUNT?active:0;
@@ -1098,6 +1104,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       else { s.mapId = 'garden'; s.player.x = defaults.player.x; s.player.y = defaults.player.y; s.player.face = 'down'; }
     }
     if (!Array.isArray(s.journal)) s.journal = [];
+    restoreStarterTools(s);
+    window.Household?.acceptFirstFish?.(s);
     return s;
   }
   function validManualSlot(id) { return Number.isInteger(id) && id >= 1 && id <= SAVE_SLOT_COUNT; }
@@ -1293,30 +1301,61 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return typeof id === 'string' && Object.prototype.hasOwnProperty.call(ITEMS, id);
   }
   function stockedHotbarItem(s, id, types) {
-    if (!validItem(id) || !types.includes(ITEMS[id].type)) return false;
+    if (!validItem(id) || (types && !types.includes(ITEMS[id].type))) return false;
     const count = Math.floor(num(s.inventory?.[id]));
     return Number.isSafeInteger(count) && count > 0;
+  }
+  // 모든 단축칸은 가방의 물건을 참조한다. 물건을 옮겨도 수량은 그대로다.
+  // hotbarOrder는 화면 순서만 바꾼다. 모든 등록 경로는 내부 번호로 변환한 뒤 여기로 들어온다.
+  function hotbarItem(s, i) {
+    if (i >= 5) return s.quickSlots[i - 5];
+    return s.slotOverrides?.[i] || (i === 2 ? s.selectedSeed : i === 4 ? s.selectedFood : null);
+  }
+  function setHotbarSlot(s, i, id) {
+    if (!Number.isInteger(i) || i < 0 || i >= 5 + QUICK_COUNT ||
+        !stockedHotbarItem(s, id)) return false;
+    if (!Array.isArray(s.slotOverrides)) s.slotOverrides = Array(5).fill(null);
+    const type = ITEMS[id].type;
+    // 같은 도구의 단축키는 하나만 둔다. 자동 등록된 낚싯대도 원하는 칸으로 옮길 수 있다.
+    if (type === 'tool') {
+      for (let j=0; j<5+QUICK_COUNT; j++) {
+        if (j !== i && hotbarItem(s, j) === id) clearHotbarSlot(s, j);
+      }
+    }
+    if (i >= 5) s.quickSlots[i-5] = id;
+    else if (i === 2 && type === 'seed') { s.slotOverrides[i]=null; s.selectedSeed=id; }
+    else if (i === 4 && type === 'food') { s.slotOverrides[i]=null; s.selectedFood=id; }
+    else {
+      if (i===2) s.selectedSeed=null;
+      if (i===4) s.selectedFood=null;
+      s.slotOverrides[i]=id;
+    }
+    return true;
   }
   // 칸 순서를 바꿔도 내부 번호는 같다. 가방 수량이나 현재 선택은 건드리지 않는다.
   function clearHotbarSlot(s, index) {
     if (!Number.isInteger(index)) return false;
-    if (index === 2 && s.selectedSeed) s.selectedSeed = null;
+    if (index >= 0 && index < 5 && s.slotOverrides?.[index]) s.slotOverrides[index] = null;
+    else if (index === 2 && s.selectedSeed) s.selectedSeed = null;
     else if (index === 4 && s.selectedFood) s.selectedFood = null;
     else if (index >= 5 && index < 5 + QUICK_COUNT && s.quickSlots[index - 5]) s.quickSlots[index - 5] = null;
     else return false;
     return true;
   }
-  // Slots 1, 2 and 4 are permanent tools. Only consumable references live here.
-  // Keep every position and the active index, so an exhausted item becomes empty.
+  // Clean up inventory references without moving slots or changing the active key.
   function cleanHotbar(s) {
     if (!s || typeof s !== 'object') return false;
     let changed = false;
     for (const [key, type] of [['selectedSeed','seed'],['selectedFood','food']]) {
       if (s[key] != null && !stockedHotbarItem(s, s[key], [type])) { s[key] = null; changed = true; }
     }
-    if (Array.isArray(s.quickSlots)) {
-      for (let i = 0; i < s.quickSlots.length; i++) {
-        if (s.quickSlots[i] != null && !stockedHotbarItem(s, s.quickSlots[i], ['seed', 'tool', ...GIFT_TYPES])) { s.quickSlots[i] = null; changed = true; }
+    for (const slots of [s.quickSlots,s.slotOverrides]) {
+      if (!Array.isArray(slots)) continue;
+      for (let i=0; i<slots.length; i++) {
+        if (slots[i] != null && !stockedHotbarItem(s, slots[i])) {
+          slots[i] = null;
+          changed = true;
+        }
       }
     }
     return changed;
@@ -1328,6 +1367,45 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
       if (validItem(id) && Number.isSafeInteger(n) && n > 0) out[id] = n;
     }
     return out;
+  }
+  // 구버전의 기본 도구를 한 번만 실물로 지급한다. 기존 짐을 밀어내지 않는다.
+  function restoreStarterTools(s) {
+    const old=s.toolDrop;
+    const ids=Object.keys(STARTER_TOOLS);
+    const pending=ids.filter(id=>!s.inventory[id]&&!s.storage[id]&&
+      (!s.starterToolsIssued || (Array.isArray(old?.items)&&old.items.includes(id))));
+    delete s.toolDrop;
+    if (!s.starterToolsIssued) {
+      while (pending.length && bagUsed(s)<bagCapacity(s)) {
+        const id=pending.shift();
+        s.inventory[id]=1;
+        autoQuick(s,id);
+      }
+      s.starterToolsIssued=true;
+    }
+    if(!pending.length)return;
+    const m=typeof old?.map==='string' && Object.hasOwn(MAPS,old.map) && MAPS[old.map];
+    const valid=m&&Number.isFinite(old.x)&&Number.isFinite(old.y)&&old.x>=0&&old.y>=0&&old.x<m.w*TILE&&old.y<m.h*TILE;
+    const pos=valid?old:s.player;
+    s.toolDrop={map:valid?old.map:s.mapId,x:pos.x,y:pos.y,items:pending};
+  }
+  function canReachTools(s) {
+    const d=s.toolDrop;
+    return !!d && d.map===s.mapId && Math.hypot(d.x-s.player.x,d.y-s.player.y)<=TILE*1.65;
+  }
+  function pickUpTools(s) {
+    if (!canReachTools(s)) return result(false,'도구 꾸러미 가까이로 가세요.');
+    const names=[],d=s.toolDrop;
+    while(d.items.length) {
+      const id=d.items[0];
+      if(!Object.hasOwn(STARTER_TOOLS,id)||s.inventory[id]||s.storage?.[id]){d.items.shift();continue;}
+      if(!addItem(s,id,1))break;
+      names.push(ITEMS[id].name);d.items.shift();
+    }
+    if(!d.items.length)delete s.toolDrop;
+    if(!names.length)return bagFull();
+    save(s);
+    return result(true,'주운 도구 · '+names.join(', ')+(d.items.length?' · 남은 도구 '+d.items.length+'개':''));
   }
   function bagLevel(s) {
     return Math.max(0, Math.min(UPGRADES.satchel.maxLevel, Math.floor(num(s.upgrades?.satchel))));
@@ -1380,9 +1458,12 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function autoQuick(s, id) {
     const type = ITEMS[id]?.type; if (!type || !['seed', 'tool', ...GIFT_TYPES].includes(type)) return;
     if (!Array.isArray(s.quickSlots)) return;
-    if (s.selectedSeed === id || s.selectedFood === id || s.quickSlots.includes(id)) return;
-    if (type === 'seed' && s.selectedSeed == null) { s.selectedSeed = id; return; }
-    if (type === 'food' && s.selectedFood == null) { s.selectedFood = id; return; }
+    if (s.selectedSeed === id || s.selectedFood === id || s.quickSlots.includes(id) || s.slotOverrides?.includes(id)) return;
+    if (ITEMS[id].starter && s.slotOverrides && !hotbarItem(s,ITEMS[id].slot)) {
+      s.slotOverrides[ITEMS[id].slot]=id; return;
+    }
+    if (type === 'seed' && !hotbarItem(s,2)) { s.selectedSeed = id; return; }
+    if (type === 'food' && !hotbarItem(s,4)) { s.selectedFood = id; return; }
     const order = Array.isArray(s.hotbarOrder) ? s.hotbarOrder : Array.from({ length: 5 + QUICK_COUNT }, (_, i) => i);
     for (const slot of order) if (slot >= 5 && s.quickSlots[slot - 5] == null) { s.quickSlots[slot - 5] = id; return; }
   }
@@ -1425,7 +1506,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     // Older saves had no capacity. Preserve bound items and variety before
     // assigning surplus stacks, without iterating once per legacy unit.
     const previous = s.inventory;
-    const priority = new Set([s.selectedSeed, s.selectedFood, ...s.quickSlots, ...Object.keys(previous)]);
+    const priority = new Set([s.selectedSeed, s.selectedFood, ...s.quickSlots, ...(s.slotOverrides || []), ...Object.keys(previous)]);
     s.inventory = {};
     const first = {}, rest = {};
     for (const id of priority) {
@@ -1938,8 +2019,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   MAPS.garden.npcAvoid=[{x:0,y:7.6,w:18.4,h:2.9},{x:21.6,y:7.6,w:24,h:2.9}];   // 저택 벽 앞 화분 뒤쪽 띠(뒷문 앞 18.4~21.6은 통로)
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
-    opened, cookBatch, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot,
+  window.FarmModel = { STARTER_TOOLS, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+    opened, cookBatch, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, syncGardenPlots, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };
 })();

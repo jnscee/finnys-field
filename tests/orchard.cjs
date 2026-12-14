@@ -48,19 +48,17 @@ const moved = S.orchard.find(p => p.tree === 'pear');
 assert.equal(moved.x, 20.5); assert.equal(moved.plantedDay, 30); assert.equal(moved.h, 1); assert.equal(moved.lastHarvestDay, 37);
 E.undo(); assert.equal(S.orchard.find(p => p.tree === 'pear').x, 10.5);
 
-// 정해진 자리의 나무를 개간지 밖(뒤뜰)으로 이식 → 자리는 남고 새 기록, 다시 빈 자리로 옮기면 그 자리에 들어감
+// 뒤뜰 기존 나무는 보존하며, 옮기기를 포함한 편집은 막는다.
 S.mapId = 'garden'; S.player.x = 30 * T; S.player.y = 30 * T;
 const spot0 = S.orchard[0], [sx, sy] = [spot0.x, spot0.y];
-h = E.evaluate(S, at(sx, sy - .2)); assert(h.ok, h.why); E.act(S, h);
-// 뒤뜰 빈 곳 찾기
-let dest; for (let y = 26; y < 42 && !dest; y++) for (let x = 4; x < 60 && !dest; x++) { const e = E.evaluate(S, at(x + .5, y + .6)); if (e.ok) dest = e; }
-assert(dest, '뒤뜰에 옮겨 심을 자리'); E.act(S, dest);
-assert.equal(spot0.tree, null, '정해진 자리는 빈 과수 자리로');
-assert.equal(S.orchard.length, 8, '여섯 자리 + 배나무 + 옮긴 사과나무');
-const apple = S.orchard.find(p => p.tree === 'apple'); assert(apple.custom && apple.plantedDay === 1);
-E._state.tool = 'move'; h = E.evaluate(S, at(apple.x, apple.y - .2)); E.act(S, h);
-h = E.evaluate(S, at(sx, sy)); assert(h.ok, h.why); E.act(S, h);
-assert.equal(spot0.tree, 'apple'); assert.equal(spot0.plantedDay, 1); assert.equal(S.orchard.length, 7, '빈 자리에 다시 들어가면 기록이 하나로');
+h = E.evaluate(S, at(sx, sy - .2)); assert(!h.ok); E.act(S,h);
+assert(!E._state.moving);assert.equal(spot0.tree,'apple');assert.equal(spot0.plantedDay,1);
+assert.equal(S.orchard.length,7);
+S.mapId='farmland';E._state.tool='move';
+h=E.evaluate(S,at(10.5,10.4));assert(h.ok);E.act(S,h);
+h=E.evaluate(S,at(19.5,15.6));assert(h.ok,h.why);E.act(S,h);
+assert.equal(S.orchard.find(p=>p.tree==='pear').plantedDay,30);
+E.undo();assert.equal(S.orchard.find(p=>p.tree==='pear').x,10.5);
 
 // 계절: 체리는 봄·여름, 가을에는 열매 없음 / 봄에는 꽃
 S.mapId = 'farmland'; E._state.tool = 'place'; E._state.opt = { tree: 'cherry' };

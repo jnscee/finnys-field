@@ -38,16 +38,25 @@ S.inventory = { timber: 200, stone: 100, fiber: 50, turnip: 7 };
 C.st(S);
 assert.equal(act('build', 'chest').ok, true);
 assert.equal(C.st(S).pending, 1);
-// 편집 모드로 놓기
+// 뒤뜰에서는 편집 진입과 이미 선택해 둔 작업 실행을 모두 막는다.
 S.mapId = 'garden';
-const spot = (() => { for (let y = 26; y < 40; y += 1) for (let x = 4; x < 60; x += 1) { if (!E.freeSpot(S, 'garden', x + .5, y + .6)) return [x + .5, y + .6]; } })();
-assert(spot, '뒤뜰 어딘가에는 놓을 자리가 있어야 합니다');
+assert(!E.canEdit(S));assert.match(E.freeSpot(S,'garden',30.5,30.6),/남쪽 개간지/);
+const oldBoxes=JSON.stringify(C.st(S).list);
+for(const mode of ['place','move','remove']){
+  E._state.tool=mode;
+  assert(!E.evaluate(S,{x:30.5,y:30.6,wx:30.5,wy:30.6}).ok);
+  E.act(S,{ok:true,x:30.5,y:30.6});
+  assert.equal(JSON.stringify(C.st(S).list),oldBoxes);
+}
+S.flags.fieldOpen=true; S.mapId='farmland'; assert(E.canEdit(S));
+const spot = (() => { for (let y = 6; y < 22; y += 1) for (let x = 4; x < 60; x += 1) { if (!E.freeSpot(S, 'farmland', x + .5, y + .6)) return [x + .5, y + .6]; } })();
+assert(spot, '남쪽 개간지에는 놓을 자리가 있어야 합니다');
 E._state.on = true; E._state.tool = 'place'; E._state.type = 'chest';
 E.act(S, { ok: true, x: spot[0], y: spot[1] });
 const box = C.st(S).list[1];
-assert(box && box.map === 'garden' && C.st(S).pending === 0);
-assert(!F.canStand('garden', box.x * T, (box.y - .45) * T, 8) && F.canStand('garden', box.x * T, box.y * T, 8), '상자는 지나갈 수 없습니다');
-assert(E.freeSpot(S, 'garden', box.x, box.y), '상자 위에는 또 놓을 수 없습니다');
+assert(box && box.map === 'farmland' && C.st(S).pending === 0);
+assert(!F.canStand('farmland', box.x * T, (box.y - .45) * T, 8) && F.canStand('farmland', box.x * T, box.y * T, 8), '상자는 지나갈 수 없습니다');
+assert(E.freeSpot(S, 'farmland', box.x, box.y), '상자 위에는 또 놓을 수 없습니다');
 // 두 번째 상자에 넣기
 C.st(S).open = box.id;
 assert.equal(act('put', 'turnip', 5).ok, true);
@@ -66,14 +75,15 @@ E._state.tool = 'remove';
 let h = E.evaluate(S, { tx: Math.floor(box.x), ty: Math.floor(box.y), x: box.x, y: box.y, wx: box.x, wy: box.y - .2 });
 assert(h.hit && !h.ok, '짐이 든 상자는 거둘 수 없습니다');
 const c0 = C.st(S).list[0];
+S.mapId='garden';
 h = E.evaluate(S, { tx: 0, ty: 0, x: c0.x, y: c0.y, wx: c0.x, wy: c0.y - .2 });
-assert(h.hit && !h.ok);
+assert(!h.ok);assert.equal(c0.map,'garden');S.mapId='farmland';
 // 이동(짐째) + 실행 취소
 E._state.tool = 'move';
 h = E.evaluate(S, { wx: box.x, wy: box.y - .2, x: box.x, y: box.y });
 E.act(S, h); assert(E._state.moving);
 const from = [box.x, box.y];
-const spot2 = (() => { for (let y = 26; y < 40; y += 1) for (let x = 60; x > 4; x -= 1) { if (!E.freeSpot(S, 'garden', x + .5, y + .6, box.id)) return [x + .5, y + .6]; } })();
+const spot2 = (() => { for (let y = 6; y < 22; y += 1) for (let x = 60; x > 4; x -= 1) { if (!E.freeSpot(S, 'farmland', x + .5, y + .6, box.id)) return [x + .5, y + .6]; } })();
 E.act(S, { ok: true, x: spot2[0], y: spot2[1] });
 assert.deepEqual([box.x, box.y], spot2); assert.equal(box.items.turnip, 7, '옮겨도 짐은 그대로');
 E.undo(); assert.deepEqual([box.x, box.y], from);

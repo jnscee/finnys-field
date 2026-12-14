@@ -1,4 +1,4 @@
-/* 1-2 농장 편집 모드 (B). 뒤뜰과 남쪽 개간지에서 시설을 설치·이동·철거한다.
+/* 1-2 농장 편집 모드 (B). 남쪽 개간지에서 시설을 설치·이동·철거한다.
  * - 편집 중에는 게임 시간이 멈춘다(game.js 시계가 FarmEdit.on을 본다). 걸어서 둘러볼 수는 있다.
  * - 마우스 위치에 반투명 미리보기: 놓을 수 있으면 초록, 없으면 붉은색과 이유.
  * - 좌클릭 설치·선택, 우클릭/Esc 취소, R 회전(회전 가능한 시설만), Ctrl+Z 실행 취소, 연속 설치.
@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const F = window.FarmModel, T = F.TILE, $ = id => document.getElementById(id);
-  const MAPS_OK = ['garden', 'farmland'];
+  const EDIT_MAP = 'farmland';
   const inRect = ([rx, ry, rw, rh], x, y, pad = 0) => x > rx - pad && x < rx + rw + pad && y > ry - pad && y < ry + rh + pad;
   const near = (def, it, x, y, pad) => def.rect ? inRect(def.rect(it), x, y, pad) : Math.hypot(it.x - x, it.y - y) < pad;
   const E = { on: false, opt: {}, tool: 'place', type: 'chest', hover: null, moving: null, undo: [], rot: 0, msg: '' };
@@ -20,26 +20,15 @@
   const eul = w => { const c = (w || '').charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? '을' : '를'); };
 
   // ---------- 설치 자리 판정 ----------
-  const segDist = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)); return Math.hypot(px - (ax + t * dx), py - (ay + t * dy)); };
-  function onGardenPath(x, y) {
-    const { routes, plaza } = F.gardenPaths(F.MAPS.garden);
-    if (plaza && x > plaza.x - .3 && x < plaza.right + .3 && y > plaza.y - .3 && y < plaza.bottom + .3) return true;
-    return routes.some(([pts, w]) => pts.some((p, i) => i > 0 && segDist(x, y, pts[i - 1], p) < w / 2 + .35));
-  }
   // 공통 규칙: 맵 안, 서 있을 수 있는 땅, 밭·화단·돌길(NPC 동선)·출입구·다른 시설·사람 자리를 피한다.
   function freeSpot(s, mapId, x, y, ignoreId) {
-    const m = F.MAPS[mapId]; if (!m || !MAPS_OK.includes(mapId)) return '뒤뜰과 남쪽 개간지에서만 배치할 수 있습니다.';
-    if (x < 1 || y < (mapId === 'garden' ? 9 : 2) || x > m.w - 1 || y > m.h - 1) return '여기에는 놓을 수 없습니다.';
+    const m = F.MAPS[mapId]; if (!m || mapId !== EDIT_MAP) return '남쪽 개간지에서만 배치할 수 있습니다.';
+    if (x < 1 || y < 2 || x > m.w - 1 || y > m.h - 1) return '여기에는 놓을 수 없습니다.';
     E.ignore = ignoreId;
     try { if (!F.canStand(mapId, x * T, y * T, 16) || !F.canStand(mapId, x * T, (y - .5) * T, 14)) return '땅이 아니거나 무언가 놓여 있습니다.'; } finally { E.ignore = null; }
-    const plots = mapId === 'garden' ? s.plots : mapId === 'greenhouse' ? [] : (s.landPlots || []).filter(p => p.tilled || p.crop);
+    const plots = (s.landPlots || []).filter(p => p.tilled || p.crop);
     if (plots.some(p => x > p.x - .45 && x < p.x + 1.45 && y > p.y - .4 && y < p.y + 1.45)) return '밭 위나 바로 곁에는 놓을 수 없습니다.';
-    if (mapId === 'garden') {
-      const { starter, extension, flowers } = F.GARDEN_BEDS;
-      if ([starter, extension, flowers].some(([bx, by, w, h]) => x > bx - .5 && x < bx + w + .5 && y > by - .5 && y < by + h + .5)) return '밭 자리에는 놓을 수 없습니다.';
-      if (onGardenPath(x, y)) return '돌길은 사람들이 다니는 길이라 비워 둡니다.';
-    }
-    if (mapId === 'farmland' && Math.abs(x - 17) < 1.8 && y < 4.2) return '문 앞 길은 비워 둡니다.';
+    if (Math.abs(x - 17) < 1.8 && y < 4.2) return '문 앞 길은 비워 둡니다.';
     if ((s.content?.debris?.list || []).some(d => (d.m || 'garden') === mapId && Math.hypot(d.x - x, d.y - y) < .8)) return '먼저 잔해를 치워야 합니다.';
     if (m.portals.some(p => x > p.x - 1.2 && x < p.x + p.w + 1.2 && y > p.y - 1.2 && y < p.y + p.h + 1.2)) return '출입구 앞은 비워 둡니다.';
     const tree = (E.moving?.type || E.type) === 'tree';   // 나무 사이 간격은 과수원 모듈이 따로 본다
@@ -68,11 +57,12 @@
   }
   function evaluate(s, pt) {
     if (!pt) return null;
+    if (!canEdit(s)) return { ...pt, ok:false, why:'정원 편집은 남쪽 개간지에서만 가능합니다.' };
     const mapId = s.mapId;
     if (E.tool === 'remove') {
       const hit = findAt(s, mapId, pt.wx, pt.wy);
       if (hit) { const why = types[hit.type].canRemove?.(s, hit.it) || ''; return { ...pt, ok: !why, why: why || `${types[hit.type].name} 거두기`, hit }; }
-      if (MAPS_OK.includes(mapId) && F.MAPS[mapId]?.farm) {
+      if (F.MAPS[mapId]?.farm) {
         const i = (s.landPlots || []).findIndex(p => p.x === pt.tx && p.y === pt.ty && p.tilled);
         if (i >= 0) { const p = s.landPlots[i]; return { ...pt, ok: !p.crop, why: p.crop ? '작물을 거둔 뒤에 되돌릴 수 있습니다.' : '잔디로 되돌리기', plot: i }; }
       }
@@ -89,7 +79,7 @@
     return { ...pt, ok: !why, why: why || (E.moving ? '여기로 옮기기' : `${def.name} 놓기`) };
   }
   function act(s, h) {
-    if (!h) return;
+    if (!h || !canEdit(s)) return;
     if (!h.ok) { toast(h.why, 'error'); return; }
     if (E.tool === 'remove') {
       if (h.hit) { const def = types[h.hit.type], snap = def.snapshot(s, h.hit.it); if (def.remove(s, h.hit.it)) { E.undo.push({ op: 'remove', type: h.hit.type, snap }); toast(`${eul(def.name)} 거뒀습니다.`, 'good'); } }
@@ -108,7 +98,8 @@
     F.save(s); refresh();
   }
   function undo() {
-    const s = state(), u = E.undo.pop(); if (!s || !u) { toast('되돌릴 작업이 없습니다.'); return; }
+    const s = state(); if (!canEdit(s)) return;
+    const u = E.undo.pop(); if (!u) { toast('되돌릴 작업이 없습니다.'); return; }
     const def = types[u.type];
     if (u.op === 'place') def.unplace(s, u.id);
     if (u.op === 'move') def.move(s, def.list(s).find(i => i.id === u.id), u.from.map, u.from.x, u.from.y);
@@ -118,10 +109,10 @@
   }
 
   // ---------- 켜고 끄기 ----------
-  function canEdit(s) { return !!s && MAPS_OK.includes(s.mapId); }
+  function canEdit(s) { return s?.mapId === EDIT_MAP; }
   function toggle(force) {
     const s = state(), next = force ?? !E.on;
-    if (next && !canEdit(s)) { toast('편집 모드는 뒤뜰과 남쪽 개간지에서 쓸 수 있습니다.', 'error'); return; }
+    if (next && !canEdit(s)) { toast('정원 편집은 남쪽 개간지에서만 가능합니다.', 'error'); return; }
     if (next && window.GardenScene?.busy?.()) return;
     E.on = next; E.moving = null; E.hover = null; if (!next) E.undo = [];
     document.body.classList.toggle('farm-editing', E.on);
@@ -204,7 +195,7 @@
   });
 
   window.FarmEdit = {
-    register, toggle, refresh, undo,
+    register, toggle, refresh, undo, canEdit,
     get on() { return E.on; },
     hidden: id => E.on && E.moving?.it?.id === id,
     ignoring, freeSpot, evaluate: (s, pt) => evaluate(s, pt), act: (s, h) => act(s, h),
@@ -225,7 +216,7 @@
       place(s, map, x, y) { const ch = C.st(s); if (ch.pending <= 0) return null; const b = C.addBox(s, map, x, y); if (b) { ch.pending--; C.sync(s); } return b; },
       unplace(s, id) { const ch = C.st(s), i = ch.list.findIndex(b => b.id === id); if (i >= 0 && C.empty(s, ch.list[i])) { ch.list.splice(i, 1); ch.pending++; ch.n = ch.list.length; C.sync(s); } },
       move(s, b, map, x, y) { if (!b) return; b.map = map; b.x = +x.toFixed(2); b.y = +y.toFixed(2); C.sync(s); },
-      canRemove: (s, b) => b.id === 'c0' ? '첫 번째 보관 상자는 저택 보관함이라 거둘 수 없습니다. 옮길 수는 있습니다.' : C.empty(s, b) ? '' : '상자를 비운 뒤에 거둘 수 있습니다.',
+      canRemove: (s, b) => b.id === 'c0' ? '첫 번째 보관 상자는 저택 보관함이라 거둘 수 없습니다.' : C.empty(s, b) ? '' : '상자를 비운 뒤에 거둘 수 있습니다.',
       snapshot: (s, b) => JSON.parse(JSON.stringify(b)),
       remove(s, b) { const ch = C.st(s), i = ch.list.indexOf(b); if (i < 0) return false; ch.list.splice(i, 1); ch.pending++; ch.n = ch.list.length; C.sync(s); return true; },
       restore(s, snap) { const ch = C.st(s); if (ch.pending > 0) ch.pending--; ch.list.push(snap); ch.n = ch.list.length; C.sync(s); },

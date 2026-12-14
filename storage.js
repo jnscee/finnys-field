@@ -1,6 +1,6 @@
 // 보관 상자(1-4): 상자마다 따로 짐을 둔다. 첫 상자(c0)의 짐은 예전부터 쓰던 s.storage 그대로라서
 // 가방의 '보관함' 탭·제작·예전 저장과 그대로 이어진다. 나머지 상자는 c.chests.list[i].items에 둔다.
-// 상자는 뒤뜰·남쪽 개간지 어디든 놓을 수 있고(편집 모드, farm-edit.js), 짐이 든 채로 옮겨도 그대로다.
+// 상자는 남쪽 개간지에 놓을 수 있고(편집 모드, farm-edit.js), 짐이 든 채로 옮겨도 그대로다.
 // 위에는 상자 칸, 아래에는 가방 칸. 칸을 누르면 그 묶음을 통째로 옮긴다(스타듀밸리식).
 (() => {
   const F = window.FarmModel, G = window.GardenContent;
@@ -180,7 +180,7 @@
           if (!Object.entries(COST).every(([k, v]) => num(s.inventory[k]) >= v)) return fail(`목재 ${COST.timber}개와 돌 ${COST.stone}개가 필요합니다.`);
           for (const [k, v] of Object.entries(COST)) F.removeItem(s, k, v);
           ch.pending++; F.save(s);
-          return ok('보관 상자를 만들었습니다. 편집 모드(B)에서 원하는 자리에 놓으세요.', { panel: id === 'bench' ? null : panel });
+          return ok('보관 상자를 만들었습니다. 남쪽 개간지에서 정원 편집을 눌러 놓으세요.', { panel: id === 'bench' ? null : panel });
         }
         return fail('알 수 없는 동작입니다.');
       }

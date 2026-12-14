@@ -1,4 +1,4 @@
-/* 1-3 가공 기계. 작업대에서 만들고 편집 모드(B)로 뒤뜰·남쪽 개간지에 놓는다.
+/* 1-3 가공 기계. 작업대에서 만들고 편집 모드(B)로 남쪽 개간지에 놓는다.
  * 저장실 선반(life.js)의 가공 목록·재료·완성품을 그대로 나눠 맡고, 기계만의 일(숙성·씨앗·퇴비·꿀·마요네즈·옷감)을 더한다.
  *  - 저장실: 여러 칸에 한꺼번에 맡기고 며칠 뒤 꺼낸다.
  *  - 기계: 한 대에 한 가지씩, 저장실 하루 = 기계 6시간. 잠자는 동안에도 돌아간다.
@@ -288,7 +288,7 @@
       if (!Object.entries(k.cost).every(([i, n]) => num(s.inventory[i]) >= n)) return fail(`${costText(k.cost)}${josa(costText(k.cost), '이', '가')} 필요합니다.`);
       for (const [i, n] of Object.entries(k.cost)) F.removeItem(s, i, n);
       m.pending[id]++; m.built[id] = true; F.save(s);
-      return ok(`${k.name}${josa(k.name, '을', '를')} 만들었습니다. 편집 모드(B)에서 뒤뜰이나 남쪽 개간지에 놓으세요.`);
+      return ok(`${k.name}${josa(k.name, '을', '를')} 만들었습니다. 남쪽 개간지에서 정원 편집을 눌러 놓으세요.`);
     }
     const x = byId(s, id); if (!x) return fail('기계를 찾지 못했습니다.');
     const panel = 'machine-' + x.id;

@@ -102,7 +102,7 @@
      씨앗값과 작물 출하가는 위(STARDEW)에서 이미 맞췄다. 아래는 그 밖의 값이다. */
   const sv = (id, sell, price) => { if (!I[id]) return; if (sell != null) I[id].sell = sell; if (price != null) I[id].price = price; };
   // 시작: £500, 순무 씨앗 15개(파스닙 자리)와 빵 3개. 다른 씨앗은 상점에서 산다.
-  { const newGame = F.newGame; F.newGame = (...a) => { const st = newGame(...a); st.gold = 500; st.inventory = { turnip_seed: 15, bread: 3 }; return st; }; }
+  { const newGame = F.newGame; F.newGame = (...a) => { const st = newGame(...a); st.gold = 500; st.inventory = { ...F.STARTER_TOOLS, turnip_seed: 15, bread: 3 }; return st; }; }
   // 재료: 섬유 1 · 목재 2 · 돌 2 · 철(철광석) 10
   sv('fiber', 1); sv('timber', 2); sv('stone', 2); sv('iron', 10);
   // 동물과 동물 산물: 닭 800 · 소 1500 · 양 8000 / 달걀 50 · 큰 달걀 95 · 우유 125 · 진한 우유 190 · 양털 340 · 치즈 230 · 숙성 치즈 345

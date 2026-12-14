@@ -1,6 +1,6 @@
 /* 피니의 수첩: 정원사의 낮과 밤을 잇는 이야기.
    이 팬게임을 위한 창작 장면이며 원작의 인용이 아니다.
-   진행은 s.content.tale 아래에 저장한다. 장면은 하루에 하나만 열린다. */
+   진행은 s.content.tale 아래에 저장한다. 각 장면은 한 번 기록하며, 미룬 장면만 그날의 자동 재생에서 뺀다. */
 (function () {
   'use strict';
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G) return;
@@ -88,7 +88,7 @@
 
     /* ───────── 밤의 저택 ───────── */
     { id: 'uninvited', arc: 'night', title: '정문으로 오지 않는 손님', map: 'hall', who: ['sebastian'],
-      when: s => !!s.quests?.patrol || beaten(s) >= 1, hint: '뒷숲에서 침입자를 한 번 제압한 뒤',
+      when: s => !!s.quests?.patrol || beaten(s) >= 1 || Object.keys(s.defeated||{}).some(k=>k.startsWith('woods:')&&s.defeated[k]), hint: '뒷숲에서 침입자를 한 번 제압한 뒤',
       memory: '도련님께는 정문으로 오지 않는 손님이 많다. 밤에는 그 손님들을 숲 쪽으로 던지는 것도 내 일이다. 온실 쪽은 안 된다.',
       lines: [
         se('피니, 뒷숲에서 돌아오는 길이군요. 장갑에 묻은 흙이 밭의 흙과 다릅니다.'),
@@ -511,26 +511,33 @@
   ];
   const BY = Object.fromEntries(SCENES.map(x => [x.id, x]));
 
-  const state = s => { const c = ensure(s); if (!rec(c.tale)) c.tale = {}; const t = c.tale; if (!rec(t.seen)) t.seen = {}; t.lastDay = num(t.lastDay); t.deferredDay = num(t.deferredDay); return t; };
+  const state = s => { const c = ensure(s); if (!rec(c.tale)) c.tale = {}; const t = c.tale; if (!rec(t.seen)) t.seen = {}; if (!rec(t.deferred)) t.deferred = {}; return t; };
   const seen = (s, id) => num(state(s).seen[id]);
-  const open = (s, x) => !seen(s, x.id) && (x.need || []).every(id => seen(s, id) && seen(s, id) < s.day);
+  const open = (s, x) => !seen(s, x.id) && (x.need || []).every(id => seen(s, id));
   const ready = (s, x) => !x.lesson && open(s, x) && !!x.when(s);
   const pack = (x, replay) => ({ id: x.id, title: x.title, npc: x.lines.find(l => l.speaker !== 'finnian').speaker, lines: x.lines, replay });
 
   // 장면은 주인공(who의 첫 사람)이 지금 있는 곳에서 열린다. 주인공이 없는 장면만 정해 둔 장소에서 열린다.
   const leadHere = (s, id) => (F.MAPS[s.mapId]?.objects || []).some(o => o.kind === 'npc' && o.id === id) || (s.content?.social?.party || []).some(p => p.id === id && p.day === s.day);
   const here = (s, x) => x.arc === 'week' ? x.map === s.mapId : x.who?.length ? leadHere(s, x.who[0]) : Array.isArray(x.map) ? x.map.includes(s.mapId) : x.map === s.mapId;
+  // 첫 제압 보고는 같은 날의 수업이나 다른 이야기와 별개다. 직접 미룬 경우에만 자동 진행을 멈춘다.
+  function firstReport(s) {
+    const t=state(s);
+    if(t.seen.uninvited || t.deferred.uninvited===s.day || !ready(s,BY.uninvited))return null;
+    return here(s,BY.uninvited) ? pack(BY.uninvited,false) : null;
+  }
   function poll(s) {
     const t = state(s);
     if (!s.flags?.introSeen && s.day < 2) return null;
-    if (t.lastDay >= s.day || t.deferredDay >= s.day) return null;
-    const x = SCENES.find(x => here(s, x) && ready(s, x));
+    const report=firstReport(s);
+    if(report)return report;
+    const x = SCENES.find(x => x.id!=='uninvited' && t.deferred[x.id]!==s.day && here(s, x) && ready(s, x));
     return x ? pack(x, false) : null;
   }
   function start(s, id, replay) { const x = BY[id]; if (!x) return null; if (replay) return seen(s, id) ? pack(x, true) : null; return here(s, x) && ready(s, x) ? pack(x, false) : null; }
   function finish(s, id) {
     const x = BY[id], t = state(s); if (!x || t.seen[id]) return '';
-    t.seen[id] = s.day; t.lastDay = s.day;
+    t.seen[id] = s.day; delete t.deferred[id];
     for (const who of x.credit || x.who) if (who in (s.relationships || {})) { G.relBonus?.(s, who, 1.5); s.relationships[who] = (+s.relationships[who] || 0) + 1.5; }   // 하트 이벤트 한 번 = 50점
     if (x.gold) s.gold += x.gold;
     const got = Object.entries(x.items || {}).filter(([id, n]) => F.ITEMS[id] && F.addItem(s, id, n)).map(([id, n]) => `${F.ITEMS[id].name} ${n}개`);
@@ -542,7 +549,7 @@
     const x = SCENES.find(x => x.lesson === lesson);
     return x && !seen(s, x.id) ? pack(x, false) : null;
   }
-  function defer(s) { state(s).deferredDay = s.day; F.save(s); }
+  function defer(s,id) { if(!Object.hasOwn(BY,id))return; state(s).deferred[id] = s.day; F.save(s); }
 
   function tab(s) {
     const visible = SCENES.filter(x => !x.lesson || seen(s, x.id) || (window.GardenTutorial?.guiding(s) && !s.tutorial.seen?.[x.lesson]));
@@ -554,11 +561,15 @@
         if (d) return `<article class="list-card story-chapter completed"><div class="row"><h3>${esc(x.title)}</h3><span class="tag complete">${d}일째</span></div><p>${esc(x.memory)}</p><button data-tale-replay="${x.id}">다시 보기</button></article>`;
         if (x.lesson) return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag">${esc(x.hint)}</span></div><p>세바스찬의 밭일 안내와 함께 기록됩니다.</p></article>`;
         if (!can) return `<article class="list-card story-chapter"><div class="row"><h3>？？？</h3><span class="tag">앞 이야기 대기</span></div></article>`;
+        if(x.id==='uninvited' && here){
+          const present=leadHere(s,'sebastian');
+          return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag complete">침입자 제압 완료</span></div><p>세바스찬에게 돌아가 보고하세요.</p>${present?'<button data-tale-open="uninvited">보고하기</button>':''}</article>`;
+        }
         return `<article class="list-card story-chapter"><div class="row"><h3>${esc(x.title)}</h3><span class="tag ${here ? 'complete' : ''}">${here ? (x.who?.length ? WHO[x.who[0]] + josaW(x.who[0]) + ' 있는 곳에서 열림' : MAPS[[].concat(x.map)[0]] + '에서 열림') : '준비 중'}</span></div><p>${esc(x.hint)}</p></article>`;
       }).join('');
       return `<section class="tale-arc"><div class="notice"><h3>${name} <small>${done} / ${list.length}</small></h3><p>${blurb}</p></div>${cards}</section>`;
     }).join('');
-    return `<section class="story-journal"><div class="notice"><h3>피니의 수첩</h3><p>조건이 맞는 날 그 장소에 가면 장면이 열립니다. 장면은 하루에 하나만 열립니다.</p><strong>적은 일 ${total} / ${visible.length}</strong></div>${arcs}</section>`;
+    return `<section class="story-journal"><div class="notice"><h3>피니의 수첩</h3><p>조건을 채우고 해당 장소에 가면 이야기가 열립니다. 같은 날 여러 편을 볼 수 있습니다.</p><strong>적은 일 ${total} / ${visible.length}</strong></div>${arcs}</section>`;
   }
 
   G.extend({
@@ -566,5 +577,5 @@
     tabs: { tale: tab }
   });
   G.FOES = FOES;
-  window.GardenTale = { poll, start, finish, lessonScene, defer, SCENES, ARCS, seen };
+  window.GardenTale = { firstReport, poll, start, finish, lessonScene, defer, SCENES, ARCS, seen };
 })();

@@ -39,11 +39,11 @@ const iron = S.inventory.iron; S.inventory.iron = 0; assert.equal(act('build', '
 
 // 놓기 (가방을 비워 둔다)
 for (const k of ['timber', 'stone', 'iron', 'fiber']) delete S.inventory[k];
-S.mapId = 'garden'; S.day = 22; S.minutes = 600;
-const spots = []; for (let y = 26; y < 40 && spots.length < 8; y += 2) for (let x = 4; x < 60 && spots.length < 8; x += 2) if (!E.freeSpot(S, 'garden', x + .5, y + .6)) spots.push([x + .5, y + .6]);
-const place = kind => { E._state.on = true; E._state.tool = 'place'; E._state.type = 'm_' + kind; const [x, y] = spots.shift(); E.act(S, { ok: true, x, y }); return M.st(S).list.at(-1); };
+S.flags.fieldOpen = true; S.mapId = 'farmland'; S.day = 22; S.minutes = 600;
+const spots = []; for (let y = 6; y < 22 && spots.length < 8; y += 2) for (let x = 4; x < 60 && spots.length < 8; x += 2) if (!E.freeSpot(S, 'farmland', x + .5, y + .6)) spots.push([x + .5, y + .6]);
+const place = kind => { S.mapId='farmland'; E._state.on = true; E._state.tool = 'place'; E._state.type = 'm_' + kind; const [x, y] = spots.shift(); E.act(S, { ok: true, x, y }); return M.st(S).list.at(-1); };
 const jam = place('jam');
-assert(jam.kind === 'jam' && !F.canStand('garden', jam.x * T, (jam.y - .45) * T, 8));
+assert(jam.kind === 'jam' && !F.canStand('farmland', jam.x * T, (jam.y - .45) * T, 8));
 
 // 보통 맡기기 → 12시간
 let r = act('start', jam.id, 'jam.0'); assert.equal(r.ok, true, r.text);

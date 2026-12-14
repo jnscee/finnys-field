@@ -138,10 +138,10 @@ for (const [available,rp,minutes,expect] of [[5,40,480,5],[3,40,480,3],[5,7,480,
   s.hotbarOrder=[5,1,2,3,4,0,6,7,8];
   s.activeSlot=5;
   const before={...s.inventory};
-  for(const i of [0,1,3,6,9,-1])assert.equal(F.clearHotbarSlot(s,i),false);
+  for(const i of [6,9,-1])assert.equal(F.clearHotbarSlot(s,i),false);
   assert(F.clearHotbarSlot(s,s.hotbarOrder[0]));
   assert.equal(s.selectedSeed,'turnip_seed'); // 같은 물건이 등록된 다른 칸은 유지
-  for(const i of [2,4,8])assert(F.clearHotbarSlot(s,i));
+  for(const i of [0,1,2,3,4,8])assert(F.clearHotbarSlot(s,i));
   assert(F.save(s).ok);
   const saved=F.loadSlot('auto');
   assert.deepEqual(saved.inventory,before);
@@ -165,8 +165,23 @@ console.log('progression: chapter gates, affinity, first week, party, batch cook
     assert.equal(t.poll(s).id,'bed');assert.equal(t.poll(s),null);assert.match(t.upcoming(s),/내일.*출하/);
     assert.equal(tale.poll(s)?.id?.startsWith('week')||false,false);
     s.day=2;s.tutorial.lessonDay=2;
-    assert.equal(t.poll(s).id,'shipping');assert.equal(t.poll(s),null);
+    const ship=t.poll(s);assert.equal(ship.id,'shipping');assert.equal(t.poll(s),null);
+    assert.equal(ship.lines.filter(l=>l==='참고로 제가 밖에 나와 있는 이유는 당신이 사고를 치지 않나 감시하기 위해서입니다.').length,1);
     assert.equal(t.lessonFor(s,'tanaka').id,'fishing');assert.match(t.upcoming(s),/내일.*꽃/);
+    const h=window.Household,fish=st=>h.favor(st,'tanaka');
+    assert(fish(s).active&&fish(s).tutorial);assert.equal(fish(s).key,'crucian');
+    assert.equal(fish(s).qty,0);assert.equal(h.progress(s).active,1);
+    const legacy=JSON.parse(JSON.stringify(s));delete legacy.household.tanaka.index;
+    legacy.day=16;F.normalize(legacy);assert(fish(legacy).active&&fish(legacy).tutorial);
+    const blocked=JSON.parse(JSON.stringify(legacy));blocked.household.tanaka.index=0;
+    F.normalize(blocked);assert.equal(fish(blocked).index,0);
+    const skipped=JSON.parse(JSON.stringify(s));delete skipped.household;skipped.tutorial.enabled=false;
+    F.normalize(skipped);assert(!fish(skipped)?.active);
+    assert(F.addItem(s,'carp',1));assert(!fish(s).ready);
+    assert(F.addItem(s,'crucian',1));assert(fish(s).ready);
+    assert(F.save(s).ok);assert(fish(F.loadSlot('auto')).ready);
+    assert(h.act(s,'tanaka','finish',true).ok);assert.equal(s.inventory.carp,1);assert(!s.inventory.crucian);
+    assert(!h.act(s,'tanaka','finish',true).ok);assert(fish(F.loadSlot('auto')).done);
     assert(!F.getQuestStatus(s,'receptionFlowers').active);
     s.day=3;
     assert(t.inGarden(s));G.schedule(s);
@@ -296,4 +311,117 @@ for(const level of [0,1,2]){
   assert(row.every(p=>p.tilled));
   const n=s.can;once(()=>F.farmAction(s,1,'water'));
   assert(row.every(p=>p.watered));assert.equal(s.can,n-3);
+}
+
+// 1–9 all accept the rod, including built-in slots, in the player's own hotbar order.
+{
+  const s=fresh(9);
+  s.inventory.fishing_rod=1;s.content.rod=true;
+  s.hotbarOrder=[6,0,4,1,7,2,5,8,3];
+  s.quickSlots[3]='fishing_rod';
+  const inventory={...s.inventory};
+  for (const i of s.hotbarOrder) {
+    assert(F.setHotbarSlot(s,i,'fishing_rod'));
+    assert.equal(F.hotbarItem(s,i),'fishing_rod');
+    assert.equal(s.hotbarOrder.filter(n=>F.hotbarItem(s,n)==='fishing_rod').length,1);
+    s.activeSlot=i;F.save(s);
+    const copy=F.loadSlot('auto');
+    assert.equal(F.hotbarItem(copy,i),'fishing_rod');
+    assert.equal(copy.activeSlot,i);
+    assert.deepEqual(copy.hotbarOrder,s.hotbarOrder);
+  }
+  assert.deepEqual(s.inventory,inventory);
+  assert(F.clearHotbarSlot(s,3));assert.equal(F.hotbarItem(s,3),null);
+  for(const i of [0,1,2,3,4,5,6,7,8]){
+
+    assert(F.setHotbarSlot(s,i,'fishing_rod'));
+    assert(F.clearHotbarSlot(s,i));
+    assert.equal(F.hotbarItem(s,i),null);
+  }
+  assert(!F.setHotbarSlot(s,-1,'fishing_rod'));assert(!F.setHotbarSlot(s,9,'fishing_rod'));
+  assert(!F.setHotbarSlot(s,0,'missing'));
+  assert(F.setHotbarSlot(s,1,'fishing_rod'));
+  delete s.inventory.fishing_rod;F.cleanHotbar(s);assert.equal(F.hotbarItem(s,1),null);
+  delete s.slotOverrides;F.normalize(s);assert.deepEqual(s.slotOverrides,Array(5).fill(null));
+}
+
+// 옛 저장의 빈 칸 수마다 한 번만 지급하고, 넘친 도구는 원래 위치에서 다시 줍는다.
+{
+  const s=fresh(1), ids=['hoe','water','hand'];
+  assert.deepEqual(F.bagStacks(s).slice(0,3),ids.map(id=>({id,qty:1})));
+  assert.deepEqual(ids.map(id=>I[id].name),['괭이','물뿌리개','목장갑']);
+  assert.equal(F.bagUsed(s),5);
+  assert(F.addItem(s,'timber',1));
+  for(const id of [...ids,'turnip_seed','bread','timber']){
+    for(let i=0;i<9;i++){
+      assert(F.setHotbarSlot(s,i,id));assert.equal(F.hotbarItem(s,i),id);
+      if(ids.includes(id))assert.equal(s.hotbarOrder.filter(j=>F.hotbarItem(s,j)===id).length,1);
+      assert.equal(F.hotbarItem(F.saveSnapshot(s),i),id);
+      assert(F.clearHotbarSlot(s,i));assert.equal(F.hotbarItem(s,i),null);
+    }
+  }
+  assert(F.deposit(s,'water').ok);assert(!F.loadSlot('auto').inventory.water);
+  assert(F.withdraw(s,'water').ok);assert.equal(s.inventory.water,1);
+  for(const id of ids){assert(!F.ship(s,id).ok);assert(!F.sell(s,id).ok);}
+  for(let free=0;free<=3;free++){
+    const old=fresh(7);delete old.starterToolsIssued;delete old.slotOverrides;
+    old.inventory={bread:(20-free)*F.STACK_SIZE};old.storage={stone:2};
+    F.normalize(old);const original=JSON.parse(JSON.stringify(old.toolDrop||null));
+    assert.equal(F.bagUsed(old),20);assert.equal(old.inventory.bread,(20-free)*F.STACK_SIZE);
+    assert.deepEqual(old.toolDrop?.items||[],ids.slice(free));
+    assert.deepEqual(old.storage,{stone:2});
+    if(free===3)continue;
+    assert(!F.pickUpTools(old).ok);
+    const loaded=F.saveSnapshot(old);assert.deepEqual(loaded.toolDrop,original);
+    loaded.player.x+=T*3;assert(!F.canReachTools(loaded));loaded.player.x-=T*3;
+    for(let j=free;j<3;j++){
+      assert(F.removeItem(loaded,'bread',F.STACK_SIZE));assert(F.pickUpTools(loaded).ok);
+      assert.deepEqual(F.loadSlot('auto').toolDrop?.items||[],ids.slice(j+1));
+    }
+    assert(!F.pickUpTools(loaded).ok);
+    for(const id of ids)assert.equal(F.loadSlot('auto').inventory[id],1);
+  }
+}
+
+// 출하 상자를 먼저 본 날에도 뒷숲에서 돌아와 세바스찬에게 첫 제압을 보고한다.
+{
+  const s=fresh(2),t=GardenTale;
+  s.flags.introSeen=true;s.quests.prepare=true;s.mapId='garden';
+  s.tutorial={enabled:true,seen:{shop:true,shipping:true}};
+  G.schedule(s);t.finish(s,'week3');
+  assert.equal(t.firstReport(s),null);
+  s.mapId='woods';s.stats.enemiesDefeated=1;
+  assert(!t.firstReport(s));
+  s.mapId='garden';G.schedule(s);
+  assert.equal(t.poll(s)?.id,'uninvited');
+  t.defer(s,'uninvited');assert(!t.poll(s));
+  assert(t.start(s,'uninvited',false));
+  const old=F.saveSnapshot(s);delete old.content.tale.deferred.uninvited;old.content.tale.lastDay=s.day;
+  old.stats.enemiesDefeated=0;old.defeated['woods:a']=true;
+  assert.equal(t.poll(old)?.id,'uninvited');
+  t.finish(old,'uninvited');const affinity=old.relationships.sebastian;
+  assert(!t.poll(old));assert(!t.start(old,'uninvited',false));
+  assert(t.start(old,'uninvited',true));t.finish(old,'uninvited');assert.equal(old.relationships.sebastian,affinity);
+  assert(!t.firstReport(F.loadSlot('auto')));
+}
+
+// 같은 날 두 편 진행 / 나중에 보기는 해당 장면만 보류 / 재접속해도 결과 유지
+{
+  const s=fresh(2), story=GardenStory,t=GardenTale;
+  s.mapId='hall';s.flags.introSeen=true;s.quests.prepare=true;s.quests.gardenExtension=true;
+  story.init(s);s.story.lastDay=s.day;
+  assert.equal(story.poll(s).id,'kitchen_spec');
+  assert(story.finish(s,'kitchen_spec'));s.mapId='garden';
+  assert.equal(story.poll(s).id,'southern_hedge');story.defer(s);story.normalize(s);
+  assert(!story.poll(s));assert(story.finish(s,'southern_hedge'));
+  assert(!story.start(s,'southern_hedge'));assert(story.start(s,'southern_hedge',{replay:true}));
+  s.tutorial={enabled:true,seen:{shop:true,shipping:true}};G.schedule(s);
+  s.stats.enemiesDefeated=1;s.relationships.sebastian=100;
+  assert.equal(t.poll(s).id,'uninvited');t.defer(s,'uninvited');
+  for(const scene of t.SCENES)if(!['seb20','seb100','uninvited'].includes(scene.id))s.content.tale.seen[scene.id]=1;
+  assert.equal(t.poll(s).id,'seb20');t.finish(s,'seb20');
+  assert.equal(t.poll(s).id,'seb100');t.finish(s,'seb100');
+  const old=F.loadSlot('auto');assert(!t.firstReport(old));
+  assert.equal(t.seen(old,'seb20'),s.day);assert.equal(t.seen(old,'seb100'),s.day);
+  old.day++;assert.equal(t.firstReport(old).id,'uninvited');
 }
