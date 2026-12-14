@@ -30,13 +30,13 @@
     if (plots.some(p => x > p.x - .45 && x < p.x + 1.45 && y > p.y - .4 && y < p.y + 1.45)) return '밭 위나 바로 곁에는 놓을 수 없습니다.';
     if (mapId === EDIT_MAP && Math.abs(x - 17) < 1.8 && y < 4.2) return '문 앞 길은 비워 둡니다.';
     if (mapId === 'garden') {   // 뒤뜰: 채소밭·화단 칸과 목장 울타리 안은 비워 둔다
-      if ((s.plots || []).some(p => x > p.x - .45 && x < p.x + 1.45 && y > p.y - .4 && y < p.y + 1.45)) return '밭 위나 바로 곁에는 놓을 수 없습니다.';
+      if ((s.plots || []).some(p => x > p.x && x < p.x + 1 && y > p.y && y < p.y + 1)) return '밭이나 화단 위에는 놓을 수 없습니다.';   // 밭 칸 자체만 막는다(바로 옆 칸은 된다)
       if (x > 23.6 && x < 37.6 && y > 29.6 && y < 37.6) return '목장 터는 비워 둡니다.';
     }
     if ((s.content?.debris?.list || []).some(d => (d.m || 'garden') === mapId && Math.hypot(d.x - x, d.y - y) < .8)) return '먼저 잔해를 치워야 합니다.';
     if (m.portals.some(p => x > p.x - 1.2 && x < p.x + p.w + 1.2 && y > p.y - 1.2 && y < p.y + p.h + 1.2)) return '출입구 앞은 비워 둡니다.';
     const tree = (E.moving?.type || E.type) === 'tree';   // 나무 사이 간격은 과수원 모듈이 따로 본다
-    if (m.objects.some(o => o.kind !== 'npc' && o.id !== ignoreId && !(tree && o.kind === 'orchard') && !/^storeChest/.test(o.id) && Math.hypot(o.x - x, o.y - y) < 1.25)) return '다른 시설 바로 곁입니다.';
+    if (m.objects.some(o => o.kind !== 'npc' && o.id !== ignoreId && !(tree && o.kind === 'orchard') && !/^(storeChest|machine_)/.test(o.id) && Math.hypot(o.x - x, o.y - y) < 1.25)) return '다른 시설 바로 곁입니다.';   // 상자·기계끼리는 옆 칸에 나란히 놓을 수 있다(겹침은 아래에서 따로 본다)
     for (const [id, def] of Object.entries(types)) for (const it of def.list(s)) if (it.id !== ignoreId && it.map === mapId && near(def, it, x, y, def.rect ? .45 : .95)) return '다른 시설과 겹칩니다.';
     if (s.mapId === mapId && Math.hypot(s.player.x / T - x, s.player.y / T - y) < .85) return '피니가 서 있는 자리입니다.';
     if (m.objects.some(o => o.kind === 'npc' && Math.hypot(o.x - x, o.y - y) < 1)) return '사람이 서 있는 자리입니다.';
