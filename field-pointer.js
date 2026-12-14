@@ -116,24 +116,27 @@
       farmFeedback(result,target,act);
     }
     function down(e) {
-      if (e.button!==0) return false;
+      if (e.button!==0 && e.button!==2) return false;
       if (paused()) {reset();return false;}
       if (stroke) return true;
       cursor=localPosition(e);
       mouseFacing=!!cursor;
       updateFacing();
+      if (!cursor) return true;
       const config=input(), point=ground(cursor), hit=plotAt(point);
+      const action=e.button===2, touch=e.pointerType==='touch';
       // 안내가 밭 위에 겹칠 때에도 표시된 대상을 누를 수 있다.
       const label=renderer()?.actionLabel;
       const pressed=cursor && label?.mapId===state().mapId && Math.abs(cursor.x-label.x)<=label.width/2 &&
         Math.abs(cursor.y-label.y)<=15 ? label.target : null;
-      if (cursor && (pressed || !hit || hit.virtual) && groundAction?.(cursor,point,pressed)) {
+      if ((pressed || !hit || hit.virtual || action || touch) && groundAction?.(cursor,point,pressed,e.button,touch)) {
         start();return true;
       }
       if (!hit && !model.activePlots(state()).length && !model.MAPS[state().mapId]?.farm) return false;
       // 다 자란 작물은 어떤 도구를 들어도 같은 동작으로 수확한다.
       const ripe=p=>!!(p&&p.crop&&model.CROPS?.[p.crop]&&p.growth>=model.CROPS[p.crop].days);
       const harvest=ripe(hit?.plot);
+      if (action && !harvest) return false;
       if (!harvest && !jobs.has(config.tool)) return false;
       if (!hit) {
         // A click on a footpath must never spend supplies on a front tile.
@@ -146,7 +149,7 @@
         toast(hit.plot.zone==='flowers'?'화단 가장자리에서 같은 줄의 꽃을 돌볼 수 있습니다.':'서 있는 칸을 포함한 주변 9칸에서만 작업할 수 있습니다. 가까이 이동해 주세요.','error');
         refresh();return true;
       }
-      stroke={id:e.pointerId,slot:config.selectedSlot,
+      stroke={id:e.pointerId,button:e.button,slot:config.selectedSlot,
         action:harvest?'harvest':config.tool,seed:config.seed,seen:new Set(),warnings:new Set()};
       try {world.setPointerCapture(e.pointerId);}catch(_){}
       apply(hit,true); refresh();
@@ -155,7 +158,7 @@
     function move(e) {
       if (paused()) { reset();return; }
       if (stroke && stroke.id!==e.pointerId) return;
-      if (stroke && (!model.activePlots(state()).length || stroke.slot!==input().selectedSlot || (e.buttons!=null && !(e.buttons & 1)))) cancelStroke();
+      if (stroke && (!model.activePlots(state()).length || stroke.slot!==input().selectedSlot || (e.buttons!=null && !(e.buttons & (stroke.button===2?2:1))))) cancelStroke();
       const prev=cursor;
       cursor=localPosition(e);
       // Synthetic moves at unchanged screen coordinates must not undo a
