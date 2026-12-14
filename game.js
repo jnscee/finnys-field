@@ -4204,6 +4204,9 @@
     catch { event.preventDefault(); }
   });
   window.addEventListener('beforeunload',()=>{if(started&&!window.finnyPaused)saved();});
+  // 휴대폰은 창을 닫을 때 beforeunload가 잘 오지 않는다: 백그라운드로 갈 때와 페이지가 사라질 때도 저장한다.
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!window.finnyPaused){try{saved();}catch(_){}}});
+  window.addEventListener('pagehide',()=>{if(started&&!window.finnyPaused){try{saved();}catch(_){}}});
   const joystickEl=$('joystick');let joyId=null;
   function updateJoy(e){const r=joystickEl.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy),max=31;if(d>max){dx=dx/d*max;dy=dy/d*max;}joystick={x:dx/max,y:dy/max};$('joystickKnob').style.transform=`translate(${dx}px,${dy}px)`;}
   joystickEl.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joystickEl.setPointerCapture(e.pointerId);updateJoy(e);});joystickEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)updateJoy(e);});function endJoy(){joyId=null;joystick={x:0,y:0};$('joystickKnob').style.transform='';}joystickEl.addEventListener('pointerup',endJoy);joystickEl.addEventListener('pointercancel',endJoy);
