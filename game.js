@@ -1479,7 +1479,6 @@
     let content=`<div class="npc-row"><div class="portrait ${id}"></div><div><h3>${names[id]}</h3><p>친밀도 ${S.relationships[id]||0}</p><div class="relationship-bar"><i style="width:${relation}%"></i></div></div></div>`;
     qs.forEach(q=>{const st=F.getQuestStatus(S,q);content+=`<div class="list-card"><div class="row"><h3>${esc(st.title)}</h3><span class="tag">${st.ready?'보고 가능':'진행 중'}</span></div><p>${esc(st.description)}</p><div class="progress-copy">${esc(st.progress)}</div><p>보상 · ${esc(st.reward)}</p><button class="small-btn" data-claim="${q}" ${st.ready?'':'disabled'}>완료 보고하기</button></div>`;});
     if(id==='bard')content+='<div class="big-actions"><button data-open="cook">주방에서 요리하기</button></div>';
-    if(id==='sebastian'&&window.GardenTutorial?.inGarden(S))content+='<div class="big-actions"><button data-open="shop">씨앗과 물품 보기</button></div>';
     content+=`<h3 style="margin-top:24px">선물</h3><p>하루에 한 번, 직접 기른 것이나 준비한 음식을 건넬 수 있습니다.</p>`;
     if(S.giftsToday[id])content+='<div class="notice">오늘 선물 완료. 다음 날 다시 건넬 수 있습니다.</div>';
     else if(gifts.length)content+=`<div class="inventory-grid">${gifts.map(k=>itemCard(k,S.inventory[k],`<button class="small-btn" data-gift="${id}:${k}">선물하기</button>`)).join('')}</div>`;

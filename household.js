@@ -427,8 +427,7 @@
     }
     rows.push(row(a.help,r<10?'친밀도 10에 열립니다.':today?'내일 다시 부탁할 수 있습니다.':help.block||help.label,button('help',today?'오늘 완료':help.preview||'도움받기',!today&&r>=10&&!help.block)));
     if(!d.scene&&r>=25)rows.push(row(`새 일화 ${pill('열림',true)}`,a.boost,button('scene',a.story)));
-    const tut=window.GardenTutorial?.inGarden(s);   // 안내를 마치면 물품 창고에서 직접 구입한다.
-    const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인')+(tut?'<button data-open="shop">씨앗과 물품</button>':''):id==='bard'?'<button data-open="cook">요리하기</button>':id==='tanaka'?'<button data-open="estate">저택 기여</button>':'';   // 시엘의 주간 의뢰는 combat.js에서 의뢰 목록에 한 번만 넣는다.
+    const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인'):id==='bard'?'<button data-open="cook">요리하기</button>':id==='tanaka'?'<button data-open="estate">저택 기여</button>':'';   // 시엘의 주간 의뢰는 combat.js에서 의뢰 목록에 한 번만 넣는다.
     if(shortcuts)rows.push(row('바로 가기','',shortcuts));
     const gifted=s.giftsToday[id];
     return `<div class="hh-wrap hh-simple">${head(s,id,true)}
