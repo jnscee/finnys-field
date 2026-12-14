@@ -1120,7 +1120,7 @@ class WorldRenderer {
       if(e.alert && !e.attackT)this.label(c,x,y-79,'!','#edbd84');
     }
     label(c,x,y,text,color) {
-      if (text?.startsWith('X · ') && window.GardenTutorial?.touch?.()) text='사용 · '+text.slice(4);
+      if (text?.startsWith('X · ')) text=(window.GardenTutorial?.touch?.()?'사용 · ':'좌클릭 · ')+text.slice(4);
       if(!text)return;const k=1/this.scale,key=text+':'+color;let img=this.labelCache.get(key);
       if(!img){const tc=document.createElement('canvas'),t=tc.getContext('2d');t.font='14px "Garden Round",sans-serif';tc.width=Math.ceil(t.measureText(text).width)+18;tc.height=25;t.font='14px "Garden Round",sans-serif';roundRect(t,0,0,tc.width,25,4,'#233d35','#8d9a68');t.fillStyle=color;t.textAlign='center';t.textBaseline='middle';t.fillText(text,tc.width/2,13);this.cacheCanvas(this.labelCache,key,tc,192,4);img=tc;}
       const player=this.lastState?.player,halfWidth=img.width*k/2;

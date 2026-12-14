@@ -160,7 +160,7 @@
   F.MAPS.woods.portals.push({ id: 'deepPath', x: gateX-gateWidth/2, y: gateY-gateDepth/2, w: gateWidth, h: gateDepth, to: 'deepwoods', spawn: point(3.2, 15), label: '깊은 숲', requiredFlag: 'deepOpen', lockedText: '덤불이 우거져 있습니다. 숲의 침입자를 3명 제압하면 길이 열립니다.' });
   const BOSS = F.MAPS.ruins.spawns.find(e => e.id === 'poacher');
   const spotObjects = {};
-  for (const [id, [mapId, x, y]] of Object.entries(FSPOTS)) { spotObjects[id] = { id: 'forage_' + id, kind: 'inspect', live: true, act: ['forage', id], x, y, label: '풀숲 · 채집' }; F.MAPS[mapId].objects.push(spotObjects[id]); }
+  for (const [id, [mapId, x, y]] of Object.entries(FSPOTS)) { spotObjects[id] = { id: 'forage_' + id, kind: 'inspect', live: true, act: ['forage', id], x, y, label: '풀숲 뒤지기' }; F.MAPS[mapId].objects.push(spotObjects[id]); }
 
   /* ---------------- 그리기 ---------------- */
   function drawSprinkler(c, x, y, now) {

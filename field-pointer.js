@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const jobs = new Set(['hoe','seed','water']);
-  function create({world, model, state, renderer, input, paused, movementHeld=()=>false, faceToward, farmFeedback, toast, updateHUD, start, interactionTarget, groundAction}) {
+  function create({world, model, state, renderer, input, paused, movementHeld=()=>false, faceToward, farmFeedback, toast, updateHUD, start, groundAction}) {
     const T = model.TILE;
     let cursor = null, stroke = null, lastIndex = -1, mouseFacing = false;
     function localPosition(e) {
@@ -116,26 +116,27 @@
       farmFeedback(result,target,act);
     }
     function down(e) {
-      if (e.button!==0 && e.button!==2) return false;
+      if (e.button!==0) return false;
       if (paused()) {reset();return false;}
       if (stroke) return true;
       cursor=localPosition(e);
       mouseFacing=!!cursor;
       updateFacing();
-      const config=input(), hit=plotAt(ground(cursor));
-      // 방향을 먼저 맞춘 뒤 밭 밖의 작업을 처리한다. 실제 밭은 기존 드래그와 수확이 우선이다.
-      if (e.button===0 && cursor && (!hit || hit.virtual) && groundAction?.()) {
+      const config=input(), point=ground(cursor), hit=plotAt(point);
+      // 안내가 밭 위에 겹칠 때에도 표시된 대상을 누를 수 있다.
+      const label=renderer()?.actionLabel;
+      const pressed=cursor && label?.mapId===state().mapId && Math.abs(cursor.x-label.x)<=label.width/2 &&
+        Math.abs(cursor.y-label.y)<=15 ? label.target : null;
+      if (cursor && (pressed || !hit || hit.virtual) && groundAction?.(cursor,point,pressed)) {
         start();return true;
       }
       if (!hit && !model.activePlots(state()).length && !model.MAPS[state().mapId]?.farm) return false;
-      // 다 자란 작물은 좌클릭으로도 거둔다(줍기·도구는 좌클릭, 말 걸기·열기는 우클릭).
+      // 다 자란 작물은 어떤 도구를 들어도 같은 동작으로 수확한다.
       const ripe=p=>!!(p&&p.crop&&model.CROPS?.[p.crop]&&p.growth>=model.CROPS[p.crop].days);
-      const harvest=e.button===2||(e.button===0&&ripe(hit?.plot));
+      const harvest=ripe(hit?.plot);
       if (!harvest && !jobs.has(config.tool)) return false;
       if (!hit) {
         // A click on a footpath must never spend supplies on a front tile.
-        // Preserve the normal right-click path for doors, NPCs and objects.
-        if (harvest) {const handled=interactionTarget?.()?.kind==='plot';if(handled)start();return handled;}
         start();
         if (cursor) toast('밭에서 작업할 칸을 클릭하세요.');
         return true;
@@ -145,7 +146,7 @@
         toast(hit.plot.zone==='flowers'?'화단 가장자리에서 같은 줄의 꽃을 돌볼 수 있습니다.':'서 있는 칸을 포함한 주변 9칸에서만 작업할 수 있습니다. 가까이 이동해 주세요.','error');
         refresh();return true;
       }
-      stroke={id:e.pointerId,button:e.button,slot:config.selectedSlot,
+      stroke={id:e.pointerId,slot:config.selectedSlot,
         action:harvest?'harvest':config.tool,seed:config.seed,seen:new Set(),warnings:new Set()};
       try {world.setPointerCapture(e.pointerId);}catch(_){}
       apply(hit,true); refresh();
@@ -154,7 +155,7 @@
     function move(e) {
       if (paused()) { reset();return; }
       if (stroke && stroke.id!==e.pointerId) return;
-      if (stroke && (!model.activePlots(state()).length || stroke.slot!==input().selectedSlot || (e.buttons!=null && !(e.buttons & (stroke.button===0?1:2))))) cancelStroke();
+      if (stroke && (!model.activePlots(state()).length || stroke.slot!==input().selectedSlot || (e.buttons!=null && !(e.buttons & 1)))) cancelStroke();
       const prev=cursor;
       cursor=localPosition(e);
       // Synthetic moves at unchanged screen coordinates must not undo a
