@@ -444,14 +444,14 @@
       const d=get(s,id),r=rel(s,id),q=favor(s,id);
       const known=Object.keys(G?.knownTastes?.(s,id)||{}).length;
       const place=G?.whereNow?.(s,id)||a.place;
-      const help=r<10?'친밀도 10':d.help===s.day?'오늘 완료':aid(s,id).block||'가능';
+      const help=d.help===s.day?'오늘 완료':aid(s,id).block||'가능';
       return `<article style="--person:${a.color}"><header><div class="portrait ${id}"></div>
         <div><h3>${F.NPC_NAMES[id]}<small>♥ ${Math.floor(r)}</small></h3>${window.heartRow?.(r)||''}
         <span>${window.msIcon?.('location_on')||''}${place}</span></div></header>
-        <div class="fp-aid"><b>${a.help}</b><span>${help}</span></div>
+        ${r>=10?`<div class="fp-aid"><b>${a.help}</b><span>${help}</span></div>`:''}
         ${q?favorCard(s,id,false):''}
         ${known||s.giftsToday[id]?`<small>${s.giftsToday[id]?'선물 완료　':''}${known?G.tasteLine(s,id):''}</small>`:''}
-        ${d.scene?`<details><summary>${a.story}</summary><p>${a.memory}</p><small>${a.boost}</small></details>`:r>=10?`<small>${a.story} · ${r>=25?'열림':'친밀도 25'}</small>`:''}</article>`;
+        </article>`;
     }).join('');
     return `<div class="fp fp-people" data-folio><div class="fp-row"><nav class="fp-switch">
       <button data-leaf-tab="home" aria-pressed="true">저택 사람들</button><button data-leaf-tab="gift" aria-pressed="false">선물 취향</button></nav>

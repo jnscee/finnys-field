@@ -447,7 +447,7 @@
     c.ranch.animals = c.ranch.animals.filter(a => rec(a) && ANIMALS[a.kind]);
     syncRanchMap(c.ranch);
     if (c.rod && !c.rodItem && rec(s.inventory)) {
-      if (num(s.inventory.fishing_rod) > 0 || num(s.storage?.fishing_rod) > 0) c.rodItem = 1;
+      if (num(s.inventory.fishing_rod) > 0 || num(s.storage?.fishing_rod) > 0 || s.groundItems?.some(d=>d.id==='fishing_rod')) c.rodItem = 1;
       else if (F.addItem(s, 'fishing_rod', 1)) c.rodItem = 1;
       else if (rec(s.storage)) { s.storage.fishing_rod = 1; c.rodItem = 1; }   // 가방이 가득하면 보관함으로
     }

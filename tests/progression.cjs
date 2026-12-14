@@ -545,3 +545,53 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
   assert.equal(F.cookMinutes(s,F.RECIPES.tea),10);
   assert(F.cookBatch(s,'tea',1).ok);assert.equal(s.minutes,650);
 }
+
+// 가방 한 칸을 바닥에 놓고 회수한다. 품종과 수량, 보관함 및 퀵슬롯도 확인한다.
+{
+  const s=fresh(7),v=window.GardenVariety;
+  s.inventory.carrot=103;v.setDist(s,'bag','carrot',{2:4,6:97});
+  assert(!F.dropItem(s,'carrot',103).ok);
+  assert(F.dropItem(s,'carrot',4).ok);
+  assert.deepEqual(s.groundItems[0].levels,{1:2,2:2});
+  assert.equal(s.inventory.carrot,99);
+  assert(F.dropItem(s,'hoe',1).ok);
+  assert(!F.dropItem(s,'hoe',1).ok);
+  assert(!F.bagLayout(s).some(x=>x.id==='hoe'));
+  assert(F.save(s).ok);const loaded=F.loadSlot('auto');
+  assert(!loaded.inventory.hoe);assert.equal(loaded.groundItems.length,2);
+  const [carrot,hoe]=loaded.groundItems;
+  loaded.mapId='woods';assert(!F.pickUpItem(loaded,hoe).ok);
+  loaded.mapId=s.mapId;
+  loaded.player.x=hoe.x+3*T;assert(!F.pickUpItem(loaded,hoe).ok);
+  loaded.player.x=s.player.x;assert(F.pickUpItem(loaded,hoe).ok);
+  assert(!F.pickUpItem(loaded,hoe).ok);
+  assert(F.bagLayout(loaded).slice(0,9).some(x=>x.id==='hoe'));
+  assert(F.pickUpItem(loaded,carrot).ok);
+  assert.deepEqual(v.dist(loaded,'bag','carrot'),{1:2,2:4,6:97});
+  assert.equal(loaded.groundItems.length,0);
+  const legacy=JSON.parse(JSON.stringify(loaded));delete legacy.groundItems;
+  assert.deepEqual(F.saveSnapshot(legacy).groundItems,[]);
+}
+{
+  const s=fresh(7);
+  s.inventory={turnip:9};assert(F.dropItem(s,'turnip',9).ok);
+  const item=s.groundItems[0];
+  s.inventory.turnip=F.bagCapacity(s)*99;
+  assert(!F.pickUpItem(s,item).ok);assert.equal(item.qty,9);
+  s.inventory.turnip-=3;
+  assert(F.pickUpItem(s,item).ok);assert.equal(item.qty,6);
+  assert.equal(s.inventory.turnip,F.bagCapacity(s)*99);
+  s.inventory.turnip=0;assert(F.pickUpItem(s,item).ok);assert.equal(s.inventory.turnip,6);
+}
+{
+  const s=fresh(7);s.flags.trailReported=true;s.flags.boxStage=1;s.inventory.box_seed=1;
+  assert(F.dropItem(s,'box_seed',1).ok);
+  F.sleep(s);const snap=F.saveSnapshot(s);
+  assert(!snap.inventory.box_seed&&!snap.storage.box_seed);assert.equal(snap.groundItems.length,1);
+  const oldMap=s.mapId;
+  s.mapId='maze';s.content.combat.maze.floor=1;
+  assert(F.dropItem(s,'bread',1).ok);const bread=s.groundItems.at(-1);
+  s.content.combat.maze.floor=2;assert(!F.sameGround(s,bread));assert(!F.pickUpItem(s,bread).ok);
+  s.content.combat.maze.floor=1;assert(F.pickUpItem(s,bread).ok);
+  s.mapId=oldMap;assert(F.sameGround(s,s.groundItems[0]));
+}

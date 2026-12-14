@@ -60,8 +60,20 @@ async function start(browser, touch = false) {
     await page.locator(visible('shipping')).waitFor();
   };
   const estate = async which => {
-    await page.keyboard.press('Escape');
-    await act('[data-open="estate"]');
+    // The contribution screen is reached through Tanaka, not the pause menu.
+    // Meet him in the garden so both the cart and the bed are available.
+    await page.evaluate(() => {
+      const s = GardenScene.state(), t = FarmModel.TILE;
+      Object.assign(s.player, {x:19.35*t, y:21.35*t, face:'up'});
+      GardenScene.npcs().push({type:'npc', id:'tanaka', name:'타나카',
+        x:s.player.x, y:s.player.y-20, face:'down', walkTime:0, moving:false});
+    });
+    await page.keyboard.press('x');
+    await page.locator('#dialogue:not(.hidden)').waitFor();
+    const contribution = page.locator('#dialogueChoices button').filter({hasText:'저택 기여'});
+    for (let i=0; i<8 && !(await contribution.isVisible()); i++) await page.keyboard.press('x');
+    await contribution.click();
+    await page.locator(visible('contribution')).waitFor();
     await act('[data-estate="' + which + '"]');
   };
   const state = () => page.evaluate(() => {

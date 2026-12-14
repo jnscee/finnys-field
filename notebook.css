@@ -925,7 +925,7 @@ html.web-fullscreen #hud.ac .ac-dock,html.web-fullscreen #hud.ac .ac-phone,html.
 /* 글씨는 기록을 읽을 때만 불러온다. 조작 버튼과 수치 표시는 수첩의 기본체를 유지한다. */
 @font-face {
   font-family:"Griun BaengE";font-weight:400;font-display:swap;
-  src:local("Griun BaengE"),url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2609271756@griun-baenge-rg/griun-baenge-rg/Griun_BaengE-Rg.woff2") format("woff2");
+  src:local("Griun BaengE"),url("assets/Griun_BaengE-Rg.woff2") format("woff2");
 }
 /* 한국저작권위원회, KCC손기정체 (CC BY) · 공유마당
    https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13305046&menuNo=200023 */
@@ -945,6 +945,7 @@ html.web-fullscreen #hud.ac .ac-dock,html.web-fullscreen #hud.ac .ac-phone,html.
   gap:2px;min-width:0;grid-template-columns:minmax(0,1fr);
 }
 #modal[data-view="journal"] #modalContent .j-timeline li::before {top:9px}
+#modal[data-view="journal"] #modalContent .j-timeline article+article {margin-top:14px}
 #modal[data-view="journal"] #modalContent .j-timeline :is(time,h3,p,.note-signature) {
   font-family:var(--hand);font-weight:400;letter-spacing:0;overflow-wrap:anywhere;word-break:keep-all;
 }
@@ -1011,3 +1012,16 @@ html.web-fullscreen #hud.ac .ac-dock,html.web-fullscreen #hud.ac .ac-phone,html.
   #modal[data-view="bag"] .pocket-rack .quick-row {order:-1;margin:3px 2px 0}
   #modal[data-view="bag"] .pocket-rack>div:first-child {margin:0}
 }
+
+/* 가방을 벗어난 한 묶음. 좁은 창에서는 가방 위에도 놓을 자리를 남긴다. */
+#groundDropHint{position:absolute;z-index:12;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);padding:10px 22px;border-radius:24px;background:#fff9e8;border:2px dashed #916637;color:#684021;font:400 16px/1.2 var(--round);white-space:nowrap;box-shadow:0 3px 8px #36291445}
+#groundDropHint.ready{color:white;border-color:#fce0a1;background:#357254}
+#hud .ground-item{position:absolute;transform:translate(-50%,-95%);width:44px;height:52px;display:grid;place-items:center;padding:0;min-height:0;background:none;border:0;box-shadow:none;cursor:pointer;touch-action:manipulation;overflow:visible}
+#hud .ground-item::before{content:"";position:absolute;bottom:0;width:28px;height:9px;border-radius:50%;background:#34231552;filter:blur(1px)}
+.ground-item .floating-piece{position:relative;display:grid;place-items:center;width:35px;height:35px;animation:groundBob 1.7s ease-in-out infinite;filter:drop-shadow(0 1px 1px #fff6bb) drop-shadow(0 2px 2px #30230aa6);pointer-events:none}
+#hud .ground-item :is(.item-art,.seed-packet,svg,img,.prime-wrap){width:35px;height:35px;image-rendering:pixelated}
+#hud .ground-item .prime-star .item-art{width:14px;height:14px}
+.ground-count{position:absolute;bottom:-1px;right:-5px;color:#fff;font:600 14px/1 var(--round);-webkit-text-stroke:3px #4e3219;paint-order:stroke fill}
+#hud .ground-item:hover .floating-piece{filter:drop-shadow(0 0 4px #ffe974) drop-shadow(0 0 2px white)}
+@keyframes groundBob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.ground-item .floating-piece{animation:none;transform:translateY(-6px)}}

@@ -1002,7 +1002,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     return {
       version: SAVE_VERSION, hallLayoutVersion: HALL_LAYOUT_VERSION, saveSlotId: null, day: 1, minutes: 390, weather: 'sunny', mapId: 'garden',
       player: { x: 13.5 * TILE, y: 10.5 * TILE, face: 'down', hp: 120, maxHp: 120, rp: 100, maxRp: 100, level: 1, xp: 0, attack: 25 },
-      gold: 180, starterToolsIssued:true, inventory: { ...STARTER_TOOLS, turnip_seed: 12, carrot_seed: 3, herb_seed: 2, bread: 3 }, storage: {},
+      gold: 180, starterToolsIssued:true, groundItems:[], inventory: { ...STARTER_TOOLS, turnip_seed: 12, carrot_seed: 3, herb_seed: 2, bread: 3 }, storage: {},
       hotbarOrder: defaultHotbarOrder(), quickSlots: ['carrot_seed','herb_seed',null,null], slotOverrides: ['hoe','water',null,'hand',null], activeSlot: 0, selectedSeed: 'turnip_seed', selectedFood: 'bread',
       greenhousePlots: [], landPlots: [], plots: [...makePlots(...GARDEN_BEDS.starter), ...makePlots(...GARDEN_BEDS.flowers, 'flowers')], orchard: makeOrchard(),
       skills: { farming: 1, combat: 1, foraging: 1, cooking: 1 }, skillXP: { farming: 0, combat: 0, foraging: 0, cooking: 0 },
@@ -1020,6 +1020,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.inventory = itemCounts(s.inventory);
     s.storage = itemCounts(s.storage);
     s.shipping = itemCounts(s.shipping);
+    s.groundItems = Array.isArray(s.groundItems) ? s.groundItems.filter(validGroundItem) : [];
     if (!['left','right','up','down'].includes(s.player.face)) s.player.face = 'down';
     for (const key of ['level','xp','attack']) {
       const n = s.player[key];
@@ -1083,6 +1084,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     // 구버전에서 상자 씨앗만 사라진 경우에 한해 시험 재배를 다시 시작할 수 있게 한다.
     if (s.flags.trailReported && s.flags.boxStage === 1 &&
         !s.inventory.box_seed && !s.storage.box_seed && !s.inventory.box_sample && !s.storage.box_sample &&
+        !s.groundItems.some(d=>d.id==='box_seed'||d.id==='box_sample') &&
         !allPlots(s).some(p => p.boxTrial && p.crop === 'white_strawberry')) {
       receiveItems(s, { box_seed: 1 });
     }
@@ -1159,6 +1161,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     for (const key of ['flags','quests','skills','skillXP','relationships','stats','upgrades','content','tutorial']) {
       if (s[key] != null && !record(s[key])) return false;
     }
+    if (s.groundItems != null && (!Array.isArray(s.groundItems) || !s.groundItems.every(validGroundItem))) return false;
     if (s.journal != null && (!Array.isArray(s.journal) || !s.journal.every(j => record(j) && Number.isFinite(j.day) && typeof j.title === 'string' && typeof j.text === 'string'))) return false;
     for (const key of ['plots','greenhousePlots','landPlots']) {
       const plots = s[key];
@@ -1388,7 +1391,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   function restoreStarterTools(s) {
     const old=s.toolDrop;
     const ids=Object.keys(STARTER_TOOLS);
-    const pending=ids.filter(id=>!s.inventory[id]&&!s.storage[id]&&
+    const pending=ids.filter(id=>!s.inventory[id]&&!s.storage[id]&&!s.groundItems.some(d=>d.id===id)&&
       (!s.starterToolsIssued || (Array.isArray(old?.items)&&old.items.includes(id))));
     delete s.toolDrop;
     if (!s.starterToolsIssued) {
@@ -1500,6 +1503,67 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     if (!s.inventory[id]) delete s.inventory[id];
     cleanHotbar(s);
     return true;
+  }
+  // 한 칸을 비우면 해당 묶음만 현재 맵과 층에 남긴다. 줍기는 신규 획득으로 집계하지 않는다.
+  function validGroundItem(d) {
+    if (!record(d) || !validItem(d.id) || typeof d.map!=='string' || !Object.hasOwn(MAPS,d.map)) return false;
+    const m=MAPS[d.map];
+    if (!Number.isInteger(d.qty) || d.qty<1 || d.qty>stackSize(d.id) ||
+        !Number.isFinite(d.x) || d.x<0 || d.x>=m.w*TILE || !Number.isFinite(d.y) || d.y<0 || d.y>=m.h*TILE ||
+        (d.map==='maze' ? !Number.isSafeInteger(d.floor)||d.floor<1 : d.floor!==0)) return false;
+    if (d.levels!=null && (!record(d.levels) || !Object.entries(d.levels).every(([k,n])=>
+        /^(?:[1-9]|10)$/.test(k)&&Number.isInteger(n)&&n>0) || Object.values(d.levels).reduce((a,b)=>a+b,0)!==d.qty)) return false;
+    return true;
+  }
+  function groundFloor(s) {
+    return s.mapId==='maze' ? s.content?.combat?.maze?.floor || MAPS.maze.mazeFloor : 0;
+  }
+  function sameGround(s,d) {
+    return d.map===s.mapId && d.floor===groundFloor(s);
+  }
+  function groundDistance(s,d) {
+    return sameGround(s,d) ? Math.hypot(d.x-s.player.x,d.y-s.player.y) : Infinity;
+  }
+  const PICKUP_RANGE=TILE*1.65;
+  function nearestGroundItem(s) {
+    let best=null,range=PICKUP_RANGE;
+    for (const d of s.groundItems||[]) {
+      const distance=groundDistance(s,d);
+      if (distance<=range && roomFor(s,d.id)>0) { best=d;range=distance; }
+    }
+    return best;
+  }
+  function dropItem(s,id,qty) {
+    if (!validItem(id) || !Number.isSafeInteger(qty) || qty<1 || qty>stackSize(id) || !(s.inventory[id]>=qty))
+      return result(false,'가방을 다시 확인해 주세요.');
+    const list=s.groundItems??=[];
+    if (list.length>=20000) return result(false,'먼저 바닥에 놓은 물건을 주워 주세요.');
+    const p=s.player, d={map:s.mapId,floor:groundFloor(s),x:p.x,y:p.y,id,qty};
+    // 벽이나 화단은 피하고, 가까운 곳에 빈자리가 없으면 발밑에 둔다.
+    const nearby=list.filter(o=>groundDistance(s,o)<TILE*2.5);
+    for (const [dx,dy] of [[.74,.64],[-.74,.64],[0,1.32],[1.08,-.2],[-1.08,-.2],[1.35,.85],[-1.35,.85],[.83,-1],[-.83,-1],[0,-1.3]]) {
+      const x=p.x+TILE*dx,y=p.y+TILE*dy;
+      if (canStand(d.map,x,y) && canStand(d.map,(x+p.x)/2,(y+p.y)/2) &&
+          !nearby.some(o=>Math.hypot(o.x-x,o.y-y)<TILE*.62)) { d.x=x;d.y=y;break; }
+    }
+    if(!validGroundItem(d))return result(false,'여기에는 내려놓을 수 없습니다.');
+    window.GardenVariety?.moveGroundLevels(s,d,qty,false);
+    removeItem(s,id,qty);
+    list.push(d);
+    return result(true,`${ITEMS[id].name} ×${qty} 내려놓음`);
+  }
+  function pickUpItem(s,d) {
+    const index=s.groundItems?.indexOf(d)??-1;
+    if (index<0 || groundDistance(s,d)>PICKUP_RANGE) return result(false,'물건 가까이로 가세요.');
+    const id=d.id, n=Math.min(d.qty,roomFor(s,id));
+    if (!n) return bagFull();
+    window.GardenVariety?.moveGroundLevels(s,d,n,true);
+    const prev=num(s.inventory[id]);
+    s.inventory[id]=prev+n;
+    if (!prev) autoQuick(s,id);
+    d.qty-=n;
+    if (!d.qty) s.groundItems.splice(index,1);
+    return result(true,`${ITEMS[id].name} ×${n}${d.qty?' · 바닥에 '+d.qty+'개 남음':''}`);
   }
   // Rewards must not prevent quest completion. The caller saves only once
   // after applying all the quest/combat state changes, including this grant.
@@ -1684,7 +1748,8 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     for (const p of plots) {
       if (p.crop && plotWet(s, p) && cropInSeason(s, p.crop, p)) { const c = CROPS[p.crop]; if (p.growth < c.days) { p.growth++; grew++; } if (p.growth >= c.days) ready++; }
     }
-    for (const [id, count] of Object.entries(s.shipping)) income += shippingPrice(s,id) * count;
+    const shipped = { ...s.shipping };
+    for (const [id, count] of Object.entries(shipped)) income += shippingPrice(s,id) * count;
     { let xp = 0; for (const [id, count] of Object.entries(s.shipping)) if (ITEMS[id]?.type === 'crop') xp += count; if (xp) gainSkill(s, 'farming', Math.min(60, xp)); }   // 출하한 작물만큼 농사 경험
     s.gold += income; s.stats.earned += income; s.shipping = {};
     const tastingReport=serveTasting(s);
@@ -1700,7 +1765,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
     s.player.x = 13.5 * TILE; s.player.y = 10.5 * TILE; s.player.face = 'down'; s.mapId = 'garden';
     s.talkedToday = {}; s.giftsToday = {}; for (const k of Object.keys(s.gathered || {})) if (!(s.day - (+s.gathered[k] || 0) < 3)) delete s.gathered[k]; s.defeated = {}; s.stats.daysPlayed++;
     save(s);
-    return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${coinJosa(income,'을','를')} 받았습니다.` : ''}`, { tastingReport, income, grew, irrigated, ready, day: s.day, weather: s.weather });
+    return result(true, `${getSeason(s).name} ${getSeason(s).day}일 아침입니다.${s.weather === 'rain' ? ' 비가 밭에 물을 주고 있어요.' : ' 맑은 날입니다.'}${irrigated?` 저장통으로 ${irrigated}칸에 물을 줬습니다.`:''}${ready ? ` 수확할 작물이 ${ready}칸 있습니다.` : ''}${income ? ` 출하 수익 ${coinJosa(income,'을','를')} 받았습니다.` : ''}`, { tastingReport, shipped, income, grew, irrigated, ready, day: s.day, weather: s.weather });
   }
   // 물뿌리개: 한 번 채우면 몇 칸까지 줄 수 있다. 비면 연못·물받이·세면대에서 다시 긷는다. 개량하면 용량이 는다.
   const WATER_SOURCES = ['pond', 'birdbath', 'basin'];
@@ -2090,7 +2155,7 @@ window.coinJosa = (n, withFinal, without) => window.coin(n) + without;
   MAPS.garden.npcAvoid=[{x:0,y:7.6,w:18.4,h:2.9},{x:21.6,y:7.6,w:24,h:2.9}];   // 저택 벽 앞 화분 뒤쪽 띠(뒷문 앞 18.4~21.6은 통로)
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
-  window.FarmModel = { STARTER_TOOLS, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
+  window.FarmModel = { STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, inventoryText };

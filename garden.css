@@ -560,11 +560,14 @@ button.em-person:hover{background:#efe4c5}
 /* The world canvas and its UI use the same logical viewport on large displays. */
 #game>:is(#startScreen,#hud,#modal,#dialogue,#areaBanner,#toastStack){zoom:var(--display-scale,1)}
 /* 맡은 부탁은 의뢰 설명을 접어도 늘 보인다(오른쪽 의뢰 칸 아래 작은 목록) */
-#questExtra.quest-extra{gap:6px;margin:8px 2px 2px;padding-top:8px}
-#questExtra.quest-extra div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;line-height:1.35}
-#questExtra.quest-extra b{font-weight:400;color:#4a3b28;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-#questExtra.quest-extra span{flex:none;font-size:12.5px;color:#6b5a42}
+#questExtra.quest-extra{grid-template-columns:minmax(0,1fr);gap:6px;margin:8px 0 2px;padding-top:8px;min-width:0}
+#questExtra.quest-extra div{display:flex;flex-wrap:wrap;min-width:0;align-items:baseline;justify-content:space-between;gap:2px 6px;font-size:13px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+#questExtra.quest-extra b{font-weight:400;color:#4a3b28;min-width:0;white-space:normal}
+#questExtra.quest-extra span{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;max-width:100%;font-size:12.5px;color:#6b5a42}
+#questExtra.quest-extra i{font-style:normal}
 #questExtra.quest-extra span.ok{color:#2f8a3a}
+#questDetails{min-width:0;overflow-wrap:anywhere}
+#hud .quest-panel{max-height:var(--quest-room,45vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d2c299 transparent;pointer-events:auto;touch-action:pan-y}
 /* 옥토패스 트래블러처럼: 빛·그림자 효과가 켜져 있으면 채도를 낮추고 대비와 따뜻한 빛을 조금 더한다 */
 body.fx-light #world{filter:saturate(.9) contrast(.96) brightness(1.04) sepia(.01)}
 body.fx-light.winter-out #world{filter:saturate(.52) brightness(1.04) contrast(1.02)}
