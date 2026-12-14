@@ -225,7 +225,7 @@
     }
     state.musicSeed=legacyMusicSeed;
   }
-  // 계절 첫날부터 오늘까지의 추첨을 재현한다. 전날 곡은 후보에서 제외한다.
+  // 저장된 난수값으로 계절별 재생 순서를 복원한다. 축제 전용 음악은 순서에서 뺀다.
   let musicDay;
   function seasonalMusic(state){
     const {day,musicSeed}=state;
@@ -236,9 +236,18 @@
       n=(Math.imul(n,1664525)+1013904223)>>>0;
       return Math.floor(n/4294967296*count);
     };
-    let index=pick(tracks.length);
-    for(let d=1;d<season.day;d++)index=(index+1+pick(tracks.length-1))%tracks.length;
-    musicDay={day,seed:musicSeed,file:tracks[index]};
+    const festivals=window.GardenContent?.FESTIVALS || [];
+    const priorFestivals=festivals.filter(f=>f.season===season.index && f.day<season.day).length;
+    const turns=season.day-priorFestivals;
+    let previous, remaining=[];
+    for(let d=0;d<turns;d++){
+      if(!remaining.length)remaining=tracks.slice();
+      // 새 묶음의 첫 곡으로 직전 곡을 뽑지 않되, 나머지 순서에는 포함한다.
+      const skip=remaining.length>1 ? remaining.indexOf(previous) : -1;
+      const i=pick(remaining.length-(skip>=0?1:0));
+      previous=remaining.splice(skip>=0 && i>=skip ? i+1 : i,1)[0];
+    }
+    musicDay={day,seed:musicSeed,file:previous};
     return musicDay.file;
   }
   const characterMusic = {

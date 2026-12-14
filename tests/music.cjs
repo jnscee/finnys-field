@@ -201,3 +201,40 @@ test('Reconnect preserves a muted player preference',()=>{
   ctx.dispatchEvent(new Event('online'));
   assert.equal(tracks.length,0);
 });
+
+test('garden shuffles each full set, skips festivals and restores any date from the save seed',()=>{
+  const {ctx}=game(), reload=game().ctx;
+  for(const c of [ctx,reload]){
+    c.F.getSeason=({day})=>({index:Math.floor((day-1)/28)%4,day:(day-1)%28+1});
+    const FESTIVALS=[0,1,2,3].map(season=>({season,day:9}));
+    c.GardenContent={FESTIVALS,festivalToday:s=>c.F.getSeason(s).day===9};
+  }
+  const firstSets=new Set();
+  for(const musicSeed of [0,42,123456789,0xffffffff]){
+    for(let season=0;season<8;season++){
+      const size=season%4===3?2:3, songs=[];
+      for(let d=1;d<=28;d++){
+        const day=season*28+d;
+        ctx.S={day,musicSeed};
+        const url=ctx.musicPath();
+        if(d===9){assert.match(url,/Shining Castle/);continue;}
+        assert.match(url,/^piano\//);
+        assert.notEqual(url,songs.at(-1));
+        assert.equal(ctx.musicPath(),url);
+        songs.push(url);
+      }
+      for(let i=0;i<songs.length;i+=size){
+        const group=songs.slice(i,i+size);
+        assert.equal(new Set(group).size,group.length);
+      }
+      assert.equal(new Set(songs).size,size);
+      if(!season)firstSets.add(songs.slice(0,3).join('|'));
+      for(let d=28;d>=1;d--){
+        if(d===9)continue;
+        reload.S={day:season*28+d,musicSeed};
+        assert.equal(reload.musicPath(),songs[d-1-(d>9?1:0)]);
+      }
+    }
+  }
+  assert.ok(firstSets.size>1);
+});
