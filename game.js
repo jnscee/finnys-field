@@ -2605,7 +2605,8 @@
     if(!r)return;
     defeatPending=false;showArea();
     // 잘 때마다 저장: 자동 저장에 더해, 고른 저장 슬롯이 있으면 그 슬롯에도 덮어쓴다.
-    {F.save(S);if(S.saveSlotId){const w=F.saveSlot(S,S.saveSlotId);if(w?.ok!==false){saved?.();showSavedStatus?.(`슬롯 ${S.saveSlotId} 저장 완료`);}else toast(w.text||'저장하지 못했습니다.','error');}}
+    {showSavedStatus('저장하고 있습니다…');F.save(S);const w=S.saveSlotId?F.saveSlot(S,S.saveSlotId):{ok:true};
+      if(w?.ok!==false){saved();setTimeout(()=>showSavedStatus(S.saveSlotId?`슬롯 ${S.saveSlotId}에 저장했습니다`:'저장했습니다'),700);}else toast(w.text||'저장하지 못했습니다.','error');}
     const morning=()=>openMorning(r,forced);
     if(!teach('morning',morning))morning();
   }
@@ -3186,6 +3187,7 @@
   // 시간이 지나 새로 나타나야 하는 적(예: 밤 8시 이후 뒤뜰 습격)은 맵에 들어올 때만이 아니라 그 자리에 있어도 나타난다.
   setInterval(()=>{try{
     if(!started||!S||transition||dialogue||modalType||cutscene)return;
+    if(S.mapId!=='garden'&&S.flags.raidCall!==S.day&&window.GardenContent?.raidTonight?.(S)){S.flags.raidCall=S.day;sfx('error');systemNotice?.('습격!','뒤뜰 남쪽 담장','담장 쪽에 인기척이 있습니다 · 뒤뜰로 가서 막아 내세요!');}
     const extra=window.GardenContent?.extraSpawns?.(S,S.mapId)||[];
     const fresh=extra.filter(e=>e.defender&&!S.defeated[`${S.mapId}:${e.id}`]&&!enemies.some(x=>x.id===e.id));
     if(!fresh.length)return;

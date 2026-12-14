@@ -331,7 +331,8 @@
       depth:'<path d="M3 5h6v5h6v5h6v5H3zM15 3l6 6m0-5v5h-5"/>',
       boss:'<path d="m2 6 5 5 5-8 5 8 5-5-3 11H5zM6 21h12"/>'
     };
-    const cards=list.map((m,i)=>{
+    // 기한이 지난 습격 방어(그날 밤을 넘긴 것)는 목록에서 뺀다. 버튼 번호는 원래 순서를 그대로 쓴다.
+    const cards=list.map((m,i)=>expired(s,m)&&!m.claimed?'':(()=>{
       const goal=m.kind==='boss'?1:m.n, late=expired(s,m);
       const n=m.done||m.claimed?goal:m.accepted?Math.min(goal,num(m.got)):m.kind==='depth'?Math.min(best,goal):0;
       const state=m.claimed?'보고 완료':late?'기한 만료':m.done?'보고 가능':m.accepted?'진행 중':'수주 가능';
@@ -348,14 +349,16 @@
         <div class="job-pay"><small>보수</small><strong>${coin(m.pay)}</strong>${items}</div>
         ${action?`<button class="fp-btn" data-content="missions:${action}:${i}">${action==='accept'?'수주하기':'보고하기'}</button>`:`<footer>${m.accepted&&!late&&!m.claimed?'진행 중':state}</footer>`}
       </article>`;
-    }).join('');
+    })()).join('');
     return `<div class="fp fp-duty">
       <div class="duty-top"><div class="duty-seal" aria-hidden="true"></div><div><small>${date.year}년 ${date.name} ${first}일 ~ ${first+6}일</small><h3>여왕의 번견 · 주간 의뢰</h3></div>
-        <div class="duty-summary"><span>보고 완료<b>${list.filter(m=>m.claimed).length} / ${list.length}</b></span>
+        <div class="duty-summary"><span>보고 완료<b>${list.filter(m=>m.claimed).length} / ${list.filter(m=>m.claimed||!expired(s,m)).length}</b></span>
         ${s.flags.mazeOpen?`<span>미궁 최고<b>${best}층</b></span><span>지름길<b>${gateFloor(best)}층</b></span>`:''}</div></div>
       <div class="duty-list">${cards}</div>
     </div>`;
   }
+  // 오늘 밤 습격을 막기로 했는데 8시에 뒤뜰 밖에 있으면 한 번 알려 준다.
+  G.raidTonight = s => missionsOpen(s) && s.minutes >= 1200 && missions(s).some(x => x.kind === 'defend' && tracked(s, x) && !x.done && x.day === s.day);
   const basePanel = G.panel;
   G.panel = (s, id, icon) => { if (id !== 'missions') return basePanel?.(s, id, icon); if (missionsOpen(s)) { missions(s); st(s).missions.seen = st(s).missions.week; } return { title: '여왕의 번견 · 의뢰', html: missionPanel(s,icon) }; };
   // 오른쪽에는 수주 후 보고를 마치기 전인 의뢰만 표시한다.

@@ -292,7 +292,7 @@
     const e = activeAt(s, s.minutes).find(x => lineIndex(x, s.minutes) >= 0 && !st(s).heard[`${s.day}:${x.k}:${x.id}`] && near(s, x, 3.5));
     if (e) play(s, e);
   }
-  if (typeof document !== 'undefined' && document.body && typeof setInterval === 'function') setInterval(() => { try { approach(); } catch (_) {} }, 300);
+  // 다가가면 저절로 재생하던 방식은 없앴다: 머리 위 「…」 말풍선을 보고 그 사람에게 말을 걸면 본다.
   // game.js talkNPC도 먼저 묻는다: 이 사람이 이벤트 중이면 그 이벤트를 보여 주고 true.
   function talk(npc) { const s = window.GardenScene?.state?.(), e = pending(s, npc); return e ? play(s, e) : false; }
 
