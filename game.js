@@ -1710,7 +1710,7 @@
   function weaponStrip(){
     const G=window.GardenContent,own=(G?.WEAPONS||[]).filter(w=>G.ensure(S).weapons?.[w[0]]);if(!own.length)return '';
     const cur=G.weaponId(S);
-    return `<div class="weapon-strip"><h4>무기 <small>${assigned('hand')[0]?`${assigned('hand')[0]}번 칸으로 공격`:'J로 공격'}</small></h4><div>${own.map(w=>`<button class="weapon-chip ${cur===w[0]?'on':''}" data-wequip="${cur===w[0]?'none':w[0]}" title="${esc(w[6]||'')}">${artIcon(w[0])}<span><b>${esc(w[1])}</b><small>공격력 +${w[2]}</small></span><em>${cur===w[0]?'들고 있음':'손에 들기'}</em></button>`).join('')}</div></div>`;
+    return `<div class="weapon-strip"><h4>무기 <small>${assigned('hand')[0]?`${assigned('hand')[0]}번 칸으로 공격`:'J로 공격 · 빈 칸을 고르면 손에 듭니다'}</small></h4><div>${own.map(w=>`<button class="weapon-chip ${cur===w[0]?'on':''}" data-wequip="${cur===w[0]?'none':w[0]}" title="${esc(w[6]||'')}">${artIcon(w[0])}<span><b>${esc(w[1])}</b><small>공격력 +${w[2]}</small></span><em>${cur===w[0]?'들고 있음':'손에 들기'}</em></button>`).join('')}</div></div>`;
   }
   function selectGloves(){
     const index=hotOrder().find(i=>F.hotbarItem(S,i)==='hand');
@@ -3610,7 +3610,9 @@
   }
   const HELD_TOOLS=new Set(['fishing_rod','milk_pail','shears','animal_brush','animal_medicine']);
   function heldId(){
-    const info=slotInfo(selectedSlot);if(info.empty)return null;
+    const info=slotInfo(selectedSlot);
+    // 목장갑을 보관함에 맡겨 단축칸에 없으면, 빈 칸을 골랐을 때 든 무기를 손에 쥐고 다닌다(J로 공격하는 무기가 안 보이지 않게).
+    if(info.empty)return assigned('hand').length?null:window.GardenContent?.weaponId?.(S)||null;
     if(info.item==='hand')return window.GardenContent?.weaponId?.(S)||null;
     if(info.item==='hoe'||info.item==='water')return info.item;
     if(info.item)return HELD_TOOLS.has(info.item)?info.item:F.ITEMS[info.item]?.type==='seed'?'seed':null;
