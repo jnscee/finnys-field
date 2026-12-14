@@ -651,11 +651,16 @@ body[data-ciel-outfit="winter_cape"] .portrait.ciel{background-image:url("assets
 .wb-list b.ok{color:#2f7a4a}.wb-list b.no{color:#c0573f}
 .animal-hearts{margin-left:8px;color:#e2596e;font-size:15px;letter-spacing:1px;vertical-align:middle}.animal-hearts i{font-style:normal;color:#e6d8bc}
 /* 바람: 나뭇잎이 비스듬히 날린다 · 안개: 하얀 막이 천천히 흐른다 */
-#skyfx.wind{display:block;background-image:radial-gradient(ellipse 9px 4px,#c9a14a 60%,transparent 72%),radial-gradient(ellipse 8px 3.5px,#8fb35a 60%,transparent 72%),radial-gradient(ellipse 7px 3px,#e0a04a 60%,transparent 72%),linear-gradient(170deg,transparent 48%,#ffffff2a 49%,#ffffff2a 50%,transparent 51%);background-size:190px 160px,250px 205px,310px 250px,420px 120px;animation:windblow 2.6s linear infinite}
-@keyframes windblow{to{background-position:-190px 80px,-250px 102px,-310px 125px,-420px 0}}
+#skyfx.wind{display:block;overflow:hidden}
+#skyfx.wind .wl{position:absolute;right:-6%;width:0;height:0;animation:windfly var(--d) linear var(--delay) infinite;will-change:transform}
+#skyfx.wind .wl i{display:block;width:13px;height:8px;margin:-4px 0 0 -6px;background:var(--c);border-radius:85% 8% 85% 8%;box-shadow:inset -2px -1px 0 #0000001f,0 0 0 1px #3a241840;transform-origin:30% 60%;scale:var(--s);animation:leaftumble var(--w) ease-in-out var(--delay) infinite alternate}
+@keyframes windfly{from{transform:translate3d(0,0,0)}to{transform:translate3d(-118vw,var(--drop),0)}}
+@keyframes leaftumble{0%{transform:translateY(-14px) rotate(-35deg) rotateX(0)}50%{transform:translateY(6px) rotate(40deg) rotateX(65deg)}100%{transform:translateY(18px) rotate(150deg) rotateX(10deg)}}
+#skyfx.wind .wg{position:absolute;right:-20%;width:var(--len);height:16px;border-top:2px solid #ffffff66;border-radius:50%/100% 100% 0 0;opacity:0;animation:gustfly var(--d) cubic-bezier(.3,.1,.5,1) var(--delay) infinite}
+@keyframes gustfly{0%{transform:translate3d(0,0,0) scaleX(.5);opacity:0}18%{opacity:.55}60%{opacity:.35}100%{transform:translate3d(-135vw,3vh,0) scaleX(1.25);opacity:0}}
 #skyfx.fog{display:block;background:linear-gradient(90deg,#f4f1ea00,#f4f1ea66 30%,#f4f1ea33 55%,#f4f1ea70 80%,#f4f1ea00) 0 0/200% 100%,#eef0ee40;animation:fogdrift 26s linear infinite}
 @keyframes fogdrift{to{background-position:-200% 0,0 0}}
-@media (prefers-reduced-motion:reduce){#skyfx.wind,#skyfx.fog{animation:none}}
+@media (prefers-reduced-motion:reduce){#skyfx.fog{animation:none}#skyfx.wind :is(.wl,.wl i,.wg){animation:none}#skyfx.wind .wg{display:none}}
 .book-bar{height:8px;border-radius:99px;background:#efe3c4;margin:4px 0 6px;overflow:hidden}.book-bar i{display:block;height:100%;background:#3dba9d;border-radius:99px}
 .book-set{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#8a7a5a;margin-bottom:8px}.book-set.ready{color:#2f7a4a;font-weight:700}.book-set.done{color:#3dba9d}
 

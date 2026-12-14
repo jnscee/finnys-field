@@ -242,10 +242,19 @@
   };
   F.hooks.sky = (day, s) => s && day === s.day ? (ensure(s).sky || (s.weather === 'rain' ? 'rain' : 'clear')) : skyFor(day);
   let skyEl = null, skyClass = '';
+  // 바람 부는 날: 잎(봄은 꽃잎)이 하나씩 다른 높이·빠르기로 흔들리며 날아가고, 가끔 바람결이 스친다. 움직임은 CSS 애니메이션(content.css).
+  function windHTML(season) {
+    const tones = [['#f6b7c8', '#fbd5de', '#9fc56b'], ['#8fbf5f', '#6fa64d', '#b5d17a'], ['#d98a3a', '#c9a14a', '#b5562f'], ['#b9a98a', '#d8ccb3', '#9c8f76']][season] || ['#8fbf5f'];
+    const r = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
+    let h = '';
+    for (let i = 0; i < 16; i++) h += `<span class="wl" style="top:${r(-8, 92)}%;--d:${r(5.5, 10)}s;--w:${r(1.2, 2.6)}s;--delay:-${r(0, 10)}s;--drop:${r(8, 30)}vh;--s:${r(.7, 1.35)};--c:${tones[i % tones.length]}"><i></i></span>`;
+    for (let i = 0; i < 5; i++) h += `<span class="wg" style="top:${r(8, 88)}%;--d:${r(3.2, 5.5)}s;--delay:-${r(0, 9)}s;--len:${r(110, 220)}px"></span>`;
+    return h;
+  }
   function skyOverlay(s, map) {
     if (!skyEl) { const world = document.getElementById('world'); if (!world?.parentNode) return; skyEl = document.createElement('div'); skyEl.id = 'skyfx'; world.parentNode.insertBefore(skyEl, world.nextSibling); }
     const sky = ensure(s).sky, cls = map.interior ? '' : ['snow', 'storm', 'wind', 'fog'].includes(sky) ? sky : '';
-    if (cls !== skyClass) { skyClass = cls; skyEl.className = cls; }
+    if (cls !== skyClass) { skyClass = cls; skyEl.className = cls; skyEl.innerHTML = cls === 'wind' ? windHTML(F.getSeason(s).index) : ''; }
     // 겨울 바깥: 화면 전체를 서리 낀 색으로(7단계 화면 검증에서 겨울이 봄과 똑같이 보이던 문제). 실내는 그대로.
     const winter = !map.interior && F.getSeason(s).index === 3;
     if (document.body.classList.contains('winter-out') !== winter) document.body.classList.toggle('winter-out', winter);
