@@ -354,7 +354,9 @@
       const gain=affinity.award(s,id,affinity.favor);
       s.gold+=q.reward;
       d.lastFavorGain=gain;
-      d.last=q.index;d.index=null;d.paid=s.day;d.count=num(d.count)+1;if(q.tutorial)d.tutDone=s.day;else d.paidSlot=favorTurn(id,s.day,a.favors.length)?.slot;
+      d.last=q.index;d.index=null;d.paid=s.day;d.count=num(d.count)+1;
+      {const c=s.content||(s.content={}),log=Array.isArray(c.favorLog)?c.favorLog:(c.favorLog=[]);log.unshift({day:s.day,id,title:q.title,gold:q.reward});log.length=Math.min(log.length,80);}   /* 완료한 의뢰 목록에 사람별로 남긴다 */
+      if(q.tutorial)d.tutDone=s.day;else d.paidSlot=favorTurn(id,s.day,a.favors.length)?.slot;
       return finish(`부탁 완료 · ${coin(q.reward)} · ${affinity.text(gain)}`,q.direct?[q.desc,'피니안|마침 딱 가지고 있어요!',q.end]:q.end,'quest');
     }
     if(action==='help'){

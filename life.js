@@ -731,7 +731,7 @@
       if (c.deep.run) { notes.push(deepEnd(s, false)); }
       syncCat(s);
     },
-    calendarNote(s) { const r = auditScore(s, season(s).year); return `<br>올해 정원 감사 예상 · ${r.grade}등급 (${r.total}점) <small>${r.parts.map(p => `${p[0]} ${p[1]}/${p[2]}`).join(' · ')}</small>`; },
+    calendarNote(s) { const r = auditScore(s, season(s).year); return `<div class="audit-head"><span>예상 등급</span><b>${r.grade}</b><small>${r.total}점</small></div><div class="audit-grid">${r.parts.map(p => `<p><span>${p[0]}</span><b>${p[1]} / ${p[2]}</b><span class=\"audit-bar\"><span style="width:${Math.min(100, p[2] ? 100 * p[1] / p[2] : 0)}%"></span></span></p>`).join('')}</div>`; },
     tabs: { bundles: bundlesTab },
     actions: { bundle: bundleAct, cellar: (s, a, b) => cellarAct(s, a, b), decor: (s, a, b, d) => decorAct(s, a, b, d), deep: (s, a) => deepAct(s, a), cat: (s, a, b) => catAct(s, a, b) },
     layers(s, map, now) {

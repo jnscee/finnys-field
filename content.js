@@ -1213,8 +1213,13 @@
         ${days.map(({day,events})=>`<ul hidden data-leaf-body="${day}">${list(events)||`<li>${d.name} ${day}일 · 일정 없음</li>`}</ul>`).join('')}
       </aside></div>
       <div class="fp-season"><b>${d.name} 작물</b>${crops.map(x=>`<span>${icon(x.id)}${x.name}</span>`).join('')}</div>
-      <details><summary>한 해 축제와 생일</summary><ul>${FESTIVALS.map(f => `<li>${SEASONS[f.season]} ${f.day}일 · ${f.name} <small>${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}</small></li>`).join('')}${Object.entries(BIRTHDAYS).map(([id,b])=>`<li>${SEASONS[b[0]]} ${b[1]}일 · ${F.NPC_NAMES[id]} 생일</li>`).join('')}</ul></details>
-      ${note?`<details><summary>올해 정원 감사</summary><p>${note}</p></details>`:''}</div>`;
+      <details class="fp-year"><summary>한 해 축제와 생일</summary><div class="fp-year-grid">${SEASONS.map((name, si) => {
+        // 계절별로 날짜 순서대로: 축제와 생일을 한 줄씩
+        const rows = [...FESTIVALS.filter(f => f.season === si).map(f => ({ day: f.day, kind: 'fest', title: f.name, note: `${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}` })),
+          ...Object.entries(BIRTHDAYS).filter(([, b]) => b[0] === si).map(([id, b]) => ({ day: b[1], kind: 'bday', title: `${F.NPC_NAMES[id]} 생일`, note: '선물 친밀도 두 배' }))].sort((a, b) => a.day - b.day);
+        return `<section class="season-${si}"><h4>${name}</h4>${rows.map(r => `<p><b>${r.day}일</b><i class="${r.kind}">${glyph[r.kind]}</i><span>${esc(r.title)}<small>${esc(r.note)}</small></span></p>`).join('') || '<p class="none">없음</p>'}</section>`;
+      }).join('')}</div></details>
+      ${note?`<details class="fp-audit"><summary>올해 정원 감사</summary>${note}</details>`:''}</div>`;
   }
   function ranchTab(s, icon=()=> '') {
     const r=ensure(s).ranch, R=window.GardenRanch, animals=r.animals;

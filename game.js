@@ -2118,7 +2118,9 @@
       <div class="q-count"><span class="ready"><b>${ready.length}</b>보고 가능</span><span><b>${doing.length}</b>진행 중</span><span><b>${done.length}</b>완료</span></div>
       ${window.GardenContent?.dailyCard?.(S)||''}${window.GardenContent?.royalCard?.(S)||''}${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
       ${locked>0?`<p class="q-locked">아직 열리지 않은 의뢰 ${locked}개</p>`:''}
-      ${done.length?`<details class="q-done"><summary>완료한 의뢰 ${done.length}개</summary><ul>${done.map(q=>`<li><i>✓</i>${esc(q.title)}<small>${esc(q.reward)}</small></li>`).join('')}</ul></details>`:''}
+      ${(()=>{const favs=Array.isArray(S.content?.favorLog)?S.content.favorLog:[],by={};for(const f of favs)(by[f.id]||=[]).push(f);const n=done.length+favs.length;if(!n)return '';
+        const ppl=Object.entries(by).map(([id,list])=>`<h5 class="q-done-who">${esc(F.NPC_NAMES[id]||window.GardenContent?.GUESTS?.[id]?.name||id)} <b>${list.length}</b></h5><ul>${list.map(f=>`<li><i>✓</i>${esc(f.title)}<small>${coin(f.gold)} · ${F.getSeason({day:f.day}).name} ${F.getSeason({day:f.day}).day}일</small></li>`).join('')}</ul>`).join('');
+        return `<details class="q-done"><summary>완료한 의뢰 ${n}개</summary>${done.length?`<h5 class="q-done-who">저택 업무 <b>${done.length}</b></h5><ul>${done.map(q=>`<li><i>✓</i>${esc(q.title)}<small>${esc(q.reward)}</small></li>`).join('')}</ul>`:''}${ppl}</details>`;})()}
       <details class="q-more"><summary>종자 상자와 시식</summary>${contributionCard('journal')}${tastingCard()}</details></div>`;
   }
   // 예전 저장에는 작성자가 없어서 의뢰 제목과 첫 호칭을 함께 확인한다.

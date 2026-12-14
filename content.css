@@ -947,3 +947,23 @@ body.farm-editing #acDock{visibility:hidden}
 .save-playtime{font-weight:500;color:#2f6650}
 /* 금액 단위(펜스)가 버튼에서 두 줄로 끊기지 않게 */
 .sh-btn{white-space:nowrap;letter-spacing:-.02em}
+/* 달력 아래: 한 해 축제와 생일(계절별 네 칸) · 올해 정원 감사(항목별 막대) */
+.fp-year-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:10px 0 4px}
+.fp-year-grid section{background:#fffaf0;border:2px solid #eadfc4;border-radius:14px;padding:10px 12px;display:grid;gap:6px;align-content:start}
+.fp-year-grid h4{margin:0 0 2px;font-size:16px;color:#2f5f4b}
+.fp-year-grid section.season-1 h4{color:#2f7a8f}.fp-year-grid section.season-2 h4{color:#a8642c}.fp-year-grid section.season-3 h4{color:#5a6c8a}
+.fp-year-grid p{margin:0;display:grid;grid-template-columns:44px 24px 1fr;align-items:center;gap:6px;font-size:15px;color:#3f3423}
+.fp-year-grid p b{font-variant-numeric:tabular-nums;color:#5a4a30}
+.fp-year-grid p i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-size:13px}
+.fp-year-grid p i.fest{background:#e8873a}.fp-year-grid p i.bday{background:#e0679a}
+.fp-year-grid p span{display:grid;line-height:1.3;font-weight:700}
+.fp-year-grid p small{font-weight:400;font-size:13px;color:#7a6a4e}
+.fp-year-grid p.none{display:block;color:#9a8a6e;font-size:14px}
+.fp-audit .audit-head{display:flex;align-items:baseline;gap:10px;margin:10px 0 8px}
+.fp-audit .audit-head span{font-size:14px;color:#6f6650}.fp-audit .audit-head b{font-size:28px;color:#2f5f4b;line-height:1}.fp-audit .audit-head small{font-size:14px;color:#6f6650}
+.fp-audit .audit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.fp-audit .audit-grid p{margin:0;display:grid;grid-template-columns:1fr auto;gap:4px 8px;background:#fffaf0;border:2px solid #eadfc4;border-radius:12px;padding:8px 10px;font-size:14px;color:#3f3423}
+.fp-audit .audit-grid p b{font-variant-numeric:tabular-nums}
+.fp-audit .audit-grid p .audit-bar{grid-column:1/-1;display:block;height:8px;border-radius:99px;background:#eee3c8;overflow:hidden}
+.fp-audit .audit-grid p .audit-bar span{display:block;height:100%;background:#6aa84f;border-radius:99px}
+.q-done .q-done-who{margin:10px 0 4px;font-size:15px;color:#2f5f4b}.q-done .q-done-who b{font-size:13px;background:#e6f0e2;border-radius:99px;padding:1px 8px;margin-left:4px}
