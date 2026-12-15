@@ -1367,7 +1367,28 @@
     ['시식 결과 보고하기','ciel',['피니안|도련님, 상자에서 찾은 씨앗으로 기른 백딸기예요. 두 가지로 맛봤는데, 이쪽을 드셨으면 좋겠어요.','왜지? 졸인 쪽이 오래 두기에는 편할 텐데.','피니안|네. 그런데 졸이면 빨간 딸기로 만든 거랑 구별이 안 갔어요. 생으로 드셔야 이걸 기른 보람이 있어요.','향이 먼저 나네. 첫 견본은 생과로 보내자. 상회에 도착할 때까지 이 향이 남는지 확인해 줘.','피니안|네! 그럼 다음엔 밭에서 딴 시간이랑 상자 연 시간도 같이 적어 둘게요.']]
   ];
   // 장면 결과를 대사로 보여 준다. 결과에 choices가 있으면 마지막 줄 뒤에 고를 수 있다.
+  // 스네이크가 닭장·외양간을 짓는 장면: 화면이 어두워지고 망치 소리 → 두 시간 뒤 목장 터에서 다 지어진 모습 → 마무리 대사.
+  async function playBuild(npc,b){
+    if(transition)return;
+    const session=gameSession,fade=$('fade'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+    let r=null;transition=true;clearInput();
+    try{
+      fade.classList.add('show');await Promise.all([wait(440),prepareMap('garden')]);if(session!==gameSession)return;
+      const dawn=$('dayTransition');$('dawnHeading').textContent='뚝딱, 뚝딱……';$('dawnDate').textContent=(b.title||'짓는 중')+' · 두 시간 뒤';dawn.classList.add('show');
+      for(const cue of ['woodHit','woodHit','stoneHit','woodHit','woodHit','woodHit','woodBreak']){sfx(cue);await wait(340);if(session!==gameSession)return;}
+      r=window.GardenContent.action(S,'ranch','build',b.id);
+      if(r?.ok){F.advanceMinutes(S,120);S.mapId='garden';syncMusic();S.player.x=b.door[0]*T;S.player.y=(b.door[1]+1.1)*T;S.player.face='up';S.visited=S.visited||{};S.visited.garden=true;resetRuntime();saved();}
+      lastPaintKey='';updateHUD(true);miniDirty=true;await wait(260);if(session!==gameSession)return;
+      $('dayTransition').classList.remove('show');fade.classList.remove('show');await wait(440);
+    }finally{if(session===gameSession){$('dayTransition').classList.remove('show');fade.classList.remove('show');clearInput();transition=false;}}
+    if(session!==gameSession)return;
+    if(!r?.ok){if(r?.text)toast(r.text,'error');return;}
+    for(let i=0;i<6;i++)addEffect(i%2?'sparkle':'dust',b.door[0]*T+(i-2.5)*26,(b.door[1]-1.2)*T-(i%3)*18,{maxAge:.9+i*.08});
+    shake=5;sfx('quest');showArea();
+    showDialogue(npc,b.lines||[],()=>{toast(r.text,'good');checkQuestNotice();focusWorld();},[],{sceneTitle:b.title});
+  }
   function playScene(npc,r,fromTable=false){
+    if(r.build&&!fromTable){const b=r.build;showDialogue(npc,r.lines||[],()=>playBuild(npc,b),[],{sceneTitle:r.sceneTitle});return;}
     const done=()=>{if(r.text)toast(r.text,'good');if(fromTable)return focusWorld();if(r.ending)window.GardenContent.playEnding(S);else if(r.panel)openPanel(r.panel);
       else if(r.reopen){const ev=(window.GardenContent?.npcScenes(S,npc)||[]).find(e=>e.title===r.reopen),x=ev?.start();if(x?.ok&&x.lines?.length){playScene(npc,x);presentChoices();}else openNPC(npc);}   // 같은 목록으로 돌아간다
       else{openNPC(npc);if(r.backTo){const c=dialogue?.choices?.find(c=>c.text===r.backTo);if(c){c.run();}}}};   // 한 단계 위 목록으로

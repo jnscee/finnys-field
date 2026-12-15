@@ -610,10 +610,15 @@
 (() => {
   const F = window.FarmModel, G = window.GardenContent; if (!F || !G?.extend || !G.BUILDINGS) return;
   const I = F.ITEMS, num = v => +v || 0;
-  const DONE = {
-    coop: ['받았어. 닭장은 내가 지을게. ……벌써 다 됐어. 못은 키츠가 물어다 줬어, 라고 오스카가 말했어.', '피니안|벌써요? 스네이크 씨, 저보다 빨라요!', '피니가 들면 지붕이 날아가니까 손대지 말래, 라고 에밀리가 말했어.'],
-    barn: ['받았어. 외양간도 내가 지을게. ……다 됐어. 기둥은 웹스터가 재 줬어, 라고 단이 말했어.', '피니안|우와, 소가 들어가도 되겠어요!', '소보다 피니가 먼저 들어가지는 말래, 라고 괴테가 말했어.']
+  const START = {
+    coop: ['받았어. 지금 지을게. 피니는 저기 서 있어, 라고 오스카가 말했어.', '피니안|저도 도울게요! 기둥 들까요?', '피니가 들면 기둥이 부러지니까 보기만 하래, 라고 에밀리가 말했어.'],
+    barn: ['받았어. 외양간도 지금 지을게, 라고 단이 말했어.', '피니안|이번에는 지붕이라도 들게요!', '지붕은 들지 말고 그냥 서 있으래, 라고 에밀리가 말했어.']
   };
+  const DONE = {
+    coop: ['다 됐어. 못은 키츠가 물어다 줬어, 라고 워즈워스가 말했어.', '피니안|우와, 진짜 닭장이다! 스네이크 씨, 저보다 빨라요!', '……이제 닭을 들이면 돼, 라고 오스카가 말했어.'],
+    barn: ['다 됐어. 기둥은 웹스터가 재 줬어, 라고 단이 말했어.', '피니안|우와, 소가 들어가도 되겠어요!', '소보다 피니가 먼저 들어가지는 말래, 라고 괴테가 말했어.']
+  };
+  const SITE = { coop: [26.5, 32.6], barn: [34.1, 32.6] };   // content.js SITES의 문 앞
   const need = (s, b) => [`${window.coin(b.price)} (지금 ${window.coin(Math.floor(s.gold))})`, ...Object.entries(b.cost || {}).map(([k, n]) => `${I[k]?.name || k} ${Math.min(n, num(s.inventory[k]))}/${n}`)].join(', ');
   G.extend({
     scenes(s, npc) {
@@ -622,9 +627,9 @@
       return Object.entries(G.BUILDINGS).filter(([id, b]) => !r[id] && b.unlock(s)).map(([id, b]) => {
         const can = s.gold >= b.price && Object.entries(b.cost || {}).every(([k, n]) => num(s.inventory[k]) >= n);
         return { title: `${b.name} 짓기 · 재료 건네기`, mark: can ? '!' : '', start: () => {
-          const res = G.action(s, 'ranch', 'build', id);
-          if (!res.ok) return { ok: true, text: '', sceneTitle: `${b.name} 짓기`, lines: [`아직 모자라. ${need(s, b)}. 다 모이면 가져와, 라고 에밀리가 말했어.`] };
-          return { ok: true, text: res.text, sceneTitle: `${b.name} 짓기`, lines: DONE[id] || [`받았어. ${b.name}은 내가 지어 둘게, 라고 오스카가 말했어.`] };
+          if (!can) return { ok: true, text: '', sceneTitle: `${b.name} 짓기`, lines: [`아직 모자라. ${need(s, b)}. 다 모이면 가져와, 라고 에밀리가 말했어.`] };
+          // 짓는 장면은 game.js의 playBuild가 맡는다(어두워짐 → 망치 소리 → 목장 터에서 완성).
+          return { ok: true, text: '', sceneTitle: `${b.name} 짓기`, lines: START[id] || [], build: { id, title: `${b.name} 짓기`, door: SITE[id] || [26.5, 32.6], lines: DONE[id] || [] } };
         } };
       });
     }
