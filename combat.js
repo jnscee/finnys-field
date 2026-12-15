@@ -115,8 +115,8 @@
   }
   // 깊은 숲 → 미궁 입구(오른쪽 아래). 지름길: 이미 깬 5층 단위 다음 층부터.
   const mazeGate = { id: 'mazeGate', x: 42.2, y: 21.5, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeGate: true }, label: '옛 수도원 폐허', requiredFlag: 'mazeOpen', lockedText: '오래된 돌계단이 가시덤불에 막혀 있습니다. 숲의 침입자를 3명 제압하면 덤불을 치울 수 있습니다.' };
-  // 뒷숲 지름길: 저택에서 나와 바로 남쪽. 깊은 숲 입구로 6층까지 가 본 뒤에야(5층 보스 격파) 열린다.
-  const mazeGateWoods = { ...mazeGate, id: 'mazeGateWoods', x: 7.3, y: 18.2, w: 1.5, h: 1.5, spawn: { x: 2.5 * T, y: 0, mazeGate: true, from: 'woods' }, label: '옛 수도원 폐허 · 지름길', requiredFlag: 'mazeShort', lockedText: '돌계단이 무너진 돌더미에 막혀 있습니다. 깊은 숲 동쪽 끝의 입구로 내려가 5층의 주인을 쓰러뜨리면 안쪽에서 길을 틀 수 있습니다.' };
+  // 뒷숲 지름길: 뒷숲 동쪽 끝(들어온 곳의 반대편). 깊은 숲 입구로 6층까지 가 본 뒤에야(5층 보스 격파) 열린다.
+  const mazeGateWoods = { ...mazeGate, id: 'mazeGateWoods', x: 36.2, y: 19, w: 1.5, h: 1.5, spawn: { x: 2.5 * T, y: 0, mazeGate: true, from: 'woods' }, label: '옛 수도원 폐허 · 지름길', requiredFlag: 'mazeShort', lockedText: '돌계단이 무너진 돌더미에 막혀 있습니다. 깊은 숲 동쪽 끝의 입구로 내려가 5층의 주인을 쓰러뜨리면 안쪽에서 길을 틀 수 있습니다.' };
   mazeGate.spawn.from = 'deepwoods'; mazeGate.stairs = mazeGateWoods.stairs = true;
   if (F.MAPS.woods && !F.MAPS.woods.portals.some(p => p.id === 'mazeGateWoods')) F.MAPS.woods.portals.push(mazeGateWoods);
   if (F.MAPS.deepwoods && !F.MAPS.deepwoods.portals.some(p => p.id === 'mazeGate')) F.MAPS.deepwoods.portals.push(mazeGate);
