@@ -43,7 +43,7 @@
   function load(id) {
     if (!cache.has(id)) {
       const img = new Image();
-      img.src = 'assets/emote-' + id + '.webp?v=' + (id === 'meyrin' ? 2 : 1);
+      img.src = 'assets/emote-' + id + '.webp?v=' + (id === 'meyrin' ? 3 : 1);
       cache.set(id, img);
     }
     return cache.get(id);
