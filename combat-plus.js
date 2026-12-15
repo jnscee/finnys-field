@@ -100,7 +100,7 @@
     // 상자: 3층부터 그림자 비단, 다섯 층에 한 번꼴로 귀한 상자(전리품이 더 많다).
     for (const o of m.objects || []) if (o.kind === 'chest' && o.loot && !o.plus) {
       o.plus = true; o.loot = { ...o.loot }; if (f >= 3) o.loot.shade_silk = 1 + Math.floor(f / 6);
-      if (hash('rare-chest', f) % 5 === 0) { o.rare = true; o.label = `수도원 폐허 ${f}층의 귀한 상자`; o.gold = Math.round(num(o.gold) * 1.8); for (const k of Object.keys(o.loot)) o.loot[k] += 1; o.loot.shade_silk = num(o.loot.shade_silk) + 2; }
+      if (hash('rare-chest', f) % 5 === 0) { o.rare = true; o.label = `수도원 폐허 ${f}층의 귀한 상자`; for (const k of Object.keys(o.loot)) o.loot[k] += 1; o.loot.shade_silk = num(o.loot.shade_silk) + 2; }
     }
   }
   const baseBefore = G.beforeMap;

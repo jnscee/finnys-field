@@ -43,7 +43,7 @@
   };
   // 층 번호로 정해지는 난수
   const R = (f, k) => { let h = 2166136261 ^ (f * 7919 + k * 104729); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return ((h >>> 0) % 100000) / 100000; };
-  const gateFloor = best => Math.max(1, Math.min(MAX, Math.floor(Math.max(0, best) / 5) * 5 + 1));
+  const gateFloor = best => Math.max(1, Math.min(MAX, Math.floor(Math.max(0, best - 1) / 5) * 5 + 1));
   let mazeFrom = 'deepwoods';   // 들어온 입구(뒷숲 지름길 / 깊은 숲). 나갈 때 그쪽으로 돌아간다.
   function buildFloor(f) {
     // 왼쪽 입구 → 오른쪽 계단을 잇는 구불구불한 길을 판다. 길이 아닌 칸에는 나무를 심어 벽으로 쓴다.
@@ -90,7 +90,7 @@
     const objects = [];
     for (let i = 0; i < 2 + Math.floor(f / 6); i++) { const [gx, gy] = pick(800 + i), item = f >= 5 && R(f, 810 + i) < .4 ? 'dark_iron' : R(f, 820 + i) < .5 ? 'iron' : 'stone'; objects.push({ id: `mz${f}g${i}`, kind: 'gather', x: gx + .5, y: gy + .5, resource: item, amount: item === 'dark_iron' ? 1 : 3, label: I[item].name + ' 모으기' }); }
     const [cx, cy] = pick(900);
-    objects.push({ id: `mz${f}chest`, kind: 'chest', x: cx + .5, y: cy + .5, label: `수도원 폐허 ${f}층의 상자`, loot: chestLoot(f), gold: 60 + f * 25, requiredFlag: boss ? 'mazeBoss' + f : undefined });
+    objects.push({ id: `mz${f}chest`, kind: 'chest', x: cx + .5, y: cy + .5, label: `수도원 폐허 ${f}층의 상자`, loot: chestLoot(f), requiredFlag: boss ? 'mazeBoss' + f : undefined });
     const down = f < MAX ? [{ id: 'mazeDown', x: end.x - .3, y: end.y - 1.3, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeFloor: f + 1 }, label: `${f + 1}층으로 내려가기`, requiredFlag: boss ? 'mazeBoss' + f : undefined, lockedText: `${boss?.name}${josa(boss?.name || '', '이', '가')} 계단을 막고 있습니다.` }] : [];
     return {
       id: 'maze', name: `옛 수도원 폐허 · ${f}층`, shortName: `수도원 폐허 ${f}층`, w: W, h: H, ground: 'forest', wild: true, mazeFloor: f,
