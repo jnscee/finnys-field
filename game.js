@@ -1078,6 +1078,7 @@
     const H=window.Household,G=window.GardenContent;
     if(H?.canWelcome?.(S,id))return {kind:'welcome'};
     const lesson=window.GardenTutorial?.npcLessonDue?.(S,id);if(lesson)return {kind:'lesson'};
+    const tl=window.GardenTale?.pendingFor?.(S,id);if(tl)return {kind:'tale',tale:tl};
     const ev=(G?.npcScenes?.(S,id)||[]).find(x=>/^(친밀도 이야기|일화|안내) · /.test(x.title));if(ev)return {kind:'scene',ev};
     if(H?.sceneReady?.(S,id))return {kind:'story'};
     return null;
@@ -1091,7 +1092,7 @@
     if(!teacher&&time-autoEventAt<6000)return;
     for(const n of teacher?[teacher]:near){
       const p=teacher?(window.Household?.canWelcome?.(S,n.id)?{kind:'welcome'}:{kind:'lesson'}):pendingEvent(n.id);if(!p)continue;
-      if(p.kind==='scene'||p.kind==='story')continue;   // 일화·이야기는 저절로 나오지 않는다: 머리 위 「…」를 보고 말을 걸면 본다(playPending)   // 첫인사가 남았으면 인사부터 하고 곧바로 이어서 알려 준다
+      if(p.kind==='scene'||p.kind==='story'||p.kind==='tale')continue;   // 일화·이야기는 저절로 나오지 않는다: 머리 위 「…」를 보고 말을 걸면 본다(playPending)   // 첫인사가 남았으면 인사부터 하고 곧바로 이어서 알려 준다
       autoEventAt=time;S.player.moving=false;clearInput();faceToward(n.x-S.player.x,n.y-S.player.y);
       if(p.kind==='welcome'){const lines=window.Household.welcome(S,n.id);F.save(S);showDialogue(n.id,lines,null,[]);return;}
       if(p.kind==='lesson'){const lesson=window.GardenTutorial.lessonFor(S,n.id);if(lesson)playLesson(n.id,lesson,focusWorld);return;}
@@ -1099,7 +1100,8 @@
   }
   // 말을 걸었을 때: 기다리던 일화·이야기가 있으면 메뉴보다 먼저 보여 준다.
   function playPending(id){
-    const p=pendingEvent(id);if(!p||(p.kind!=='scene'&&p.kind!=='story'))return false;
+    const p=pendingEvent(id);if(!p||(p.kind!=='scene'&&p.kind!=='story'&&p.kind!=='tale'))return false;
+    if(p.kind==='tale'){showTale(p.tale);return true;}
     if(p.kind==='scene'){const r=p.ev.start();if(!r?.ok){if(r?.text)toast(r.text,'error');return false;}updateHUD(true);miniDirty=true;sfx('quest');showDialogue(id,r.lines||[],()=>{if(r.tip)showTip(r.tip);if(r.text)toast(r.text,'good');focusWorld();},[],{sceneTitle:r.sceneTitle});return true;}
     const r=window.Household.act(S,id,'scene');if(!r?.ok)return false;updateHUD(true);sfx('quest');showDialogue(id,r.dialogue||[],()=>{if(r.text)toast(r.text,'good');focusWorld();},[]);return true;
   }
@@ -1114,7 +1116,7 @@
     if(paused()||S.player.moving||field?.dragging||keys.KeyC||keys.KeyX||mouseHeld){storyIdle=0;return;}
     if((storyIdle+=dt)<.9)return;storyIdle=0;
     const scene=window.GardenStory?.poll(S);if(scene){showStory(scene);return;}
-    const tale=window.GardenTale?.poll(S);if(tale)showTale(tale);
+    const tale=window.GardenTale?.poll(S);if(tale&&!(tale.lead&&npcs.some(n=>n.id===tale.lead&&!n.gone)))showTale(tale);   // 주인공이 곁에 있는 장면은 저절로 열지 않는다: 그 사람 머리 위 「…」를 보고 말을 걸면 본다
   }
   function showTale(scene,back=false){
     if(!scene?.lines?.length)return false;
@@ -1207,7 +1209,9 @@
   }
   function renderDialogue(){
     const {npc,lines,index,choices}=dialogue;
-    const raw=lines[index],text=typeof raw==='string'?raw:String(raw.text||''),speaker=typeof raw==='object'?raw.speaker:text.startsWith('피니안|')?'finnian':npc;
+    // 문자열 대사의 머리말: '피니안|…' 말고도 'snake|…'·'edward|…'처럼 말하는 사람의 id를 붙인 것도 받는다.
+    const raw=lines[index],text0=typeof raw==='string'?raw:String(raw.text||''),pre=typeof raw==='string'?/^([a-z_]+)\|/.exec(text0):null,preId=pre&&(names[pre[1]]||window.GardenContent?.GUESTS?.[pre[1]]||pre[1]==='finnian')?pre[1]:'';
+    const text=preId?text0.slice(preId.length+1):text0,speaker=typeof raw==='object'?raw.speaker:text.startsWith('피니안|')?'finnian':preId||npc;
     const left=speaker==='finnian',voice=left?'피니안':names[speaker]||window.GardenContent?.GUESTS?.[speaker]?.name||window.GardenContent?.FOES?.[speaker]?.name||'대화';
     if(!left)dialogue.cast=speaker;
     syncMusic();
@@ -3579,7 +3583,7 @@
     const G=window.GardenContent,H=window.Household,inv=k=>S.inventory[k]||0,enough=w=>Object.entries(w||{}).every(([k,n])=>inv(k)>=n);
     if(!S.quests?.prepare)return '';
     if(window.GardenTutorial?.npcLessonDue?.(S,id))return '!';
-    {const pe=pendingEvent(id);if(pe&&(pe.kind==='scene'||pe.kind==='story'))return '…';}
+    {const pe=pendingEvent(id);if(pe&&(pe.kind==='scene'||pe.kind==='story'||pe.kind==='tale'))return '…';}
     if(guestOnly(id)){
       const g=G.GUESTS[id],st=G.ensure(S).guests?.[id]||{},rq=g.requests?.[st.req||0],b=g.bonds?.[st.bond||0];
       if(rq&&enough(rq.want))return '!';

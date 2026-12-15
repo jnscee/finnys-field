@@ -515,7 +515,9 @@
   const seen = (s, id) => num(state(s).seen[id]);
   const open = (s, x) => !seen(s, x.id) && (x.need || []).every(id => seen(s, id));
   const ready = (s, x) => !x.lesson && open(s, x) && !!x.when(s);
-  const pack = (x, replay) => ({ id: x.id, title: x.title, npc: x.lines.find(l => l.speaker !== 'finnian').speaker, lines: x.lines, replay });
+  // lead: 이 장면을 머리 위 「…」로 알릴 사람(who의 첫 사람). 주 단위 장면과 주인공이 없는 장면은 없다.
+  const leadOf = x => x.arc === 'week' ? '' : x.who?.[0] || '';
+  const pack = (x, replay) => ({ id: x.id, title: x.title, npc: x.lines.find(l => l.speaker !== 'finnian').speaker, lines: x.lines, replay, lead: leadOf(x) });
 
   // 장면은 주인공(who의 첫 사람)이 지금 있는 곳에서 열린다. 주인공이 없는 장면만 정해 둔 장소에서 열린다.
   const leadHere = (s, id) => (F.MAPS[s.mapId]?.objects || []).some(o => o.kind === 'npc' && o.id === id) || (s.content?.social?.party || []).some(p => p.id === id && p.day === s.day);
@@ -532,6 +534,13 @@
     const report=firstReport(s);
     if(report)return report;
     const x = SCENES.find(x => x.id!=='uninvited' && t.deferred[x.id]!==s.day && here(s, x) && ready(s, x));
+    return x ? pack(x, false) : null;
+  }
+  // 말을 걸었을 때 이 사람이 열 장면(game.js가 「…」 말풍선과 재생에 쓴다).
+  function pendingFor(s, npc) {
+    if (!npc || (!s.flags?.introSeen && s.day < 2)) return null;
+    const t = state(s), r = firstReport(s); if (r && r.lead === npc) return r;
+    const x = SCENES.find(x => x.id !== 'uninvited' && leadOf(x) === npc && t.deferred[x.id] !== s.day && here(s, x) && ready(s, x));
     return x ? pack(x, false) : null;
   }
   function start(s, id, replay) { const x = BY[id]; if (!x) return null; if (replay) return seen(s, id) ? pack(x, true) : null; return here(s, x) && ready(s, x) ? pack(x, false) : null; }
@@ -577,5 +586,5 @@
     tabs: { tale: tab }
   });
   G.FOES = FOES;
-  window.GardenTale = { firstReport, poll, start, finish, lessonScene, defer, SCENES, ARCS, seen };
+  window.GardenTale = { pendingFor, firstReport, poll, start, finish, lessonScene, defer, SCENES, ARCS, seen };
 })();
