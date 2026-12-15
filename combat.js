@@ -129,7 +129,8 @@
     if (id !== 'maze') return null;
     const b = st(s);
     if (spawn?.from) b.maze.from = spawn.from === 'woods' ? 'woods' : 'deepwoods';
-    const f = spawn?.mazeFloor || (spawn?.mazeGate ? gateFloor(b.maze.best) : b.maze.floor || 1);
+    const gate = gateFloor(b.maze.best);
+    const f = spawn?.mazeFloor || (spawn?.mazeGate ? (spawn.startFloor >= 1 && spawn.startFloor <= gate ? spawn.startFloor : gate) : b.maze.floor || 1);
     const m = setFloor(s, f);
     s.flags.mazeClear = !mazeLeft(s);
     if (f > b.maze.best) {
@@ -323,6 +324,13 @@
     }
     return out;
   };
+  // 입구에서 시작 층을 고른다: 이미 넘긴 세이브포인트(1·6·11·16층) 가운데 하나. 깊은 층까지 간 뒤에도 얕은 층의 보스를 다시 만나러 갈 수 있다.
+  G.portalChoice = (s, p) => {
+    if (!/^mazeGate/.test(p?.id || '')) return null;
+    const gate = gateFloor(st(s).maze.best); if (gate <= 1) return null;
+    const floors = [1, 6, 11, 16].filter(f => f <= gate).reverse();
+    return { lines: ['피니안|어디서부터 내려갈까?'], choices: [...floors.map(f => ({ text: `${f}층부터`, spawn: { ...p.spawn, startFloor: f } })), { text: '그만둔다' }] };
+  };
   const baseDefeated = G.defeated;
   G.defeated = (s, e) => {
     const out = [baseDefeated?.(s, e)].filter(Boolean);
@@ -391,6 +399,12 @@
       return a === 'accept' ? acceptMission(s, +i) : a === 'claim' ? claim(s, +i) : fail('알 수 없는 동작입니다.');
     } },
     sleep(s, notes) {
+      // 주마다(1·8·15·22일 아침) 폐허에 무리가 다시 자리를 잡는다: 쓰러뜨린 보스가 돌아오고 상자가 다시 찬다.
+      if ((s.day - 1) % 7 === 0 && [5, 10, 15, 20].some(f => s.flags['mazeBoss' + f])) {
+        for (const f of [5, 10, 15, 20]) delete s.flags['mazeBoss' + f];
+        for (const k of Object.keys(s.openedChests || {})) if (k.startsWith('maze:')) delete s.openedChests[k];
+        notes.push('옛 수도원 폐허에 침입자 무리가 다시 자리를 잡았습니다.');
+      }
       if (!s.flags.mazeOpen && s.flags.deepOpen) { s.flags.mazeOpen = true; notes.push('깊은 숲 동쪽 끝의 가시덤불을 치울 수 있게 되었습니다 · 옛 수도원 폐허가 열렸습니다.'); }
       if (missionsOpen(s)) { const before = st(s).missions.week; missions(s); if (before !== st(s).missions.week) notes.push('시엘에게 이번 주 「여왕의 번견」 의뢰를 받을 수 있습니다.'); const d = missions(s).find(m => m.kind === 'defend' && tracked(s, m) && !m.done && m.day === s.day); if (d) notes.push('오늘 밤 8시 이후 뒤뜰에 침입자가 숨어든다는 첩보가 있습니다.'); }
     },

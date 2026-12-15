@@ -3193,7 +3193,7 @@
         if(item&&canGift(obj.id)&&giveHeld(obj.id,item))return;
         talkNPC(obj.id);return;
       }
-      if(obj.kind==='portal'){if(obj.requiredFlag&&!S.flags[obj.requiredFlag])lockedPath(obj);else switchMap(obj.to,obj.spawn);return;}
+      if(obj.kind==='portal'){if(obj.requiredFlag&&!S.flags[obj.requiredFlag])lockedPath(obj);else if(!portalChoice(obj))switchMap(obj.to,obj.spawn);return;}
       if(obj.kind==='shop')return openShop();if(obj.kind==='ship')return openShipping();if(obj.kind==='workbench')return openWorkbench();if(obj.kind==='stove')return openCook(true);if(obj.kind==='bed')return openBed();
       if(obj.kind==='orchard'){const st=F.treeStatus(S,obj.id);if(st.ready){const r=F.harvestTree(S,obj.id);applyResult(r,{sound:'harvest'});if(r.ok){startWork('harvest');miniDirty=true;addEffect('sparkle',obj.x,obj.y-35);}return;}return openOrchard(obj.id);}
       if(obj.fishing)return openFishing(obj);
@@ -3759,8 +3759,15 @@
     portalPush+=dt;if(portalPush<.12)return;
     portalPush=0;portalArmed=false;
     if(p.requiredFlag&&!S.flags[p.requiredFlag]){lockedPath(p);return;}
+    if(portalChoice(p))return;
     if(/stairs/i.test(p.id||''))stairSound();   // 계단을 오르내릴 때 계단 소리
     switchMap(p.to,p.spawn);
+  }
+  // 들어갈 곳을 고를 수 있는 길(폐허 입구의 시작 층 등). 고를 것이 없으면 false.
+  function portalChoice(p){
+    const pc=window.GardenContent?.portalChoice?.(S,p);if(!pc)return false;
+    showDialogue('finnian',pc.lines,null,pc.choices.map(c=>({text:c.text,run:()=>{if(c.spawn)switchMap(p.to,c.spawn);}})));
+    return true;
   }
   const HELD_TOOLS=new Set(['fishing_rod','milk_pail','shears','animal_brush','animal_medicine']);
   function heldId(){
