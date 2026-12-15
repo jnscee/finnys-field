@@ -28,7 +28,7 @@ for (let f = 1; f <= C.MAX; f++) {
   if (f === 20) assert(!m.portals.some(p => p.id === 'mazeDown'), '20층이 끝');
 }
 assert(C.buildFloor(12).spawns[0].hp > C.buildFloor(2).spawns[0].hp, '깊을수록 강함');
-assert.equal(C.gateFloor(0), 1); assert.equal(C.gateFloor(7), 6); assert.equal(C.gateFloor(20), 20);
+assert.equal(C.gateFloor(0), 1); assert.equal(C.gateFloor(7), 6); assert.equal(C.gateFloor(5), 1, "보스를 넘기 전에는 처음부터"); assert.equal(C.gateFloor(6), 6); assert.equal(C.gateFloor(20), 16);
 assert(F.MAPS.deepwoods.portals.some(p => p.id === 'mazeGate' && p.requiredFlag === 'mazeOpen'), '깊은 숲 입구');
 // --- 들어가기: 층을 만들고, 최고 층을 기록, 지름길 ---
 S = F.newGame(); F.normalize(S); G.ensure(S);
