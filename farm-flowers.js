@@ -48,7 +48,7 @@
   const dims = size => (SIZES.includes(size) ? size : '2x1').split('x').map(Number);
   const costOf = (border, size) => { const [w, h] = dims(size), n = w * h, out = {}; for (const [k, v] of Object.entries(BORDERS[border]?.per || BORDERS.soil.per)) out[k] = v * n; return out; };
   const costText = c => Object.entries(c).map(([k, v]) => `${I[k].name} ${v}개`).join(' · ');
-  const hasAll = (s, c) => Object.entries(c).every(([k, v]) => num(s.inventory[k]) >= v);
+  const hasAll = (s, c) => Object.entries(c).every(([k, v]) => F.owned(s, k) >= v);
 
   function st(s) {
     const c = s.content || (s.content = {});

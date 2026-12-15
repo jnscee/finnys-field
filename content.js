@@ -493,7 +493,7 @@
   F.hooks.obtain = (s, id) => { if (!tracked(id)) return; const c = ensure(s); if (!c.collection[id]) { c.collection[id] = num(s.day) || 1; c.lastNew = id; } };
   const seen = (s, id) => !!ensure(s).collection[id];
   const season = s => F.getSeason(s);
-  const has = (s, cost) => Object.entries(cost || {}).every(([id, n]) => num(s.inventory[id]) >= n);
+  const has = (s, cost) => Object.entries(cost || {}).every(([id, n]) => F.owned(s, id) >= n);
   const spend = (s, cost) => { for (const [id, n] of Object.entries(cost || {})) F.removeItem(s, id, n); };
   const costText = cost => Object.entries(cost || {}).map(([id, n]) => `${I[id]?.name || id} ${n}개`).join(' · ');
   function grant(s, reward) {

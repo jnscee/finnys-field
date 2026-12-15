@@ -47,7 +47,7 @@
     list.forEach((x, i) => {
       if (t.got.includes(i)) return;
       if (x.kind === 'dish') { const id = dishFor(s, t, taken); if (id) { taken.push(id); out.push({ i, id, n: 1 }); } }
-      else if (num(s.inventory[x.id]) >= x.n) out.push({ i, id: x.id, n: x.n });
+      else if (F.owned(s, x.id) >= x.n) out.push({ i, id: x.id, n: x.n });
     });
     return out;
   }
@@ -75,7 +75,7 @@
     const dishIds = t.got.filter(g => g >= 6).sort((a, b) => a - b);
     const slot = (x, i) => {
       const got = t.got.includes(i), dish = x.kind === 'dish', id = dish ? (got ? t.dishes[dishIds.indexOf(i)] : can.find(c => c.i === i)?.id) : x.id;
-      const have = dish ? 0 : Math.min(x.n, num(s.inventory[x.id])), able = !got && can.some(c => c.i === i);
+      const have = dish ? 0 : Math.min(x.n, F.owned(s, x.id)), able = !got && can.some(c => c.i === i);
       const name = id && I[id] ? I[id].name : '직접 만든 요리', sub = got ? '올렸습니다' : dish ? (able ? '준비됨' : '아무 요리나 하나') : `${have} / ${x.n}${able ? ' · 준비됨' : ''}`;
       return `<div class="tb-slot ${got ? 'ok' : able ? 'can' : ''}"><span class="tb-icon">${id && I[id] ? icon(id) : '<i class="tb-plate"></i>'}</span><div><b>${name}</b><small>${sub}</small></div>${got ? '<em>✓</em>' : ''}</div>`;
     };

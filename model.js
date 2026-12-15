@@ -1534,10 +1534,19 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     return true;
   }
   const takeCartNote = () => { const c = cartLog; cartLog = null; return c; };
+  // 특상(_prime)·최상(_gold)도 같은 물건으로 센다. 보통 것을 요구하는 납품·의뢰·재료에 좋은 것도 낼 수 있다.
+  const QUALITY = ['', '_prime', '_gold'];
+  const graded = id => typeof id === 'string' && !/_(prime|gold)$/.test(id) && !!ITEMS[id + '_prime'];
+  function owned(s, id) { return graded(id) ? QUALITY.reduce((sum, q) => sum + num(s.inventory?.[id + q]), 0) : num(s.inventory?.[id]); }
   function removeItem(s, id, n = 1) {
-    if (!validItem(id) || !Number.isSafeInteger(n) || n <= 0 || num(s.inventory[id]) < n) return false;
-    s.inventory[id] -= n;
-    if (!s.inventory[id]) delete s.inventory[id];
+    if (!validItem(id) || !Number.isSafeInteger(n) || n <= 0 || owned(s, id) < n) return false;
+    // 보통 것부터 쓰고, 모자란 만큼만 특상·최상에서 꺼낸다.
+    let left = n;
+    for (const key of graded(id) ? QUALITY.map(q => id + q) : [id]) {
+      const take = Math.min(left, num(s.inventory[key])); if (!take) continue;
+      s.inventory[key] -= take; left -= take;
+      if (!s.inventory[key]) delete s.inventory[key];
+    }
     cleanHotbar(s);
     return true;
   }
@@ -1656,7 +1665,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   }
   function deposit(s, id, qty = 1) { return moveStack(s, id, qty, false); }
   function withdraw(s, id, qty = 1) { return moveStack(s, id, qty, true); }
-  function hasItems(s, costs) { return Object.entries(costs || {}).every(([id, n]) => num(s.inventory[id]) >= n); }
+  function hasItems(s, costs) { return Object.entries(costs || {}).every(([id, n]) => owned(s, id) >= n); }
   function spendItems(s, costs) { for (const [id, n] of Object.entries(costs || {})) removeItem(s, id, n); }
   function inventoryText(items) { return Object.entries(items || {}).map(([id, n]) => `${ITEMS[id]?.name || id} ${n}`).join(' · '); }
   // 숙련 경험치: 스타듀밸리와 같은 누적 경험치 표(1레벨 100 · 5레벨 2,150 · 10레벨 15,000).
@@ -1770,7 +1779,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   function deliverTasting(s,id){
     const st=tastingStatus(s), entry=st.entries.find(e=>e.id===id);
     if(!opened(s)||!entry)return result(false,'아직 시식회 준비가 시작되지 않았습니다.');
-    const quantity=Math.min(entry.need-entry.paid,num(s.inventory[id]));
+    const quantity=Math.min(entry.need-entry.paid,owned(s,id));
     if(quantity<1||!removeItem(s,id,quantity))return result(false,'맡길 재료가 없습니다.');
     s.tasting={served:st.served,paid:Object.fromEntries(st.entries.map(e=>[e.id,e.paid+(e===entry?quantity:0)]))};
     save(s);
@@ -2052,7 +2061,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     const claimed = !!s.quests[id]; const learning = s.tutorial?.enabled === true && !s.quests[id];   // 튜토리얼 중에는 안내를 들은 뒤, 정해 둔 날부터 하나씩 연다
     const taught = !learning || ((!q.lesson || !!s.tutorial?.seen?.[q.lesson]) && (!q.from || num(s.day) >= q.from));
     const active = taught && (!q.prerequisite || (q.prerequisite === 'firstHarvest' ? opened(s) : !!s.quests[q.prerequisite])); let complete = false, progress = '';
-    if (q.costs) { complete = hasItems(s, q.costs); progress = Object.entries(q.costs).map(([item, quantity]) => `${ITEMS[item].name} ${Math.min(quantity, num(s.inventory[item]))}/${quantity}`).join(' · '); }
+    if (q.costs) { complete = hasItems(s, q.costs); progress = Object.entries(q.costs).map(([item, quantity]) => `${ITEMS[item].name} ${Math.min(quantity, owned(s, item))}/${quantity}`).join(' · '); }
     if (id === 'prepare') { const a = Math.min(3,s.stats.tilled), b = Math.min(3,s.stats.planted), c = Math.min(3,s.stats.watered); complete = a >= 3 && b >= 3 && c >= 3; progress = `경작 ${a}/3 · 파종 ${b}/3 · 물 주기 ${c}/3`; }
     if (id === 'patrol') { const n = num(s.stats.enemiesDefeated); complete = n >= 3; progress = `침입자 제압 ${Math.min(3,n)}/3`; }
     if (id === 'camp') { complete = !!s.flags.campCleared; progress = complete ? '대장 제압 완료' : '침입조 대장 0/1'; }
@@ -2230,7 +2239,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
   window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, HEAVY_RP, FISH_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, shippingQuote, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
-    opened, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
+    opened, owned, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };
 })();

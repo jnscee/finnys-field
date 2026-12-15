@@ -275,7 +275,7 @@
   ];
   const fishOwned = s => Object.keys(s.inventory).filter(id => I[id]?.type === 'fish' && num(s.inventory[id]) > 0).sort((a, b) => I[a].sell - I[b].sell);
   const fishCount = s => fishOwned(s).reduce((n, id) => n + num(s.inventory[id]), 0);
-  const canPay = (s, cost) => Object.entries(cost).every(([id, n]) => id === 'fish' ? fishCount(s) >= n : num(s.inventory[id]) >= n);
+  const canPay = (s, cost) => Object.entries(cost).every(([id, n]) => id === 'fish' ? fishCount(s) >= n : F.owned(s, id) >= n);
   function pay(s, cost) {
     for (const [id, n] of Object.entries(cost)) {
       if (id !== 'fish') { F.removeItem(s, id, n); continue; }
@@ -344,7 +344,7 @@
       BUNDLES.map(([id, name, place, need, reward]) => {
         const done = !!c.done[id], got = c.given[id] || {};
         const rows = Object.entries(need).map(([item, n]) => got[item] ? `<span class="bundle-item given">${icon(item)} ${I[item].name} ${n}개 ✓</span>`
-          : `<button class="small-btn bundle-item" data-content="bundle:${id}:${item}" ${num(s.inventory[item]) >= n ? '' : 'disabled'}>${icon(item)} ${I[item].name} ${num(s.inventory[item])}/${n}</button>`).join('');
+          : `<button class="small-btn bundle-item" data-content="bundle:${id}:${item}" ${F.owned(s, item) >= n ? '' : 'disabled'}>${icon(item)} ${I[item].name} ${num(s.inventory[item])}/${n}</button>`).join('');
         const prize = [coin(reward.gold), reward.items ? F.inventoryText(reward.items) : '', reward.rod ? '낚싯대 손질(초록 구간 넓어짐)' : '', reward.slot ? '저장실 선반 +1칸' : '', reward.decor ? '기념품 ‘' + DECO[reward.decor][0] + '’' : ''].filter(Boolean).join(' · ');
         return `<div class="list-card ${done ? 'completed' : ''}"><div class="row"><h3>${name} <small>${place}</small></h3><span class="tag ${done ? 'complete' : ''}">${done ? '완료' : Object.keys(got).length + '/' + Object.keys(need).length}</span></div>
           <div class="bundle-row">${rows}</div><p class="progress-copy">보상 · ${prize}</p></div>`;

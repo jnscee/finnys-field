@@ -250,7 +250,7 @@
       return step('밭 준비 보고','세바스찬에게 말을 걸고 의뢰에서 밭 준비를 보고하세요.');
     }
     if (!s.quests.firstHarvest) {
-      const held=number(s.inventory.turnip);
+      const held=F.owned(s,'turnip');
       if (held>=3) return step('순무 납품','세바스찬에게 순무 세 개를 건네세요.');
       const rows=s.plots.filter(p=>p.crop==='turnip'), days=F.CROPS.turnip.days;
       if (rows.some(p=>p.growth>=days)) return step('순무 수확',control('다 자란 순무를 우클릭하세요.', '다 자란 순무를 바라보고 ‘사용’을 누르세요.')+' 세 개는 납품용으로 남겨 두세요.');

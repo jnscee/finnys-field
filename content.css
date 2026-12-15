@@ -1095,3 +1095,5 @@ body.farm-editing #acDock{visibility:hidden}
 
 #modal .fp-ask{display:block;margin-top:6px;font-style:normal;font-size:15px;color:#7a5f2a}
 #modal #modalContent .feat-list small.feat-prize{color:#8a5a1c;font-weight:700}
+/* 최상품 표시(.prime-wrap.gold)가 예산 표시용 .gold 모양(노란 알약, 안쪽 여백)을 물려받아 찌그러지지 않게 한다. */
+.prime-wrap.gold{display:inline-block;background:none;border-radius:0;padding:0;gap:0;color:inherit;font-size:inherit}

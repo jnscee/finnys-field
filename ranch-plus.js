@@ -474,7 +474,7 @@
   function request(s, r, id, back) {
     const q = REQS.find(x => x.id === id); if (!q) return fail('알 수 없는 의뢰입니다.');
     if (r.unlock[q.unlock]) return fail('이미 해금했습니다.');
-    if (!Object.entries(q.cost).every(([k, n]) => num(s.inventory[k]) >= n) || s.gold < num(q.gold)) return fail(q.text);
+    if (!Object.entries(q.cost).every(([k, n]) => F.owned(s, k) >= n) || s.gold < num(q.gold)) return fail(q.text);
     for (const [k, n] of Object.entries(q.cost)) F.removeItem(s, k, n); s.gold -= num(q.gold);
     r.unlock[q.unlock] = s.day; r.req[q.id] = s.day; F.save(s);
     const [kind, br] = q.unlock.split(':');

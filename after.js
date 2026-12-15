@@ -156,7 +156,7 @@
   function royalCard(s) {
     if (!ended(s)) return '';
     const c = ensure(s), o = order(s), open = orderOpen(s), next = TIERS.find(t => c.royal.seals < t[0]);
-    const rows = Object.entries(o.cost).map(([k, n]) => { const have = num(s.inventory[k]); return `<li class="${have >= n ? 'ok' : ''}"><i>${have >= n ? '✓' : ''}</i>${I[k].name} ${Math.min(have, n)}/${n}</li>`; }).join('');
+    const rows = Object.entries(o.cost).map(([k, n]) => { const have = F.owned(s, k); return `<li class="${have >= n ? 'ok' : ''}"><i>${have >= n ? '✓' : ''}</i>${I[k].name} ${Math.min(have, n)}/${n}</li>`; }).join('');
     return `<article class="q-card royal ${open && has(s, o.cost) ? 'ready' : ''}"><header><h3>왕실 주문</h3><span class="q-state">${open ? `이번 주 · ${7 - (s.day - 1) % 7}일 남음` : '이번 주 납품 완료'}</span></header>
       <p>${open ? '특상품을 모아 세바스찬에게 건네세요. 주마다 한 건씩 새 주문이 옵니다.' : '다음 주에 새 주문이 옵니다.'}</p>${open ? `<ul class="q-steps">${rows}</ul>` : ''}
       <footer><span class="q-giver">세바스찬</span><div class="q-reward">${open ? `<span>${window.priceTag(o.pay)}</span>` : ''}<span>문장 ${c.royal.seals}개${next ? ` · 다음 ${next[1]}까지 ${next[0] - c.royal.seals}개` : ' · 금 문장'}</span></div></footer></article>`;

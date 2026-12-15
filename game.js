@@ -2132,11 +2132,11 @@
     if(step)return step.detail;
     if(!S.quests.prepare)return F.getQuestStatus(S,'prepare').ready?'밭 오른쪽에 있는 세바스찬에게 보고하세요.':'괭이로 세 칸을 갈고 순무 씨앗과 물뿌리개로 같은 칸을 쓸어 주세요.';
     if(!S.quests.firstHarvest){
-      if((S.inventory.turnip||0)>=3)return '세바스찬에게 순무 3개를 건네세요.';
+      if(F.owned(S,'turnip')>=3)return '세바스찬에게 순무 3개를 건네세요.';
       const field=S.plots.filter(p=>p.crop==='turnip');
       if(field.some(p=>p.growth>=F.CROPS.turnip.days))return touchUI()?'익은 순무를 향해 ‘사용’을 누르세요.':'익은 순무를 우클릭해서 수확하세요.';
       if(field.some(p=>!F.plotWet(S,p)))return touchUI()?'물뿌리개를 고르고 마른 순무밭을 손끝으로 쓸어 주세요.':'오늘 물을 주지 않은 순무가 있습니다. 물뿌리개를 들고 밭을 드래그하세요.';
-      if(field.length+(S.inventory.turnip||0)<3)return '납품할 순무를 조금 더 심어 주세요. 씨앗은 밭 남쪽, 작업대 옆 물품 창고에 있습니다.';
+      if(field.length+F.owned(S,'turnip')<3)return '납품할 순무를 조금 더 심어 주세요. 씨앗은 밭 남쪽, 작업대 옆 물품 창고에 있습니다.';
       return S.estate?.cart?'순무가 자라는 동안 저택 1층에서 사용인들의 부탁을 들어 보세요.':'뒤뜰 남서쪽에서 목재를, 연못 아래 풀밭에서 식물 섬유를 주워 수레를 만드세요. 잠은 저택 3층에서 잡니다.';
     }
     return '의뢰는 담당자에게 보고하세요. 저택 사람들의 부탁과 시설 정비는 별도로 진행할 수 있습니다.';
