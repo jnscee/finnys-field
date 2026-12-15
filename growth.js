@@ -442,15 +442,15 @@
   }
   G.extend({ ensure(c, s) { if (s) { try { syncTraps(s); } catch (_) {} } }, actions: { trap: (s, a, id) => a === 'build' ? build(s, id) : a === 'use' ? useTrap(s, id) : fail('알 수 없는 동작입니다.') } });
   G.extend({ sleep(s, notes) {
-    const c = trapState(s); let n0 = 0;
+    const c = trapState(s);
     for (const id of Object.keys(c.traps)) {
       const list = SPOTS[id]?.[1]; if (!list || !c.trapSet[id] || c.trapCatch[id]) continue;   // 놓지 않았거나, 어제 것을 안 걷었으면 새로 걸리지 않는다
       const n = 1 + (hash('trap', id, s.day) % 3 === 0 ? 1 : 0), got = {};
       for (let k = 0; k < n; k++) { const pick = list[hash('trap', id, s.day, k) % list.length]; if (I[pick]) got[pick] = num(got[pick]) + 1; }
-      if (Object.keys(got).length) { c.trapCatch[id] = got; n0++; }
+      if (Object.keys(got).length) c.trapCatch[id] = got;
     }
     syncTraps(s);
-    if (n0) notes.push(`통발 ${n0}곳에 무언가 걸렸습니다. 가서 걷어 보세요.`);
+    // 걸렸다는 아침 알림은 띄우지 않는다. 직접 가서 들여다봐야 안다.
   } });
   G.trapBench = (s, icon) => {
     const c = trapState(s);

@@ -183,7 +183,8 @@ test('borrow a rod, place a trap, reload and collect the next morning', () => {
   assert.ok(!G.action(s, 'trap', 'use', 'garden').ok, '하룻밤은 지나야 한다');
   const t = F.loadSlot('auto');
   const day = F.sleep(t);
-  assert.ok(day.ok && day.notes.some(note => note.includes('통발 1곳에 무언가 걸렸습니다')));
+  assert.ok(day.ok && !day.notes.some(note => note.includes('통발')), '아침 알림으로 알려 주지 않는다');
+  assert.ok(t.content.trapCatch.garden);
   const held = JSON.stringify(t.content.trapCatch.garden);
   { const u = F.loadSlot('auto'); F.sleep(u); assert.equal(JSON.stringify(u.content.trapCatch.garden), held, '안 걷으면 새로 걸리지 않는다'); }
   assert.match(G.action(t, 'trap', 'use', 'garden').text, /통발을 걷었습니다/);
