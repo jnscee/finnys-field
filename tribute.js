@@ -53,7 +53,7 @@
   }
   const slotName = (x, t, i) => x.kind === 'dish' ? (t.got.includes(i) ? I[t.dishes[t.got.filter(g => g >= 6).sort((a, b) => a - b).indexOf(i)]]?.name || '요리' : '직접 만든 요리') : `${I[x.id].name} ${x.n}개`;
   const daysLeft = s => SEASON_DAYS - F.getSeason(s).day;
-  const GRADES = [[8, 3000, '여덟 가지를 모두 올렸습니다'], [6, 1500, ''], [4, 600, '']];
+  const GRADES = [[8, 1500, '여덟 가지를 모두 올렸습니다'], [6, 800, ''], [4, 300, '']];
   function hand(s) {
     const t = st(s), list = spec(s), give = ready(s);
     if (!give.length) {

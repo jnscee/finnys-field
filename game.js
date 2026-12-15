@@ -896,17 +896,7 @@
     if(Math.abs(Math.abs(input.x)-Math.abs(input.y))<.1&&(d.x*input.x>0||d.y*input.y>0))return;
     faceToward(input.x,input.y);
   }
-  // 앉아서 쉬기: 앉아 있는 동안에만 기력이 천천히 찬다(게임 2분에 1). 시간은 그대로 흐르고, 움직이면 일어난다.
-  let sitting=null,sitAcc=0;const SIT_SEC=1.4;
-  function sitTick(dt){
-    if(!sitting)return;const P=S.player;
-    if(Math.hypot(P.x-sitting.x,P.y-sitting.y)>3||S.mapId!==sitting.map){sitting=null;toast('자리에서 일어났습니다.');F.save(S);return;}
-    sitAcc+=dt;
-    while(sitting&&sitAcc>=SIT_SEC){sitAcc-=SIT_SEC;
-      if(P.rp>=P.maxRp){sitting=null;toast('기력이 가득 찼습니다.','good');F.save(S);break;}
-      P.rp=Math.min(P.maxRp,P.rp+1);addEffect('text',P.x,P.y-58,{text:'+1',color:'#7fd6b0',maxAge:.7});updateHUD();}
-  }
-  function resetRuntime(){sitting=null;sitAcc=0;
+  function resetRuntime(){
     for(const button of groundButtons.values())button.remove();
     groundButtons.clear();
     // Keep the eastern beds clear of the quest card. The journal stays available.
@@ -2550,13 +2540,13 @@
       return openWardrobe();
     }else if(obj.rest){
       // 휴식: 작은 쉼터 카드(의자 그림 · 지금 기력 → 쉰 뒤 기력 · 큰 버튼)
-      const rest=F.benchRestStatus(S),rp=Math.floor(S.player.rp),max=S.player.maxRp,pct=v=>Math.max(0,Math.min(100,v/max*100));
+      const rest=F.benchRestStatus(S),rp=Math.ceil(S.player.rp),max=S.player.maxRp,gain=rest.ok?Math.round(rest.recovered):0,pct=v=>Math.max(0,Math.min(100,v/max*100));
       content=`<div class="rest-card"><div class="rc-art" aria-hidden="true">🪑<span>☕</span></div>
         <p class="rc-lead">잠깐 앉아서 숨을 돌릴까요?</p>
-        <div class="rc-bar"><i class="now" style="width:${pct(rp)}%"></i></div>
-        <p class="rc-num"><b>기력 ${rp}</b> <small>/ ${max}</small></p>
-        <p class="rc-note">${rest.ok?'앉아 있는 동안 기력이 천천히 찹니다 · 움직이면 일어납니다':esc(rest.text)}</p>
-        <div class="big-actions"><button data-command="close">그냥 가기</button><button class="primary" data-command="bench-rest" ${rest.ok?'':'disabled'}>${rest.ok?'앉아서 쉬기':'쉴 필요 없어요'}</button></div></div>`;
+        <div class="rc-bar"><i class="now" style="width:${pct(rp)}%"></i><i class="gain" style="left:${pct(rp)}%;width:${pct(gain)}%"></i></div>
+        <p class="rc-num"><b>기력 ${rp}</b>${gain?` → <b class="up">${rp+gain}</b>`:''} <small>/ ${max}</small></p>
+        <p class="rc-note">${rest.ok?'30분이 지나갑니다 · 하루에 몇 번이든 쉴 수 있어요':esc(rest.text)}</p>
+        <div class="big-actions"><button data-command="close">그냥 일어나기</button><button class="primary" data-command="bench-rest" ${rest.ok?'':'disabled'}>${rest.ok?`쉬기 · 기력 +${gain}`:'쉴 필요 없어요'}</button></div></div>`;
       openModal('rest',obj.label.replace(' · 낮 휴식',''),content);return;
     }
     if(content)openModal('interior',obj.label,content);
@@ -2618,8 +2608,10 @@
     if(transition||!['interior','rest'].includes(modalType))return;
     const status=F.benchRestStatus(S);
     if(!status.ok){applyResult(status);return;}
-    closeModal();sitting={x:S.player.x,y:S.player.y,map:S.mapId};sitAcc=0;S.player.face='down';sfx('rest');
-    toast('앉아서 쉽니다 · 움직이면 일어납니다','good');
+    const r=await playRest(false);
+    if(!r)return;
+    toast(r.text,r.ok?'good':'error');
+    if(r.ok)checkQuestNotice();
   }
   async function sleepNow(forced=false){
     if(transition)return;
@@ -3751,7 +3743,7 @@
     if(keys.KeyJ&&cooldown===0)attack();if((keys.KeyC||mouseHeld)&&(tool==='hand'?cooldown===0:actionCooldown===0))useTool(true);
     if(keys.KeyX&&interactionCooldown===0)interact(true);
     if(paused())return;
-    sitTick(dt);updateEnemies(dt);window.GardenContent?.combatTick?.(dt,{S,enemies,addEffect,toast,updateHUD,say:(npc,lines,choices)=>{showDialogue(npc,lines,null,choices);},busy:()=>!!dialogue||!!modalType||!!cutscene||transition||defeatPending});updateNPCs(dt,time);buddyStep(dt);
+    updateEnemies(dt);window.GardenContent?.combatTick?.(dt,{S,enemies,addEffect,toast,updateHUD,say:(npc,lines,choices)=>{showDialogue(npc,lines,null,choices);},busy:()=>!!dialogue||!!modalType||!!cutscene||transition||defeatPending});updateNPCs(dt,time);buddyStep(dt);
     if(!window.FarmEdit?.on){tick+=dt/.7;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}}/* 편집 모드 중에는 시간이 멈춘다 *//* 스타듀밸리와 같은 빠르기: 실제 7초에 게임 속 10분(0.7초에 1분). 시계는 10분 단위로 넘어간다. */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
     if(!window.FarmEdit?.on){
       tutorialStep(dt);
@@ -4402,7 +4394,7 @@
     syncMusic();
     updateWebFrame();
     const migration=F.migrateLegacySave();
-    window.GardenScene={npcRoute:(a,b,who)=>npcTravel(a,b,false,who),reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},get renderer(){return renderer;},state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,foes:()=>enemies,sitting:()=>!!sitting,peopleHere,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};watchDisplay();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
+    window.GardenScene={npcRoute:(a,b,who)=>npcTravel(a,b,false,who),reset:id=>{renderer?.bSceneCache?.delete(id);renderer?.iSceneCache?.delete?.(id);renderer?.bShadowCache?.clear?.();lastPaintKey='';},get renderer(){return renderer;},state:()=>S,map:()=>S?.mapId,npcs:()=>npcs,foes:()=>enemies,peopleHere,player:()=>S?.player,toast:(t,k)=>toast(t,k),itemIcon:id=>itemIcon(id),busy:()=>paused()||!!cutscene,go:id=>{const m=F.MAPS[id];if(m)switchMap(id,m.entry||m.spawn||{x:S.player.x,y:S.player.y});}};watchDisplay();['bag','journal','map','save','sound','pause'].forEach((k,i)=>{$(k+'Btn').innerHTML=icon(['bag','book','map','save','sound','settings'][i]);});if(window.msIcon&&window.MS_ICONS?.settings)$('pauseBtn').innerHTML=window.msIcon('settings','rail-gear');
     refreshStartScreen();if(migration.migrated)toast('기존 저장을 슬롯 1로 옮겼습니다. 불러오기에서 이어 할 수 있습니다.','good');else if(!migration.ok)toast(migration.text,'error');
     $('loading').classList.add('hidden');
   }

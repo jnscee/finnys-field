@@ -1,0 +1,25 @@
+// 모든 아이템이 등록된 뒤(game.js 바로 앞)에 덮어쓰는 균형 값.
+(() => {
+  const F = window.FarmModel; if (!F) return;
+  /* 음식의 기력 회복량: 고치기 전에는 요리 하나가 기력 100 가운데 30~120을 채워서(중간값 60) 기력이 사실상 무한이었다.
+     스타듀밸리의 초중반 음식(최대 기력의 10~45%)에 맞춰 0.45배로 줄인다. 체력 회복량과 값은 그대로. */
+  const FOOD_RP = .45;
+  for (const it of Object.values(F.ITEMS)) {
+    if (!it || !it.rp || it.rpScaled) continue;
+    const was = it.rp; it.rp = Math.max(5, Math.round(was * FOOD_RP)); it.rpScaled = true;
+    if (typeof it.description === 'string') it.description = it.description.replace(new RegExp('기력 \\+?' + was + '(?!\\d)'), m => m.replace(String(was), String(it.rp)));
+  }
+
+  /* 전반 난이도(2026-12-15, 첫 조정): 돈과 전투가 너무 넉넉하다는 플레이 소감에 맞춰 조인다. 되돌리려면 아래 배수만 1로. */
+  const QUEST_GOLD = .5;      // 본편 의뢰의 정원 예산 보상
+  const FOE_HP = 1.3, FOE_ATK = 1.35;   // 숲·야영지·폐허에 서 있는 침입자(수도원 폐허는 combat.js의 식에서 따로 올렸다)
+  for (const q of Object.values(F.QUESTS || {})) {
+    const g = q?.rewards?.gold; if (!g || q.goldScaled) continue;
+    const now = Math.round(g * QUEST_GOLD / 10) * 10; q.goldScaled = true; q.rewards.gold = now;
+    if (typeof q.reward === 'string') q.reward = q.reward.replace(new RegExp('정원 예산 ' + g.toLocaleString('en-US') + '(?=파딩)'), '정원 예산 ' + now.toLocaleString('en-US'));
+  }
+  for (const [id, m] of Object.entries(F.MAPS || {})) {
+    if (id === 'maze') continue;
+    for (const e of m.spawns || []) { if (e.foeScaled || !e.hp) continue; e.foeScaled = true; e.hp = Math.round(e.hp * FOE_HP); e.attack = Math.round(e.attack * FOE_ATK); }
+  }
+})();

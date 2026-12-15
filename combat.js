@@ -74,7 +74,7 @@
     };
     const boss = BOSSES[f];
     const n = boss ? 2 : Math.min(9, 3 + Math.floor(f / 2));
-    const hpK = 1 + f * .22, atk = 9 + f * 1.7;
+    const hpK = 1.3 * (1 + f * .22), atk = 12 + f * 2.2;   // 2026-12-15: 체력 1.3배, 공격 약 1.3배
     const spawns = Array.from({ length: n }, (_, i) => {
       const [sx, sy] = pick(i), r = R(f, 600 + i), type = r < .45 ? 'scout' : 'raider';
       const e = { id: `mz${f}e${i}`, x: sx + .5, y: sy + .5, type, hp: Math.round((type === 'scout' ? 70 : 100) * hpK), attack: Math.round(atk * (type === 'scout' ? .9 : 1.1)), speed: type === 'scout' ? 70 : 56, name: type === 'scout' ? '폐허의 망꾼' : '폐허의 약탈꾼' };
