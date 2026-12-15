@@ -182,7 +182,8 @@
       for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (rgba[(y * sw + x) * 4 + 3] > 80) {
         x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
       }
-      if (x0 > x1) return null;
+      // 빈 칸도 기억해 둔다. 기억하지 않으면 그 칸을 찾는 물건이 화면에 있는 동안 매 프레임 그림 전체를 다시 읽는다(폐허에서 심하게 끊기던 원인).
+      if (x0 > x1) { if (src.complete !== false && src.naturalWidth > 0) this.bFrames.set(id, null); return null; }
       const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
       const max = key==='shelters'?510:key === 'manor' ? 1388 : key==='pavilions'?318:key==='annex'?310 : key === 'garden' ? 180 : 222;
       const ratio = Math.min(1, max / Math.max(cw, ch));
