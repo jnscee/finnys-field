@@ -3282,8 +3282,38 @@
     const d=DIR[S.player.face];let hits=0,crit=false;
     if(!heavy){combo=comboT>0?combo+1:1;comboT=.7;}const finisher=!heavy&&combo>=3;if(finisher){combo=0;comboT=0;addEffect('shockwave',S.player.x+d.x*40,S.player.y+d.y*40,{maxAge:.35,color:'#fff0c4',radius:70});}
     const counter=perfectT>0;if(counter)perfectT=0;
-    /* 무기 기술은 밀려나기 전 자리에서 판정한다 */if(finisher)window.GardenContent?.weaponArt?.({S,enemies,dir:d,strike,addEffect,moveEntity,base:(S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0)});
-    enemies.forEach(e=>{if(e.dead)return;const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){const damage=((S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0))*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1)*(finisher?1.5:1)*(counter?1.8:1);const isCrit=counter||Math.random()<.08;const guard=heavy||finisher||counter?1:(window.GardenContent?.foeGuard?.(e)||1);const dmg=(isCrit&&!counter?damage*1.5:damage)*guard;if(guard<1)addEffect('text',e.x,e.y-52,{text:'막음',color:'#b9c4d6',maxAge:.6});if(isCrit)crit=true;e.hp-=dmg;e.flash=.12;e.hitT=.16;if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}const push=(heavy?55:finisher?42:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);addEffect('text',e.x,e.y-30,{text:String(Math.round(dmg))+(isCrit?'!':''),color:isCrit?'#ff8a6b':heavy||finisher?'#ffdc83':'#fff0c4',maxAge:isCrit?1:.8});addEffect('hit',e.x,e.y-16,{maxAge:.3});hits++;if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');}});
+    const power=()=>(S.player.attack||25)+(window.GardenContent?.buffValue?.(S,'power')||0)+(window.GardenContent?.growth?.attackBonus(S)||0)+(window.GardenContent?.weaponPower?.(S)||0);
+    function basicHit(e,dx,dy,dist){
+      const damage=power()*(heavy?1.8:1)*(window.GardenContent?.weaponHit?.(S)||1)*(finisher?1.5:1)*(counter?1.8:1);
+      const isCrit=counter||Math.random()<.08;
+      const guard=heavy||finisher||counter?1:(window.GardenContent?.foeGuard?.(e)||1);
+      const dmg=(isCrit&&!counter?damage*1.5:damage)*guard;
+      if(guard<1)addEffect('text',e.x,e.y-52,{text:'막음',color:'#b9c4d6',maxAge:.6});
+      if(isCrit)crit=true;
+      e.hp-=dmg;e.flash=.12;e.hitT=.16;
+      if(!e.boss||heavy){e.attackT=0;e.phase=0;e.attackCooldown=Math.max(e.attackCooldown,.65);}
+      const push=(heavy?55:finisher?42:21)*(e.boss?.25:1)*(window.GardenContent?.weaponPush?.(S)||1);
+      moveEntity(e,dx/(dist||1)*push,dy/(dist||1)*push);
+      addEffect('text',e.x,e.y-30,{text:String(Math.round(dmg))+(isCrit?'!':''),color:isCrit?'#ff8a6b':heavy||finisher?'#ffdc83':'#fff0c4',maxAge:isCrit?1:.8});
+      addEffect('hit',e.x,e.y-16,{maxAge:.3});
+      hits++;
+      if(e.hp<=0)defeatEnemy(e);else if(Math.random()<.55)foeSay(e,'hurt');
+    }
+    // 3타는 기술이 밀거나 당기기 전에 기본타 대상과 방향만 확정한다.
+    const pending=finisher?[]:null;
+    for(const e of enemies){
+      if(e.dead)continue;
+      const dx=e.x-S.player.x,dy=e.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);
+      if(dist<(heavy?158*(window.GardenContent?.weaponWide?.(S)||1):84)&&(heavy||dot>-.2)){
+        if(finisher)pending.push({e,dx,dy,dist});
+        else basicHit(e,dx,dy,dist);
+      }
+    }
+    if(finisher){
+      window.GardenContent?.weaponArt?.({S,enemies,dir:d,strike,addEffect,moveEntity,base:power()});
+      // 기술 피해와 보상 처리가 끝난 뒤 살아 있는 대상에만 기본타를 적용한다.
+      for(const {e,dx,dy,dist} of pending)if(!e.dead)basicHit(e,dx,dy,dist);
+    }
     if(hits){shake=heavy?8:finisher||crit?5:3;hitStop=heavy?.09:finisher||crit?.07:.045;if(crit)sfx('quest');}
     // 사람을 치면: 맞은 사람이 한마디 한다(같은 사람은 잠깐 동안 한 번만).
     {const now=performance.now();for(const n of [...npcs,...buddies]){if(!n?.id||n.arrival?.departing)continue;const dx=n.x-S.player.x,dy=n.y-S.player.y,dist=Math.hypot(dx,dy),dot=(dx*d.x+dy*d.y)/(dist||1);
