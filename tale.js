@@ -58,13 +58,14 @@
         f('아, 그러고 보니 장미도 곧 피겠어요!')] },
     { id: 'week5', arc: 'week', title: '주방의 규칙', map: 'garden', credit: ['sebastian', 'bard'], who: ['bard'],
       when: s => s.day >= 5 && s.day <= 12, hint: '5일째', items: { bread: 2 },
-      memory: '바르도 씨가 앞치마를 꺼내 주셨다. 화덕은 전부터 썼는데 앞치마는 오늘 처음 둘렀다.',
+      recipe: 'green_bean_saute',
+      memory: '바르도 씨에게 강낭콩 마늘볶음을 배웠다. 꼭지만 따고 통째로 볶는다. 빵도 두 개 받았다.',
       lines: [
         ba('피니, 손 좀 닦아 봐. 빵 두 개, 하나는 지금 먹고 하나는 이따 먹어.'),
-        f('어라? 이 앞치마도 제 거예요?'),
-        ba('네가 수프 끓이는 내내 옆에서 기웃거릴 때부터 꺼내 놨지.'),
-        ba('화덕은 진작부터 멋대로 써 놓고 앞치마는 왜 안 두르는 건데. 오늘부터는 두르고 해.'),
-        f('[기쁨] 그럼 첫 그릇은 바르도 씨 거예요!')] },
+        f('바르도 씨, 그 프라이팬에서 나는 건 무슨 냄새예요?'),
+        ba('강낭콩 마늘볶음. 네가 화덕 앞에서 맨날 기웃거리길래 하나 알려 주려고.'),
+        ba('강낭콩은 꼭지만 따고 통째로 볶아. 아삭할 때 꺼내는 게 요령이야.'),
+        f('[기쁨] 그럼 첫 접시는 바르도 씨 거예요!')] },
     { id: 'week6', arc: 'week', title: '담장 너머', map: 'garden', credit: ['sebastian'], who: ['bard'], need: ['week5'],
       when: s => s.day >= 6 && s.day <= 13, hint: '6일째',
       memory: '숲에 갈 땐 바르도 씨가 싸 주신 도시락을 챙긴다. 나무를 세 번 밀면 장작을 얻을 수 있다.',
@@ -550,6 +551,7 @@
     for (const who of x.credit || x.who) if (who in (s.relationships || {})) { G.relBonus?.(s, who, 1.5); s.relationships[who] = (+s.relationships[who] || 0) + 1.5; }   // 하트 이벤트 한 번 = 50점
     if (x.gold) s.gold += x.gold;
     const got = Object.entries(x.items || {}).filter(([id, n]) => F.ITEMS[id] && F.addItem(s, id, n)).map(([id, n]) => `${F.ITEMS[id].name} ${n}개`);
+    if (x.recipe && F.RECIPES[x.recipe]) { if (!s.content.recipes || typeof s.content.recipes !== 'object') s.content.recipes = {}; if (!s.content.recipes[x.recipe]) { s.content.recipes[x.recipe] = s.day; got.push(`조리법 ‘${F.ITEMS[x.recipe].name}’`); } }
     remember(s, x.title, x.memory); F.save(s);
     return [`수첩에 적었습니다 · ${x.title}`, x.gold ? `수당 ${window.coin(x.gold)}` : '', got.join(', '), x.toast || ''].filter(Boolean).join(' · ');
   }
