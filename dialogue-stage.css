@@ -402,10 +402,10 @@ body[data-ciel-outfit="winter_cape"]   #dialogue .stage-cast .ciel {--fit:1;   -
 :is(body:not([data-ciel-outfit]),body[data-ciel-outfit=""]) #dialogue .stage-cast .portrait.ciel.emo-panic{background-image:url("assets/emote-ciel.webp?v=1");background-size:400% 100%;background-position:33.3333% 0}
 :is(body:not([data-ciel-outfit]),body[data-ciel-outfit=""]) #dialogue .stage-cast .portrait.ciel.emo-angry{background-image:url("assets/emote-ciel.webp?v=1");background-size:400% 100%;background-position:66.6667% 0}
 :is(body:not([data-ciel-outfit]),body[data-ciel-outfit=""]) #dialogue .stage-cast .portrait.ciel.emo-shock{background-image:url("assets/emote-ciel.webp?v=1");background-size:400% 100%;background-position:100% 0}
-#dialogue .stage-cast .portrait.meyrin.emo-happy{background-image:url("assets/emote-meyrin.webp?v=1");background-size:400% 100%;background-position:0% 0}
-#dialogue .stage-cast .portrait.meyrin.emo-panic{background-image:url("assets/emote-meyrin.webp?v=1");background-size:400% 100%;background-position:33.3333% 0}
-#dialogue .stage-cast .portrait.meyrin.emo-angry{background-image:url("assets/emote-meyrin.webp?v=1");background-size:400% 100%;background-position:66.6667% 0}
-#dialogue .stage-cast .portrait.meyrin.emo-shock{background-image:url("assets/emote-meyrin.webp?v=1");background-size:400% 100%;background-position:100% 0}
+#dialogue .stage-cast .portrait.meyrin.emo-happy{background-image:url("assets/emote-meyrin.webp?v=2");background-size:400% 100%;background-position:0% 0}
+#dialogue .stage-cast .portrait.meyrin.emo-panic{background-image:url("assets/emote-meyrin.webp?v=2");background-size:400% 100%;background-position:33.3333% 0}
+#dialogue .stage-cast .portrait.meyrin.emo-angry{background-image:url("assets/emote-meyrin.webp?v=2");background-size:400% 100%;background-position:66.6667% 0}
+#dialogue .stage-cast .portrait.meyrin.emo-shock{background-image:url("assets/emote-meyrin.webp?v=2");background-size:400% 100%;background-position:100% 0}
 #dialogue .stage-cast .portrait.bard.emo-happy{background-image:url("assets/emote-bard.webp?v=1");background-size:400% 100%;background-position:0% 0}
 #dialogue .stage-cast .portrait.bard.emo-panic{background-image:url("assets/emote-bard.webp?v=1");background-size:400% 100%;background-position:33.3333% 0}
 #dialogue .stage-cast .portrait.bard.emo-angry{background-image:url("assets/emote-bard.webp?v=1");background-size:400% 100%;background-position:66.6667% 0}
