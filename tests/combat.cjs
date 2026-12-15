@@ -23,13 +23,22 @@ for (let f = 1; f <= C.MAX; f++) {
     for (const [dx, dy] of [[step, 0], [-step, 0], [0, step], [0, -step]]) if (F.canStand('maze', x + dx, y + dy, 10)) q.push([x + dx, y + dy]); }
   assert(reached, `${f}층 입구 → 계단 길`);
   const boss = m.spawns.find(e => e.boss);
-  if ([5, 10, 15, 20].includes(f)) { assert(boss && boss.bossFlag === 'mazeBoss' + f && boss.pattern, '보스층 ' + f); if (f < 20) assert.equal(m.portals.find(p => p.id === 'mazeDown').requiredFlag, 'mazeBoss' + f, '계단 잠금'); assert.equal(m.objects.find(o => o.kind === 'chest').requiredFlag, 'mazeBoss' + f); }
+  if ([5, 10, 15, 20].includes(f)) { assert(boss && boss.bossFlag === 'mazeBoss' + f && boss.pattern, '보스층 ' + f); if (f < 20) assert.equal(m.portals.find(p => p.id === 'mazeDown').requiredFlag, 'mazeClear', '계단 잠금'); assert.equal(m.objects.find(o => o.kind === 'chest').requiredFlag, 'mazeBoss' + f); }
   else assert(!boss);
   if (f === 20) assert(!m.portals.some(p => p.id === 'mazeDown'), '20층이 끝');
 }
 assert(C.buildFloor(12).spawns[0].hp > C.buildFloor(2).spawns[0].hp, '깊을수록 강함');
 assert.equal(C.gateFloor(0), 1); assert.equal(C.gateFloor(7), 6); assert.equal(C.gateFloor(5), 1, "보스를 넘기 전에는 처음부터"); assert.equal(C.gateFloor(6), 6); assert.equal(C.gateFloor(20), 16);
 assert(F.MAPS.deepwoods.portals.some(p => p.id === 'mazeGate' && p.requiredFlag === 'mazeOpen'), '깊은 숲 입구');
+// --- 침입자를 모두 제압해야 아래로 가는 계단이 열린다 ---
+{ const Z = F.newGame(); G.ensure(Z); Z.mapId = 'maze'; G.beforeMap(Z, 'maze', { mazeFloor: 2 });
+  assert.equal(F.MAPS.maze.portals.find(p => p.id === 'mazeDown').requiredFlag, 'mazeClear');
+  assert(!Z.flags.mazeClear, '들어오면 잠겨 있다');
+  const foes = F.MAPS.maze.spawns; foes.slice(0, -1).forEach(e => { Z.defeated['maze:' + e.id] = true; G.defeated(Z, e); });
+  assert(!Z.flags.mazeClear, '한 명이라도 남으면 잠김');
+  const last = foes[foes.length - 1]; Z.defeated['maze:' + last.id] = true; const t = G.defeated(Z, last);
+  assert(Z.flags.mazeClear && /계단이 열렸습니다/.test(t), '모두 제압하면 열림');
+  G.beforeMap(Z, 'maze', { mazeFloor: 3 }); assert(!Z.flags.mazeClear, '다음 층은 다시 잠김'); }
 // --- 들어가기: 층을 만들고, 최고 층을 기록, 지름길 ---
 S = F.newGame(); F.normalize(S); G.ensure(S);
 let r = G.beforeMap(S, 'maze', { mazeGate: true }); assert(r.spawn && F.MAPS.maze.mazeFloor === 1);

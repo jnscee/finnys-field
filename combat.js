@@ -91,7 +91,7 @@
     for (let i = 0; i < 2 + Math.floor(f / 6); i++) { const [gx, gy] = pick(800 + i), item = f >= 5 && R(f, 810 + i) < .4 ? 'dark_iron' : R(f, 820 + i) < .5 ? 'iron' : 'stone'; objects.push({ id: `mz${f}g${i}`, kind: 'gather', x: gx + .5, y: gy + .5, resource: item, amount: item === 'dark_iron' ? 1 : 3, label: I[item].name + ' 모으기' }); }
     const [cx, cy] = pick(900);
     objects.push({ id: `mz${f}chest`, kind: 'chest', x: cx + .5, y: cy + .5, label: `수도원 폐허 ${f}층의 상자`, loot: chestLoot(f), requiredFlag: boss ? 'mazeBoss' + f : undefined });
-    const down = f < MAX ? [{ id: 'mazeDown', x: end.x - .3, y: end.y - 1.3, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeFloor: f + 1 }, label: `${f + 1}층으로 내려가기`, requiredFlag: boss ? 'mazeBoss' + f : undefined, lockedText: `${boss?.name}${josa(boss?.name || '', '이', '가')} 계단을 막고 있습니다.` }] : [];
+    const down = f < MAX ? [{ id: 'mazeDown', x: end.x - .3, y: end.y - 1.3, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeFloor: f + 1 }, label: `${f + 1}층으로 내려가기`, requiredFlag: 'mazeClear', lockedText: boss ? `${boss?.name}${josa(boss?.name || '', '이', '가')} 계단을 막고 있습니다.` : '아직 이 층에 침입자가 남아 있습니다. 모두 제압하면 아래로 가는 계단이 열립니다.' }] : [];
     return {
       id: 'maze', name: `옛 수도원 폐허 · ${f}층`, shortName: `수도원 폐허 ${f}층`, w: W, h: H, ground: 'forest', wild: true, mazeFloor: f,
       trails: [[[[0, start.y + .5], [W, end.y + .5]], .1]], solids, objects,
@@ -121,6 +121,8 @@
   if (F.MAPS.woods && !F.MAPS.woods.portals.some(p => p.id === 'mazeGateWoods')) F.MAPS.woods.portals.push(mazeGateWoods);
   if (F.MAPS.deepwoods && !F.MAPS.deepwoods.portals.some(p => p.id === 'mazeGate')) F.MAPS.deepwoods.portals.push(mazeGate);
   setFloor({ content: {} }, 1);   // 처음 불러올 때도 맵이 있도록(저장 위치가 미궁일 수 있음)
+  // 이 층에 남은 침입자 수. 모두 제압해야 아래로 가는 계단이 열린다(flags.mazeClear).
+  const mazeLeft = s => (F.MAPS.maze?.spawns || []).filter(e => !s.defeated?.['maze:' + e.id] && !(e.bossFlag && s.flags?.[e.bossFlag])).length;
   // game.js가 맵을 옮기기 전에 부른다: 미궁이면 그 층을 만들고 들어갈 자리를 돌려준다.
   G.beforeMap = (s, id, spawn) => {
     if (id !== 'maze') return null;
@@ -128,6 +130,7 @@
     if (spawn?.from) b.maze.from = spawn.from === 'woods' ? 'woods' : 'deepwoods';
     const f = spawn?.mazeFloor || (spawn?.mazeGate ? gateFloor(b.maze.best) : b.maze.floor || 1);
     const m = setFloor(s, f);
+    s.flags.mazeClear = !mazeLeft(s);
     if (f > b.maze.best) {
       b.maze.best = f;
       if (f >= 6 && !s.flags.mazeShort) s.flags.mazeShort = true;
@@ -323,9 +326,10 @@
   G.defeated = (s, e) => {
     const out = [baseDefeated?.(s, e)].filter(Boolean);
     if (missionsOpen(s)) progress(s, e);
-    if (e.bossFlag && BOSSES[e.mazeFloor]) { const B = BOSSES[e.mazeFloor]; F.receiveItems(s, B.loot); out.push(`${B.name} 격파 · ${F.inventoryText(B.loot)} · 아래로 가는 계단이 열렸습니다.`); }
+    if (e.bossFlag && BOSSES[e.mazeFloor]) { const B = BOSSES[e.mazeFloor]; F.receiveItems(s, B.loot); out.push(`${B.name} 격파 · ${F.inventoryText(B.loot)}`); }
     if (s.mapId === 'maze' && !e.bossFlag && R(s.day, (e.id || '').length * 31 + num(s.stats?.enemiesDefeated)) < .25) { const f = num(F.MAPS.maze?.mazeFloor, 1), it = f >= 5 && R(f, s.day) < .5 ? 'dark_iron' : 'iron'; if (F.addItem(s, it, 1)) out.push(`${I[it].name} 1개를 주웠습니다.`); }
-    return out.join(' ');
+    if (s.mapId === 'maze') { const left = mazeLeft(s), f = num(F.MAPS.maze?.mazeFloor, 1); s.flags.mazeClear = !left; if (!left && f < MAX && F.MAPS.maze.spawns.some(x => x.id === e.id)) out.push('아래로 가는 계단이 열렸습니다.'); }   // 마지막 한 명을 잡은 그 순간에만 알린다
+    return out.join(' · ');
   };
   // 보스를 만나면 한마디
   G.bossIntro = (s, e) => { const B = BOSSES[e.mazeFloor]; if (!B || st(s).maze['met' + e.mazeFloor] === s.day) return null; st(s).maze['met' + e.mazeFloor] = s.day; return B.lines.map(l => { const [who, text] = l.split('|'); return { who: who === '피니안' ? 'finnian' : 'foe', text }; }); };
@@ -380,7 +384,7 @@
     ok: !!m.done
   }));
   G.extend({
-    ensure(c, s) { if (s) { st(s); if (s.mapId === 'maze' && F.MAPS.maze?.mazeFloor !== c.combat.maze.floor) setFloor(s, c.combat.maze.floor); } },
+    ensure(c, s) { if (s) { st(s); if (s.mapId === 'maze' && F.MAPS.maze?.mazeFloor !== c.combat.maze.floor) setFloor(s, c.combat.maze.floor); if (s.mapId === 'maze' && s.flags) s.flags.mazeClear = !mazeLeft(s); } },
     actions: { weapon2: (s, a, id) => a === 'up' ? upgrade(s, id) : fail('알 수 없는 동작입니다.'), missions: (s, a, i) => {
       if (!/^\d+$/.test(String(i))) return fail('의뢰를 다시 선택하세요.');
       return a === 'accept' ? acceptMission(s, +i) : a === 'claim' ? claim(s, +i) : fail('알 수 없는 동작입니다.');
