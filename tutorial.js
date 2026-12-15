@@ -81,10 +81,10 @@
       '피니안|다음에 오시면 제가 기른 장미부터 보여 드릴게요!',
       // 사흘째: 뒷숲과 침입자(전투)도 이 자리에서 알려 준다. 이미 제압해 본 사람에게는 처음 듣는 것처럼 말하지 않는다.
       ...(number(s?.stats?.enemiesDefeated) > 0 ? [
-        '그리고 뒷숲의 침입자를 벌써 제압했다고 들었습니다. 숲의 나무는 몇 그루나 남았습니까.',
+        '뿌리째 들고 오지만 않으면 됩니다. ……그러고 보니 뒷숲의 침입자를 벌써 제압했다고 들었습니다. 숲의 나무는 몇 그루나 남았습니까.',
         '피니안|……거의 다요!'
       ] : [
-        '요즘 뒷숲을 통해 수상한 자들이 숨어든다더군요.',
+        '뿌리째 들고 오지만 않으면 됩니다. ……그러고 보니 피니, 요즘 뒷숲을 통해 수상한 자들이 숨어든다더군요.',
         '피니안|수상한 사람이요? 제가 가서 인사하고 올게요!',
         '인사는 필요 없습니다. 보이는 대로 제압하세요. 피니라면 맨손으로도 충분할 겁니다.',
         control('J 키로 치고, 스페이스 키로 피하면 됩니다. 세 번 연달아 치면 마지막 한 방이 크게 들어갑니다.', '공격 버튼으로 치고, 회피 버튼으로 피하면 됩니다. 세 번 연달아 치면 마지막 한 방이 크게 들어갑니다.'),
@@ -231,7 +231,7 @@
     const next = npcLessonId(s); if (!next) return '';
     const [who] = WHO[next], subj = who + (who.endsWith('씨') ? '가' : (/[가-힣]$/.test(who) && (who.charCodeAt(who.length - 1) - 0xac00) % 28 ? '이' : '가'));
     const today = !!npcLessonDue(s, LESSON_NPC[next]);
-    return today ? `오늘은 ${subj} ${TOPIC[next]}을 알려 줍니다. ${control('지도(M)', '수첩의 지도')}에서 ${who}${/씨$/.test(who) ? '를' : (who.charCodeAt(who.length - 1) - 0xac00) % 28 ? '을' : '를'} 찾아 말을 걸어 보세요.` : `곧 ${subj} ${TOPIC[next]}을 알려 줍니다.`;
+    return today ? `오늘은 ${subj} ${TOPIC[next]}을 알려 줍니다. ${control('지도(M)', '수첩의 지도')}에서 ${who}${/씨$/.test(who) ? '를' : (who.charCodeAt(who.length - 1) - 0xac00) % 28 ? '을' : '를'} 찾아가 보세요.` : `곧 ${subj} ${TOPIC[next]}을 알려 줍니다.`;
   }
   // Do not advance a lesson by opening a menu. Derive the guide from the current save.
   function firstWeek(s) {

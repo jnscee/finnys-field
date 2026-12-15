@@ -1084,10 +1084,13 @@
   }
   function autoEventStep(dt,time){
     if((autoEventWait-=dt)>0)return;autoEventWait=.4;
-    if(!started||cutscene||transition||paused()||!S.quests?.prepare||time-autoEventAt<6000)return;
-    for(const n of npcs){
-      if(!n.id||n.arrival?.departing||!sharesRoom(n))continue;
-      const p=pendingEvent(n.id);if(!p)continue;
+    if(!started||cutscene||transition||paused()||!S.quests?.prepare||time-autoEventAt<2500)return;
+    // 사용인이 알려 줄 일(농기구·낚시·목장)은 곁에 가면 인사보다 먼저, 바로 시작한다. 다른 자동 장면은 6초 간격.
+    const near=npcs.filter(n=>n.id&&!n.arrival?.departing&&sharesRoom(n));
+    const teacher=near.find(n=>window.GardenTutorial?.npcLessonDue?.(S,n.id));
+    if(!teacher&&time-autoEventAt<6000)return;
+    for(const n of teacher?[teacher]:near){
+      const p=teacher?(window.Household?.canWelcome?.(S,n.id)?{kind:'welcome'}:{kind:'lesson'}):pendingEvent(n.id);if(!p)continue;   // 첫인사가 남았으면 인사부터 하고 곧바로 이어서 알려 준다
       autoEventAt=time;S.player.moving=false;clearInput();faceToward(n.x-S.player.x,n.y-S.player.y);
       if(p.kind==='welcome'){const lines=window.Household.welcome(S,n.id);F.save(S);showDialogue(n.id,lines,null,[]);return;}
       if(p.kind==='lesson'){const lesson=window.GardenTutorial.lessonFor(S,n.id);if(lesson)playLesson(n.id,lesson,focusWorld);return;}
