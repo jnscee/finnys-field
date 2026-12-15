@@ -390,7 +390,7 @@
       return;
     }
     const speaker=conversationMusic?.npc??dialogue?.cast;
-    const quietTutorial=dialogue?.tutorialMusic || dialogue?.noTheme || conversationMusic?.noTheme || (speaker==='sebastian' && S.day<=7);
+    const quietTutorial=dialogue?.tutorialMusic || dialogue?.noTheme || conversationMusic?.noTheme || (speaker==='sebastian' && !!window.GardenTutorial?.guiding?.(S));   // 세바스찬의 사흘 안내가 끝나면(응접실 꽃 안내까지 들으면) 테마곡을 튼다
     const file=started && !$('endingCard') && !quietTutorial ? characterMusic[speaker] : null;
     const requested=file ? musicURL(file,'character/') : '';
     const context=conversationMusic||dialogue;

@@ -120,16 +120,18 @@ test('Meyrin uses the LaTale Ancient Forest track, distinct from the manor playl
   assert.equal(choose({interior:true},'meyrin').currentTime,24);
 });
 
-test('Sebastian keeps field music through day 7, then plays The Tallest Tree until the conversation ends',async()=>{
+test('Sebastian keeps field music while his tutorial runs, then plays The Tallest Tree until the conversation ends',async()=>{
   const {ctx,choose}=game();
-  for(const day of [1,7]){
+  let guiding=true;
+  ctx.GardenTutorial={guiding:()=>guiding};
+  for(const day of [1,3]){
     ctx.S.day=day;
     const field=choose();await field.ready();
     ctx.startConversationMusic('sebastian');
     assert.equal(choose({},'sebastian'),field);
     assert.equal(choose({},null,'npc'),field);
   }
-  ctx.S.day=8;
+  guiding=false;ctx.S.day=3;
   const field=choose();await field.ready();field.currentTime=31;
   ctx.startConversationMusic('sebastian');
   const theme=choose({},'sebastian');await theme.ready();
