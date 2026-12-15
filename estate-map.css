@@ -113,3 +113,7 @@
   #modal .em-toolbar button{font-size:13px;padding:5px 7px}
   #modal .em-toolbar span{display:none}
 }
+
+/* 지도의 구역 색인도 일지 안쪽 색인(j-sub)과 같은 모양: 글자 길이만큼의 작은 탭을 왼쪽부터 나란히. */
+#modal .estate-map nav{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin:0 0 12px;grid-template-columns:none}
+#modal .estate-map nav button{flex:none;min-height:0;padding:6px 13px 5px;font-size:.9rem}

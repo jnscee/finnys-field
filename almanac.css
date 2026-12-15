@@ -1,14 +1,8 @@
 /* 수첩 공통 활자와 색. 본문 크기에 맞춰 작은 창에서는 목록을 위로 보낸다. */
 #modal #modalContent:has(.fp) {container:folio / inline-size}
 #modal #modalContent .j-page:has(.fp){grid-template-columns:minmax(0,1fr)}
-#modal #modalContent:has(.fp) .j-sub{
-  position:sticky;top:0;z-index:4;background:#fffaf0;display:flex;gap:5px;padding:0 0 7px;border:0;margin:0 0 6px;flex-wrap:wrap
-}
-#modal #modalContent:has(.fp) .j-sub button{
-  font:400 16px/1.15 var(--round);padding:7px 20px;border:0;border-radius:20px;
-  background:#f0e7d1;color:#705537;box-shadow:none;min-height:34px
-}
-#modal #modalContent:has(.fp) .j-sub button.active{background:#316951;color:white;box-shadow:inset 0 -3px #224e40}
+/* 안쪽 색인(j-sub)은 notebook.css의 색인 탭 모양을 그대로 쓴다. 긴 쪽에서도 위에 붙어 있게만 한다. */
+#modal #modalContent:has(.fp) .j-sub{position:sticky;top:0;z-index:4;background:#fffaf0}
 #modal #modalContent .fp {
   --pine:#2e634e;--deep:#234c3b;--ink:#493827;--muted:#786749;--ivory:#fffef9;
   --hair:#e4d8ba;--leaf:#e7f1da;--gold:#ffdf89;--gap:14px;
@@ -421,7 +415,6 @@
   }
 }
 @container folio (max-width:585px){
-  #modal #modalContent:has(.fp) .j-sub button{font-size:15px;padding:6px 11px}
   #modal #modalContent .fp{
     &.fp-options,&.fp-mail,& .fp-projects,& .fp-houses,& .fp-pets,& .fp-profiles,& .fp-shop,& .fp-split{grid-template-columns:1fr}
     & .fp-counts,& .fp-shelf,& .fp-training{grid-template-columns:repeat(2,minmax(0,1fr))}
