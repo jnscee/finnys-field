@@ -381,16 +381,19 @@
     ['burbot', 'woods', [3], s => s.minutes >= 1080, 14, 3],
     ['grayling', 'deep', [3], null, 24, 2], ['rainbow_trout', 'deep', [1], null, 24, 2], ['sea_trout', 'deep', null, s => sky(s) === 'storm', 12, 3]);
 
-  // 통발: 낚시터마다 하나. 매일 아침 보관함으로 하나둘씩 들어온다(가방이 차면 보관함으로).
+  // 통발: 낚시터마다 하나. 작업대에서 만들고, 그 낚시터에 가서 직접 놓는다. 밤사이 걸린 것은 가서 걷어야 하고,
+  // 걷지 않으면 다음 것이 걸리지 않는다(저절로 놓이거나 저절로 들어오지 않는다).
   const SPOTS = { garden: ['뒤뜰 연못', ['snail', 'mussel', 'crucian', 'goldfish']], woods: ['뒷숲 연못', ['crayfish', 'snail', 'mussel', 'minnow', 'loach']], deep: ['깊은 숲 개울', ['shrimp', 'crayfish', 'snail', 'loach', 'char']] };
   const COST = { timber: 10, iron: 2 }, PRICE = 400;
   function trapState(s) {
     const c = ensure(s); // fields.js에서 누적 제압 수에 따라 deepOpen을 갱신한다.
     if (!c.traps || typeof c.traps !== 'object') c.traps = {};
+    if (!c.trapSet || typeof c.trapSet !== 'object') c.trapSet = Object.fromEntries(Object.keys(c.traps).map(k => [k, true]));   // 예전 저장의 통발은 이미 놓인 것으로
+    if (!c.trapCatch || typeof c.trapCatch !== 'object') c.trapCatch = {};
     return c;
   }
   function trapBlock(s, c, id) {
-    if (c.traps[id]) return { installed: true, label: '설치함', text: '이미 통발을 놓았습니다.' };
+    if (c.traps[id]) return { installed: true, label: c.trapSet?.[id] ? '놓아 둠' : '만듦 · 가서 놓기', text: '이미 통발을 만들었습니다.' };
     if (id === 'deep' && !s.flags?.deepOpen) {
       return { locked: true, label: '깊은 숲 잠김', text: '아직 갈 수 없는 곳입니다.' };
     }
@@ -402,23 +405,61 @@
     const c = trapState(s), block = trapBlock(s, c, id);
     if (block) return fail(block.text);
     for (const [k, n] of Object.entries(COST)) F.removeItem(s, k, n);
-    s.gold -= PRICE; c.traps[id] = s.day; F.save(s); return ok(`${SPOTS[id][0]}에 통발을 놓았습니다. 내일 아침부터 걸린 것을 거둡니다.`);
+    s.gold -= PRICE; c.traps[id] = s.day; F.save(s); syncTraps(s); return ok(`${SPOTS[id][0]}에 놓을 통발을 만들었습니다. 그 낚시터에 가서 직접 놓아 주세요.`);
   }
-  G.extend({ actions: { trap: (s, a, id) => a === 'build' ? build(s, id) : fail('알 수 없는 동작입니다.') } });
+  // 낚시터 옆의 통발 자리(지도 물건). 만든 통발이 있을 때만 보인다.
+  const TRAP_AT = { garden: ['garden', 'pondFishing'], woods: ['woods', 'woodsFishing'], deep: ['deepwoods', 'deepFishing'] };
+  const trapObj = {};
+  function trapPlace(id) {
+    if (trapObj[id]) return trapObj[id];
+    const [mapId, anchor] = TRAP_AT[id], m = F.MAPS[mapId], a = m?.objects?.find(o => o.id === anchor); if (!a) return null;
+    const T = F.TILE; let at = { x: a.x + 1.6, y: a.y };
+    search: for (let d = 1.4; d < 5; d += .3) for (let k = 0; k < 16; k++) { const x = a.x + Math.cos(k * Math.PI / 8) * d, y = a.y + Math.sin(k * Math.PI / 8) * d; if (F.canStand(mapId, x * T, y * T, 12) && F.canStand(mapId, x * T, (y + .8) * T, 10)) { at = { x, y }; break search; } }
+    return (trapObj[id] = { id: 'trap_' + id, kind: 'roomSpot', live: true, x: at.x, y: at.y, label: '통발', act: ['trap', 'use', id] });
+  }
+  let syncing = false;
+  function syncTraps(s) {
+    if (syncing) return; syncing = true;
+    try { syncTrapsNow(s); } finally { syncing = false; }
+  }
+  function syncTrapsNow(s) {
+    const c = trapState(s);
+    for (const id of Object.keys(TRAP_AT)) {
+      const o = trapPlace(id); if (!o) continue;
+      const list = F.MAPS[TRAP_AT[id][0]].objects, at = list.indexOf(o), want = !!c.traps[id];
+      o.label = !c.trapSet[id] ? '통발 놓기' : c.trapCatch[id] ? '통발 걷기' : '통발 · 아직 비어 있습니다';
+      if (want && at < 0) list.push(o); else if (!want && at >= 0) list.splice(at, 1);
+    }
+  }
+  function useTrap(s, id) {
+    const c = trapState(s); if (!c.traps[id]) return fail('놓을 통발이 없습니다. 작업대에서 먼저 만들어 주세요.');
+    if (!c.trapSet[id]) { c.trapSet[id] = true; syncTraps(s); F.save(s); return ok(`${SPOTS[id][0]}에 통발을 놓았습니다. 내일 아침에 와서 걷어 보세요.`); }
+    const got = c.trapCatch[id]; if (!got) return fail('통발이 아직 비어 있습니다. 하룻밤은 지나야 합니다.');
+    const snap = JSON.stringify(s.inventory);
+    for (const [k, n] of Object.entries(got)) if (!F.addItem(s, k, n)) { s.inventory = JSON.parse(snap); return fail('가방에 자리가 없습니다. 비우고 다시 걷어 주세요.'); }
+    delete c.trapCatch[id]; syncTraps(s); F.save(s);
+    return ok(`통발을 걷었습니다 · ${F.inventoryText(got)}. 다시 물에 넣어 두었습니다.`);
+  }
+  G.extend({ ensure(c, s) { if (s) { try { syncTraps(s); } catch (_) {} } }, actions: { trap: (s, a, id) => a === 'build' ? build(s, id) : a === 'use' ? useTrap(s, id) : fail('알 수 없는 동작입니다.') } });
   G.extend({ sleep(s, notes) {
-    const got = {};
-    for (const id of Object.keys(trapState(s).traps)) { const list = SPOTS[id]?.[1]; if (!list) continue; const n = 1 + (hash('trap', id, s.day) % 3 === 0 ? 1 : 0);
-      for (let k = 0; k < n; k++) { const pick = list[hash('trap', id, s.day, k) % list.length]; if (I[pick]) got[pick] = num(got[pick]) + 1; } }
-    if (Object.keys(got).length) { const d = F.receiveItems(s, got); notes.push(`통발을 걷었습니다 · ${F.inventoryText(got)}.${d.text ? ' ' + d.text : ''}`); }
+    const c = trapState(s); let n0 = 0;
+    for (const id of Object.keys(c.traps)) {
+      const list = SPOTS[id]?.[1]; if (!list || !c.trapSet[id] || c.trapCatch[id]) continue;   // 놓지 않았거나, 어제 것을 안 걷었으면 새로 걸리지 않는다
+      const n = 1 + (hash('trap', id, s.day) % 3 === 0 ? 1 : 0), got = {};
+      for (let k = 0; k < n; k++) { const pick = list[hash('trap', id, s.day, k) % list.length]; if (I[pick]) got[pick] = num(got[pick]) + 1; }
+      if (Object.keys(got).length) { c.trapCatch[id] = got; n0++; }
+    }
+    syncTraps(s);
+    if (n0) notes.push(`통발 ${n0}곳에 무언가 걸렸습니다. 가서 걷어 보세요.`);
   } });
   G.trapBench = (s, icon) => {
     const c = trapState(s);
-    const hint = c.rod ? '낚시터마다 하나 · 매일 아침 걸린 것을 거둡니다' : '타나카 씨에게 낚싯대를 받아 오세요.';
+    const hint = c.rod ? '낚시터마다 하나 · 만든 뒤 가서 직접 놓고, 걸린 것도 가서 걷습니다' : '타나카 씨에게 낚싯대를 받아 오세요.';
     return `<section class="weapon-bench trap-bench"><h3>통발 <small>${hint}</small></h3><div class="wb-list">${Object.entries(SPOTS).map(([id, [name, list]]) => {
       const block = trapBlock(s, c, id);
       const cost = block?.installed ? '' : `<small>${benchCost(s, PRICE, COST)}</small>`;
       const btn = block?.installed ? `<button disabled>${block.label}</button>`
-        : `<button class="primary" data-content="trap:build:${id}" ${block ? 'disabled' : ''}>${block?.label || '놓기'}</button>`;
+        : `<button class="primary" data-content="trap:build:${id}" ${block ? 'disabled' : ''}>${block?.label || '만들기'}</button>`;
       return `<article class="${block?.installed ? 'on' : block?.locked ? 'locked' : ''}">${icon('fish_trap')}<div><h4>${name}</h4><p>${list.map(k => I[k]?.name).filter(Boolean).join(' · ')}</p>${cost}</div>${btn}</article>`;
     }).join('')}</div></section>`;
   };

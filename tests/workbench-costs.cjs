@@ -53,7 +53,7 @@ for (const [id, level, price, display, materials] of recipes) {
       assert.doesNotMatch(row, /게임 내|옛 화폐|[0-9¼½¾][sd]\b/);
       const button = row.match(/<button\b([^>]*)>([^<]+)<\/button>/);
       assert.equal(/\bdisabled\b/.test(button[1]), !!disabledLabel);
-      assert.equal(button[2], disabledLabel || (trap ? '놓기' : '만들기'));
+      assert.equal(button[2], disabledLabel || '만들기');
       const before = snapshot(s), gold = s.gold, inventory = { ...s.inventory };
       const result = G.action(s, ...action);
       assert.equal(result.ok, !disabledLabel, result.text);
@@ -74,7 +74,7 @@ for (const [id, level, price, display, materials] of recipes) {
       if (!trap) assert.equal(s.content.weapon ?? null, null, '만들기만 하고 손에 들지는 않는다(단축칸에서 고른다)');
       assert.equal(snapshot(F.loadSlot('auto')), snapshot(s));
       assert.ok(!render().includes('data-content="' + cmd + '"'));
-      assert.ok(render().includes(trap ? '설치함' : '가지고 있음'));
+      assert.ok(render().includes(trap ? '만듦 · 가서 놓기' : '가지고 있음'));
       const after = snapshot(s);
       const again = G.action(s, ...action);
       assert.equal(again.ok, false);
@@ -177,9 +177,17 @@ test('borrow a rod, place a trap, reload and collect the next morning', () => {
   assert.equal(s.content.rod, 4);
   assert.doesNotMatch(G.trapBench(s, icon), /낚싯대 필요/);
   assert.ok(G.action(s, 'trap', 'build', 'garden').ok);
+  // 만들기만 해서는 아무것도 걸리지 않는다. 낚시터에 가서 놓아야 하고, 걸린 것도 가서 걷어야 한다.
+  assert.ok(!s.content.trapSet.garden);
+  assert.match(G.action(s, 'trap', 'use', 'garden').text, /통발을 놓았습니다/);
+  assert.ok(!G.action(s, 'trap', 'use', 'garden').ok, '하룻밤은 지나야 한다');
   const t = F.loadSlot('auto');
   const day = F.sleep(t);
-  assert.ok(day.ok && day.notes.some(note => note.includes('통발을 걷었습니다')));
+  assert.ok(day.ok && day.notes.some(note => note.includes('통발 1곳에 무언가 걸렸습니다')));
+  const held = JSON.stringify(t.content.trapCatch.garden);
+  { const u = F.loadSlot('auto'); F.sleep(u); assert.equal(JSON.stringify(u.content.trapCatch.garden), held, '안 걷으면 새로 걸리지 않는다'); }
+  assert.match(G.action(t, 'trap', 'use', 'garden').text, /통발을 걷었습니다/);
+  assert.ok(!t.content.trapCatch.garden);
   assert.equal(t.day, 5);
   assert.equal(t.gold, 0);
   assert.equal(t.content.rod, 4);
