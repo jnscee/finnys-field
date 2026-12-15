@@ -410,7 +410,8 @@ html.web-fullscreen #hud.ac .ac-dock,html.web-fullscreen #hud.ac .ac-phone,html.
 .cd-desc {margin:0;font-size:14px;line-height:1.5;color:#6a5136}
 .craft-detail h4 {margin:4px 0 0;font-size:13px;font-weight:400;color:#8a714f}
 .cd-cost {display:flex;flex-wrap:wrap;gap:6px}
-.cd-cost > span {display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:9px;background:#f6ddd7;color:#a3402f;font-size:13.5px}
+.cd-cost > span {display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:9px;background:#f1e7cf;color:#4a3a28;font-size:13.5px}
+.cd-cost > span.missing {background:#f6ddd7;color:#a3402f}
 .cd-cost > span:has(.ok),.cd-cost > span.ok {background:#e3f0dc;color:#2f6a45}
 .cd-cost .item-art {width:20px!important;height:20px!important}
 .cd-cost b {font-weight:400}

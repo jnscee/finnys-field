@@ -31,7 +31,7 @@
     for (const card of root.querySelectorAll('.list-card')) {
       const btn = card.querySelector('[data-upgrade]'); if (!btn) continue;
       const cost = card.querySelector('.recipe-cost');
-      add('도구 개량', cost?.querySelector('.item-art')?.outerHTML || '🛠', text(card.querySelector('h3')), card.querySelector('p')?.innerHTML || '', (cost?.innerHTML || '').split(' · ').map(x => `<span>${x}</span>`).join(''), btn, text(card.querySelector('.tag')));
+      add('도구 개량', btn.dataset.iconHtml || cost?.querySelector('.item-art')?.outerHTML || '', text(card.querySelector('h3')), card.querySelector('p')?.innerHTML || '', (cost?.innerHTML || '').split(' · ').map(x => `<span>${x}</span>`).join(''), btn, text(card.querySelector('.tag')));
     }
     return out;
   }
@@ -54,6 +54,16 @@
       wrap.querySelectorAll('.craft-tile').forEach((t, i) => t.classList.toggle('on', shown[i] === r));
       detail.innerHTML = `<div class="cd-head"><span class="cd-ico">${r.icon}</span><div><h3>${r.name}</h3>${r.extra ? `<em>${r.extra}</em>` : ''}</div></div>
         ${r.desc ? `<p class="cd-desc">${r.desc}</p>` : ''}<h4>재료</h4><div class="cd-cost">${r.cost || '<span>재료 없음</span>'}</div><div class="cd-act"></div>`;
+      // 재료 칸 색: 채웠으면 초록, 모자라면 빨강. '가진 수/필요한 수'와 가격(예산과 비교)을 읽어 정한다.
+      const gold = Number(window.GardenScene?.state?.()?.gold) || 0;
+      for (const chip of detail.querySelectorAll('.cd-cost > span')) {
+        const t = chip.textContent.replace(/,/g, ''), m = t.match(/(\d+)\s*\/\s*(\d+)/);
+        let ok = null;
+        if (m) ok = +m[1] >= +m[2];
+        else if (chip.querySelector('.farthing-price')) { const n = t.match(/\d+/); if (n) ok = gold >= +n[0]; }
+        chip.classList.remove('ok', 'missing'); chip.querySelectorAll('.missing').forEach(x => x.classList.remove('missing'));
+        if (ok !== null) chip.classList.add(ok ? 'ok' : 'missing');
+      }
       const b = document.createElement('button'); b.type = 'button'; b.className = 'primary cd-btn'; b.textContent = text(r.btn); b.disabled = r.btn.disabled;
       b.onclick = () => r.btn.click();   // 원래 버튼(숨긴 원본 안)을 누른다 → 기존 처리 그대로
       detail.querySelector('.cd-act').append(b);
