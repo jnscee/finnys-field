@@ -2706,12 +2706,10 @@
       <header>
         <div class="day-page"><small>${date.year}년 · ${date.name}</small><strong>${date.day}<em>일</em></strong></div>
         ${morningWeather(sky)}
-        <div class="day-energy">${bars('체력',p.hp,p.maxHp)}${bars('기력',p.rp,p.maxRp)}</div>
       </header>
-      <div class="fp-results">
+      ${''/* 아침에는 날짜·날씨·출하 대금·찻잎 점·오늘 소식만 알린다(2026-12-15). 체력·기력과 수확·물 주기 칸 수는 뺐다. */}
+      <div class="fp-results fp-one">
         ${tile('paid','출하 대금',window.farthingNumber(r.income||0),r.shipped||{},'<em aria-label="파딩">¼d</em>')}
-        ${tile('ripe','수확 가능',count(ready)+'칸',ready,itemIcon(Object.keys(ready)[0]||'turnip'))}
-        ${tile('watering','물 주기',count(dry)+'칸',dry,itemIcon('water'))}
       </div>
       <div class="day-notices">
         ${news?`<ul>${news}</ul>`:''}

@@ -11,6 +11,9 @@ for (const m of html.matchAll(/<script src="([^"?]+)\?/g)) { const f = m[1]; if 
 let S; window.GardenScene = { state: () => S, npcs: () => [], toast() {}, reset() {} };
 const F = window.FarmModel, G = window.GardenContent, C = G.chests, P = G.chestPull, T = F.TILE;
 assert(P, 'chest-pull.js 로드');
+assert.equal(P.enabled, false, '기본은 꺼짐: 가방에 든 재료만 쓴다');
+{ const Z = F.newGame(); F.normalize(Z); G.ensure(Z); C.itemsOf(Z, C.boxOf(Z, 'c0')).timber = 50; assert.equal(P.nearCount(Z, 'timber'), 0, '꺼져 있으면 상자 재료를 세지 않는다'); }
+P.enabled = true;   // 아래는 장치 자체의 검사
 S = F.newGame(); F.normalize(S); G.ensure(S); S.day = 20;
 const ch = C.st(S); const c0 = C.boxOf(S, 'c0');
 // 두 번째 상자: 뒤뜰 작업대 근처

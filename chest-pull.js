@@ -9,7 +9,10 @@
   const { num } = G._, T = F.TILE, C = G.chests, RANGE = 6;
   const V = () => window.GardenVariety;
 
+  // 2026-12-15: 꺼 둔다. 작업대·요리·기계는 가방에 든 재료만 쓴다(상자에서 직접 꺼내 와야 한다).
+  // 장치는 남겨 두었으니 다시 켜려면 G.chestPull.enabled = true.
   function boxes(s) {
+    if (!G.chestPull?.enabled) return [];
     const px = num(s.player?.x) / T, py = num(s.player?.y) / T;
     return C.st(s).list.filter(b => b.id === 'c0' || (b.map === s.mapId && Math.hypot(b.x - px, b.y - py) <= RANGE));
   }
@@ -80,5 +83,5 @@
   const basePanel = G.panel;
   G.panel = (s, id, ...a) => /^machine-/.test(String(id)) ? peek(s, () => basePanel(s, id, ...a)) : basePanel(s, id, ...a);
 
-  G.chestPull = { boxes, nearCount, withChests, peek, RANGE };
+  G.chestPull = { boxes, nearCount, withChests, peek, RANGE, enabled: false };
 })();
