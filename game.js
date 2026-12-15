@@ -1079,7 +1079,7 @@
     if(H?.canWelcome?.(S,id))return {kind:'welcome'};
     const lesson=window.GardenTutorial?.npcLessonDue?.(S,id);if(lesson)return {kind:'lesson'};
     const tl=window.GardenTale?.pendingFor?.(S,id);if(tl)return {kind:'tale',tale:tl};
-    const ev=(G?.npcScenes?.(S,id)||[]).find(x=>/^(친밀도 이야기|일화|안내) · /.test(x.title));if(ev)return {kind:'scene',ev};
+    const ev=(G?.npcScenes?.(S,id)||[]).find(x=>x.bond||/^(친밀도 이야기|일화|안내) · /.test(x.title));if(ev)return {kind:'scene',ev};
     if(H?.sceneReady?.(S,id))return {kind:'story'};
     return null;
   }

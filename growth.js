@@ -488,12 +488,12 @@
     const d = done(s), r = rel(s, npc);
     const ev = list.find(([lv]) => !d[npc + lv] && r >= lv); if (!ev) return [];
     const [lv, title, memory, lines] = ev;
-    return [{ title: `친밀도 이야기 · ${title}`, start: () => {
+    return [{ title, bond: true, start: () => {   // 친밀도로 열린 이야기라는 것은 화면에 드러내지 않는다(bond 표시로만 구분)
       if (done(s)[npc + lv]) return ok('', { lines: [] });
       done(s)[npc + lv] = s.day;
       const got = grant ? grant(s, REWARD[lv]) : '';
       remember(s, title, memory); F.save(s);
-      return ok(`친밀도 ${lv} 이야기 「${title}」${got ? ' · ' + got : ''}`, { lines, sceneTitle: title });
+      return ok(`이야기 「${title}」${got ? ' · ' + got : ''}`, { lines, sceneTitle: title });
     } }];
   } });
   G.HEART_EVENTS = EV;
