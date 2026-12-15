@@ -51,20 +51,33 @@ const banner = `(() => {
   later.onclick = () => box.remove();
   box.append(text, now, later); document.body.append(box);
 })()`;
+// 시작할 때 새 버전을 바로 적용했으면 시작 화면 구석에 잠깐 알린다. 6초 뒤 저절로 사라진다.
+const applied = `(() => {
+  const show = () => {
+    if (document.getElementById('finnyUpdated')) return;
+    const box = document.createElement('div'); box.id = 'finnyUpdated'; box.setAttribute('role', 'status');
+    box.style.cssText = 'position:fixed;left:18px;bottom:18px;z-index:2147483000;padding:12px 16px;border-radius:14px;background:#fffaf0;color:#2b2319;border:2px solid #2f6650;box-shadow:0 6px 18px #0004;font:16px/1.4 sans-serif;transition:opacity .5s';
+    box.textContent = '새 버전으로 업데이트했습니다.';
+    document.body.append(box);
+    setTimeout(() => { box.style.opacity = '0'; setTimeout(() => box.remove(), 600); }, 6000);
+  };
+  document.body ? show() : addEventListener('DOMContentLoaded', show, { once: true });
+})()`;
 const noteResult = result => note(`${result.status}${result.commit ? ' ' + result.commit.slice(0, 7) : ''}${result.changed != null ? ' changed=' + result.changed : ''}${result.reason ? ' ' + result.reason : ''}`);
 // 게임을 띄우기 전에 새 버전부터 확인한다. 한 번만 켜도 최신 버전으로 시작한다.
 // 10초 안에 다 받지 못하면(느린 통신) 지금 버전으로 먼저 시작하고, 다 받은 뒤 구석 알림으로 알린다.
 const WAIT_FOR_UPDATE = 10000;
 const splash = 'data:text/html;charset=utf-8,' + encodeURIComponent('<!doctype html><meta charset="utf-8"><title>놀러와요 피니의 밭</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#203b30;color:#f5ecd2;font:20px/1.5 sans-serif">새 버전을 확인하는 중입니다…</body>');
 async function startGame() {
-  const load = () => { if (window && !window.isDestroyed()) window.loadURL(origin + '/index.html'); };
+  let fresh = false;
+  const load = () => { if (!window || window.isDestroyed()) return; if (fresh) window.webContents.once('did-finish-load', () => window.webContents.executeJavaScript(applied).catch(() => {})); window.loadURL(origin + '/index.html'); };
   try {
     window.loadURL(splash).catch(() => {});
     const pending = updater.check({ bundleDir, bundleManifest, dataDir, log: note });
     const result = await Promise.race([pending, new Promise(done => setTimeout(() => done(null), WAIT_FOR_UPDATE))]);
     if (result) {
       noteResult(result);
-      if (result.status === 'updated') root = updater.resolve({ bundleDir, bundleManifest, dataDir }).root;
+      if (result.status === 'updated') { root = updater.resolve({ bundleDir, bundleManifest, dataDir }).root; fresh = true; }
     } else {
       note('update still downloading: starting the current version');
       pending.then(late => {
