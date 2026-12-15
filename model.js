@@ -1857,20 +1857,22 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     const plots = activePlots(s), land = p.land && window.GardenLand;
     const { rows, cols } = hoeSize(s.upgrades), cells = [];
     const dy = Math.sign(p.y - Math.floor(s.player.y / TILE));
-    // 위·아래를 찍으면 그 방향으로, 같은 줄이면 세로 세 칸의 가운데를 잡는다.
-    const offsets = dy ? [0, dy, 2 * dy] : [0, 1, -1];
+    // 위·아래를 찍으면 그 방향으로, 같은 줄이면 아래쪽부터 뻗는다. 밭 가장자리나 이미 간 칸에 막히면
+    // 반대쪽으로 이어 가서, 자리가 있는 한 개량한 줄 수만큼은 늘 갈린다(전에는 가장자리에서 한 줄만 갈렸다).
     const room = land ? land.MAX_TILLED - land.tilledCount(s) : Infinity;
-    for (const oy of offsets.slice(0, rows)) {
+    const free = (x, y) => {
+      const i = plots.findIndex(q => q.x === x && q.y === y), q = plots[i];
+      if (q && (q.crop || q.tilled || s.content?.sprinklers?.[bedKey(q, i)])) return false;
+      return land ? !!land.tillable(s, x, y).ok : !!q && q.zone === p.zone;
+    };
+    if (!free(p.x, p.y)) return [];
+    const first = dy || 1, ys = [0];
+    for (const dir of [first, -first]) for (let n = 1; ys.length < rows && n < rows; n++) { if (!free(p.x, p.y + dir * n)) break; ys.push(dir * n); }
+    for (const oy of ys) {
       for (const ox of cols === 3 ? [0, -1, 1] : [0]) {
         if (cells.length >= room) return cells;
-        const x = p.x + ox, y = p.y + oy;
-        const i = plots.findIndex(q => q.x === x && q.y === y), q = plots[i];
-        const blocked = q && (q.crop || q.tilled || s.content?.sprinklers?.[bedKey(q, i)]);
-        if (blocked || (land ? !land.tillable(s, x, y).ok : !q || q.zone !== p.zone)) {
-          if (!ox && !oy) return [];
-          continue;
-        }
-        cells.push({ x, y });
+        if ((ox || oy) && !free(p.x + ox, p.y + oy)) continue;
+        cells.push({ x: p.x + ox, y: p.y + oy });
       }
     }
     return cells;
