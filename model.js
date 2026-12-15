@@ -1042,7 +1042,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
       const n = s.player[key];
       if (!Number.isSafeInteger(n) || n < (key === 'level' ? 1 : 0)) s.player[key] = defaults.player[key];
     }
-    s.player.xp = Math.min(s.player.xp, s.player.level * 160 - 1);
+    s.player.xp = Math.min(s.player.xp, levelXp(s.player.level) - 1);
     s.upgrades.satchel = bagLevel(s);
     const oldKeys=Array.isArray(s.quickSlots)?s.quickSlots:Object.prototype.hasOwnProperty.call(s,'quickSlots')?[]:defaults.quickSlots;
     const validQuick=id=>stockedHotbarItem(s,id)?id:null;
@@ -1535,6 +1535,8 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   }
   const takeCartNote = () => { const c = cartLog; cartLog = null; return c; };
   // 특상(_prime)·최상(_gold)도 같은 물건으로 센다. 보통 것을 요구하는 납품·의뢰·재료에 좋은 것도 낼 수 있다.
+  // 다음 레벨까지 필요한 경험치. 레벨이 오를수록 가파르게(예전: 레벨×160).
+  const levelXp = lv => 120 * Math.max(1, lv) * Math.max(1, lv);
   const QUALITY = ['', '_prime', '_gold'];
   const graded = id => typeof id === 'string' && !/_(prime|gold)$/.test(id) && !!ITEMS[id + '_prime'];
   function owned(s, id) { return graded(id) ? QUALITY.reduce((sum, q) => sum + num(s.inventory?.[id + q]), 0) : num(s.inventory?.[id]); }
@@ -2239,7 +2241,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
   window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, HEAVY_RP, FISH_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, shippingQuote, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
-    opened, owned, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
+    opened, owned, levelXp, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };
 })();

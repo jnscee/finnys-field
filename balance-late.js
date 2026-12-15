@@ -23,6 +23,10 @@
     for (const e of m.spawns || []) { if (e.foeScaled || !e.hp) continue; e.foeScaled = true; e.hp = Math.round(e.hp * FOE_HP); e.attack = Math.round(e.attack * FOE_ATK); }
   }
 
+  /* 폐허에서 나오는 물건의 값: 닷새 만에 2만 파딩이 모이던 주된 원인이라 크게 낮춘다(재료로 쓰는 값어치는 그대로). */
+  const LOOT_SELL = { amber: 120, dark_iron: 20, shade_silk: 25 };
+  for (const [k, v] of Object.entries(LOOT_SELL)) if (F.ITEMS[k]) F.ITEMS[k].sell = v;
+
   /* 니나의 옷값: 사교계 일류 재단사의 맞춤 아동복, 곧 명품 값(10~20파운드, 1파운드 = 960파딩)으로 잡는다.
      고치기 전 600~800파딩(12~17실링)은 기성복 값이었다. */
   const OUTFIT_PRICE = { spring_coat: 12000, summer_sailor: 9600, autumn_tweed: 14400, winter_cape: 19200 };

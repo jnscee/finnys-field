@@ -151,9 +151,9 @@
 
   /* ================= 4. 숨 돌리기 ================= */
   const RESTS = [
-    ['power', '주먹을 푼다 · 공격 +10%', r => num(r.power) < 5, (s, r) => { r.power = num(r.power) + 1; return `공격 +${r.power * 10}%`; }],
-    ['guard', '어깨를 편다 · 받는 피해 −8%', r => num(r.guard) < 5, (s, r) => { r.guard = num(r.guard) + 1; return `받는 피해 −${r.guard * 8}%`; }],
-    ['water', '물을 마신다 · 체력 +40', () => true, s => { s.player.hp = Math.min(s.player.maxHp, s.player.hp + 40); return '체력 +40'; }],
+    ['power', '주먹을 푼다 · 공격 +10%', r => num(r.power) < 3, (s, r) => { r.power = num(r.power) + 1; return `공격 +${r.power * 10}%`; }],
+    ['guard', '어깨를 편다 · 받는 피해 −8%', r => num(r.guard) < 3, (s, r) => { r.guard = num(r.guard) + 1; return `받는 피해 −${r.guard * 8}%`; }],
+    ['water', '물을 마신다 · 체력 +25', () => true, s => { s.player.hp = Math.min(s.player.maxHp, s.player.hp + 25); return '체력 +25'; }],
     ['haste', '신발 끈을 고쳐 맨다 · 이동 +6%', r => num(r.haste) < 3, (s, r) => { r.haste = num(r.haste) + 1; return `이동 +${r.haste * 6}%`; }]
   ];
   const REST_LINES = ['이 층은 조용해졌네. 잠깐 숨 좀 돌릴까?', '다 됐다! 내려가기 전에 뭐 하나만 하고 가자.', '후우. 계단이 보이네. 그 전에…….'];

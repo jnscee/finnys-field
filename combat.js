@@ -41,6 +41,7 @@
     20: { name: '검은 장미단 단장', hp: 3400, attack: 46, speed: 64, pattern: 'all', loot: { dark_iron: 10, amber: 4, old_coin: 6, shade_silk: 12 },
       lines: ['단장|여기까지 온 건 칭찬해 주지. 여왕의 번견에게 정원사가 있다는 소문, 사실이었군.', '피니안|도련님이 기다리세요. 오늘 저녁은 스튜래요. 빨리 끝내고 갈게요!'] }
   };
+  for (const B of Object.values(BOSSES)) { B.hp = Math.round(B.hp * 1.8); B.attack = Math.round(B.attack * 1.4); }   // 보스: 체력 1.8배, 공격 1.4배
   // 층 번호로 정해지는 난수
   const R = (f, k) => { let h = 2166136261 ^ (f * 7919 + k * 104729); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return ((h >>> 0) % 100000) / 100000; };
   const gateFloor = best => Math.max(1, Math.min(MAX, Math.floor(Math.max(0, best - 1) / 5) * 5 + 1));
@@ -75,7 +76,7 @@
     };
     const boss = BOSSES[f];
     const n = boss ? 2 : Math.min(9, 3 + Math.floor(f / 2));
-    const hpK = 1.3 * (1 + f * .22), atk = 12 + f * 2.2;   // 2026-12-15: 체력 1.3배, 공격 약 1.3배
+    const hpK = 1.3 * (1 + f * .4), atk = 14 + f * 3;   // 2026-12-15(2차): 닷새 만에 20층을 다 깨는 일이 없도록 층마다 가파르게   // 2026-12-15: 체력 1.3배, 공격 약 1.3배
     const spawns = Array.from({ length: n }, (_, i) => {
       const [sx, sy] = pick(i), r = R(f, 600 + i), type = r < .45 ? 'scout' : 'raider';
       const e = { id: `mz${f}e${i}`, x: sx + .5, y: sy + .5, type, hp: Math.round((type === 'scout' ? 70 : 100) * hpK), attack: Math.round(atk * (type === 'scout' ? .9 : 1.1)), speed: type === 'scout' ? 70 : 56, name: type === 'scout' ? '폐허의 망꾼' : '폐허의 약탈꾼' };
@@ -101,7 +102,7 @@
   }
   function chestLoot(f) {
     const loot = { iron: 2 + Math.floor(f / 3) };
-    if (f >= 3) loot.amber = 1 + (f >= 12 ? 1 : 0);
+    if (f % 5 === 0) loot.amber = f >= 15 ? 2 : 1;   // 호박석은 보스층 상자에서만
     if (f >= 5) loot.dark_iron = 1 + Math.floor(f / 5);
     if (f >= 8) loot.truffle = 1;
     if (f >= 10) loot.old_coin = 2;
@@ -138,7 +139,7 @@
         if (m.kind === 'depth' && tracked(s, m) && !m.done) { m.got = f; m.done = f >= m.n; }
       }
     }
-    F.advanceMinutes?.(s, 10);
+    F.advanceMinutes?.(s, spawn?.mazeFloor ? 40 : 20);   // 한 층 내려가는 데 40분. 하루에 내려갈 수 있는 층수가 시간으로 묶인다.
     return { spawn: { ...m.entry, face: 'right' } };
   };
 
