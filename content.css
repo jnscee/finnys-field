@@ -1094,3 +1094,4 @@ body.farm-editing #acDock{visibility:hidden}
 @media (max-width:760px){#modal .tb-groups{grid-template-columns:repeat(2,minmax(0,1fr))}#modal .tb-to{margin-left:0;width:100%}}
 
 #modal .fp-ask{display:block;margin-top:6px;font-style:normal;font-size:15px;color:#7a5f2a}
+#modal #modalContent .feat-list small.feat-prize{color:#8a5a1c;font-weight:700}

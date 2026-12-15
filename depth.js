@@ -141,51 +141,58 @@
 
   /* ================= 5. 업적 ================= */
   const fishTotal = s => Object.values(ensure(s).fishLog || {}).reduce((a, b) => a + num(b), 0);
+  // [id, 칭호, 조건 글, 현재 값, 목표, 보상 {아이템:개수}, 최대 기력 보상]
+  // 첫 주에 절반이 풀리지 않도록 목표를 높게 잡는다. 가장 쉬운 것도 한 계절의 절반쯤은 걸린다.
   const FEATS = [
-    ['harvest50', '첫 수레', '작물 50개 수확', s => num(s.stats.harvested), 50, 150], ['harvest300', '밭의 주인', '작물 300개 수확', s => num(s.stats.harvested), 300, 600],
-    ['water200', '물뿌리개 장인', '물 주기 200번', s => num(s.stats.watered), 200, 200],
-    ['cook20', '주방 보조', '요리 20번', s => num(s.stats.cooked), 20, 200], ['gather60', '숲을 아는 손', '채집 60번', s => num(s.stats.gathered), 60, 200],
-    ['fish20', '연못의 단골', '물고기 20마리', fishTotal, 20, 200],
-    ['guard10', '저택의 방패', '침입자 10명 제압', s => num(s.stats.enemiesDefeated), 10, 200], ['guard40', '괴력의 정원사', '침입자 40명 제압', s => num(s.stats.enemiesDefeated), 40, 600],
-    ['earn5k', '장부에 남는 이름', `출하 수익 ${window.coin(15000)}`, s => num(s.stats.earned), 15000, 300], ['earn30k', '팬텀 사의 효자 상품', `출하 수익 ${window.coin(50000)}`, s => num(s.stats.earned), 50000, 1000],
-    ['book30', '두꺼운 도감', '도감 30종 기록', s => count(s), 30, 300],
-    ['friends', '저택의 식구', '저택 다섯 사람 모두 친밀도 30', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'].map(id => rel(s, id))), 30, 500],
-    ['rooms20', '저택을 누비는 발', '방에서 하는 일 20번', s => num(ensure(s).roomCount), 20, 200],
-    ['perks4', '다재다능', '숙련 특기 4개 익히기', s => Object.keys(ensure(s).perks).length, 4, 400],
+    ['harvest50', '첫 수레', '작물 150개 수확', s => num(s.stats.harvested), 150, { fertilizer: 10 }], ['harvest300', '밭의 주인', '작물 600개 수확', s => num(s.stats.harvested), 600, { sprinkler: 2 }],
+    ['water200', '물뿌리개 장인', '물 주기 500번', s => num(s.stats.watered), 500, { sprinkler: 1 }],
+    ['cook20', '주방 보조', '요리 40번', s => num(s.stats.cooked), 40, { butter: 3, flour: 5 }], ['gather60', '숲을 아는 손', '채집 200번', s => num(s.stats.gathered), 200, { honey: 2 }],
+    ['fish20', '연못의 단골', '물고기 50마리', fishTotal, 50, { smoked_fish: 3 }],
+    ['guard10', '저택의 방패', '침입자 30명 제압', s => num(s.stats.enemiesDefeated), 30, { iron: 10 }], ['guard40', '괴력의 정원사', '침입자 100명 제압', s => num(s.stats.enemiesDefeated), 100, { shade_silk: 4 }],
+    ['earn5k', '장부에 남는 이름', `출하 수익 ${window.coin(30000)}`, s => num(s.stats.earned), 30000, { white_strawberry_seed: 6 }], ['earn30k', '팬텀 사의 효자 상품', `출하 수익 ${window.coin(150000)}`, s => num(s.stats.earned), 150000, { kunlun_peach_seed: 3 }],
+    ['book30', '두꺼운 도감', '도감 40종 기록', s => count(s), 40, { fertilizer: 15 }],
+    ['friends', '저택의 식구', '저택 다섯 사람 모두 친밀도 40', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel'].map(id => rel(s, id))), 40, { rose_tea: 3 }],
+    ['rooms20', '저택을 누비는 발', '방에서 하는 일 60번', s => num(ensure(s).roomCount), 60, { lunch: 2 }],
+    ['perks4', '다재다능', '숙련 특기 6개 익히기', s => Object.keys(ensure(s).perks).length, 6, { amber: 1 }],
     // ── 추가 업적 ──
-    ['till100', '흙투성이 장화', '밭 갈기 100번', s => num(s.stats.tilled), 100, 150],
-    ['plant100', '씨앗 주머니가 가벼워', '씨앗 100번 심기', s => num(s.stats.planted), 100, 150], ['plant500', '온 정원이 밭', '씨앗 500번 심기', s => num(s.stats.planted), 500, 600],
-    ['water1000', '비구름 피니안', '물 주기 1,000번', s => num(s.stats.watered), 1000, 600],
-    ['harvest1000', '수레가 모자라', '작물 1,000개 수확', s => num(s.stats.harvested), 1000, 1000],
-    ['cook100', '바르도보다 잘해요', '요리 100번', s => num(s.stats.cooked), 100, 600],
-    ['gather300', '숲의 단골', '채집 300번', s => num(s.stats.gathered), 300, 600],
-    ['clean100', '맨손 청소부', '잡초·돌·통나무 100개 치우기', s => num(ensure(s).debris?.cleared), 100, 300],
-    ['fish5kinds', '낚시꾼의 수첩', '물고기 5종류 낚기', s => Object.values(ensure(s).fishLog || {}).filter(n => num(n) > 0).length, 5, 300], ['fish100', '연못의 주인', '물고기 100마리', fishTotal, 100, 600],
-    ['guard100', '여왕의 번견의 번견', '침입자 100명 제압', s => num(s.stats.enemiesDefeated), 100, 1000],
-    ['maze5', '폐허 첫걸음', '옛 수도원 폐허 5층 도달', s => num(ensure(s).combat?.maze?.best), 5, 400], ['maze20', '폐허의 끝', '옛 수도원 폐허 20층 도달', s => num(ensure(s).combat?.maze?.best), 20, 2000],
-    ['days28', '한 계절', '저택에서 28일 보내기', s => num(s.stats.daysPlayed), 28, 200], ['days112', '사계절', '저택에서 112일 보내기', s => num(s.stats.daysPlayed), 112, 1000],
-    ['book80', '걸어 다니는 도감', '도감 80종 기록', s => count(s), 80, 800],
-    ['fest4', '축제의 단골', '축제 4번 참가', s => Object.keys(ensure(s).festivals || {}).length, 4, 500],
-    ['trees6', '과수원지기', '과일나무 6그루 심기', s => (s.orchard || []).filter(t => t.tree).length, 6, 400],
-    ['animals5', '목장의 친구', '동물 5마리 기르기', s => (ensure(s).ranch?.animals || []).length, 5, 400],
-    ['bestfriend', '둘도 없는 사이', '누구든 한 사람과 친밀도 80', s => Math.max(0, ...Object.values(s.relationships || {}).map(v => num(v))), 80, 600],
-    ['everyone60', '팬텀하이브의 가족', '저택 여섯 사람 모두 친밀도 60', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel', 'snake'].map(id => rel(s, id))), 60, 1500],
-    ['guests5', '손님맞이 정원사', '방문 손님 다섯 명과 친밀도 20', s => Object.values(ensure(s).guests || {}).filter(g => num(g?.rel) >= 20).length, 5, 600],
-    ['rich', '부자 정원사', `예산 ${window.coin(10000)} 모으기`, s => num(s.gold), 10000, 500],
-    ['weapons3', '연장도 무기', '무기 3개 만들기', s => Object.keys(ensure(s).weapons || {}).length, 3, 400],
+    ['till100', '흙투성이 장화', '밭 갈기 300번', s => num(s.stats.tilled), 300, { fertilizer: 10 }],
+    ['plant100', '씨앗 주머니가 가벼워', '씨앗 300번 심기', s => num(s.stats.planted), 300, { strawberry_seed: 6 }], ['plant500', '온 정원이 밭', '씨앗 1,000번 심기', s => num(s.stats.planted), 1000, { blue_rose_seed: 3 }],
+    ['water1000', '비구름 피니안', '물 주기 2,500번', s => num(s.stats.watered), 2500, { sprinkler: 3 }],
+    ['harvest1000', '수레가 모자라', '작물 2,000개 수확', s => num(s.stats.harvested), 2000, { black_rose_seed: 3 }, 5],
+    ['cook100', '바르도보다 잘해요', '요리 200번', s => num(s.stats.cooked), 200, { truffle: 2 }],
+    ['gather300', '숲의 단골', '채집 800번', s => num(s.stats.gathered), 800, { truffle: 2 }],
+    ['clean100', '맨손 청소부', '잡초·돌·통나무 300개 치우기', s => num(ensure(s).debris?.cleared), 300, { timber: 20, stone: 20 }],
+    ['fish5kinds', '낚시꾼의 수첩', '물고기 10종류 낚기', s => Object.values(ensure(s).fishLog || {}).filter(n => num(n) > 0).length, 10, { fish_pie: 2 }], ['fish100', '연못의 주인', '물고기 250마리', fishTotal, 250, { amber: 1 }],
+    ['guard100', '여왕의 번견의 번견', '침입자 300명 제압', s => num(s.stats.enemiesDefeated), 300, { shade_silk: 8 }],
+    ['maze5', '폐허 첫걸음', '옛 수도원 폐허 5층 도달', s => num(ensure(s).combat?.maze?.best), 5, { iron: 10 }], ['maze20', '폐허의 끝', '옛 수도원 폐허 20층 도달', s => num(ensure(s).combat?.maze?.best), 20, { amber: 2 }, 5],
+    ['days28', '한 계절', '저택에서 28일 보내기', s => num(s.stats.daysPlayed), 28, { apple_sapling: 1 }], ['days112', '사계절', '저택에서 112일 보내기', s => num(s.stats.daysPlayed), 112, { cherry_sapling: 1 }, 5],
+    ['book80', '걸어 다니는 도감', '도감 80종 기록', s => count(s), 80, { amber: 1 }],
+    ['fest4', '축제의 단골', '축제 4번 참가', s => Object.keys(ensure(s).festivals || {}).length, 4, { honey: 3 }],
+    ['trees6', '과수원지기', '과일나무 6그루 심기', s => (s.orchard || []).filter(t => t.tree).length, 6, { fertilizer: 20 }],
+    ['animals5', '목장의 친구', '동물 5마리 기르기', s => (ensure(s).ranch?.animals || []).length, 5, { wheat: 20 }],
+    ['bestfriend', '둘도 없는 사이', '누구든 한 사람과 친밀도 80', s => Math.max(0, ...Object.values(s.relationships || {}).map(v => num(v))), 80, { rose_tea: 5 }],
+    ['everyone60', '팬텀하이브의 가족', '저택 여섯 사람 모두 친밀도 60', s => Math.min(...['sebastian', 'bard', 'meyrin', 'tanaka', 'ciel', 'snake'].map(id => rel(s, id))), 60, { cloth: 1 }, 5],
+    ['guests5', '손님맞이 정원사', '방문 손님 다섯 명과 친밀도 20', s => Object.values(ensure(s).guests || {}).filter(g => num(g?.rel) >= 20).length, 5, { chai: 3 }],
+    ['rich', '부자 정원사', `예산 ${window.coin(50000)} 모으기`, s => num(s.gold), 50000, { old_coin: 2 }],
+    ['weapons3', '연장도 무기', '무기 5개 만들기', s => Object.keys(ensure(s).weapons || {}).length, 5, { iron: 15 }],
   ];
+  const featPrize = f => [...Object.entries(f[5] || {}).filter(([id]) => F.ITEMS[id]).map(([id, n]) => `${F.ITEMS[id].name} ${n}개`), ...(f[6] ? [`최대 기력 +${f[6]}`] : [])].join(', ');
   // 새로 이룬 업적 하나를 알려 준다(한 번만). game.js가 상태가 바뀔 때마다 묻는다.
   function featNotice(s) {
     const c = ensure(s); if (!rec(c.featSeen)) c.featSeen = {};
-    for (const f of FEATS) { if (c.feats[f[0]] || c.featSeen[f[0]]) continue; let v = 0; try { v = f[3](s); } catch (_) {} if (v >= f[4]) { c.featSeen[f[0]] = s.day; return { id: f[0], name: f[1], goal: f[2], gold: f[5] }; } }
+    for (const f of FEATS) { if (c.feats[f[0]] || c.featSeen[f[0]]) continue; let v = 0; try { v = f[3](s); } catch (_) {} if (v >= f[4]) { c.featSeen[f[0]] = s.day; return { id: f[0], name: f[1], goal: f[2], prize: featPrize(f) }; } }
     return null;
   }
   function featAct(s, id) {
     const c = ensure(s), f = FEATS.find(x => x[0] === id); if (!f) return fail('없는 업적입니다.');
     if (c.feats[id]) return fail('이미 받았습니다.'); if (f[3](s) < f[4]) return fail('아직 이루지 못했습니다.');
-    // 업적은 돈 대신 수첩 칭호를 준다(스타듀밸리처럼). 처음 얻은 칭호는 바로 단다.
+    // 업적은 돈 대신 칭호와 물건을 준다. 가방에 자리가 없으면 받지 않고 그대로 둔다.
+    const gifts = Object.entries(f[5] || {}).filter(([k]) => F.ITEMS[k]);
+    const snap = JSON.stringify(s.inventory);
+    for (const [k, n] of gifts) if (!F.addItem(s, k, n)) { s.inventory = JSON.parse(snap); return fail('가방에 자리가 모자랍니다. 비우고 다시 받으세요.'); }
+    if (f[6]) { s.player.maxRp += f[6]; s.player.rp = Math.min(s.player.maxRp, s.player.rp + f[6]); }
     c.feats[id] = s.day; if (!c.title) c.title = id; F.save(s);
-    return ok(`업적 「${f[1]}」 달성! 칭호 「${f[1]}」${josa(f[1], '을', '를')} 얻었습니다.`, { tab: 'feats' });
+    return ok(`업적 「${f[1]}」 달성! 칭호와 보상(${featPrize(f)})을 받았습니다.`, { tab: 'feats' });
   }
   function titleAct(s, id) {
     const c = ensure(s), f = FEATS.find(x => x[0] === id); if (!f || !c.feats[id]) return fail('아직 얻지 못한 칭호입니다.');
@@ -195,10 +202,10 @@
   function featsTab(s) {
     const c = ensure(s), done = FEATS.filter(f => c.feats[f[0]]).length;
     const title = featTitle(s);
-    return `<p class="feat-title">수첩 칭호 <b>${title ? `「${title}」` : '아직 없음'}</b><small>업적을 이루면 칭호를 얻습니다. 얻은 칭호 중 하나를 골라 달 수 있습니다.</small></p><div class="j-stats"><span><b>${done}</b>달성</span><span><b>${FEATS.length - done}</b>남음</span><span><b>${FEATS.filter(f => !c.feats[f[0]] && f[3](s) >= f[4]).length}</b>받을 수 있음</span></div>
+    return `<p class="feat-title">수첩 칭호 <b>${title ? `「${title}」` : '아직 없음'}</b><small>업적을 이루면 칭호와 보상을 받습니다. 얻은 칭호 중 하나를 골라 달 수 있습니다.</small></p><div class="j-stats"><span><b>${done}</b>달성</span><span><b>${FEATS.length - done}</b>남음</span><span><b>${FEATS.filter(f => !c.feats[f[0]] && f[3](s) >= f[4]).length}</b>받을 수 있음</span></div>
       <div class="feat-list feat-grid">${[...FEATS].sort((a, b) => { const r = f => { let v = 0; try { v = f[3](s); } catch (_) {} return c.feats[f[0]] ? 2 : v >= f[4] ? 0 : 1; }; return r(a) - r(b); }).map(f => { const now = Math.min(f[4], Math.max(0, f[3](s))), got = !!c.feats[f[0]], ready = !got && now >= f[4];
         const display = ['earn5k', 'earn30k', 'rich'].includes(f[0]) ? window.coin : n => n.toLocaleString();
-        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3><i class="feat-medal">${got ? '🏅' : ready ? '🎁' : '🔒'}</i>${f[1]}</h3><em>${got ? '달성' : `${display(now)} / ${display(f[4])}`}</em></header><small>${f[2]} · 보상 칭호 「${f[1]}」</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">칭호 받기</button>` : got ? (c.title === f[0] ? '<span class="feat-on">달고 있는 칭호</span>' : `<button class="small-btn" data-content="title:${f[0]}">칭호로 달기</button>`) : ''}</article>`; }).join('')}</div>`;
+        return `<article class="${got ? 'done' : ready ? 'ready' : ''}"><header><h3><i class="feat-medal">${got ? '🏅' : ready ? '🎁' : '🔒'}</i>${f[1]}</h3><em>${got ? '달성' : `${display(now)} / ${display(f[4])}`}</em></header><small>${f[2]}</small><small class="feat-prize">보상 · ${featPrize(f)}</small><div class="journal-meter"><i style="width:${100 * now / f[4]}%"></i></div>${ready ? `<button class="small-btn" data-content="feat:${f[0]}">보상 받기</button>` : got ? (c.title === f[0] ? '<span class="feat-on">달고 있는 칭호</span>' : `<button class="small-btn" data-content="title:${f[0]}">칭호로 달기</button>`) : ''}</article>`; }).join('')}</div>`;
   }
 
   /* ================= 연결: 기존 동작에 특기·효과를 얹는다 ================= */

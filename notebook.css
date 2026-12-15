@@ -1055,3 +1055,5 @@ html.web-fullscreen #hud.ac .ac-dock,html.web-fullscreen #hud.ac .ac-phone,html.
 .farthing-price > i.coin, #hud .gold-line .coin {display:inline-block;flex:none;box-sizing:border-box;width:1em;height:1em;min-width:11px;min-height:11px;vertical-align:middle}
 .farthing-price > i.coin {border-width:1px;margin:0;padding:0}
 .farthing-price > i.coin:after {inset:20%}
+/* 이야기·수첩 탭에서 다 본 장면의 요약은 피니가 직접 적은 글이라 피니 글씨로. */
+#modal[data-view="journal"] #modalContent .story-chapter.completed>p {font:400 22px/1.4 var(--finny-hand);letter-spacing:0;color:#373c30}
