@@ -2261,7 +2261,7 @@
         ${link('data-open="view"','tune','화면 세부 설정')}
       </section>
       <nav class="fp-files">${started?link('data-open="saves"','save','저장하기'):''}${link('data-open="loads"','folder_open','불러오기')}${started?link('data-command="export"','download','내보내기'):''}${link('data-open="help"','help','조작 안내')}${started?link('data-command="title"','home','시작 화면으로'):''}</nav>
-      <div class="fp-notes"><details><summary>성능 정보</summary>${performanceInfo()}</details>
+      <div class="fp-notes">${performanceInfo()}
       <details><summary>게임 정보</summary><p>놀러와요 피니의 밭 · 《흑집사》 비공식 팬게임<br>기록 글씨 · 그리운 뱅이 (그리운) · KCC손기정체 (한국저작권위원회, 공유마당, CC BY)</p></details></div></div>`);}
 
   function saveSummary(s){
