@@ -4,7 +4,7 @@
  *  - 아이템 아이콘 시트는 시작할 때 불러 보고, 있으면 아이콘 목록(GardenContent.ART)에 등록한다.
  * 파일 이름 뒤 ?v= 값은 그림을 바꿨을 때 index.html과 같이 올린다. */
 (() => {
-  const V = 12;
+  const V = 13;
   // 시트 규격: cols × rows 칸. 칸 크기는 그림 크기에서 나눠 구하므로 원본 해상도가 달라도 비율만 맞으면 된다.
   const SLOTS = {
     'storage-chests': { cols: 6, rows: 1 },
@@ -21,7 +21,9 @@
     // 전투 심화(combat-plus.js): 장비·그림자 비단 아이콘, 특수 침입자 4명 × 앞·뒤·왼쪽·오른쪽, 수도원 폐허 돌계단(열림·막힘)
     'gear-goods': { cols: 4, rows: 2, items: 'shade_silk g_apron g_vest g_coat c_straw c_whet c_bell c_amber' },
     'maze-foes': { cols: 4, rows: 4 },
-    'maze-stairs': { cols: 2, rows: 1 }
+    'maze-stairs': { cols: 2, rows: 1 },
+    'maze-walls': { cols: 4, rows: 2 },
+    'maze-floor': { cols: 1, rows: 1 }
   };
   // 이름 규칙으로 정해지는 슬롯: 생활 동작(life-<인물>-<동작>), 아기 동물(<동물>-baby)
   const slotOf = name => SLOTS[name] || (/^life-[a-z]+-[a-z-]+$/.test(name) ? { cols: 4, rows: 4 } : /^[a-z]+-baby$/.test(name) ? { cols: 4, rows: 3 } : null);
@@ -62,7 +64,7 @@
       G.ART[id] = { file: `${name}.webp`, size: `${sl.cols * 100}% ${sl.rows * 100}%`, pos: `${(i % sl.cols) * 100 / (sl.cols - 1)}% ${Math.floor(i / sl.cols) * 100 / (sl.rows - 1)}%` };
     });
   }
-  const preload = () => { for (const name of ['stage-goods', 'phantom-products', 'combat-goods', 'gear-goods']) load(name, () => { if (SLOTS[name].items) registerItems(name); repaint(); }); };
+  const preload = () => { for (const name of ['stage-goods', 'phantom-products', 'combat-goods', 'gear-goods', 'maze-foes', 'maze-stairs', 'maze-walls', 'maze-floor']) load(name, () => { if (SLOTS[name].items) registerItems(name); repaint(); }); };
   if (typeof window !== 'undefined') {
     if (document?.readyState === 'loading' && document.addEventListener) document.addEventListener('DOMContentLoaded', preload); else setTimeout(preload, 0);
   }

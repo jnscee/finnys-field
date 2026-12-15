@@ -211,7 +211,8 @@
       return this.ground(map);
     }
     ground(map) {
-      const frost = this.presentation.atmosphere === 'frost', key = map.id + ':' + map.w + 'x' + map.h + ':' + frost;
+      const ruinFloor = map.id === 'maze' ? window.GardenAssets?.img('maze-floor') : null;   // 옛 수도원 폐허: 돌바닥
+      const frost = this.presentation.atmosphere === 'frost', key = map.id + ':' + map.w + 'x' + map.h + ':' + frost + (ruinFloor ? ':ruin' : '');
       if (this.bGroundCache.has(key)) return this.bGroundCache.get(key);
       const out = canvas(map.w * 24, map.h * 24);
       const c = out.getContext('2d', { alpha: false, willReadFrequently: true });
@@ -219,6 +220,7 @@
       c.imageSmoothingEnabled = false;
       const forest = map.id !== 'garden' && map.id !== 'forecourt' && !map.farm;
       this.turf(c, out.width, out.height, forest, frost);
+      if (ruinFloor) { c.save(); c.imageSmoothingEnabled = true; for (let y = 0; y < map.h * T; y += 384) for (let x = 0; x < map.w * T; x += 384) c.drawImage(ruinFloor, x, y, 384, 384); c.restore(); }
       const routes = [], path = (points, width) => routes.push([points, width]);
       const pave = () => this.paths(c, routes, out.width, out.height, forest, frost, map.id === 'garden');
       if (map.id === 'garden') {
@@ -330,7 +332,7 @@
       } else if(map.trails){
         for(const t of map.trails)path(t[0],t[1]);
       }
-      if (forest) pave();
+      if (forest && !ruinFloor) pave();
       const ponds = map.solids.filter(o => o.kind === 'pond');
       if (ponds.length) this.bPonds.set(out, this.pondArt(ponds, frost));
 
@@ -1211,6 +1213,7 @@
         else if (o.kind === 'archPost'||o.kind==='boundaryTree') continue; // Both posts share one rose walk.
         else if (o.kind === 'tree') {
           if(solid.chopId)timberTree(cx,o.y+o.h*.8,solid.chopId);
+          else if (map.id === 'maze' && window.GardenAssets?.img('maze-walls')) { const n = Math.abs(Math.round(o.x * 7 + o.y * 13 + Math.floor(o.x) * Math.floor(o.y))) % 12; add('ruin', o.x + o.w / 2, o.y + o.h + .1, 150, 150, [0, 6, 0, 1, 6, 0, 3, 2, 6, 4, 5, 7][n]); }
           else if (o.w < 2 && o.h < 2) add('tree', o.x + o.w / 2, o.y + o.h * .8, 146, 184, 0);
           else if(!(map.id==='woods'&&o.y>=26)){
             for(let y=o.y+.65;y<o.y+o.h+.35;y+=1.19)
@@ -1328,7 +1331,7 @@
         if (season === 1 || season === 3) item = { ...item, atlas: 'garden', h: Math.round(item.w * 1.23) };
       }
       const key = this.spriteAtlasKey(item);
-      const frame = this.bFrame(key, item.frame);
+      const frame = item.kind === 'ruin' ? null : this.bFrame(key, item.frame);   // 폐허 벽은 maze-walls 시트에서 직접 그린다
       const p = project(this.bView, item.x, item.y), width = item.w * p.scale, height = (item.kind === 'manor' && frame ? item.w * frame.h / frame.w : item.h) * p.scale;
       const lampPost=item.kind==='lamp', strength=this.lampStrength(state.minutes);
       const pad=lampPost && strength ? 150*p.scale : 10;
@@ -1532,6 +1535,7 @@
     fallback(c, item, state) {
       const { x, y, w, h } = item;
       if (item.kind === 'manor') this.mansion(c, x - w / 2, y - h, w, h);
+      else if (item.kind === 'ruin') { if (!window.GardenAssets?.draw(c, 'maze-walls', item.frame, x, y, w)) this.tree(c, x, y, h / 160, true, 0); }
       else if (item.kind === 'tree') this.tree(c, x, y, h / 160, true, 0);
       else if (item.kind === 'shrub' || item.kind === 'pot') { this.bush(c, x, y, w / 60, true); if (item.kind === 'pot') fill(c, x - 12, y - 6, 24, 16, '#ac6f58'); }
       else if (item.kind === 'lamp') { fill(c, x - 3, y - h, 6, h, '#344e56'); fill(c, x - 10, y - h, 20, 23, '#ead6a7'); }

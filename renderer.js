@@ -1099,7 +1099,7 @@ class WorldRenderer {
       }
       const foeArt=e.trait&&window.GardenAssets?.img('maze-foes');
       if(foeArt){   // assets/maze-foes.webp(돌팔매꾼·방패잡이·화약꾼·독침잡이 × 앞·뒤·왼쪽·오른쪽)
-        const row=['slinger','shield','bomber','venom'].indexOf(e.trait),col={down:0,up:1,left:2,right:3}[e.face]||0,cw=foeArt.naturalWidth/4,ch=foeArt.naturalHeight/4,h=84,w=cw/ch*h,bob=e.moving?Math.abs(Math.sin(time*.012+x))*2:0;
+        const row=['slinger','shield','bomber','venom'].indexOf(e.trait),col={down:0,up:1,left:2,right:3}[e.face]||0,cw=foeArt.naturalWidth/4,ch=foeArt.naturalHeight/4,h=100,w=cw/ch*h,bob=e.moving?Math.abs(Math.sin(time*.012+x))*2:0;
         shadow(c,x,y,20,6);c.save();if(hit)flashOn(c);c.imageSmoothingEnabled=true;c.drawImage(foeArt,col*cw,Math.max(0,row)*ch,cw,ch,x-w/2,y-h-bob,w,h);c.restore();
         if(e.hp<e.maxHp||e.alert){const bw=50;roundRect(c,x-bw/2,y-h-11,bw,6,3,'#2a2523');roundRect(c,x-bw/2+1,y-h-10,(bw-2)*clamp(e.hp/e.maxHp,0,1),4,2,'#d7b87e');}
         return;
@@ -1143,7 +1143,7 @@ class WorldRenderer {
       if(player&&x+halfWidth>player.x-24&&x-halfWidth<player.x+24&&y+10*k>player.y-82&&y-15*k<player.y+6)y=player.y-84-10*k;
       c.drawImage(img,Math.round(x-img.width*k/2),Math.round(y-15*k),img.width*k,25*k);
     }
-    portal(c,p,map,time) {const x=(p.x+p.w/2)*T,y=(p.y+p.h/2)*T;if(!this.visible(x,y))return;if(p.stairs&&window.GardenAssets?.img('maze-stairs')){const st=this.lastState||this.state,shut=p.requiredFlag&&st?.flags&&!st.flags[p.requiredFlag];window.GardenAssets.draw(c,'maze-stairs',shut?1:0,x,y+p.h*T*.5,p.w*T*1.5);}
+    portal(c,p,map,time) {const x=(p.x+p.w/2)*T,y=(p.y+p.h/2)*T;if(!this.visible(x,y))return;if(p.stairs&&window.GardenAssets?.img('maze-stairs')){const st=this.lastState||this.state,shut=p.requiredFlag&&st?.flags&&!st.flags[p.requiredFlag];window.GardenAssets.draw(c,'maze-stairs',shut?1:0,x,y+p.h*T*.62,p.w*T*2.3);}
       else if(p.stairs){   // 땅으로 내려가는 돌계단(미궁 입구)
         const w=Math.round(p.w*T*.78),h=Math.round(p.h*T*.72),l=Math.round(x-w/2),t=Math.round(y-h/2);c.save();
         c.fillStyle='rgba(30,40,28,.28)';c.fillRect(l-8,t+h+2,w+16,6);
