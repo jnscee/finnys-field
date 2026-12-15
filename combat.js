@@ -95,7 +95,7 @@
     return {
       id: 'maze', name: `옛 수도원 폐허 · ${f}층`, shortName: `수도원 폐허 ${f}층`, w: W, h: H, ground: 'forest', wild: true, mazeFloor: f,
       trails: [[[[0, start.y + .5], [W, end.y + .5]], .1]], solids, objects,
-      portals: [mazeFrom === 'woods' ? { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'woods', spawn: { x: 6.1 * T, y: 19 * T }, label: '뒷숲으로 나가기' } : { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'deepwoods', spawn: { x: 41 * T, y: 22.5 * T }, label: '깊은 숲으로 나가기' }, ...down],
+      portals: [mazeFrom === 'woods' ? { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'woods', spawn: { x: 35.4 * T, y: 20 * T }, label: '뒷숲으로 나가기' } : { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'deepwoods', spawn: { x: 41 * T, y: 22.5 * T }, label: '깊은 숲으로 나가기' }, ...down],
       spawns, entry: { x: 2.5 * T, y: (start.y + .5) * T }
     };
   }
