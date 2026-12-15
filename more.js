@@ -17,8 +17,10 @@
   };
   const KEYS = Object.keys(INCIDENTS);
   function today(s) {
-    if (!F.opened(s) || hash(s.day, 'incident') % 100 >= 50) return null;
-    return KEYS[hash(s.day, 'incident-kind') % KEYS.length];
+    // 저장마다 다른 씨앗(손님 방문과 같은 content.guestSeed)을 섞는다. 같은 저장 안에서는 날짜마다 늘 같다.
+    const seed = num(s.content?.guestSeed);
+    if (!F.opened(s) || hash(s.day, 'incident', seed) % 100 >= 50) return null;
+    return KEYS[hash(s.day, 'incident-kind', seed) % KEYS.length];
   }
   const done = s => ensure(s).incident?.day === s.day;
   const spots = {}, objects = {};
