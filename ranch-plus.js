@@ -605,3 +605,28 @@
 
   window.GardenRanch = { pose, draw, overnight, beforeSleep, st, stage, plan, poseAt, quality, child, BREEDS, PERS, COATS, CAP, label, fairScore, REQS, isFair, FAIR_DAY, act };
 })();
+
+// 닭장과 외양간은 스네이크가 지어 준다: 돈과 재료를 스네이크에게 건네면 그 자리에서 짓는다(일지의 목장 화면에는 필요한 것만 보인다).
+(() => {
+  const F = window.FarmModel, G = window.GardenContent; if (!F || !G?.extend || !G.BUILDINGS) return;
+  const I = F.ITEMS, num = v => +v || 0;
+  const DONE = {
+    coop: ['받았어. 닭장은 내가 지을게. ……벌써 다 됐어. 못은 키츠가 물어다 줬어, 라고 오스카가 말했어.', '피니안|벌써요? 스네이크 씨, 저보다 빨라요!', '피니가 들면 지붕이 날아가니까 손대지 말래, 라고 에밀리가 말했어.'],
+    barn: ['받았어. 외양간도 내가 지을게. ……다 됐어. 기둥은 웹스터가 재 줬어, 라고 단이 말했어.', '피니안|우와, 소가 들어가도 되겠어요!', '소보다 피니가 먼저 들어가지는 말래, 라고 괴테가 말했어.']
+  };
+  const need = (s, b) => [`${window.coin(b.price)} (지금 ${window.coin(Math.floor(s.gold))})`, ...Object.entries(b.cost || {}).map(([k, n]) => `${I[k]?.name || k} ${Math.min(n, num(s.inventory[k]))}/${n}`)].join(', ');
+  G.extend({
+    scenes(s, npc) {
+      if (npc !== 'snake') return [];
+      const r = s.content?.ranch || {};
+      return Object.entries(G.BUILDINGS).filter(([id, b]) => !r[id] && b.unlock(s)).map(([id, b]) => {
+        const can = s.gold >= b.price && Object.entries(b.cost || {}).every(([k, n]) => num(s.inventory[k]) >= n);
+        return { title: `${b.name} 짓기 · 재료 건네기`, mark: can ? '!' : '', start: () => {
+          const res = G.action(s, 'ranch', 'build', id);
+          if (!res.ok) return { ok: true, text: '', sceneTitle: `${b.name} 짓기`, lines: [`아직 모자라. ${need(s, b)}. 다 모이면 가져와, 라고 에밀리가 말했어.`] };
+          return { ok: true, text: res.text, sceneTitle: `${b.name} 짓기`, lines: DONE[id] || [`받았어. ${b.name}은 내가 지어 둘게, 라고 오스카가 말했어.`] };
+        } };
+      });
+    }
+  });
+})();

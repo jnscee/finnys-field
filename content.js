@@ -1247,7 +1247,7 @@
       const n=animals.filter(a=>ANIMALS[a.kind].home===id).length, built=!!r[id], unlocked=b.unlock(s);
       return `<article class="fp-house ${id}">${image(id==='coop'?'hen':'cow')}<div><h3>${b.name}<small>${built?`${n} / ${R?.CAP[id]||8}마리`:unlocked?'건설 가능':'잠김'}</small></h3>
         ${built?`<span>청결 ${r.clean?.[id]??80}% · ${r.waterer||r.water?.[id]===s.day?'물 충분':'급수 필요'}</span><div class="fp-line"><i style="width:${r.clean?.[id]??80}%"></i></div>`
-          :unlocked?`<span>${window.priceTag(b.price)} · ${costText(b.cost)}</span><button class="fp-btn" data-content="ranch:build:${id}">짓기</button>`:`<span>${b.goal}</span>`}</div></article>`;
+          :unlocked?`<span>${window.priceTag(b.price)} · ${costText(b.cost)}</span><em class="fp-ask">돈과 재료를 스네이크에게 가져다주면 지어 줍니다</em>`:`<span>${b.goal}</span>`}</div></article>`;
     }).join('');
     const shop=Object.entries(ANIMALS).filter(([,a])=>r[a.home]).map(([id,a])=>{
       const n=animals.filter(x=>x.kind===id).length;
