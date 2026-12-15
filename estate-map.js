@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const order = ['garden', 'farmland', 'hall', 'grandHall', 'forecourt', 'hall2', 'upperGallery', 'hall3', 'staffGallery', 'woods', 'camp', 'deepwoods', 'ruins'];
-  const areaNames = {maze:'검은 숲 미궁',farmland:'남쪽 개간지',greenhouse:'온실',forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'1층 북관', hall:'1층 본관', hall2:'2층 본관', hall3:'3층 본관', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
+  const areaNames = {maze:'옛 수도원 폐허',farmland:'남쪽 개간지',greenhouse:'온실',forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'1층 북관', hall:'1층 본관', hall2:'2층 본관', hall3:'3층 본관', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
   const exits = {
     greenhouseDoor:['온실 입구',0], greenhouseExit:['뒤뜰 정원',180],
     frontDoor:['정문 · 앞마당',0], frontEntry:['정문 · 대현관',180],
@@ -257,7 +257,7 @@
     }
     return text;
   }
-  const exitName=(p,names)=>p.id==='mazeDown'?`미궁 ${p.spawn.mazeFloor}층`:names[p.to]||p.label;
+  const exitName=(p,names)=>p.id==='mazeDown'?`수도원 폐허 ${p.spawn.mazeFloor}층`:names[p.to]||p.label;
   function atlas(F,S,npcs,m,quest,target,points,names) {
     const here=S.mapId===m.id, unit=Math.min(40/m.w,30/m.h), margin=(32-m.h*unit)/2, left=(42-m.w*unit)/2, k=1/unit;
     const room=here?F.getRoom(S)?.name:'';
