@@ -1097,3 +1097,6 @@ body.farm-editing #acDock{visibility:hidden}
 #modal #modalContent .feat-list small.feat-prize{color:#8a5a1c;font-weight:700}
 /* 최상품 표시(.prime-wrap.gold)가 예산 표시용 .gold 모양(노란 알약, 안쪽 여백)을 물려받아 찌그러지지 않게 한다. */
 .prime-wrap.gold{display:inline-block;background:none;border-radius:0;padding:0;gap:0;color:inherit;font-size:inherit}
+/* 수첩 단추의 숫자 배지(받을 업적 보상 수) */
+#hud.ac .ac-dock button[data-dock="notebook"],#journalBtn{position:relative}
+#hud .hud-badge,.menu-rail .hud-badge{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#e2553f;color:#fff;border:2px solid #fff9e8;font:700 13px/1 sans-serif;font-style:normal;pointer-events:none;z-index:2}

@@ -58,6 +58,15 @@ window.heartRow = (v, max = 100) => { const n = Math.max(0, Math.min(max, +v || 
     const hud = document.getElementById('hud'), s = window.GardenScene?.state?.(); if (!hud || !s?.player) return;
     const p = s.player, show = true;   // 피니안 상태창은 늘 보인다(물을 길을 때 등 어디서든 체력·기력 확인)
     hud.classList.toggle('ac-stats', show);
+    // 받을 수 있는 업적 보상이 있으면 수첩 단추에 숫자 배지를 단다(수첩 안 업적 색인의 배지와 같은 수).
+    let ready = 0; try { ready = s.quests?.prepare ? (G.featsReady?.(s) || 0) : 0; } catch (_) {}
+    for (const b of [document.getElementById('acPhone'), document.querySelector('#acDock [data-dock="notebook"]'), document.getElementById('journalBtn')]) {
+      if (!b) continue;
+      let e = b.querySelector('.hud-badge');
+      if (!ready) { e?.remove(); continue; }
+      if (!e) { e = document.createElement('em'); e.className = 'hud-badge'; e.setAttribute('aria-label', '받을 업적 보상'); b.append(e); }
+      if (e.textContent !== String(ready)) e.textContent = ready;
+    }
   }
   function open() {
     if(window.FarmEdit?.on)return;
