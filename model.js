@@ -1667,15 +1667,11 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   // 작물·요리 경험치: 스타듀밸리 농사 공식(값이 비쌀수록 조금 더)
   const priceXP = price => Math.max(1, Math.round(16 * Math.log(0.018 * num(price) + 1)));
   function advanceMinutes(s, minutes) { s.minutes = Math.min(1440, s.minutes + Math.max(0, num(minutes))); return result(true, '', { exhausted: s.minutes >= 1440, dayEnded: s.minutes >= 1440 }); }
-  // 앉아서 쉬기는 하루 두 번까지(최대 +30). 횟수는 flags.benchRestDay에 '날짜×10 + 횟수'로 적는다.
-  const BENCH_RESTS = 2;
-  const benchRestsToday = s => { const v = Math.floor(num(s.flags?.benchRestDay)); return Math.floor(v / 10) === s.day ? v % 10 : 0; };
   function benchRestStatus(s) {
     const near = MAPS[s.mapId]?.objects.some(o=>o.rest && Math.hypot(s.player.x-o.x*TILE,s.player.y-o.y*TILE)<=100);
     if (!near) return result(false,'쉴 수 있는 의자 가까이로 와 주세요.');
     if (s.player.rp >= s.player.maxRp) return result(false, '기력이 가득 찼습니다.');
     if (s.minutes >= 1410) return result(false, '시간이 늦었습니다. 3층 침대에서 쉬어 주세요.');
-    if (benchRestsToday(s) >= BENCH_RESTS) return result(false, '오늘은 충분히 쉬었습니다. 기력은 음식을 먹거나 밤에 자면서 채워 주세요.');
     const recovered = Math.min(15, s.player.maxRp - s.player.rp);
     return result(true, `30분 쉬었습니다. 기력 +${Math.round(recovered)}`, { recovered });
   }
@@ -1683,7 +1679,6 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     const status = benchRestStatus(s);
     if (!status.ok) return status;
     s.player.rp += status.recovered;
-    s.flags.benchRestDay = s.day * 10 + benchRestsToday(s) + 1;
     advanceMinutes(s, 30);
     save(s);
     return status;

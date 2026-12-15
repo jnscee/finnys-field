@@ -51,31 +51,14 @@ function fixture() {
   return {ctx,sounds,step:async()=>{jobs.shift()();await new Promise(r=>setImmediate(r));}};
 }
 
-test('연타해도 암전 중에 한 번만 회복하고 화면이 밝아진 뒤 조작 가능',async()=>{
-  const {ctx,sounds,step}=fixture();
-  const done=ctx.restOnBench();
-  await ctx.restOnBench();
+test('앉아서 쉬기: 시간을 건너뛰지 않고 그 자리에 앉는다(기력은 앉아 있는 동안 천천히 참)',async()=>{
+  const {ctx,sounds}=fixture();
+  const rp=ctx.S.player.rp;
+  await ctx.restOnBench();await ctx.restOnBench();
   assert.equal(ctx.S.minutes,720);
-  assert.equal(ctx.transition,true);
-  assert.ok(ctx.$('fade').classList.has('show'));
-  await step();
-  assert.equal(ctx.S.minutes,750);
-  assert.deepEqual(sounds,['rest']);
-  await step();
-  assert.ok(!ctx.$('fade').classList.has('show'));
-  assert.equal(ctx.transition,true);
-  await step();await done;
-  assert.deepEqual(sounds,['rest','rested']);
-  assert.equal(ctx.S.minutes,750);
-  assert.equal(ctx.transition,false);
-});
-
-test('휴식 중 다른 세이브로 전환하면 예전 휴식 처리를 중단',async()=>{
-  const {ctx,sounds,step}=fixture();
-  const done=ctx.restOnBench();
-  ctx.gameSession++;ctx.S=atSeat();
-  await step();await done;
-  assert.equal(ctx.S.minutes,720);
+  assert.equal(ctx.S.player.rp,rp);
+  assert.ok(ctx.sitting&&ctx.sitting.map===ctx.S.mapId);
+  assert.equal(ctx.modalType,'');
   assert.deepEqual(sounds,['rest']);
 });
 
