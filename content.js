@@ -584,20 +584,38 @@
     snake: ['……이번 주엔 충분히 받았어. 다음 주에 줘, 라고 에밀리가 말했어.', '피니, 이번 주는 이걸로 충분해, 라고 오스카가 말했어.']
   };
   const birthdayToday = (s, npc) => { const b = BIRTHDAYS[npc], d = season(s); return !!b && b[0] === d.index && b[1] === d.day; };
+  const BIRTHDAY_MULTIPLIER = 8;
+  function giftStatus(s, id) {
+    const week = Math.floor((s.day - 1) / 7), guest = !Object.hasOwn(F.NPC_NAMES, id);
+    const st = guest ? s.content?.guests?.[id] : s.content?.giftWeek;
+    const count = (guest ? st?.giftWeek : st?.week) === week ? num(guest ? st.giftN : st.n?.[id]) : 0;
+    const today = guest ? st?.gift === s.day : !!s.giftsToday?.[id];
+    const birthday = birthdayToday(s, id);
+    const weekly = count >= 2 && !birthday;
+    return { week, count, today, birthday, weekly, allowed: !today && !weekly };
+  }
+  function nextGiftDay(s, id) {
+    // 한도를 채웠어도 다음 주가 되기 전에 생일이 올 수 있다.
+    for (let day = s.day + 1; day <= s.day + 7; day++) {
+      if (giftStatus({ day, content: s.content }, id).allowed) return season({ day });
+    }
+  }
   const gift = F.gift;
   F.gift = (s, npc, item) => {
     const before = +s.relationships[npc] || 0;
-    // 스타듀밸리처럼 한 사람에게 한 주에 두 번까지만 선물할 수 있다(생일은 예외).
-    const wk = Math.floor((s.day - 1) / 7), cw = ensure(s); if (!rec(cw.giftWeek) || cw.giftWeek.week !== wk) cw.giftWeek = { week: wk, n: {} };
-    if (num(cw.giftWeek.n[npc]) >= 2 && !birthdayToday(s, npc)) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다.', refuse: (GIFT_NO[npc] || GIFT_NO.sebastian)[s.day % 2] };
+    const cw = ensure(s), status = giftStatus(s, npc);
+    if (status.today) return fail('오늘은 이미 선물을 건넸습니다.');
+    if (status.weekly) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다.', refuse: (GIFT_NO[npc] || GIFT_NO.sebastian)[s.day % 2] };
     const r = gift(s, npc, item);
     if (!r.ok) return r;
     const t = TASTES[npc] || { love: [], like: [], dislike: [] };
     const tier = t.love.includes(item) ? 'love' : (t.like.includes(item) || r.liked) ? 'like' : t.dislike.includes(item) ? 'dislike' : 'neutral';
     const newTaste = learnTaste(s, npc, item, tier);
-    const birthday = birthdayToday(s, npc);
-    const amount = ({ love: 2, like: 1.1, dislike: -.5, neutral: .5 })[tier] * (birthday ? 8 : 1);   // 스타듀밸리: 80·45·20·-20점, 생일 8배
-    cw.giftWeek.n[npc] = num(cw.giftWeek.n[npc]) + 1; if (amount > 0) window.GardenContent?.relBonus?.(s, npc, amount);
+    const { week, birthday } = status;
+    const amount = ({ love: 2, like: 1.1, dislike: -.5, neutral: .5 })[tier] * (birthday ? BIRTHDAY_MULTIPLIER : 1);   // 스타듀밸리: 80·45·20·-20점, 생일 8배
+    if (cw.giftWeek?.week !== week || !rec(cw.giftWeek.n)) cw.giftWeek = { week, n: {} };
+    cw.giftWeek.n[npc] = status.count + 1;
+    if (amount > 0) window.GardenContent?.relBonus?.(s, npc, amount);
     s.relationships[npc] = Math.max(0, Math.round((before + amount) * 100) / 100); F.save(s);
     const reaction = birthday ? REACT[npc]?.birthday : tier === 'love' || tier === 'dislike' ? REACT[npc]?.[tier] : '';
     return { ...r, amount, liked: tier === 'love' || tier === 'like', loved: tier === 'love', disliked: tier === 'dislike', birthday, reaction,
@@ -1080,10 +1098,11 @@
       } else { a.love = Math.max(0, num(a.love) - 3); hungry.push(a.name); }
     }
     const notes = notes0;
+    if (r.shipBonus) notes.push(`출하 대금에 품종 보너스 ${window.coin(r.shipBonus)}을 포함했습니다.`);
     if (Object.keys(got).length) { const d = F.receiveItems(s, got); notes.push(`목장 산물을 거뒀습니다 · ${F.inventoryText(got)}.${d.text ? ' ' + d.text : ''}`); }
     if (hungry.length) notes.push(`먹이를 받지 못한 ${hungry.join(', ')}의 애정이 줄었습니다.`);
     const f = festivalToday(s); if (f) notes.push(`오늘은 「${f.name}」 날입니다. ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 가져가 보세요.`);
-    for (const id of Object.keys(BIRTHDAYS)) if (birthdayToday(s, id)) notes.push(`오늘은 ${F.NPC_NAMES[id]}의 생일입니다. 선물하면 친밀도가 두 배로 오릅니다.`);
+    for (const id of Object.keys(BIRTHDAYS)) if (birthdayToday(s, id)) notes.push(`오늘은 ${F.NPC_NAMES[id]}의 생일입니다. 주간 한도와 관계없이 오늘 한 번 선물할 수 있습니다. 친밀도 변화는 평소의 ${BIRTHDAY_MULTIPLIER}배입니다.`);
     for (const x of EXT) x.sleep?.(s, notes, yesterday);
     const d = season(s);
     if (d.day === 1) notes.push(`${d.name}이 시작되었습니다. 씨앗 창고에 ${d.name} 작물이 들어왔습니다.`);
@@ -1272,7 +1291,7 @@
     return fail('알 수 없는 동작입니다.');
   }
 
-  window.GardenContent = { learnTaste, knownTastes, tasteLine, tasteBookHtml, TIER_NAME, BUILDINGS, ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
+  window.GardenContent = { giftStatus, nextGiftDay, BIRTHDAY_MULTIPLIER, learnTaste, knownTastes, tasteLine, tasteBookHtml, TIER_NAME, BUILDINGS, ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
     fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon), RANCH: RANCH_API,
     extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, FISH, SITES, festivalKey, nextBond, animalPose, seen, known } };
 })();

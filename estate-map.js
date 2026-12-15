@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const order = ['garden', 'farmland', 'hall', 'grandHall', 'forecourt', 'hall2', 'upperGallery', 'hall3', 'staffGallery', 'woods', 'camp', 'deepwoods', 'ruins'];
-  const names = {farmland:'남쪽 개간지',greenhouse:'온실',forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'1층 북관', hall:'1층 본관', hall2:'2층 본관', hall3:'3층 본관', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
+  const areaNames = {maze:'검은 숲 미궁',farmland:'남쪽 개간지',greenhouse:'온실',forecourt:'앞마당',garden:'뒤뜰 정원', upperGallery:'2층 북관', staffGallery:'3층 북관', grandHall:'1층 북관', hall:'1층 본관', hall2:'2층 본관', hall3:'3층 본관', woods:'뒷숲', camp:'야영지', deepwoods:'깊은 숲', ruins:'숲속 폐허'};
   const exits = {
     greenhouseDoor:['온실 입구',0], greenhouseExit:['뒤뜰 정원',180],
     frontDoor:['정문 · 앞마당',0], frontEntry:['정문 · 대현관',180],
@@ -178,7 +178,7 @@
   const floors=[null,['hall','grandHall'],['hall2','upperGallery'],['hall3','staffGallery']];
   const wings=['grandHall','upperGallery','staffGallery'];
   const trail=['woods','camp','deepwoods','ruins'];
-  const area=id=>wings.includes(id)?'북관':FLOOR(id)?'본관':names[id];
+  const area=id=>wings.includes(id)?'북관':FLOOR(id)?'본관':areaNames[id];
   const FLOOR=id=>floors.findIndex(pair=>pair?.includes(id))>0;
   const shortRoom=r=>({servantsRoom:'피니안·바르도',butlerRoom:'세바스찬',stewardRoom:'타나카',staffBedroom:'메이린',snakeRoom:'스네이크',workRoom:'작업실',roseGuestRoom:'리지',servicePassage:'용품실',staffGallery0:'공용 세면실',staffGallery1:'휴게 홀'}[r.id]||r.name.replace('의 객실','').replace('의 방',''));
   const landmark=r=>!(/Landing$|CrossHall$|^(foyer|crossHall|eastVestibule|westVestibule|pictureGallery)$/.test(r.id));
@@ -257,13 +257,14 @@
     }
     return text;
   }
-  function atlas(F,S,npcs,m,quest,target,points) {
+  const exitName=(p,names)=>p.id==='mazeDown'?`미궁 ${p.spawn.mazeFloor}층`:names[p.to]||p.label;
+  function atlas(F,S,npcs,m,quest,target,points,names) {
     const here=S.mapId===m.id, unit=Math.min(40/m.w,30/m.h), margin=(32-m.h*unit)/2, left=(42-m.w*unit)/2, k=1/unit;
     const room=here?F.getRoom(S)?.name:'';
     let base=m.interior?indoors(m,room,target?.id):outdoors(F,S,m);
     if(m.id==='greenhouse'){
       for(const [x,y,w,h] of m.beds)base+=rect(x-.15,y-.15,w+.3,h+.3,'#956d49');
-      for(const p of S.greenhousePlots)base+=rect(p.x+.04,p.y+.04,.92,.92,p.crop?'#72a45f':p.watered?'#84624f':'#cdab79');
+      for(const p of S.greenhousePlots||[])base+=rect(p.x+.04,p.y+.04,.92,.92,p.crop?'#72a45f':p.watered?'#84624f':'#cdab79');
     }
     let markers='', labels='', callouts='', player='';
     const blocks=[];
@@ -297,7 +298,7 @@
       const x=p.x+p.w/2,y=p.y+p.h/2,locked=p.requiredFlag&&!S.flags[p.requiredFlag];
       const deg=exits[p.id]?.[1]||0,offsets=deg===90?[[-3.23,0],[0,2.15]]:deg===270?[[3.23,0],[0,2.15]]:
         m.id==='hall2'?[[deg===180?-1.15:1.15,-2.25]]:[[0,-2.12],[0,2.12]];
-      const label=m.interior?doorName(p):p.id==='frontEntry'?'정문 · 대현관':p.to==='hall'?'1층 본관':names[p.to];
+      const label=m.interior?doorName(p):p.id==='frontEntry'?'정문 · 대현관':p.to==='hall'?'1층 본관':exitName(p,names);
       pins.push({x,y,label,c:locked?'#705545':palette.exit,offsets,r:.96,
         symbol:locked?use('lock',0,0):arrow(deg),title:p.label,to:p.to});
     }
@@ -376,7 +377,13 @@
     // without adding a second, automatic travel trigger on top of it.
     const garden=F.MAPS.garden, door=garden.objects.find(o=>o.kind==='greenhouse');
     const entry={id:'greenhouseDoor',to:'greenhouse',x:door.x-.5,y:door.y-.25,w:1,h:.5,spawn:F.MAPS.greenhouse.entry};
-    const maps=S.flags.greenhouseRestored ? {...F.MAPS,garden:{...garden,portals:[...garden.portals,entry]}} : F.MAPS;
+    const maps={...F.MAPS},combat=window.GardenCombat;
+    if(S.flags.greenhouseRestored)maps.garden={...garden,portals:[...garden.portals,entry]};
+    if(current!=='maze'&&maps.maze&&combat){
+      const floor=combat.gateFloor(S.content?.combat?.maze?.best||0);
+      if(maps.maze.mazeFloor!==floor)maps.maze=combat.buildFloor(floor);
+    }
+    const names={...areaNames,maze:maps.maze?.name||areaNames.maze};
     const quest=Object.keys(F.QUESTS).map(id=>F.getQuestStatus(S,id)).find(q=>q.active&&!q.claimed);
     const home=quest&&order.find(id=>F.MAPS[id].objects.some(o=>o.kind==='npc'&&o.label===quest.giver));
     const currentName=names[current]+(room?' · '+room:'');
@@ -420,7 +427,7 @@
       const m=maps[id],floor=m?.floor;
       const tabs=[['__people','사람 찾기'],['forecourt','앞마당'],...floors.slice(1).map((pair,i)=>[pair.includes(current)?current:pair[0],(i+1)+'층']),['garden','뒤뜰'],['woods','외곽']];
       root.querySelector('nav').innerHTML=tabs.map(([zone,t])=>{
-        const matches=k=>k===zone||(zone==='garden'&&(k==='greenhouse'||k==='farmland'))||(FLOOR(zone)&&F.MAPS[k]?.floor===F.MAPS[zone].floor)||(zone==='woods'&&trail.includes(k));
+        const matches=k=>k===zone||(zone==='garden'&&(k==='greenhouse'||k==='farmland'))||(FLOOR(zone)&&F.MAPS[k]?.floor===F.MAPS[zone].floor)||(zone==='woods'&&(trail.includes(k)||k==='maze'));
         return `<button type="button" data-estate="${zone}" class="${matches(current)?'em-home':''}" aria-pressed="${matches(id)}">${t}</button>`;
       }).join('');
       if(id==='__people'){people();return;}
@@ -428,20 +435,20 @@
       const blocked=edges.find(p=>p.requiredFlag&&!S.flags[p.requiredFlag]);
       const first=edges[0];
       const buttonTo=(zone,t,cls='')=>`<button type="button" class="${cls}" data-estate="${zone}">${t}</button>`;
-      const sub=floor?floors[floor]:trail.includes(id)?trail:S.flags.greenhouseRestored&&['garden','greenhouse'].includes(id)?['garden','greenhouse']:[id];
+      const sub=floor?floors[floor]:(trail.includes(id)||id==='maze')?trail:S.flags.greenhouseRestored&&['garden','greenhouse'].includes(id)?['garden','greenhouse']:[id];
       const bar=sub.map(zone=>buttonTo(zone,area(zone),zone===id&&!overview?'em-on':'')).join('')+(floor?'<button type="button" class="'+(overview?'em-on':'')+'" data-full>층 전체</button>':'');
       const action=first?exits[first.id]?.[0]||first.label:'';
       const routeRow=path.map((zone,i)=>`<button type="button" class="em-step ${zone===id?'em-at':''}" data-stage="${zone}"><i>${i+1}</i><span>${names[zone]}</span><small>${edges[i]?(exits[edges[i].id]?.[0]||edges[i].label):target?.label||'도착'}</small></button>`).join('');
       function panel(zone){
-        const map=F.MAPS[zone],pos=path.indexOf(zone),prev=edges[pos-1];
+        const map=maps[zone],pos=path.indexOf(zone),prev=edges[pos-1];
         const start=zone===current?{x:S.player.x/F.TILE,y:S.player.y/F.TILE}:prev?{x:prev.spawn.x/F.TILE,y:prev.spawn.y/F.TILE}:null;
         const goal=edges[pos]?centre(edges[pos]):zone===target?.map?target.point:null;
-        const points=walkingLine(F,map,start,goal);
+        const points=zone==='maze'&&zone!==current?[]:walkingLine(F,map,start,goal);
         const size=overview?` style="width:${100*map.w/F.MAPS[sub[1]].w}%;margin-inline:auto"`:'';
-        return `<div class="em-panel"${size}>${overview?`<h4>${names[zone]}</h4>`:''}${atlas(F,S,npcs,map,quest,target,points)}</div>`;
+        return `<div class="em-panel"${size}>${overview?`<h4>${names[zone]}</h4>`:''}${atlas(F,S,npcs,map,quest,target,points,names)}</div>`;
       }
       const rooms=(m.rooms||[]).filter(landmark);
-      const links=m.portals.map(p=>buttonTo(p.to,`<span>${exits[p.id]?.[0]||p.label}</span><b>${names[p.to]}${p.requiredFlag&&!S.flags[p.requiredFlag]?' · 잠김':'  ›'}</b>`,'em-link')).join('');
+      const links=m.portals.map(p=>buttonTo(p.to,`<span>${exits[p.id]?.[0]||p.label}</span><b>${exitName(p,names)}${p.requiredFlag&&!S.flags[p.requiredFlag]?' · 잠김':'  ›'}</b>`,'em-link')).join('');
       const here=dest===current;
       const detail=id==='garden'?`물 필요 ${S.plots.filter(p=>p.crop&&!p.watered&&p.growth<F.CROPS[p.crop].days).length}칸 · 수확 가능 ${S.plots.filter(p=>p.crop&&p.growth>=F.CROPS[p.crop].days).length}칸<br>과수 ${(S.orchard||[]).filter(p=>p.tree).length}그루 · 수확 가능 ${(S.orchard||[]).filter(p=>F.treeStatus?.(S,p.id).ready).length}그루`:desc[id]||'';
       sheet.innerHTML=`<div class="em-chart">
@@ -464,7 +471,8 @@
       const d=el.dataset;
       let zone=d.estate||d.stage||d.zone||selected;
       if('home'in d)zone=current;
-      if(!order.includes(zone)&&zone!=='__people')return;
+      if(zone!=='__people'&&!Object.hasOwn(maps,zone))return;
+      if(zone==='greenhouse'&&!S.flags.greenhouseRestored)return;
       if('full'in d){overview=!overview;}
       else{
         overview=false;
@@ -477,6 +485,12 @@
           const obj=F.MAPS[zone].objects.find(o=>o.id===d.who&&o.kind==='npc');
           const live=current===zone&&npcs.find(o=>o.id===d.who);
           target=obj?{map:zone,id:d.who,label:obj.label,point:live?{x:live.x/F.TILE,y:live.y/F.TILE}:centre(obj)}:null;
+        }else if(zone==='maze'&&selected==='maze'&&el.matches('.em-link,.em-portal')){
+          // 같은 구역으로 이어지는 계단은 현재 층에서 찾는다.
+          const stair=maps.maze.portals.find(p=>p.id==='mazeDown');
+          if(!stair)return;
+          const locked=stair.requiredFlag&&!S.flags[stair.requiredFlag];
+          target={map:zone,label:stair.label+(locked?' · 잠김':''),point:centre(stair)};
         }else if(d.stage){
           target=target||{map:selected,label:names[selected]};
         }else target=null;

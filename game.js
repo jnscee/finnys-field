@@ -225,7 +225,7 @@
     }
     state.musicSeed=legacyMusicSeed;
   }
-  // 계절 첫날부터 오늘까지의 추첨을 재현한다. 전날 곡은 후보에서 제외한다.
+  // 저장된 난수값으로 계절별 재생 순서를 복원한다. 축제 전용 음악은 순서에서 뺀다.
   let musicDay;
   function seasonalMusic(state){
     const {day,musicSeed}=state;
@@ -236,9 +236,18 @@
       n=(Math.imul(n,1664525)+1013904223)>>>0;
       return Math.floor(n/4294967296*count);
     };
-    let index=pick(tracks.length);
-    for(let d=1;d<season.day;d++)index=(index+1+pick(tracks.length-1))%tracks.length;
-    musicDay={day,seed:musicSeed,file:tracks[index]};
+    const festivals=window.GardenContent?.FESTIVALS || [];
+    const priorFestivals=festivals.filter(f=>f.season===season.index && f.day<season.day).length;
+    const turns=season.day-priorFestivals;
+    let previous, remaining=[];
+    for(let d=0;d<turns;d++){
+      if(!remaining.length)remaining=tracks.slice();
+      // 새 묶음의 첫 곡으로 직전 곡을 뽑지 않되, 나머지 순서에는 포함한다.
+      const skip=remaining.length>1 ? remaining.indexOf(previous) : -1;
+      const i=pick(remaining.length-(skip>=0?1:0));
+      previous=remaining.splice(skip>=0 && i>=skip ? i+1 : i,1)[0];
+    }
+    musicDay={day,seed:musicSeed,file:previous};
     return musicDay.file;
   }
   const characterMusic = {
@@ -911,6 +920,7 @@
     $('toastStack').replaceChildren();
     if(cutscene){window.removeEventListener('keydown',cutscene.skip,true);window.removeEventListener('pointerdown',cutscene.skip,true);cutscene.fade.classList.add('out');cutscene=null;document.body.classList.remove('cutscene');}
     unavailableScenes.clear();
+    window.GardenContent.initGuestSeed(state);
     initMusicSeed(state);
     clearTimeout(nightTimer);nightPending=false;tutorialIdle=0;storyIdle=0;$('dayTransition')?.classList.remove('show');
     gameSession++;importReadToken++;pendingSaveAction=null;pendingImport=null;dialogue=null;transition=false;
@@ -921,7 +931,7 @@
     cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
     // 화단 위처럼 설 수 없는 곳에 저장됐으면 가장 가까운 자리로, 그래도 없으면 시작 위치로 옮긴다.
     if(!F.canStand(S.mapId,S.player.x,S.player.y)){const near=F.nearestStand?.(S.mapId,S.player.x,S.player.y);if(near){S.player.x=near.x;S.player.y=near.y;}else{const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}}
-    { const c=window.GardenContent?.ensure?.(S);if(c&&!c.guestSeed)c.guestSeed=1+Math.floor(Math.random()*1e9); }   // 손님 방문일은 저장마다 무작위(guests.js)
+    window.GardenContent.ensure(S);
     started=true;restartFrames();initAudio();mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
     if(S.toolDrop)toast(`가방에 못 넣은 도구 ${S.toolDrop.items.length}개가 ${F.MAPS[S.toolDrop.map].name}에 있습니다. 가방을 비우고 주워 주세요.`);
     const startTutorial=()=>{S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[
@@ -1324,7 +1334,7 @@
     const ask=window.GardenContent.guestAskMenu?.(S,id);if(ask)top.push(ask);   // 손님에게도 물어보기
     const now=window.GardenContent.guestNow?.(S,id);if(now)top.push(now);   // 지금 뭐 하고 있어요?(의뢰가 아니므로 첫 메뉴에 둔다)
     if(tasks.length)top.push({text:'의뢰',prompt:last,menu:tasks,count:taskCount(tasks),ready:tasks.some(c=>c.ready),fresh:tasks.some(c=>c.fresh)});
-    top.push({text:'선물하기',gift:true});
+    top.push({text:giftMenuLabel(id),gift:true});
     if(end)top.push(end);
     showDialogue(id,g.hello,null,top.map(item=>wrap(item)),{greeting:skip?null:last});
     if(skip)presentChoices();
@@ -1408,7 +1418,7 @@
     { const nowAt=tasks.findIndex(c=>/^지금 뭐 하고/.test(c.text));if(nowAt>=0)top.push(...tasks.splice(nowAt,1)); }   // 「지금 뭐 하고 있어요?」는 의뢰가 아니므로 첫 메뉴에 둔다
     if(social.length)top.push({text:'함께하기',run:()=>{showDialogue(npc,hello,null,[...social,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push(...direct); // 상점과 요리는 첫 메뉴에서 바로 연다
-    top.push({text:'선물하기',run:()=>openGiftPicker(npc)});
+    top.push({text:giftMenuLabel(npc),run:()=>openGiftPicker(npc)});
     // 스네이크도 다른 사람과 같다: 부탁이 없으면 「부탁 확인」을 따로 띄우지 않는다.
     if(tasks.length)top.push({text:'의뢰',count:taskCount(tasks),ready:tasks.some(c=>c.ready),fresh:tasks.some(c=>c.fresh),run:()=>{showDialogue(npc,hello,null,[...tasks,{text:'뒤로가기',run:returnToMenu}]);presentChoices();}});
     top.push({text:'대화 마치기',run:focusWorld});
@@ -1475,12 +1485,12 @@
   function openNPCDetails(id){
     if(window.Household){modalTab=id;openModal('npc',names[id]+' · 대화와 의뢰',npcContents(id));return;}
     modalTab=id;const relation=Math.min(100,S.relationships[id]||0);const qs=Object.keys(F.QUESTS).filter(q=>(id==='sebastian'?q!=='greenhouse':id==='tanaka'&&q==='greenhouse')&&F.getQuestStatus(S,q).active&&!S.quests[q]);
-    const gifts=Object.keys(S.inventory).filter(k=>S.inventory[k]>0&&['crop','food'].includes(F.ITEMS[k]?.type));
+    const gifts=Object.keys(S.inventory).filter(k=>S.inventory[k]>0&&giftable(k));
     let content=`<div class="npc-row"><div class="portrait ${id}"></div><div><h3>${names[id]}</h3><p>친밀도 ${S.relationships[id]||0}</p><div class="relationship-bar"><i style="width:${relation}%"></i></div></div></div>`;
     qs.forEach(q=>{const st=F.getQuestStatus(S,q);content+=`<div class="list-card"><div class="row"><h3>${esc(st.title)}</h3><span class="tag">${st.ready?'보고 가능':'진행 중'}</span></div><p>${esc(st.description)}</p><div class="progress-copy">${esc(st.progress)}</div><p>보상 · ${esc(st.reward)}</p><button class="small-btn" data-claim="${q}" ${st.ready?'':'disabled'}>완료 보고하기</button></div>`;});
     if(id==='bard')content+='<div class="big-actions"><button data-open="cook">주방에서 요리하기</button></div>';
     content+=`<h3 style="margin-top:24px">선물</h3><p>하루에 한 번, 직접 기른 것이나 준비한 음식을 건넬 수 있습니다.</p>`;
-    if(S.giftsToday[id])content+='<div class="notice">오늘 선물 완료. 다음 날 다시 건넬 수 있습니다.</div>';
+    if(!canGift(id))content+='<div class="notice">지금은 선물을 건넬 수 없습니다.</div>';
     else if(gifts.length)content+=`<div class="inventory-grid">${gifts.map(k=>itemCard(k,S.inventory[k],`<button class="small-btn" data-gift="${id}:${k}">선물하기</button>`)).join('')}</div>`;
     else content+='<div class="notice">선물할 작물이나 음식이 없습니다.</div>';
     openModal('npc',names[id]+' · 대화와 의뢰',content);
@@ -1516,7 +1526,8 @@
     }else if(it.type==='sapling'){
       facts='<li>첫 수확 <b>7일</b></li><li>다시 수확 <b>3일</b></li>';note=touchUI()?'남쪽 과수원의 빈 자리에 다가가 ‘사용’을 누르세요.':'남쪽 과수원의 빈 자리에 다가가 우클릭하거나 X를 눌러 심습니다. 물을 줄 필요가 없습니다.';
     }else{
-      facts=`<li>개당 <b>${window.priceTag(F.shippingPrice(S,id))}</b></li><li>출하 가능액 <b>${window.priceTag((availableToShip(id)*F.shippingPrice(S,id)))}</b></li>`;
+      const qty=availableToShip(id),base=F.shippingPrice(S,id);
+      facts=`<li>기본 단가 <b>${window.priceTag(base)}</b></li><li>출하 가능액 <b>${window.priceTag(qty*base+window.GardenVariety.shippingBonusFor(S,id,qty))}</b></li>`;
       if(it.type==='food'){
         const p=S.player;
         note=`체력 +${it.hp} · 기력 +${it.rp} 회복<br>현재 체력 ${Math.ceil(p.hp)}/${p.maxHp} · 기력 ${Math.floor(p.rp)}/${p.maxRp}`;
@@ -1841,7 +1852,7 @@
   function frontHint(obj,plot){
     const key=(k,text)=>`<kbd>${k}</kbd> ${text}`;
     if(isPickup(obj))return key('C / 좌클릭',esc(obj.label||'줍기'));
-    if(obj?.kind==='npc'&&heldGift()&&!giftedToday(obj.id))return key('X / 우클릭',esc(obj.label||obj.name)+' 선물');
+    if(obj?.kind==='npc'&&heldGift()&&canGift(obj.id))return key('X / 우클릭',esc(obj.label||obj.name)+' 선물');
     if(!plot&&tool==='water'&&facingWater())return key('C / 좌클릭',`물 긷기 (${Math.round(+S.can||0)}/${F.canCapacity?.(S)||''})`);
     if(obj?.kind==='greenhouse'&&S.flags.greenhouseRestored)return key('X / 우클릭','온실 들어가기');
     if(obj?.kind==='orchard'){const t=F.treeStatus(S,obj.id);return key('X / 우클릭',t.ready?t.name+' 열매 수확':t.tree?t.name+' 돌보기':'과수 자리 살피기');}
@@ -1921,7 +1932,7 @@
     if(teach('shipping',openShipping))return;
     if(modalType!=='shipping')shipSingle=touchUI();
     modalTab='';
-    const income=Object.entries(S.shipping).reduce((n,[k,v])=>n+v*F.shippingPrice(S,k),0);
+    const {base,bonus,total:income}=F.shippingQuote(S);
     const stacks=F.bagStacks(S),cap=F.bagCapacity(S),shipped=Object.entries(S.shipping).filter(([,v])=>v>0);
     const cells=[];
     for(let i=0;i<cap;i++){
@@ -1934,7 +1945,7 @@
     openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}
       <div class="sb-top">
         <div class="sb-bin ${last?'full':''}"><div class="sb-lid"></div><div class="sb-box">${last?`<span class="sb-last">${itemIcon(last)}</span>`:''}</div></div>
-        <div class="sb-info"><small>내일 아침 받을 대금</small><b class="balance">${window.priceTag(income)}</b>
+        <div class="sb-info"><small>내일 아침 받을 대금${bonus?` · 기본 ${window.coin(base)} + 품종 보너스 ${window.coin(bonus)}`:''}</small><b class="balance">${window.priceTag(income)}</b>
           <div class="sb-today">${shipped.length?shipped.map(([k,v])=>`<span>${itemIcon(k)}<em>${v}</em></span>`).join(''):'<i>아직 넣은 물건이 없습니다</i>'}</div>
           ${(()=>{const late=Object.entries(S.content?.shipLate||{}).filter(([,v])=>v>0),sum=late.reduce((a,[k,v])=>a+v*F.shippingPrice(S,k),0);
             return S.minutes>=F.SHIP_END?`<small class="sb-late">오늘 수거(17시)는 끝났습니다 · 지금 넣으면 모레 아침에 받습니다${late.length?` · ${window.priceTag(sum)}`:''}</small>${late.length?`<div class="sb-today late">${late.map(([k,v])=>`<span>${itemIcon(k)}<em>${v}</em></span>`).join('')}</div>`:''}`:'<small class="sb-late">17시에 수거합니다</small>';})()}</div>
@@ -2388,6 +2399,7 @@
     const next=action.kind==='save'?S:action.kind==='new'?F.newGame():F.normalize(JSON.parse(JSON.stringify(action.imported)));
     if(!next){toast('가져온 저장 내용을 확인할 수 없습니다.','error');return;}
     if(action.kind==='new')next.musicSeed=newMusicSeed();
+    if(action.kind==='new'||action.kind==='import')window.GardenContent.initGuestSeed(next,action.kind==='new');
     if(action.kind==='new' && action.skipTutorial){
       next.tutorial={enabled:false,seen:{}};
       window.GardenStory?.init(next);
@@ -2440,7 +2452,7 @@
       g.beginPath();g.moveTo(P.x-6,y+h-1);g.lineTo(P.x,y+h+8);g.lineTo(P.x+6,y+h-1);g.closePath();g.fill();g.stroke();
       g.fillStyle='#3b2a1c';g.textAlign='center';g.textBaseline='middle';g.fillText(text,P.x,y+h/2+1);g.restore();}}];
   }});
-  function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=F.allPlots(S).filter(p=>plotStatus(p)==='dry').length;const shipping=Object.entries(S.shipping).reduce((sum,[k,n])=>sum+F.shippingPrice(S,k)*n,0);openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${window.priceTag(shipping)}</div><button class="primary" data-command="sleep">수면</button></div>`);}
+  function openBed(){if(teach('bed',openBed))return;modalTab='';const ready=F.allPlots(S).filter(p=>plotStatus(p)==='dry').length;const shipping=F.shippingQuote(S).total;openModal('bed','수면',`<div class="day-summary"><div class="day-leaf">❧</div><h3>다음 날로 이동</h3><p>잠을 자면 다음 날 아침이 됩니다.<br>체력과 기력이 모두 회복되고, 물을 준 작물이 자랍니다.</p><div class="notice">${ready&&S.weather!=='rain'?`아직 물을 주지 않은 작물 <b>${ready}칸</b>이 있습니다.<br>`:'물 주기 완료.<br>'}내일 정산될 출하 대금 ${window.priceTag(shipping)}</div><button class="primary" data-command="sleep">수면</button></div>`);}
   let panelId='';
   function openPanel(id){
     const p=window.GardenContent.panel(S,id,itemIcon);if(!p)return;
@@ -2686,7 +2698,11 @@
       giftable(item)?'인물 앞에서 우클릭 / X · 선물':it.description;
     return {...base,item,name:it.name,iconHTML:itemIcon(item),count:item==='water'?S.can:it.type==='tool'||it.type==='weapon'?null:S.inventory[item],empty:false,desc};
   }
-  const giftedToday=npc=>guestOnly(npc)?window.GardenContent.ensure(S).guests?.[npc]?.gift===S.day:!!S.giftsToday?.[npc];
+  function giftMenuLabel(npc){
+    const status=window.GardenContent.giftStatus(S,npc);
+    return status.today?'선물 · 오늘 완료':status.weekly?'선물 · 주 2회 완료':'선물하기';
+  }
+  const canGift=npc=>window.GardenContent.giftStatus(S,npc).allowed;
   const giftable=id=>F.GIFT_TYPES.includes(F.ITEMS[id]?.type),holdable=id=>Object.hasOwn(F.ITEMS,id);
   // 단축칸 위치와 관계없이 현재 손에 든 선물을 판별한다.
   const heldGift=()=>{const id=slotInfo(selectedSlot).item;return id&&giftable(id)?id:null;};
@@ -2697,7 +2713,12 @@
     const known=window.GardenContent.knownTastes?.(S,npc)||{},TN=window.GardenContent.TIER_NAME||{},rank={love:0,like:1,neutral:2,dislike:3},likes=Object.keys(known).filter(k=>known[k]==='love'||known[k]==='like');   // 직접 건네 본 것만 안다
     const items=Object.entries(S.inventory).filter(([k,q])=>q>0&&giftable(k)).sort((a,b)=>((rank[known[a[0]]]??1.5)-(rank[known[b[0]]]??1.5))||F.ITEMS[a[0]].name.localeCompare(F.ITEMS[b[0]].name,'ko'));
     giftTarget=npc;
-    const done=giftedToday(npc);
+    const G=window.GardenContent,status=G.giftStatus(S,npc),done=!status.allowed;
+    const next=done?G.nextGiftDay(S,npc):null;
+    const label=status.today?'오늘 선물 완료':status.weekly?'이번 주 2회 완료':status.birthday?'오늘은 생일이에요':'오늘 선물할 수 있어요';
+    const rule=guest?'하루 한 번, 일주일에 두 번까지 선물할 수 있어요.':
+      `하루 한 번, 일주일에 두 번까지 선물할 수 있어요. 생일에는 주간 한도와 관계없이 한 번 선물할 수 있고, 친밀도 변화는 ${G.BIRTHDAY_MULTIPLIER}배예요.`;
+    const note=done?`${next.name} ${next.day}일부터 다시 선물할 수 있어요.`:rule;
     const score=S.relationships?.[npc]??S.content?.guests?.[npc]?.rel;
     const f=window.GardenContent?.mapFace?.(npc),D=76;
     let face=`<i class="gift-face blank">${esc((name||'?').slice(0,1))}</i>`;
@@ -2705,8 +2726,8 @@
     const TAG={love:'♥♥ 아주 좋아함',like:'♥ 좋아함',neutral:'보통',dislike:'싫어함'};
     const card=([k,q])=>`<button class="gift-card ${known[k]?'t-'+known[k]:''}" data-gift-pick="${esc(k)}" ${done?'disabled':''}><span class="gift-bow" aria-hidden="true"></span><span class="gift-art">${itemIcon(k)}</span><b>${esc(F.ITEMS[k].name)}</b><small>${q}개 있음</small>${known[k]?`<em>${TAG[known[k]]||TN[known[k]]}</em>`:''}</button>`;
     const body=items.length?`<div class="gift-grid">${items.map(card).join('')}</div>`:'<p class="gift-empty">건넬 수 있는 물건이 없습니다. 작물이나 음식, 꽃을 가방에 넣어 오세요.</p>';
-    const head=`<div class="gift-head">${face}<div class="gift-who"><b>${esc(name)}</b>${score!=null&&window.heartRow?window.heartRow(score):''}</div><span class="gift-status ${done?'done':''}">${done?'오늘은 선물했어요':'오늘 선물할 수 있어요'}</span></div>`;
-    openModal('gift',`${name}에게 선물하기`,`${head}<p class="gift-note">${done?'내일 다시 건네 보세요.':'건넬 물건을 고르세요. 하루 한 번, 일주일에 두 번까지 · 생일에는 제한이 없습니다.'}${likes.length?' 좋아하는 물건이 앞에 있습니다.':''}</p>${body}`);
+    const head=`<div class="gift-head">${face}<div class="gift-who"><b>${esc(name)}</b>${score!=null&&window.heartRow?window.heartRow(score):''}</div><span class="gift-status ${done?'done':''}">${label}</span></div>`;
+    openModal('gift',`${name}에게 선물하기`,`${head}<p class="gift-note">${note}${!done&&likes.length?' 좋아하는 물건이 앞에 있습니다.':''}</p>${body}`);
   }
   // 같은 행 안에 아이콘·이름 / 진행 막대 / 보유량과 목표량을 맞춘다.
   function questMeter(label,have,total,item='',money=false){
@@ -3137,7 +3158,7 @@
       faceToward(obj.x-S.player.x,obj.y-S.player.y);
       if(obj.kind==='npc'){
         const item=heldGift();
-        if(item&&!giftedToday(obj.id)&&giveHeld(obj.id,item))return;
+        if(item&&canGift(obj.id)&&giveHeld(obj.id,item))return;
         talkNPC(obj.id);return;
       }
       if(obj.kind==='portal'){if(obj.requiredFlag&&!S.flags[obj.requiredFlag])lockedPath(obj);else switchMap(obj.to,obj.spawn);return;}

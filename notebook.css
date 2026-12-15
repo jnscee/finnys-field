@@ -887,6 +887,21 @@ html.web-fullscreen #hud.ac .ac-dock,html.web-fullscreen #hud.ac .ac-phone,html.
 @media (max-width:900px),(max-height:520px) {
   #modal .modal-card > #nbStrip.nb-strip button:is(.on,[data-nb]) {flex-basis:64px}
 }
+/* 카드 밖의 색인 높이도 화면 안에 확보한다. */
+#modal .modal-card:has(> #nbStrip) {max-height:calc(100dvh - 68px)!important}
+#modal .modal-card > #nbStrip.nb-strip {flex-wrap:nowrap;overflow-y:hidden}
+@media (max-width:900px),(max-height:520px) {
+  #modal .modal-card:has(> #nbStrip) {max-height:calc(100dvh - 60px)!important}
+}
+@media (max-width:680px) {
+  #modal .modal-card:has(> #nbStrip) {margin-top:76px!important;max-height:calc(100dvh - 100px)!important}
+  #modal .modal-card > #nbStrip.nb-strip {
+    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+    left:8px;right:8px;top:-74px!important;height:76px;gap:4px;overflow:hidden;
+  }
+  #modal .modal-card > #nbStrip.nb-strip button:is(.on,[data-nb]) {min-width:0;padding:0 1px;white-space:nowrap}
+  #modal .modal-card > #nbStrip.nb-strip button:nth-child(-n+4) {border-radius:10px}
+}
 #modal[data-view="map"] #modalContent {scrollbar-gutter:stable}
 #modal[data-view="map"] .estate-map {container:atlas / inline-size}
 #modal[data-view="map"] .estate-map>nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}

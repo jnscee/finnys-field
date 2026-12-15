@@ -431,11 +431,11 @@
     if(!d.scene&&r>=25)rows.push(row(`새 일화 ${pill('열림',true)}`,a.boost,button('scene',a.story)));
     const shortcuts=id==='sebastian'?button('work','맡은 일과 예산 확인'):id==='bard'?'<button data-open="cook">요리하기</button>':id==='tanaka'?'<button data-open="estate">저택 기여</button>':'';   // 시엘의 주간 의뢰는 combat.js에서 의뢰 목록에 한 번만 넣는다.
     if(shortcuts)rows.push(row('바로 가기','',shortcuts));
-    const gifted=s.giftsToday[id];
+    const gift=window.GardenContent.giftStatus(s,id);
     return `<div class="hh-wrap hh-simple">${head(s,id,true)}
       <p class="hh-say">${a.intro(s)}</p>
       <div class="hh-list">${rows.join('')}</div>
-      <p class="hh-gift-hint"><b>선물</b> 말을 걸고 「선물하기」에서 건넬 물건을 고르세요. ${pill(gifted?'오늘 건넴':'하루 한 번',gifted)}</p>
+      <p class="hh-gift-hint"><b>선물</b> 말을 걸고 「선물하기」에서 건넬 물건을 고르세요. ${pill(gift.today?'오늘 건넴':gift.weekly?'주 2회 완료':'하루 한 번',!gift.allowed)}</p>
       ${id==='sebastian'&&budgetCard(s)?`<details class="hh-more"><summary>정원 예산 장부</summary>${budgetCard(s)}</details>`:''}
     </div>`;
   }

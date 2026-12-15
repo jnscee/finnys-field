@@ -154,6 +154,9 @@
   const mode = s => ({ high: () => !V(s).opt.useLow });
   // 판매·출하: 판 것의 레벨만큼 값을 더 쳐 준다(출하는 다음 날 아침에 함께).
   const bonusOf = (s, taken) => { let g = 0; for (const [id, t] of Object.entries(taken)) for (const [L, n] of Object.entries(t)) g += Math.round((I[id]?.sell || 0) * EFF(+L).sell * n); return g; };
+  const shippingBonusFor = (s, id, qty) => bonusOf(s, { [id]: pick(dist(s, 'bag', id), qty, true) });
+  F.hooks.shippingBonus = s => V(s).shipBonus;
+  F.hooks.clearShippingBonus = s => { const v = V(s); v.shipBonus = Math.max(0, Math.floor(num(v.shipBonusLate))); v.shipBonusLate = 0; };
   const baseSell = F.sell;
   F.sell = (s, id, q) => {
     const { r, taken } = use(s, () => baseSell(s, id, q), { high: () => true });   // 팔 때는 레벨 높은 것부터(값을 더 받도록)
@@ -167,7 +170,8 @@
     const { r, taken } = use(s, () => baseShip(s, id, q), { high: () => true });
     if (!r?.ok) return r;
     const g = bonusOf(s, taken); if (!g) return r;
-    V(s).shipBonus += g; F.save(s);
+    if (r.late) V(s).shipBonusLate = Math.max(0, Math.floor(num(V(s).shipBonusLate))) + g; else V(s).shipBonus += g;   // 17시 뒤에 넣은 것은 보너스도 다음 정산으로
+    F.save(s);
     return { ...r, text: `${r.text} 품종 보너스 ${window.coin(g)}도 함께 받습니다.` };
   };
   // 요리·제작: 재료 레벨의 평균을 완성품이 이어받는다.
@@ -259,7 +263,7 @@
     return baseFarm(s, i, tool, seedId);
   };
 
-  // 밤사이: 레벨 높은 작물은 한 단계 더 자랄 수 있다. 출하 품종 보너스 지급.
+  // 밤사이: 레벨 높은 작물은 한 단계 더 자랄 수 있다.
   G.extend({
     ensure(c, s) { if (s) V(s); },
     sleep(s, notes) {
@@ -270,7 +274,6 @@
         if (p.growth > 0 && p.growth < days && Math.random() < EFF(L).grow) { p.growth++; grew++; }
       }
       if (grew) notes.push(`품종 좋은 작물 ${grew}포기가 밤사이 한 단계 더 자랐습니다.`);
-      const v = V(s); if (v.shipBonus) { s.gold += v.shipBonus; s.stats.earned = num(s.stats.earned) + v.shipBonus; notes.push(`어제 출하한 물건의 품종 보너스 ${window.coin(v.shipBonus)}을 받았습니다.`); v.shipBonus = 0; }
     },
     actions: { seedbook: (s, a, b, c) => bookAct(s, a, b, c) }
   });
@@ -326,5 +329,5 @@
     return `<div class="vb-detail"><b>품종</b>${parts || '<span class="vb-chip">없음</span>'}${c ? `<button class="small-btn" data-open="panel:seedbook">종자 도감</button>` : ''}</div>`;
   }
 
-  window.GardenVariety = { SELF, MAX, EFF, V, dist, setDist, use, takeAt, giveAt, transfer, moveGroundLevels, levelOf, detail, bk, improved, reachLevel, avg, cropOf, seedCrop, RARE_NAMES, regPrice, seedOf };
+  window.GardenVariety = { shippingBonusFor, SELF, MAX, EFF, V, dist, setDist, use, takeAt, giveAt, transfer, moveGroundLevels, levelOf, detail, bk, improved, reachLevel, avg, cropOf, seedCrop, RARE_NAMES, regPrice, seedOf };
 })();
