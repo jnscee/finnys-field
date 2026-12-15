@@ -27,6 +27,8 @@
   const LOOT_SELL = { amber: 120, dark_iron: 20, shade_silk: 25 };
   for (const [k, v] of Object.entries(LOOT_SELL)) if (F.ITEMS[k]) F.ITEMS[k].sell = v;
 
+  if (F.UPGRADES?.fists && !/치우/.test(F.UPGRADES.fists.description || '')) F.UPGRADES.fists.description += ' · 돌·바위·나무를 치우는 횟수가 줄어듭니다';
+
   /* 니나의 옷값: 사교계 일류 재단사의 맞춤 아동복, 곧 명품 값(10~20파운드, 1파운드 = 960파딩)으로 잡는다.
      고치기 전 600~800파딩(12~17실링)은 기성복 값이었다. */
   const OUTFIT_PRICE = { spring_coat: 12000, summer_sailor: 9600, autumn_tweed: 14400, winter_cape: 19200 };

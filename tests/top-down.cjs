@@ -55,6 +55,8 @@ for(const [id,count] of [['garden',5],['forecourt',4],['camp',3]]){
 }
 const s=F.newGame(),g=GardenContent;
 g.ensure(s);
+// 무거운 것은 처음에 더 여러 번(돌 5·통나무 8), 장갑과 채집 숙련을 다 올리면 예전 횟수(2·3)
+assert.equal(F.clearHits(s,5),5);assert.equal(F.clearHits(s,8),8);s.upgrades.fists=2;s.skills.foraging=1e9;
 for(const [k,hits] of [['weed',1],['stone',2],['branch',1],['log',3]]){
   const d={id:'test',k,v:2,x:12.5,y:19.5};
   // Isolate these four hits from construction-lot weed generation.

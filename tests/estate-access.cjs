@@ -36,6 +36,8 @@ s.quests.prepare=true;s.content.guests.snake={rel:30};
 assert(G.inviteCompanion(s,'snake').start().ok);
 assert.equal(s.content.social.party[0].id,'snake');
 s.mapId='garden';const tree=GardenChop.facing(s,14.5*T,26.5*T);
+// 처음에는 아홉 번 밀어야 넘어간다. 장갑과 채집 숙련을 다 올리면 세 번.
+assert.equal(F.clearHits(s,9),9); s.upgrades.fists=2; s.skills.foraging=1e9; assert.equal(F.clearHits(s,9),3);
 assert(tree.garden); for(let i=0;i<3;i++)assert(GardenChop.hit(s,tree).ok);
 assert(GardenChop.isDown(s,tree.chopId));
 assert(GardenChop.facing(s,14.5*T,26.5*T));
@@ -53,6 +55,7 @@ const removed = seasonTrees[0];
 const x = (removed.x + removed.w / 2) * T, y = (removed.y + removed.h / 2) * T;
 assert.equal(GardenChop.facing(clearing, x, y), removed);
 assert(!F.canStand('garden', x, y));
+clearing.upgrades.fists = 2; clearing.skills.foraging = 1e9;
 for (let n = 0; n < 3; n++) {
   const r = GardenChop.hit(clearing, removed);
   assert(r.ok);

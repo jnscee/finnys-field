@@ -904,8 +904,8 @@
     stopFishing();
     const c = cast(s, spot);
     if (!c.ok) { onDone(c); return false; }
-    const d = c.difficulty, rod = ensure(s).rodLevel ? 6 : 0;
-    const barH = [42, 34, 28][d - 1] + rod + (window.GardenContent?.growth?.fishBar?.(s) || 0), dart = [2.1, 1.5, 1.05][d - 1], swim = [20, 32, 46][d - 1];
+    const d = c.difficulty, rod = ensure(s).rodLevel ? 12 : 0;   // 기본 칸을 좁히고 낚싯대 개량의 몫을 키웠다(전: 42·34·28에 +6)
+    const barH = [32, 25, 19][d - 1] + rod + (window.GardenContent?.growth?.fishBar?.(s) || 0), dart = [2.1, 1.5, 1.05][d - 1], swim = [20, 32, 46][d - 1];
     box.innerHTML = `<div class="fishing-game fg2">
       <div class="fg-water">
         <div class="fg-scene"><div class="fg-float"></div><div class="fg-ripple"></div><b class="fg-bang">!</b></div>

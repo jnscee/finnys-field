@@ -59,7 +59,8 @@
     }
     if (!F.payRP(s, F.HEAVY_RP)) return { ok: false, text: '나무를 밀 기력이 부족합니다.' };
     const n = (st.hits[id]?.day === s.day ? num(st.hits[id].n) : 0) + 1;
-    if (n < HITS) { st.hits[id] = { day: s.day, n }; F.save(s); return { ok: true, text: n === 1 ? '나무를 힘껏 밀었습니다. 뿌리가 흔들립니다.' : '조금만 더 밀면 넘어갈 것 같습니다.' }; }
+    const need = Math.max(HITS, F.clearHits(s, 9));   // 처음에는 아홉 번, 장갑·숙련이 오르면 세 번까지 준다
+    if (n < need) { st.hits[id] = { day: s.day, n }; F.save(s); return { ok: true, text: `${n === 1 ? '나무를 힘껏 밀었습니다. 뿌리가 흔들립니다.' : n >= need - 1 ? '조금만 더 밀면 넘어갈 것 같습니다.' : '나무가 조금씩 기울고 있습니다.'} (${n}/${need})` }; }
     delete st.hits[id]; st.cut[id] = s.day; sync(s);
     const got = { timber: 8 }; const r = hash(s.day, id) % 100;
     if (r < 25) got.mushroom = 2; else if (r < 40) got.apple_sapling = 1;
