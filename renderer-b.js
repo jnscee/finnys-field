@@ -2083,7 +2083,8 @@
         const annex=!!state.quests?.gardenExtension;
         for(const [x,y,text,kind,muted] of [
           [18.87,18.25,annex?'확장 밭':'확장 예정지','vegetables',!annex],
-          [31.85,14.05,'화단','flowers',false],[17.42,33.4,'과수원','trees',false]
+          [31.85,14.05,'화단','flowers',false],[17.42,33.4,'과수원','trees',false],
+          [35.9,11.05,'뒷숲 →','trees',false]   // 돌길 동쪽 끝이 숲으로 나가는 길이라는 표시
         ])layers.push({y:y*T,draw:()=>this.gardenSign(c,x,y,text,kind,muted)});
       }
       for (const o of map.objects || []) {

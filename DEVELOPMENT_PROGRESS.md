@@ -795,3 +795,4 @@
 - 시간 약속 삭제: 아침 주방 납품·오후 차 준비(timed.js)와 17시 출하 수거를 모두 없앰. 이미 따로 담긴 content.shipLate·variety.shipBonusLate는 잠잘 때 상자로 옮겨 정산.
 - 진상품 카드 새 디자인: 작물·물고기·채집물·요리 네 묶음 × 두 칸(그림·이름·가진 수·준비됨/올렸습니다), 아래에 n/8과 하사금 단계.
 - 수도원 폐허 그림 5장 적용(Finny-maze.zip): gear-goods(받은 이름 maze-items) · maze-foes · maze-stairs · maze-walls · maze-floor. 폐허 안은 돌바닥(통짜 512 타일 반복)과 무너진 벽·기둥(나무 자리)으로 그린다. 폐허 벽은 kind ruin, 시트에서 직접 그림. asset V=13.
+- 뒤뜰 돌길 동쪽 끝에 「뒷숲 →」 팻말. 첫 주 안내(6일째)에 뒷숲 위치와 침입자를 적음.
