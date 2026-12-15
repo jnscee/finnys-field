@@ -176,9 +176,18 @@
     ['rich', '부자 정원사', `예산 ${window.coin(50000)} 모으기`, s => num(s.gold), 50000, { old_coin: 2 }],
     ['weapons3', '연장도 무기', '무기 5개 만들기', s => Object.keys(ensure(s).weapons || {}).length, 5, { iron: 15 }],
   ];
+  // 목표를 올린 날(2026-12-15) 이전에 받은 업적 가운데 새 목표에 못 미치는 것은 한 번만 되돌린다.
+  // 다시 이루면 보상과 함께 받는다(예전에는 보상이 없었다). 저장마다 한 번만 한다.
+  function featMigrate(s) {
+    const c = ensure(s); if (c.featsV >= 2) return;
+    c.featsV = 2;
+    for (const f of FEATS) { if (!c.feats[f[0]]) continue; let v = 0; try { v = f[3](s); } catch (_) {} if (v < f[4]) delete c.feats[f[0]]; }
+    if (c.title && !c.feats[c.title]) c.title = Object.keys(c.feats)[0] || '';
+  }
   const featPrize = f => [...Object.entries(f[5] || {}).filter(([id]) => F.ITEMS[id]).map(([id, n]) => `${F.ITEMS[id].name} ${n}개`), ...(f[6] ? [`최대 기력 +${f[6]}`] : [])].join(', ');
   // 새로 이룬 업적 하나를 알려 준다(한 번만). game.js가 상태가 바뀔 때마다 묻는다.
   function featNotice(s) {
+    featMigrate(s);
     const c = ensure(s); if (!rec(c.featSeen)) c.featSeen = {};
     for (const f of FEATS) { if (c.feats[f[0]] || c.featSeen[f[0]]) continue; let v = 0; try { v = f[3](s); } catch (_) {} if (v >= f[4]) { c.featSeen[f[0]] = s.day; return { id: f[0], name: f[1], goal: f[2], prize: featPrize(f) }; } }
     return null;
@@ -200,6 +209,7 @@
   }
   const featTitle = s => { const id = ensure(s).title, f = id && FEATS.find(x => x[0] === id); return f ? f[1] : ''; };
   function featsTab(s) {
+    featMigrate(s);
     const c = ensure(s), done = FEATS.filter(f => c.feats[f[0]]).length;
     const title = featTitle(s);
     return `<p class="feat-title">수첩 칭호 <b>${title ? `「${title}」` : '아직 없음'}</b><small>업적을 이루면 칭호와 보상을 받습니다. 얻은 칭호 중 하나를 골라 달 수 있습니다.</small></p><div class="j-stats"><span><b>${done}</b>달성</span><span><b>${FEATS.length - done}</b>남음</span><span><b>${FEATS.filter(f => !c.feats[f[0]] && f[3](s) >= f[4]).length}</b>받을 수 있음</span></div>
@@ -281,5 +291,5 @@
   const action = G.action;
   G.action = (s, key, a, b, d) => { const r = action(s, key, a, b, d); if (key === 'room' && r?.ok) { ensure(s).roomCount++; F.save(s); } return r; };
 
-  Object.assign(G, { featTitle, featNotice, featsReady: s => FEATS.filter(f => { try { return !ensure(s).feats[f[0]] && f[3](s) >= f[4]; } catch (_) { return false; } }).length, sendLetter, perkPanel, statusChips, buffValue, luckToday, deliverMail: deliver, PERKS, BUFFS, LETTERS, FEATS });
+  Object.assign(G, { featTitle, featNotice, featsReady: s => { try { featMigrate(s); } catch (_) {} return FEATS.filter(f => { try { return !ensure(s).feats[f[0]] && f[3](s) >= f[4]; } catch (_) { return false; } }).length; }, sendLetter, perkPanel, statusChips, buffValue, luckToday, deliverMail: deliver, PERKS, BUFFS, LETTERS, FEATS });
 })();

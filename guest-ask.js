@@ -60,7 +60,7 @@
         return ok(text, { lines, sceneTitle: title, reopen: '물어보기' });
       };
       const choices = [
-        { title: '오늘은 어때요?', start: () => answer([P + '오늘은 어때요?', pick('today', TODAY[id])], '오늘 이야기') },
+        { title: '오늘은 어때요?', start: () => answer([P + '오늘은 어때요?', pick('today', s.weather === 'rain' && TODAY[id].some(t => !/산책|피크닉/.test(t)) ? TODAY[id].filter(t => !/산책|피크닉/.test(t)) : TODAY[id])], '오늘 이야기') },
         { title: '이런저런 이야기', start: () => { const [lines, title] = pick('talk', TALK[id]); return answer(lines, title); } },
         { title: '저는 어때요?', start: () => answer([P + '저는 어때요?', ...pick('me', ME[id])], '피니안 이야기') },
         { title: '뒤로가기', start: () => ok('', { lines: [], backTo: '함께하기' }) }

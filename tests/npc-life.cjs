@@ -235,15 +235,19 @@ assert.equal(N.lineIndex(ev, 601), -1); assert.equal(N.lineIndex(ev, 603), 0); a
 
 // --- 손님: 같은 맵 안에서 걸어왔다 돌아간다(순간이동 없음) ---
 {
-  let d = 400; while (!G.guestBasePose({ ...S, day: d, minutes: 700 }, 'lizzy', 700)) d++;
+  // 손님이 그 시각에 이벤트가 열리는 맵에 머무는 날을 찾는다(걷는 속도에 따라 방에 닿는 시각이 달라진다).
+  const e0 = { k: 'e', id: 'lizzy_tea', start: 660, len: 30 };
+  const fits = (d, t) => { const Z = { ...S, day: d, weather: 'sunny' }; Z.content.npcLife.plan = { day: d, list: [{ ...e0, start: t }] }; const pm = N.place(Z, { ...e0, start: t })?.map; return pm && [t, t + 1, t + 30].every(m => G.guestBasePose(Z, 'lizzy', m)?.[0] === pm); };
+  let d = 400, t0 = 0; search: for (; d < 520; d++) for (const t of [660, 690, 720, 750, 780, 840]) if (fits(d, t)) { t0 = t; break search; }
+  assert(t0, '손님이 이벤트 맵에 머무는 시각이 있다');
   S.day = d; S.weather = 'sunny';
-  const base = G.guestBasePose(S, 'lizzy', 661);
+  const base = G.guestBasePose(S, 'lizzy', t0 + 1);
   if (base) {
-    const e2 = { k: 'e', id: 'lizzy_tea', start: 660, len: 30 };
+    const e2 = { ...e0, start: t0 };
     S.content.npcLife.plan = { day: S.day, list: [e2] };
     const p = N.place(S, e2), slot = p.who.lizzy;
     const at = m => N.guestPose(S, 'lizzy', m, G.guestBasePose(S, 'lizzy', m), x => G.guestBasePose(S, 'lizzy', x));
-    const a = at(660), b = at(661.5), c = at(670);
+    const a = at(t0), b = at(t0 + 1.5), c = at(t0 + 10);
     assert(a && b && c);
     assert(Math.hypot(c[1] - slot.x, c[2] - slot.y) < .01, '이벤트 자리에 선다');
     assert(Math.hypot(b[1] - a[1], b[2] - a[2]) < Math.hypot(c[1] - a[1], c[2] - a[2]) + .01, '걸어서 온다');

@@ -270,7 +270,7 @@
     lau: { reception: '응접실에서 차를 마시는 중', study: '서재에서 시엘과 거래 이야기를 하는 중', musicRoom: '연주실에서 빗소리를 듣는 중' }
   };
   const doingAt = (id, v) => { const k = v[0] === 'garden' ? 'garden' : v[1]; return DOING_OF[id]?.[k] || DOING[k] || ''; };
-  const walkSpeed=1.42, messengerSpeed=1.84; // tiles per game minute
+  const walkSpeed=.95, messengerSpeed=1.25; // tiles per game minute (약 65·86px/초. 저택 사용인의 걸음 50~84에 맞춘다. 전에는 97·126이라 손님만 뛰어다니는 것처럼 보였다)
   function leg(from,to) {
     let shared=0;
     while (shared<Math.min(from.length,to.length) && from[shared]===to[shared]) shared++;
@@ -765,7 +765,9 @@
       const topics = window.GuestTopics?.[id];
       if (topics?.length) {
         // 질문을 듣는 순간 그날의 대화로 친다(친밀도 기본분). 잘 통하는 대답을 고르면 조금 더 오른다.
-        const [question, ...answers] = topics[F.dailyTopic(s, 'guestTopic:' + id, topics.length)];
+        // 비 오는 날에는 바깥에서 놀자는 화제(피크닉 등)를 꺼내지 않는다.
+        const fit = s.weather === 'rain' ? topics.filter(t => !/피크닉|소풍/.test(t[0])) : topics, pool = fit.length ? fit : topics;
+        const [question, ...answers] = pool[F.dailyTopic(s, 'guestTopic:' + id, pool.length)];
         const delta = addAffinity(st, F.AFFINITY.talk);
         st.talked = s.day; st.chat = num(st.chat) + 1; F.save(s);
         return ok(`${g.name} ${affinityText(delta)}`, { lines: [question], choices: answers.map(([text, reply, score]) => ({ title: text, start: () => {
