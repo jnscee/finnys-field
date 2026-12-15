@@ -21,6 +21,7 @@
     const b = c.combat;
     if (!rec(b.maze)) b.maze = {};
     b.maze.best = Math.max(0, Math.min(MAX, Math.floor(num(b.maze.best))));
+    if (b.maze.best >= 6 && s.flags && !s.flags.mazeShort) s.flags.mazeShort = true;   // 예전 저장
     b.maze.floor = Math.max(1, Math.min(MAX, Math.floor(num(b.maze.floor, 1))));
     if (!rec(b.missions)) b.missions = { week: -1, list: [] };
     if (!Array.isArray(b.missions.list)) b.missions.list = [];
@@ -114,8 +115,8 @@
   }
   // 깊은 숲 → 미궁 입구(오른쪽 아래). 지름길: 이미 깬 5층 단위 다음 층부터.
   const mazeGate = { id: 'mazeGate', x: 42.2, y: 21.5, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeGate: true }, label: '옛 수도원 폐허', requiredFlag: 'mazeOpen', lockedText: '오래된 돌계단이 가시덤불에 막혀 있습니다. 숲의 침입자를 3명 제압하면 덤불을 치울 수 있습니다.' };
-  // 뒷숲 지름길: 저택에서 나와 바로 남쪽. 같은 미궁으로 내려간다.
-  const mazeGateWoods = { ...mazeGate, id: 'mazeGateWoods', x: 7.3, y: 18.2, w: 1.5, h: 1.5, spawn: { x: 2.5 * T, y: 0, mazeGate: true, from: 'woods' }, label: '옛 수도원 폐허 · 지름길' };
+  // 뒷숲 지름길: 저택에서 나와 바로 남쪽. 깊은 숲 입구로 6층까지 가 본 뒤에야(5층 보스 격파) 열린다.
+  const mazeGateWoods = { ...mazeGate, id: 'mazeGateWoods', x: 7.3, y: 18.2, w: 1.5, h: 1.5, spawn: { x: 2.5 * T, y: 0, mazeGate: true, from: 'woods' }, label: '옛 수도원 폐허 · 지름길', requiredFlag: 'mazeShort', lockedText: '돌계단이 무너진 돌더미에 막혀 있습니다. 깊은 숲 동쪽 끝의 입구로 내려가 5층의 주인을 쓰러뜨리면 안쪽에서 길을 틀 수 있습니다.' };
   mazeGate.spawn.from = 'deepwoods'; mazeGate.stairs = mazeGateWoods.stairs = true;
   if (F.MAPS.woods && !F.MAPS.woods.portals.some(p => p.id === 'mazeGateWoods')) F.MAPS.woods.portals.push(mazeGateWoods);
   if (F.MAPS.deepwoods && !F.MAPS.deepwoods.portals.some(p => p.id === 'mazeGate')) F.MAPS.deepwoods.portals.push(mazeGate);
@@ -129,6 +130,7 @@
     const m = setFloor(s, f);
     if (f > b.maze.best) {
       b.maze.best = f;
+      if (f >= 6 && !s.flags.mazeShort) s.flags.mazeShort = true;
       for (const m of missions(s)) {
         if (m.kind === 'depth' && tracked(s, m) && !m.done) { m.got = f; m.done = f >= m.n; }
       }
@@ -384,7 +386,7 @@
       return a === 'accept' ? acceptMission(s, +i) : a === 'claim' ? claim(s, +i) : fail('알 수 없는 동작입니다.');
     } },
     sleep(s, notes) {
-      if (!s.flags.mazeOpen && s.flags.deepOpen) { s.flags.mazeOpen = true; notes.push('뒷숲 남서쪽의 가시덤불을 치울 수 있게 되었습니다 · 옛 수도원 폐허가 열렸습니다.'); }
+      if (!s.flags.mazeOpen && s.flags.deepOpen) { s.flags.mazeOpen = true; notes.push('깊은 숲 동쪽 끝의 가시덤불을 치울 수 있게 되었습니다 · 옛 수도원 폐허가 열렸습니다.'); }
       if (missionsOpen(s)) { const before = st(s).missions.week; missions(s); if (before !== st(s).missions.week) notes.push('시엘에게 이번 주 「여왕의 번견」 의뢰를 받을 수 있습니다.'); const d = missions(s).find(m => m.kind === 'defend' && tracked(s, m) && !m.done && m.day === s.day); if (d) notes.push('오늘 밤 8시 이후 뒤뜰에 침입자가 숨어든다는 첩보가 있습니다.'); }
     },
     // 시엘 머리 위 표시: 이번 주 의뢰를 아직 안 봤으면 '?', 보고할 것이 있으면 '!', 확인했고 진행 중이면 표시 없음.
