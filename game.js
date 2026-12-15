@@ -1946,9 +1946,7 @@
       <div class="sb-top">
         <div class="sb-bin ${last?'full':''}"><div class="sb-lid"></div><div class="sb-box">${last?`<span class="sb-last">${itemIcon(last)}</span>`:''}</div></div>
         <div class="sb-info"><small>내일 아침 받을 대금${bonus?` · 기본 ${window.coin(base)} + 품종 보너스 ${window.coin(bonus)}`:''}</small><b class="balance">${window.priceTag(income)}</b>
-          <div class="sb-today">${shipped.length?shipped.map(([k,v])=>`<span>${itemIcon(k)}<em>${v}</em></span>`).join(''):'<i>아직 넣은 물건이 없습니다</i>'}</div>
-          ${(()=>{const late=Object.entries(S.content?.shipLate||{}).filter(([,v])=>v>0),sum=late.reduce((a,[k,v])=>a+v*F.shippingPrice(S,k),0);
-            return S.minutes>=F.SHIP_END?`<small class="sb-late">오늘 수거(17시)는 끝났습니다 · 지금 넣으면 모레 아침에 받습니다${late.length?` · ${window.priceTag(sum)}`:''}</small>${late.length?`<div class="sb-today late">${late.map(([k,v])=>`<span>${itemIcon(k)}<em>${v}</em></span>`).join('')}</div>`:''}`:'<small class="sb-late">17시에 수거합니다</small>';})()}</div>
+          <div class="sb-today">${shipped.length?shipped.map(([k,v])=>`<span>${itemIcon(k)}<em>${v}</em></span>`).join(''):'<i>아직 넣은 물건이 없습니다</i>'}</div></div>
       </div>
       <div class="sb-help">${touchUI()?`<div class="sb-mode" aria-label="출하 수량"><button data-ship-mode="one" aria-pressed="${shipSingle}">한 개씩</button><button data-ship-mode="stack" aria-pressed="${!shipSingle}">한 칸 전부</button></div>`:'<span><kbd>좌클릭</kbd> 한 칸 통째로</span><span><kbd>우클릭</kbd> 1개만</span>'}<span class="sb-warn">넣은 물건은 되돌릴 수 없습니다</span></div>
       <div class="sb-grid">${cells.join('')}</div>`);
@@ -2129,7 +2127,7 @@
     const group=(name,list)=>list.length?`<h4 class="q-group ${name==='보고 가능'?'ready':''}"><span>${name}</span><b>${list.length}</b></h4><div class="q-list">${list.map(card).join('')}</div>`:'';
     return `<div class="q-board">
       <div class="q-count"><span class="ready"><b>${ready.length}</b>보고 가능</span><span><b>${doing.length}</b>진행 중</span><span><b>${done.length}</b>완료</span></div>
-      ${window.GardenContent?.dailyCard?.(S)||''}${window.GardenContent?.timedCard?.(S)||''}${window.GardenContent?.tributeCard?.(S)||''}${window.GardenContent?.royalCard?.(S)||''}${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
+      ${window.GardenContent?.dailyCard?.(S)||''}${window.GardenContent?.tributeCard?.(S)||''}${window.GardenContent?.royalCard?.(S)||''}${group('보고 가능',ready)}${group('진행 중',doing)}${!ready.length&&!doing.length?'<div class="empty-state">지금 맡은 의뢰가 없습니다.</div>':''}
       ${locked>0?`<p class="q-locked"><span>아직 열리지 않은 의뢰 ${locked}개</span></p>`:''}
       ${(()=>{const favs=window.Household?.doneLog?.(S)||[],by={};for(const f of favs)(by[f.id]||=[]).push(f);const n=done.length+favs.length;if(!n)return '';
         const row=(t,sub)=>`<li><i>✓</i><span><b>${esc(t)}</b><small>${esc(sub)}</small></span></li>`,box=(name,n,rows)=>`<section><h5 class="q-done-who"><span>${esc(name)}</span><b>${n}</b></h5><ul>${rows}</ul></section>`;

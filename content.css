@@ -1064,9 +1064,31 @@ body.farm-editing #acDock{visibility:hidden}
 #modal .craft-tile .ct-ico .mc-art.mc-sheet{width:44px;height:44px}.cd-ico .mc-art.mc-sheet{width:60px;height:60px}
 
 /* 시간 약속 · 진상품 */
-#modal .timed-card .daily-list li.late{background:#ece6dc;color:#8a7f70}
-#modal .timed-card .daily-list li b{white-space:nowrap}
-.timed-next{margin:6px 2px 0;font-size:14px;color:#6b5a44}
-.q-card.tribute .q-steps li small{opacity:.7;margin-left:2px}
-.sb-late{display:block;margin-top:6px;color:#8a5a2b}
-.sb-today.late{opacity:.75}
+#modal .tribute-card{margin:14px 0;padding:18px 20px 16px;border:1.5px solid #c9a95a;border-radius:18px;background:linear-gradient(#fffdf5,#fff5dc);color:#3f3122;box-shadow:0 3px 0 #ead9ad}
+#modal .tribute-card.ready{border-color:#e0a04a;box-shadow:0 3px 0 #f0c98a}
+#modal .tribute-card>header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:12px}
+#modal .tribute-card>header small{display:block;font-size:14px;color:#9a7a34}
+#modal .tribute-card>header h3{margin:2px 0 0;font-size:22px;color:#3f3122}
+#modal .tribute-card>header h3::before{content:"♛ ";color:#b9994f}
+#modal .tribute-card .tb-left{flex:none;padding:5px 14px;border-radius:999px;background:#3f6b52;color:#fff;font-size:15px;font-weight:700}
+#modal .tb-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#modal .tb-group{display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:14px;background:#f6ecd2}
+#modal .tb-group h4{margin:0 2px 1px;font-size:15px;color:#7a5f2a}
+#modal .tb-slot{position:relative;display:flex;align-items:center;gap:9px;min-height:58px;padding:7px 9px;border:1.5px solid #e2d3a8;border-radius:12px;background:#fffdf6}
+#modal .tb-slot .tb-icon{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#f3e8cb}
+#modal .tb-slot .tb-icon>*{width:32px;height:32px}
+#modal .tb-slot .tb-plate{display:block;width:26px;height:26px;border:2px dashed #c4ad78;border-radius:50%}
+#modal .tb-slot b{display:block;font-size:16px;line-height:1.25;color:#3f3122;word-break:keep-all}
+#modal .tb-slot small{display:block;font-size:14px;color:#8a765a}
+#modal .tb-slot.can{border-color:#e0a04a;background:#fff4d6}#modal .tb-slot.can small{color:#a8601a;font-weight:700}
+#modal .tb-slot.ok{border-color:#8fc0a0;background:#e6f3e4}#modal .tb-slot.ok small{color:#2f7353}
+#modal .tb-slot em{position:absolute;right:8px;top:6px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#2f7353;color:#fff;font-style:normal;font-size:13px}
+#modal .tribute-card>footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin-top:13px}
+#modal .tb-count{font-size:16px;color:#6b5a44}#modal .tb-count b{font-size:22px;color:#3f3122}
+#modal .tb-pips{display:flex;gap:4px;margin-top:4px}#modal .tb-pips i{width:16px;height:7px;border-radius:4px;background:#e6d9b6}#modal .tb-pips i.on{background:#3f6b52}
+#modal .tb-prize{display:flex;gap:7px;margin:0;padding:0;list-style:none}
+#modal .tb-prize li{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:10px;background:#f3e8cb;font-size:14.5px;color:#6b5a44}
+#modal .tb-prize li.hit{background:#ffe08a;color:#3f3122;font-weight:700}
+#modal .tb-to{margin:0 0 0 auto;font-size:15px;color:#6b5a44}
+#modal .tribute-card.ready .tb-to{color:#a8601a;font-weight:700}
+@media (max-width:760px){#modal .tb-groups{grid-template-columns:repeat(2,minmax(0,1fr))}#modal .tb-to{margin-left:0;width:100%}}

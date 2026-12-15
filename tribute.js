@@ -68,15 +68,22 @@
       ? [`${names}. ……여덟 가지가 모두 찼습니다, 피니. 궁으로 보낼 상자를 봉하겠습니다.`, '피니안|제가 마차까지 들어다 드릴게요!', '상자를 안아 올리지 마세요. 지난번 상자는 그 뒤로 뚜껑이 닫히지 않습니다.']
       : [`${names}. 확인했습니다, 피니. 궁으로 보낼 상자에 넣어 두겠습니다.`, ['피니안|폐하께서 이걸 드시는 거예요? ……씻어서 가져올걸 그랬어요!', '피니안|상자가 다 차면 저도 궁에 가 볼 수 있어요?', '피니안|이름표에 제 이름도 써 주세요! 크게요!'][filled(t) % 3], ['제가 씻겠습니다. 피니가 씻으면 껍질이 남지 않습니다.', '상자만 갑니다, 피니.', '상자에는 팬텀하이브의 문장만 찍습니다.'][filled(t) % 3]] });
   }
+  // 수첩 카드: 종류별 네 묶음(작물·물고기·채집물·요리) × 두 칸. 칸마다 그림·이름·가진 수.
   function card(s) {
     if (!open(s)) return '';
-    const t = st(s), list = spec(s), d = F.getSeason(s), n = filled(t), can = ready(s).length, left = daysLeft(s);
-    const rows = list.map((x, i) => { const got = t.got.includes(i), have = x.kind === 'dish' ? 0 : Math.min(x.n, num(s.inventory[x.id]));
-      return `<li class="${got ? 'ok' : ''}"><i>${got ? '✓' : ''}</i>${slotName(x, t, i)}${!got && x.kind !== 'dish' ? ` <small>${have}/${x.n}</small>` : ''}</li>`; }).join('');
-    return `<article class="q-card royal tribute ${can ? 'ready' : ''}"><header><h3>${d.name}의 진상품</h3><span class="q-state">${n >= list.length ? '상자를 봉했습니다' : left ? `${left}일 남음` : '오늘까지'}</span></header>
-      <p>여왕 폐하께 올릴 ${d.name} 상자입니다. 여덟 가지를 모아 세바스찬에게 건넵니다. 요리는 서로 다른 것으로 두 가지입니다.</p><ul class="q-steps">${rows}</ul>
-      <div class="journal-meter"><i style="width:${100 * n / list.length}%"></i></div>
-      <footer><span class="q-giver">세바스찬</span><div class="q-reward"><span>${n} / ${list.length}</span>${GRADES.map(g => `<span>${g[0]}가지 ${window.priceTag(g[1])}</span>`).join('')}</div></footer></article>`;
+    const t = st(s), list = spec(s), d = F.getSeason(s), n = filled(t), can = ready(s), left = daysLeft(s), icon = id => window.itemIcon?.(id) || '';
+    const dishIds = t.got.filter(g => g >= 6).sort((a, b) => a - b);
+    const slot = (x, i) => {
+      const got = t.got.includes(i), dish = x.kind === 'dish', id = dish ? (got ? t.dishes[dishIds.indexOf(i)] : can.find(c => c.i === i)?.id) : x.id;
+      const have = dish ? 0 : Math.min(x.n, num(s.inventory[x.id])), able = !got && can.some(c => c.i === i);
+      const name = id && I[id] ? I[id].name : '직접 만든 요리', sub = got ? '올렸습니다' : dish ? (able ? '준비됨' : '아무 요리나 하나') : `${have} / ${x.n}${able ? ' · 준비됨' : ''}`;
+      return `<div class="tb-slot ${got ? 'ok' : able ? 'can' : ''}"><span class="tb-icon">${id && I[id] ? icon(id) : '<i class="tb-plate"></i>'}</span><div><b>${name}</b><small>${sub}</small></div>${got ? '<em>✓</em>' : ''}</div>`;
+    };
+    const group = (title, from) => `<section class="tb-group"><h4>${title}</h4>${slot(list[from], from)}${slot(list[from + 1], from + 1)}</section>`;
+    const prize = GRADES.slice().reverse().map(g => `<li class="${n >= g[0] ? 'hit' : ''}"><b>${g[0]}가지</b><span>${window.priceTag(g[1])}</span></li>`).join('');
+    return `<article class="tribute-card ${can.length ? 'ready' : ''}"><header><div><small>여왕 폐하께 올리는 상자</small><h3>${d.name}의 진상품</h3></div><span class="tb-left">${n >= list.length ? '상자를 봉했습니다' : left ? `${left}일 남음` : '오늘까지'}</span></header>
+      <div class="tb-groups">${group('작물', 0)}${group('물고기', 2)}${group('채집물', 4)}${group('요리', 6)}</div>
+      <footer><div class="tb-count"><b>${n}</b> / ${list.length}<div class="tb-pips">${list.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div><ol class="tb-prize">${prize}</ol><p class="tb-to">${can.length ? `세바스찬에게 ${can.length}가지를 건넬 수 있습니다` : '모은 것은 세바스찬에게 건넵니다'}</p></footer></article>`;
   }
   G.extend({
     ensure(c) { if (!rec(c.tribute)) c.tribute = null; },

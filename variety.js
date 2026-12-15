@@ -170,8 +170,7 @@
     const { r, taken } = use(s, () => baseShip(s, id, q), { high: () => true });
     if (!r?.ok) return r;
     const g = bonusOf(s, taken); if (!g) return r;
-    if (r.late) V(s).shipBonusLate = Math.max(0, Math.floor(num(V(s).shipBonusLate))) + g; else V(s).shipBonus += g;   // 17시 뒤에 넣은 것은 보너스도 다음 정산으로
-    F.save(s);
+    V(s).shipBonus += g; F.save(s);
     return { ...r, text: `${r.text} 품종 보너스 ${window.coin(g)}도 함께 받습니다.` };
   };
   // 요리·제작: 재료 레벨의 평균을 완성품이 이어받는다.
