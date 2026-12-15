@@ -126,13 +126,13 @@
     }
     if (c.patrol.day !== s.day) c.patrol = { day: s.day, n: 0, paid: false };
     c.patrol.n++;
-    if (!c.patrol.paid && c.patrol.n >= BOUNTY) { c.patrol.paid = true; const pay = 30 + 5 * Math.min(6, num(s.skills?.combat)); s.gold += pay; out.push(`오늘의 순찰 완료 (${BOUNTY}명) · 세바스찬의 수당 ${coin(pay)}`); }
-    if (c.patrol.paid && !c.patrol.counted) {                     // 순찰 등급: 수당을 받은 날 수가 쌓인다
+    if (!c.patrol.paid && c.patrol.n >= BOUNTY) { c.patrol.paid = true; out.push(`오늘의 순찰 완료 (${BOUNTY}명)`); }   // 침입자를 잡는 자리에서는 돈이 나오지 않는다(순찰 등급만 쌓인다)
+    if (c.patrol.paid && !c.patrol.counted) {                     // 순찰 등급: 순찰을 마친 날 수가 쌓인다
       c.patrol.counted = true; c.patrolDays = num(c.patrolDays) + 1;
       const rank = RANKS.find(r => r[0] === c.patrolDays);
       if (rank) { s.player.maxHp += 10; s.player.hp += 10; out.push(`순찰 등급 「${rank[1]}」 · 최대 체력 +10`); }
     }
-    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 120; add(s, 'amber', 1); out.push(`습격 격퇴 · 세바스찬의 포상 ${window.coin(120)}과 호박 조각`); }
+    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; add(s, 'amber', 1); out.push('습격 격퇴 · 호박 조각을 주웠습니다.'); }
     F.save(s);
     return out.join(' ');
   }

@@ -154,8 +154,7 @@
     ['power', '주먹을 푼다 · 공격 +10%', r => num(r.power) < 5, (s, r) => { r.power = num(r.power) + 1; return `공격 +${r.power * 10}%`; }],
     ['guard', '어깨를 편다 · 받는 피해 −8%', r => num(r.guard) < 5, (s, r) => { r.guard = num(r.guard) + 1; return `받는 피해 −${r.guard * 8}%`; }],
     ['water', '물을 마신다 · 체력 +40', () => true, s => { s.player.hp = Math.min(s.player.maxHp, s.player.hp + 40); return '체력 +40'; }],
-    ['haste', '신발 끈을 고쳐 맨다 · 이동 +6%', r => num(r.haste) < 3, (s, r) => { r.haste = num(r.haste) + 1; return `이동 +${r.haste * 6}%`; }],
-    ['snack', '주머니 속 빵 부스러기를 먹는다 · 기력 +15', () => true, s => { s.player.rp = Math.min(s.player.maxRp, s.player.rp + 15); return '기력 +15'; }]
+    ['haste', '신발 끈을 고쳐 맨다 · 이동 +6%', r => num(r.haste) < 3, (s, r) => { r.haste = num(r.haste) + 1; return `이동 +${r.haste * 6}%`; }]
   ];
   const REST_LINES = ['이 층은 조용해졌네. 잠깐 숨 좀 돌릴까?', '다 됐다! 내려가기 전에 뭐 하나만 하고 가자.', '후우. 계단이 보이네. 그 전에…….'];
   let poisonTick = 0;
