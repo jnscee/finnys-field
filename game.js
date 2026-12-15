@@ -4361,8 +4361,17 @@
   document.addEventListener('visibilitychange',()=>setHold('hidden',document.hidden));
   window.addEventListener('finny-power',e=>setHold('power',e.detail===true));
   window.addEventListener('finny-save-before-update',event=>{
-    if(!started)return;
-    try { if(!saved().ok)event.preventDefault(); }
+    // 구 설치판은 detail 없는 Event를 보낸다. 새 설치판은 저장 성공을 명시적으로 확인한다.
+    const request=event.detail;
+    if(transition || (request?.auto && (started || modalType))){
+      if(request)request.busy=true;
+      event.preventDefault();
+      return;
+    }
+    try {
+      if(started && !saved().ok){event.preventDefault();return;}
+      if(request)request.ready=true;
+    }
     catch { event.preventDefault(); }
   });
   window.addEventListener('beforeunload',()=>{if(started&&!window.finnyPaused)saved();});
