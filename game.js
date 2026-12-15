@@ -1090,13 +1090,18 @@
     const teacher=near.find(n=>window.GardenTutorial?.npcLessonDue?.(S,n.id));
     if(!teacher&&time-autoEventAt<6000)return;
     for(const n of teacher?[teacher]:near){
-      const p=teacher?(window.Household?.canWelcome?.(S,n.id)?{kind:'welcome'}:{kind:'lesson'}):pendingEvent(n.id);if(!p)continue;   // 첫인사가 남았으면 인사부터 하고 곧바로 이어서 알려 준다
+      const p=teacher?(window.Household?.canWelcome?.(S,n.id)?{kind:'welcome'}:{kind:'lesson'}):pendingEvent(n.id);if(!p)continue;
+      if(p.kind==='scene'||p.kind==='story')continue;   // 일화·이야기는 저절로 나오지 않는다: 머리 위 「…」를 보고 말을 걸면 본다(playPending)   // 첫인사가 남았으면 인사부터 하고 곧바로 이어서 알려 준다
       autoEventAt=time;S.player.moving=false;clearInput();faceToward(n.x-S.player.x,n.y-S.player.y);
       if(p.kind==='welcome'){const lines=window.Household.welcome(S,n.id);F.save(S);showDialogue(n.id,lines,null,[]);return;}
       if(p.kind==='lesson'){const lesson=window.GardenTutorial.lessonFor(S,n.id);if(lesson)playLesson(n.id,lesson,focusWorld);return;}
-      if(p.kind==='scene'){const r=p.ev.start();if(!r?.ok){if(r?.text)toast(r.text,'error');return;}updateHUD(true);miniDirty=true;sfx('quest');showDialogue(n.id,r.lines||[],()=>{if(r.tip)showTip(r.tip);if(r.text)toast(r.text,'good');focusWorld();},[],{sceneTitle:r.sceneTitle});return;}
-      if(p.kind==='story'){const r=window.Household.act(S,n.id,'scene');if(!r?.ok)return;updateHUD(true);sfx('quest');showDialogue(n.id,r.dialogue||[],()=>{if(r.text)toast(r.text,'good');focusWorld();},[]);return;}
     }
+  }
+  // 말을 걸었을 때: 기다리던 일화·이야기가 있으면 메뉴보다 먼저 보여 준다.
+  function playPending(id){
+    const p=pendingEvent(id);if(!p||(p.kind!=='scene'&&p.kind!=='story'))return false;
+    if(p.kind==='scene'){const r=p.ev.start();if(!r?.ok){if(r?.text)toast(r.text,'error');return false;}updateHUD(true);miniDirty=true;sfx('quest');showDialogue(id,r.lines||[],()=>{if(r.tip)showTip(r.tip);if(r.text)toast(r.text,'good');focusWorld();},[],{sceneTitle:r.sceneTitle});return true;}
+    const r=window.Household.act(S,id,'scene');if(!r?.ok)return false;updateHUD(true);sfx('quest');showDialogue(id,r.dialogue||[],()=>{if(r.text)toast(r.text,'good');focusWorld();},[]);return true;
   }
   function showStory(scene,returnJournal=false){
     if(!scene?.lines?.length)return false;
@@ -1350,6 +1355,7 @@
   function talkNPC(npc){
     if(reportToButler(npc))return;
     if(window.GardenNpcLife?.talk?.(npc)){startConversationMusic(npc);return;}   // 이벤트 중인 사람(머리 위 ! 말풍선)
+    if(playPending(npc)){startConversationMusic(npc);return;}   // 기다리던 일화·이야기(머리 위 …)
     if(guestOnly(npc))return openGuest(npc);
     F.interactNPC(S,npc);updateHUD();
     // 처음 말을 건 사용인이라면 인사부터 한다.
@@ -3573,6 +3579,7 @@
     const G=window.GardenContent,H=window.Household,inv=k=>S.inventory[k]||0,enough=w=>Object.entries(w||{}).every(([k,n])=>inv(k)>=n);
     if(!S.quests?.prepare)return '';
     if(window.GardenTutorial?.npcLessonDue?.(S,id))return '!';
+    {const pe=pendingEvent(id);if(pe&&(pe.kind==='scene'||pe.kind==='story'))return '…';}
     if(guestOnly(id)){
       const g=G.GUESTS[id],st=G.ensure(S).guests?.[id]||{},rq=g.requests?.[st.req||0],b=g.bonds?.[st.bond||0];
       if(rq&&enough(rq.want))return '!';
