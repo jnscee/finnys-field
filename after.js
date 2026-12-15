@@ -118,20 +118,21 @@
   const BOUNTY = 3;
   function defeated(s, e) {
     const c = ensure(s), out = [];
-    if (e.elite) { const gold = (e.elite === 'tough' ? 48 : 36) + (hash(s.day, e.id) % 7) * 4; if (e.elite === 'swift') add(s, 'fiber', 2); if (e.elite === 'fierce') add(s, 'iron', 1); s.gold += gold; add(s, 'iron', 1); if (hash(s.day, e.id, 'amber') % 3 === 0 && add(s, 'amber', 1)) out.push('호박 조각을 떨어뜨렸습니다.'); out.push(`정예 제압 · ${coin(gold)}`); }
+    if (e.elite) {   // 돈은 주지 않는다(주머니를 뒤지는 게 아니므로). 떨어뜨린 물건만 줍는다.
+      if (e.elite === 'swift') add(s, 'fiber', 2); if (e.elite === 'fierce') add(s, 'iron', 1); add(s, 'iron', e.elite === 'tough' ? 2 : 1); if (hash(s.day, e.id, 'amber') % 8 === 0 && add(s, 'amber', 1)) out.push('호박 조각을 떨어뜨렸습니다.'); out.push('정예 제압 · 철을 떨어뜨렸습니다.'); }
     else if (hash(s.day, e.id, s.stats.enemiesDefeated) % 100 < 30) { const pick = ['timber', 'stone', 'herb'].filter(k => I[k])[hash(s.day, e.id, 'drop') % 3]; if (pick && add(s, pick)) out.push(`${I[pick].name}${josa(I[pick].name, '을', '를')} 떨어뜨렸습니다.`); }
     if (c.thief?.day === s.day && !c.thief.caught && s.mapId === 'woods') {     // 작물 도둑 추적
       c.thief.caught = true; add(s, c.thief.crop, 2); out.push(`도둑맞은 ${I[c.thief.crop].name}${josa(I[c.thief.crop].name, '을', '를')} 되찾았습니다. 덤으로 하나가 더 나왔습니다.`);
     }
     if (c.patrol.day !== s.day) c.patrol = { day: s.day, n: 0, paid: false };
     c.patrol.n++;
-    if (!c.patrol.paid && c.patrol.n >= BOUNTY) { c.patrol.paid = true; const pay = 96 + 12 * Math.min(6, num(s.skills?.combat)); s.gold += pay; out.push(`오늘의 순찰 완료 (${BOUNTY}명) · 세바스찬의 수당 ${coin(pay)}`); }
+    if (!c.patrol.paid && c.patrol.n >= BOUNTY) { c.patrol.paid = true; const pay = 30 + 5 * Math.min(6, num(s.skills?.combat)); s.gold += pay; out.push(`오늘의 순찰 완료 (${BOUNTY}명) · 세바스찬의 수당 ${coin(pay)}`); }
     if (c.patrol.paid && !c.patrol.counted) {                     // 순찰 등급: 수당을 받은 날 수가 쌓인다
       c.patrol.counted = true; c.patrolDays = num(c.patrolDays) + 1;
       const rank = RANKS.find(r => r[0] === c.patrolDays);
       if (rank) { s.player.maxHp += 10; s.player.hp += 10; out.push(`순찰 등급 「${rank[1]}」 · 최대 체력 +10`); }
     }
-    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 300; add(s, 'amber', 1); out.push(`습격 격퇴 · 포상 ${window.coin(300)}과 호박 조각`); }
+    if (raidDay(s) && !c.patrol.raid && c.patrol.n >= 5) { c.patrol.raid = true; s.gold += 120; add(s, 'amber', 1); out.push(`습격 격퇴 · 세바스찬의 포상 ${window.coin(120)}과 호박 조각`); }
     F.save(s);
     return out.join(' ');
   }

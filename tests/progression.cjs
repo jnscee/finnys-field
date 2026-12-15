@@ -94,7 +94,7 @@ for(const value of [0, 32.42, 99.75, 100]){
   s.inventory.turnip=3;
   assert.equal(t.firstWeek(s).title,'순무 납품');
   s.quests.firstHarvest=true;
-  for(s.day=1;s.day<=7;s.day++)assert(t.firstWeek(s).detail);
+  for(s.day=1;s.day<=3;s.day++)assert(t.firstWeek(s).detail);
   assert.equal(t.firstWeek(s),null);
   s.day=1;s.tutorial.enabled=false;assert.equal(t.firstWeek(s),null);
   window.matchMedia=()=>({matches:false});

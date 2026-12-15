@@ -78,8 +78,24 @@
       '피니, 응접실 꽃병이 비어 있습니다. 화단의 장미가 피면 세 송이만 가져와 주시겠습니까? 의뢰로 적어 두지요.',
       '이제 밭은 피니에게 맡겨도 되겠군요.',
       '피니안|다음에 오시면 제가 기른 장미부터 보여 드릴게요!',
+      // 사흘째: 뒷숲과 침입자(전투)도 이 자리에서 알려 준다.
+      '한 가지 더 있습니다. 저택 앞 돌길을 동쪽 끝까지 가면 뒷숲입니다. 요즘 담장 밖에 수상한 자들이 숨어든다더군요.',
+      '피니안|수상한 사람이요? 제가 가서 인사하고 올게요!',
+      '인사는 필요 없습니다. 보이는 대로 제압하세요. 피니라면 맨손으로도 충분할 겁니다.',
+      control('J 키로 치고, 스페이스 키로 피하면 됩니다. 세 번 연달아 치면 마지막 한 방이 크게 들어갑니다.', '공격 버튼으로 치고, 회피 버튼으로 피하면 됩니다. 세 번 연달아 치면 마지막 한 방이 크게 들어갑니다.'),
+      '피니안|네! 살살 할게요! ……살살이 어느 정도였죠?',
+      '숲의 나무가 남아 있는 정도입니다.',
       '그럼 저는 이만 도련님을 모시러 가 보겠습니다.',
       '피니안|네! 다녀오세요, 세바스찬 씨!'
+    ],
+    // 꽃 부탁을 이미 들은 예전 세이브용: 세바스찬에게 말을 걸면 뒷숲 이야기만 따로 듣는다(침입자를 제압한 적이 있으면 건너뜀).
+    woods: () => [
+      '피니, 저택 앞 돌길을 동쪽 끝까지 가면 뒷숲입니다. 요즘 담장 밖에 수상한 자들이 숨어든다더군요.',
+      '피니안|수상한 사람이요? 제가 가서 인사하고 올게요!',
+      '인사는 필요 없습니다. 보이는 대로 제압하세요. 피니라면 맨손으로도 충분할 겁니다.',
+      control('J 키로 치고, 스페이스 키로 피하면 됩니다. 세 번 연달아 치면 마지막 한 방이 크게 들어갑니다.', '공격 버튼으로 치고, 회피 버튼으로 피하면 됩니다. 세 번 연달아 치면 마지막 한 방이 크게 들어갑니다.'),
+      '피니안|네! 살살 할게요! ……살살이 어느 정도였죠?',
+      '숲의 나무가 남아 있는 정도입니다.',
     ],
     // 2일째부터 사용인들이 저마다 맡은 일을 알려 준다. 그 사람에게 말을 걸면 듣는다.
     tools: () => [
@@ -113,8 +129,8 @@
       '……응. 이름을 불러 주면 좋아해. 그럼 첫 부탁. 닭장부터 지어 줘, 라고 에밀리가 말했어.'
     ]
   };
-  const LESSON_NPC = { tools: 'bard', fishing: 'tanaka', ranch: 'snake' };
-  const LESSON_TITLE = { tools: '바르도의 농기구 손질', fishing: '타나카의 낚시 교실', ranch: '스네이크의 목장 일' };
+  const LESSON_NPC = { tools: 'bard', fishing: 'tanaka', ranch: 'snake', woods: 'sebastian' };
+  const LESSON_TITLE = { tools: '바르도의 농기구 손질', fishing: '타나카의 낚시 교실', ranch: '스네이크의 목장 일', woods: '세바스찬의 뒷숲 순찰' };
 
   function start(s) {
     if (!s || typeof s !== 'object' || Object.hasOwn(s, 'tutorial')) return false;
@@ -125,8 +141,8 @@
   }
 
   // 이 날 이전에는 그 안내를 하지 않는다(그 사이 창을 열면 그냥 열린다).
-  const LESSON_DAY = { shop: 1, shipping: 2, flowers: 3, morning: 2, fishing: 2, tools: 3, ranch: 4 };
-  const NPC_ORDER = ['fishing', 'tools', 'ranch'];
+  const LESSON_DAY = { shop: 1, shipping: 2, flowers: 3, woods: 3, morning: 2, fishing: 2, tools: 3, ranch: 4 };
+  const NPC_ORDER = ['fishing', 'tools', 'ranch', 'woods'];
   const DAY_ORDER = ['shop', 'shipping', 'flowers'];
   function explain(s, id) {
     const tutorial = enabled(s);
@@ -136,7 +152,7 @@
     if (id === 'bed' && s.day !== 1) return null;
     if ((DAY_ORDER.includes(id) || id === 'bed') && !s.quests?.prepare) return null;
     const lines = lessons[id](s);
-    markSeen(tutorial, id);
+    markSeen(tutorial, id); if (id === 'flowers') markSeen(tutorial, 'woods');
     return lines;
   }
 
@@ -176,12 +192,13 @@
     const tutorial = enabled(s); if (!tutorial || !s.quests?.prepare) return '';
     const id = Object.keys(LESSON_NPC).find(k => LESSON_NPC[k] === npc);
     if (!id || hasSeen(tutorial, id)) return '';
+    if (id === 'woods' && (!hasSeen(tutorial, 'flowers') || number(s.stats?.enemiesDefeated) > 0)) return '';
     const day = number(s.day);
     return day >= LESSON_DAY[id] && number(tutorial.npcLessonDay) !== day ? id : '';
   }
   function npcLessonId(s) {
     const tutorial = enabled(s); if (!tutorial || !s.quests?.prepare) return '';
-    const left = NPC_ORDER.filter(k => !hasSeen(tutorial, k));
+    const left = NPC_ORDER.filter(k => !hasSeen(tutorial, k) && !(k === 'woods' && (!hasSeen(tutorial, 'flowers') || number(s.stats?.enemiesDefeated) > 0)));
     return left.find(k => npcLessonDue(s, LESSON_NPC[k])) || left.sort((a, b) => LESSON_DAY[a] - LESSON_DAY[b])[0] || '';
   }
   function lessonFor(s, npc) {
@@ -195,8 +212,8 @@
 
   // 일지에 보여 줄 다음 안내: 오늘 받을 수 있으면 '오늘', 아니면 '내일'.
   const TOPIC = { shop: '물품 창고에서 씨앗 사는 법', shipping: '출하 상자 쓰는 법', flowers: '응접실 꽃 부탁',
-    tools: '뒤뜰 정원 작업대에서 농기구를 개량하는 법', fishing: '낚시하는 법', ranch: '목장 일' };
-  const WHO = { tools: ['바르도'], fishing: ['타나카 씨'], ranch: ['스네이크'] };
+    tools: '뒤뜰 정원 작업대에서 농기구를 개량하는 법', fishing: '낚시하는 법', ranch: '목장 일', woods: '뒷숲 순찰' };
+  const WHO = { tools: ['바르도'], fishing: ['타나카 씨'], ranch: ['스네이크'], woods: ['세바스찬'] };
   function upcoming(s) {
     const tutorial = enabled(s); if (!tutorial || !s.quests?.prepare) return '';
     const id = nextGuide(s);
@@ -212,7 +229,7 @@
   }
   // Do not advance a lesson by opening a menu. Derive the guide from the current save.
   function firstWeek(s) {
-    if (!enabled(s) || s.day > 7) return null;
+    if (!enabled(s) || s.day > 3) return null;   // 안내는 튜토리얼 사흘 동안만
     const step = (title, detail, tool) => ({ title, detail, tool });
     if (!s.quests.prepare) {
       for (const [stat, name, tool, text] of [
@@ -239,11 +256,8 @@
       null, ['첫날 마무리','씨앗은 밭 남쪽 물품 창고에서 살 수 있습니다. 밤에는 저택 3층 피니의 침대에서 쉬세요.'],
       ['출하 상자','납품용 순무 세 개를 따로 두고, 팔 작물은 밭 오른쪽 상자에 넣으세요.'],
       ['응접실 꽃','화단에서 장미 세 송이를 길러 세바스찬에게 가져다주세요. 위치는 지도에서 확인하세요.'],
-      ['목장 둘러보기','스네이크에게 말을 걸어 목장 일을 배워 보세요.'],
-      ['주방 둘러보기','주방에서 수확한 작물로 요리해 보세요. 수첩에 레시피가 있습니다.'],
-      ['뒷숲 준비','음식을 챙기고 저택 앞 돌길 동쪽 끝의 뒷숲으로 가 보세요. 목재와 철을 모을 수 있고, 숨어든 침입자도 있습니다.'],
-      ['첫 주 마무리','뒤뜰에서 첫 주 이야기를 보고 수첩에서 다음 의뢰를 확인하세요.']
     ];
+    if (s.day === 3 && hasSeen(s.tutorial, 'woods') && !number(s.stats?.enemiesDefeated)) return { ...step('뒷숲 둘러보기', '저택 앞 돌길 동쪽 끝의 뒷숲에서 침입자 한 명을 제압해 보세요.'), general: true };
     return { ...step(...plan[s.day]), general: true };   // 그날의 일반 안내: 의뢰 카드 설명으로는 쓰지 않는다
   }
   window.GardenTutorial = { touch, firstWeek, start, intro, guiding, inGarden, shopTourDue, opening:()=>lessons.intro(), poll, explain, upcoming, lessonFor, npcLessonDue, lessonSeen, NIGHT_LINE };

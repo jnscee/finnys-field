@@ -31,13 +31,13 @@
   /* ================= 1. 옛 수도원 폐허 ================= */
   const MAX = 20, W = 34, H = 24;
   const BOSSES = {
-    5: { name: '밀수단 두목 외눈 잭', hp: 900, attack: 24, speed: 60, pattern: 'charge', loot: { dark_iron: 3, old_coin: 3 }, gold: 600,
+    5: { name: '밀수단 두목 외눈 잭', hp: 900, attack: 24, speed: 60, pattern: 'charge', loot: { dark_iron: 3, old_coin: 3, shade_silk: 4 },
       lines: ['외눈 잭|팬텀하이브의 정원사? 꼬맹이 하나 보내다니, 백작도 사람이 없나 보군.', '피니안|도련님 숲에서 나가 주세요. 안 그러면 던질 거예요.', '외눈 잭|……뭘?', '피니안|아저씨를요!'] },
-    10: { name: '투견사 하운드', hp: 1500, attack: 30, speed: 58, pattern: 'summon', loot: { dark_iron: 5, amber: 2 }, gold: 900,
+    10: { name: '투견사 하운드', hp: 1500, attack: 30, speed: 58, pattern: 'summon', loot: { dark_iron: 5, amber: 2, shade_silk: 6 },
       lines: ['하운드|내 개들이 배가 고프다는군. 정원사 냄새가 좋대.', '피니안|개는 좋아해요! 근데 아저씨는 별로예요.'] },
-    15: { name: '흑림 수도회 집행인', hp: 2300, attack: 38, speed: 52, pattern: 'slam', loot: { dark_iron: 7, truffle: 3 }, gold: 1300,
+    15: { name: '흑림 수도회 집행인', hp: 2300, attack: 38, speed: 52, pattern: 'slam', loot: { dark_iron: 7, truffle: 3, shade_silk: 8 },
       lines: ['집행인|이 숲은 옛 수도회의 땅이다. 백작가의 개가 들어올 곳이 아니야.', '피니안|저는 개가 아니라 정원사예요! ……도련님 정원사요.'] },
-    20: { name: '검은 장미단 단장', hp: 3400, attack: 46, speed: 64, pattern: 'all', loot: { dark_iron: 10, amber: 4, old_coin: 6 }, gold: 2400,
+    20: { name: '검은 장미단 단장', hp: 3400, attack: 46, speed: 64, pattern: 'all', loot: { dark_iron: 10, amber: 4, old_coin: 6, shade_silk: 12 },
       lines: ['단장|여기까지 온 건 칭찬해 주지. 여왕의 번견에게 정원사가 있다는 소문, 사실이었군.', '피니안|도련님이 기다리세요. 오늘 저녁은 스튜래요. 빨리 끝내고 갈게요!'] }
   };
   // 층 번호로 정해지는 난수
@@ -321,7 +321,7 @@
   G.defeated = (s, e) => {
     const out = [baseDefeated?.(s, e)].filter(Boolean);
     if (missionsOpen(s)) progress(s, e);
-    if (e.bossFlag && BOSSES[e.mazeFloor]) { const B = BOSSES[e.mazeFloor]; s.gold += B.gold; F.receiveItems(s, B.loot); out.push(`${B.name} 격파 · ${coin(B.gold)} · ${F.inventoryText(B.loot)} · 아래로 가는 계단이 열렸습니다.`); }
+    if (e.bossFlag && BOSSES[e.mazeFloor]) { const B = BOSSES[e.mazeFloor]; F.receiveItems(s, B.loot); out.push(`${B.name} 격파 · ${F.inventoryText(B.loot)} · 아래로 가는 계단이 열렸습니다.`); }
     if (s.mapId === 'maze' && !e.bossFlag && R(s.day, (e.id || '').length * 31 + num(s.stats?.enemiesDefeated)) < .25) { const f = num(F.MAPS.maze?.mazeFloor, 1), it = f >= 5 && R(f, s.day) < .5 ? 'dark_iron' : 'iron'; if (F.addItem(s, it, 1)) out.push(`${I[it].name} 1개를 주웠습니다.`); }
     return out.join(' ');
   };
