@@ -23,8 +23,8 @@
     for (const e of m.spawns || []) { if (e.foeScaled || !e.hp) continue; e.foeScaled = true; e.hp = Math.round(e.hp * FOE_HP); e.attack = Math.round(e.attack * FOE_ATK); }
   }
 
-  /* 니나의 옷값: 당대 런던 일류 양장점의 맞춤 아동복 값(대략 3~6파운드, 1파운드 = 960파딩)에 맞춘다.
+  /* 니나의 옷값: 사교계 일류 재단사의 맞춤 아동복, 곧 명품 값(10~20파운드, 1파운드 = 960파딩)으로 잡는다.
      고치기 전 600~800파딩(12~17실링)은 기성복 값이었다. */
-  const OUTFIT_PRICE = { spring_coat: 3800, summer_sailor: 2900, autumn_tweed: 4800, winter_cape: 5800 };
+  const OUTFIT_PRICE = { spring_coat: 12000, summer_sailor: 9600, autumn_tweed: 14400, winter_cape: 19200 };
   for (const [k, v] of Object.entries(OUTFIT_PRICE)) if (window.GardenContent?.OUTFITS?.[k]) window.GardenContent.OUTFITS[k][1] = v;
 })();
