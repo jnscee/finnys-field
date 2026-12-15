@@ -1,5 +1,5 @@
 /* 1-2 농장 편집 모드 (B). 남쪽 개간지에서 시설을 설치·이동·철거한다.
- * - 편집 중에는 게임 시간이 멈춘다(game.js 시계가 FarmEdit.on을 본다). 걸어서 둘러볼 수는 있다.
+ * - 편집 중에도 게임 시간은 흐른다(자정이 되면 game.js가 편집을 끝낸다). 걸어서 둘러볼 수는 있다.
  * - 마우스 위치에 반투명 미리보기: 놓을 수 있으면 초록, 없으면 붉은색과 이유.
  * - 좌클릭 설치·선택, 우클릭/Esc 취소, R 회전(회전 가능한 시설만), Ctrl+Z 실행 취소, 연속 설치.
  * - 터치: 화면을 눌러 설치·선택, 아래 버튼으로 도구 전환.
@@ -124,7 +124,7 @@
     E.on = next; E.moving = null; E.hover = null; if (!next) E.undo = [];
     document.body.classList.toggle('farm-editing', E.on);
     refresh();
-    if (E.on) toast('편집 모드 · 시간이 멈춥니다. 끝내기를 누르면 돌아갑니다.');
+    if (E.on) toast('편집 모드 · 시간은 그대로 흐릅니다. 끝내기를 누르면 돌아갑니다.');
   }
   function refresh() {
     let box = $('farmEdit');
@@ -133,7 +133,7 @@
     if (!box) { box = document.createElement('div'); box.id = 'farmEdit'; box.className = 'farm-edit'; document.body.append(box); box.addEventListener('pointerdown', e => e.stopPropagation()); box.addEventListener('click', onPanel); }
     const pal = Object.entries(types).filter(([id, d]) => !d.hideEmpty || d.available(s) > 0 || E.type === id).map(([id, d]) => { const n = d.available(s); return `<button class="fe-type${E.type === id && E.tool === 'place' ? ' on' : ''}" data-fe-type="${id}" ${n > 0 ? '' : 'aria-disabled="true"'}>${d.icon?.() || ''}<span>${d.name}</span><em>${n}</em></button>`; }).join('');
     const tool = (id, t, k) => `<button class="fe-tool${E.tool === id ? ' on' : ''}" data-fe-tool="${id}">${t}${k ? ` <kbd>${k}</kbd>` : ''}</button>`;
-    box.innerHTML = `<div class="fe-head"><b>편집 모드</b><small>${window.GardenTutorial?.touch?.()?'원하는 자리를 누르세요.':'시간이 멈춰 있습니다 · 좌클릭 놓기 · 우클릭 취소'}</small></div>
+    box.innerHTML = `<div class="fe-head"><b>편집 모드</b><small>${window.GardenTutorial?.touch?.()?'원하는 자리를 누르세요.':'좌클릭 놓기 · 우클릭 취소'}</small></div>
       <div class="fe-types">${pal || '<span class="fe-none">놓을 시설이 없습니다. 작업대에서 만들어 보세요.</span>'}</div>
       ${E.tool === 'place' && types[E.type]?.options ? `<div class="fe-opts">${types[E.type].options(s, E.opt)}</div>` : ''}
       <div class="fe-tools">${tool('place', '설치', '1')}${tool('move', '이동', '2')}${tool('remove', '철거', '3')}<button class="fe-tool" data-fe-act="rotate" ${types[E.type]?.rotates ? '' : 'disabled'}>회전 <kbd>R</kbd></button><button class="fe-tool" data-fe-act="undo" ${E.undo.length ? '' : 'disabled'}>실행 취소 <kbd>Ctrl+Z</kbd></button><button class="fe-tool fe-done" data-fe-act="done">끝내기 <kbd>B</kbd></button></div>

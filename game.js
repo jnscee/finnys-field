@@ -3816,7 +3816,7 @@
     if(keys.KeyX&&interactionCooldown===0)interact(true);
     if(paused())return;
     updateEnemies(dt);window.GardenContent?.combatTick?.(dt,{S,enemies,addEffect,toast,updateHUD,say:(npc,lines,choices)=>{showDialogue(npc,lines,null,choices);},busy:()=>!!dialogue||!!modalType||!!cutscene||transition||defeatPending});updateNPCs(dt,time);buddyStep(dt);
-    if(!window.FarmEdit?.on){tick+=dt/.7;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}}/* 편집 모드 중에는 시간이 멈춘다 *//* 스타듀밸리와 같은 빠르기: 실제 7초에 게임 속 10분(0.7초에 1분). 시계는 10분 단위로 넘어간다. */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
+    tick+=dt/.7;while(tick>=1){F.advanceMinutes(S,1);tick-=1;}/* 정원 편집 중에도 시간은 흐른다(2026-12-15). 자정이 되면 편집을 끝내고 하루를 마친다. */if(S.minutes>=1440&&window.FarmEdit?.on)window.FarmEdit.toggle(false);/* 스타듀밸리와 같은 빠르기: 실제 7초에 게임 속 10분(0.7초에 1분). 시계는 10분 단위로 넘어간다. */if(S.minutes>=1440&&!transition&&!defeatPending)endNight();
     if(!window.FarmEdit?.on){
       tutorialStep(dt);
       storyStep(dt);
