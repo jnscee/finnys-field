@@ -367,7 +367,7 @@ for (const level of [0,1,2]) for (const blade of [0,1]) {
   assert.equal(G.growth.heavyCost(s),1);
   const tree=GardenChop.gardenTrees()[0];
   for(let i=0;i<4;i++)once(()=>GardenChop.hit(s,tree),F.HEAVY_RP);
-  s.player.rp=1;assert(!GardenChop.hit(s,tree).ok);assert.equal(s.player.rp,1);
+  s.player.rp=F.HEAVY_RP-1;assert(!GardenChop.hit(s,tree).ok);assert.equal(s.player.rp,F.HEAVY_RP-1);
   s.content.rod=true;
   once(()=>G.cast(s,'garden'),F.FISH_RP);
   assert(!G.cast(s,'garden').ok);

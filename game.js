@@ -1951,7 +1951,22 @@
     if(modalType!=='shipping'||dialogue||button.disabled||!pocketHost.contains(button))return;
     const id=button.dataset.shipOne;
     if(!id||!Number.isSafeInteger(qty)||qty<1||qty>availableToShip(id))return;
-    if(applyResult(F.ship(S,id,qty),{sound:'coin'}))lastShipped=id;
+    // 직전에 넣은 것은 도로 꺼낼 수 있게, 넣기 전 상태를 통째로 기억해 둔다(품종 레벨 장부 포함).
+    const before=JSON.stringify({inventory:S.inventory,shipping:S.shipping,hotbar:S.hotbar,variety:S.content?.variety});
+    if(applyResult(F.ship(S,id,qty),{sound:'coin'})){lastShipped=id;shipUndo={id,qty,before,after:shipStamp()};}
+    openShipping();
+  }
+  let shipUndo=null;
+  const shipStamp=()=>JSON.stringify({inventory:S.inventory,shipping:S.shipping});
+  // 가방과 상자가 넣은 직후 그대로일 때만 되돌린다. 그사이 가방을 건드렸으면 되돌릴 수 없다.
+  const canUnship=()=>!!shipUndo&&shipUndo.after===shipStamp();
+  function unshipLast(){
+    if(modalType!=='shipping'||dialogue)return;
+    if(!canUnship()){shipUndo=null;toast('방금 넣은 물건만 도로 꺼낼 수 있습니다.');openShipping();return;}
+    const b=JSON.parse(shipUndo.before),name=F.ITEMS[shipUndo.id]?.name||shipUndo.id,qty=shipUndo.qty;
+    S.inventory=b.inventory;S.shipping=b.shipping;if(b.hotbar)S.hotbar=b.hotbar;if(b.variety&&S.content)S.content.variety=b.variety;
+    shipUndo=null;lastShipped=null;F.save(S);updateHUD();
+    toast(`${name} ${qty}개를 도로 가방에 넣었습니다.`);
     openShipping();
   }
   // 칸을 다시 그린 뒤 이전 칸에서 발생한 이벤트가 출하를 반복하지 않도록 상위 요소에 한 번만 연결한다.
@@ -1978,11 +1993,11 @@
     const last=lastShipped&&S.shipping[lastShipped]?lastShipped:shipped.at(-1)?.[0];
     openModal('shipping','출하 상자',`${window.EstateLife?.notice(S,itemIcon)||''}
       <div class="sb-top">
-        <div class="sb-bin ${last?'full':''}"><div class="sb-lid"></div><div class="sb-box">${last?`<span class="sb-last">${itemIcon(last)}</span>`:''}</div></div>
+        <div class="sb-bin ${last?'full':''}"><div class="sb-lid"></div><div class="sb-box">${last?`<span class="sb-last">${itemIcon(last)}</span>`:''}</div>${canUnship()?`<button class="sb-undo" data-unship="1" title="방금 넣은 ${esc(F.ITEMS[shipUndo.id]?.name||'')} ${shipUndo.qty}개를 도로 가방에 넣습니다">도로 꺼내기</button>`:''}</div>
         <div class="sb-info"><small>내일 아침 받을 대금${bonus?` · 기본 ${window.coin(base)} + 품종 보너스 ${window.coin(bonus)}`:''}</small><b class="balance">${window.priceTag(income)}</b>
           <div class="sb-today">${shipped.length?shipped.map(([k,v])=>`<span>${itemIcon(k)}<em>${v}</em></span>`).join(''):'<i>아직 넣은 물건이 없습니다</i>'}</div></div>
       </div>
-      <div class="sb-help">${touchUI()?`<div class="sb-mode" aria-label="출하 수량"><button data-ship-mode="one" aria-pressed="${shipSingle}">한 개씩</button><button data-ship-mode="stack" aria-pressed="${!shipSingle}">한 칸 전부</button></div>`:'<span><kbd>좌클릭</kbd> 한 칸 통째로</span><span><kbd>우클릭</kbd> 1개만</span>'}<span class="sb-warn">넣은 물건은 되돌릴 수 없습니다</span></div>
+      <div class="sb-help">${touchUI()?`<div class="sb-mode" aria-label="출하 수량"><button data-ship-mode="one" aria-pressed="${shipSingle}">한 개씩</button><button data-ship-mode="stack" aria-pressed="${!shipSingle}">한 칸 전부</button></div>`:'<span><kbd>좌클릭</kbd> 한 칸 통째로</span><span><kbd>우클릭</kbd> 1개만</span>'}<span class="sb-warn">방금 넣은 것만 도로 꺼낼 수 있습니다</span></div>
       <div class="sb-grid">${cells.join('')}</div>`);
   }
   function costText(cost){return Object.entries(cost).map(([id,n])=>`<span class="${(S.inventory[id]||0)<n?'missing':''}">${itemIcon(id)}${F.ITEMS[id]?.name||id} ${S.inventory[id]||0}/${n}</span>`).join(' · ');}
@@ -4204,6 +4219,7 @@
     if(d.shoptab&&modalType==='shop'){sfx('tab');openShop(d.shoptab);return;}
     if(d.buy){const[id,n]=d.buy.split(':');applyResult(F.buy(S,id,+n),{sound:'coin'});openShop(modalTab);return;}
     if(d.shipMode&&modalType==='shipping'){shipSingle=d.shipMode==='one';openShipping();return;}
+    if(d.unship&&modalType==='shipping'){unshipLast();return;}
     if(d.ship){if(e.button===0)shipFromCell(b,Number(d.ship.split(':')[1]));return;}
     if(d.cooktab){modalTab=d.cooktab;sfx('tab');openCook();return;}
     if(d.cooksel){cookSel=d.cooksel;sfx('tab');openCook();return;}

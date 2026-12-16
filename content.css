@@ -1100,3 +1100,7 @@ body.farm-editing #acDock{visibility:hidden}
 /* 수첩 단추의 숫자 배지(받을 업적 보상 수) */
 #hud.ac .ac-dock button[data-dock="notebook"],#journalBtn{position:relative}
 #hud .hud-badge,.menu-rail .hud-badge{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#e2553f;color:#fff;border:2px solid #fff9e8;font:700 13px/1 sans-serif;font-style:normal;pointer-events:none;z-index:2}
+/* 출하 상자: 방금 넣은 것을 도로 꺼내는 단추 */
+.sb-bin .sb-undo{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);white-space:nowrap;padding:5px 12px;border-radius:12px;border:2px solid #6e4826;background:#fff6dc;color:#4a3118;font:700 14px/1.2 inherit;cursor:pointer;box-shadow:0 2px 0 #6e4826}
+.sb-bin .sb-undo:hover{background:#ffe9a8}
+.sb-top:has(.sb-undo){margin-bottom:14px}
