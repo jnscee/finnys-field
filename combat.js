@@ -399,11 +399,15 @@
       return a === 'accept' ? acceptMission(s, +i) : a === 'claim' ? claim(s, +i) : fail('알 수 없는 동작입니다.');
     } },
     sleep(s, notes) {
-      // 주마다(1·8·15·22일 아침) 폐허에 무리가 다시 자리를 잡는다: 쓰러뜨린 보스가 돌아오고 상자가 다시 찬다.
-      if ((s.day - 1) % 7 === 0 && [5, 10, 15, 20].some(f => s.flags['mazeBoss' + f])) {
-        for (const f of [5, 10, 15, 20]) delete s.flags['mazeBoss' + f];
-        for (const k of Object.keys(s.openedChests || {})) if (k.startsWith('maze:')) delete s.openedChests[k];
-        notes.push('옛 수도원 폐허에 침입자 무리가 다시 자리를 잡았습니다.');
+      // 매주 첫날(1·8·15·22일) 아침, 일반 층 상자는 보스 격파 여부와 관계없이 다시 찬다.
+      if ((s.day - 1) % 7 === 0) {
+        const bosses = Object.keys(BOSSES).map(f => 'mazeBoss' + f).filter(k => s.flags[k]);
+        const chests = Object.keys(s.openedChests || {}).filter(k => k.startsWith('maze:'));
+        for (const k of bosses) delete s.flags[k];
+        for (const k of chests) delete s.openedChests[k];
+        // content.js는 아침 소식이 있으면 확장 모듈의 변경까지 자동 저장한다.
+        if (bosses.length) notes.push('옛 수도원 폐허에 침입자 무리가 다시 자리를 잡았습니다.');
+        else if (chests.length) notes.push('옛 수도원 폐허의 보물 상자가 다시 채워졌습니다.');
       }
       if (!s.flags.mazeOpen && s.flags.deepOpen) { s.flags.mazeOpen = true; notes.push('깊은 숲 동쪽 끝의 가시덤불을 치울 수 있게 되었습니다 · 옛 수도원 폐허가 열렸습니다.'); }
       if (missionsOpen(s)) { const before = st(s).missions.week; missions(s); if (before !== st(s).missions.week) notes.push('시엘에게 이번 주 「여왕의 번견」 의뢰를 받을 수 있습니다.'); const d = missions(s).find(m => m.kind === 'defend' && tracked(s, m) && !m.done && m.day === s.day); if (d) notes.push('오늘 밤 8시 이후 뒤뜰에 침입자가 숨어든다는 첩보가 있습니다.'); }
