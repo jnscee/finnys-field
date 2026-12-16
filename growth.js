@@ -435,8 +435,11 @@
     const c = trapState(s); if (!c.traps[id]) return fail('놓을 통발이 없습니다. 작업대에서 먼저 만들어 주세요.');
     if (!c.trapSet[id]) { c.trapSet[id] = true; syncTraps(s); F.save(s); return ok(`${SPOTS[id][0]}에 통발을 놓았습니다. 내일 아침에 와서 걷어 보세요.`); }
     const got = c.trapCatch[id]; if (!got) return fail('통발이 아직 비어 있습니다. 하룻밤은 지나야 합니다.');
-    const snap = JSON.stringify(s.inventory);
-    for (const [k, n] of Object.entries(got)) if (!F.addItem(s, k, n)) { s.inventory = JSON.parse(snap); return fail('가방에 자리가 없습니다. 비우고 다시 걷어 주세요.'); }
+    // addItem은 단축칸과 도감도 갱신하므로 첫 획득 전에 통발 전체를 확인한다.
+    const items = Object.entries(got);
+    if (!items.length || items.some(([, n]) => !Number.isSafeInteger(n) || n <= 0)) return fail('통발에 든 수량을 확인할 수 없습니다.');
+    if (!F.canFit(s, got)) return fail('가방에 자리가 없습니다. 비우고 다시 걷어 주세요.');
+    for (const [k, n] of items) F.addItem(s, k, n);
     delete c.trapCatch[id]; syncTraps(s); F.save(s);
     return ok(`통발을 걷었습니다 · ${F.inventoryText(got)}. 다시 물에 넣어 두었습니다.`);
   }
