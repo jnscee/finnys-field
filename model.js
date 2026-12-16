@@ -12,7 +12,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   const QUICK_COUNT = 4;
   const ACTION_RP = 1;
   // 힘쓰는 일은 기력이 더 든다: 괭이질·바위·통나무·나무 2, 낚시 3. 물 주기·채집·요리는 1.
-  const HEAVY_RP = 1, FISH_RP = 1;   // 2026-12-16: 예전 값(모두 1)으로 되돌림. 기력이 먼저 떨어져 시간이 남던 것을, 시간이 모자란 쪽으로.
+  const HEAVY_RP = 2, FISH_RP = 3;
   // (17시 출하 수거는 없앴다. 그때 따로 담아 둔 s.content.shipLate는 잠잘 때 상자로 옮겨 정산한다.)
   // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
