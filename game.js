@@ -935,9 +935,10 @@
     window.GardenStory?.init(S);
     if(!S.flags.introSeen)window.GardenTutorial?.start(S);
     cooldown=0;dodgeCooldown=0;dodgeTime=0;heavyCooldown=0;actionCooldown=0;lastFrame=performance.now();
+    window.GardenChop?.sync(S);
+    window.GardenContent.ensure(S);
     // 화단 위처럼 설 수 없는 곳에 저장됐으면 가장 가까운 자리로, 그래도 없으면 시작 위치로 옮긴다.
     if(!F.canStand(S.mapId,S.player.x,S.player.y)){const near=F.nearestStand?.(S.mapId,S.player.x,S.player.y);if(near){S.player.x=near.x;S.player.y=near.y;}else{const start=F.newGame();S.mapId=start.mapId;S.player.x=start.player.x;S.player.y=start.player.y;}}
-    window.GardenContent.ensure(S);
     started=true;restartFrames();initAudio();mixAudio();sfx('confirm');$('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');resetRuntime();showArea();focusWorld();
     if(S.toolDrop)toast(`가방에 못 넣은 도구 ${S.toolDrop.items.length}개가 ${F.MAPS[S.toolDrop.map].name}에 있습니다. 가방을 비우고 주워 주세요.`);
     const startTutorial=()=>{S.flags.introSeen=true;saved();showDialogue('sebastian',window.GardenTutorial?.intro(S)||[

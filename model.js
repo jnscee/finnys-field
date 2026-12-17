@@ -2156,6 +2156,48 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     const loot = `${inventoryText(obj.loot)}${obj.gold ? ` · ${coin(obj.gold)}` : ''}`;
     return result(true, [loot, delivery.text].filter(Boolean).join('\n'), { stored: delivery.stored });
   }
+  // One lazy index per map object. Old maze floors can be garbage-collected.
+  // Expand each bucket by the common maximum radius so movement/sight lines
+  // need just one lookup, even at a cell boundary. Larger or unusual radii
+  // use the original exact scan. Keep rectangles and strict edges unchanged.
+  const SOLID_CELL = TILE * 4, SOLID_PAD = 24, solidGrids = new WeakMap();
+  function invalidateCollision(mapOrId) {
+    const map = typeof mapOrId === 'string' ? MAPS[mapOrId] : mapOrId;
+    if (map) solidGrids.delete(map);
+  }
+  function solidGrid(map) {
+    const solids = map.solids, old = solidGrids.get(map);
+    if (old && old.solids === solids && old.length === solids.length &&
+        old.w === map.w && old.h === map.h) return old;
+    const cols = Math.ceil(map.w * TILE / SOLID_CELL), rows = Math.ceil(map.h * TILE / SOLID_CELL);
+    const grid = { solids, length: solids.length, w: map.w, h: map.h, cols, buckets: null };
+    // Preserve the linear predicate for malformed editor rectangles or maps;
+    // never allocate unbounded grids from externally supplied layout data.
+    if (cols > 0 && rows > 0 && cols * rows <= 65536) {
+      const buckets = new Array(cols * rows);
+      let valid = true;
+      for (const r of solids) {
+        const l = r.x * TILE, t = r.y * TILE, right = (r.x + r.w) * TILE, bottom = (r.y + r.h) * TILE;
+        if (![l,t,right,bottom].every(Number.isFinite) || right < l || bottom < t) { valid = false; break; }
+        const x0 = Math.max(0, Math.floor((l-SOLID_PAD)/SOLID_CELL));
+        const x1 = Math.min(cols-1, Math.floor((right+SOLID_PAD)/SOLID_CELL));
+        const y0 = Math.max(0, Math.floor((t-SOLID_PAD)/SOLID_CELL));
+        const y1 = Math.min(rows-1, Math.floor((bottom+SOLID_PAD)/SOLID_CELL));
+        for (let cy=y0; cy<=y1; cy++) for (let cx=x0; cx<=x1; cx++)
+          (buckets[cy*cols+cx] ||= []).push(r);
+      }
+      if (valid) grid.buckets = buckets;
+    }
+    solidGrids.set(map, grid);
+    return grid;
+  }
+  const NO_SOLIDS = [];
+  function collisionCandidates(map, x, y, radius) {
+    // On tiny maps a direct scan is cheaper than a cache lookup.
+    if (map.solids.length <= 8 || !Number.isFinite(radius) || radius < 0 || radius > SOLID_PAD) return map.solids;
+    const g = solidGrid(map);
+    return g.buckets ? g.buckets[Math.floor(y/SOLID_CELL)*g.cols+Math.floor(x/SOLID_CELL)] || NO_SOLIDS : map.solids;
+  }
   // Save validation must use the same 10px radius as movement, including in
   // narrow rear passages. Interaction sight lines pass an explicit zero.
   function canStand(mapId, x, y, radius = 10) {
@@ -2163,8 +2205,10 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     if (x < TILE * .6 || y < TILE * .6 || x > map.w * TILE - TILE * .6 || y > map.h * TILE - TILE * .6) return false;
     const inBed = ([bx,by,w,h]) => x+radius>bx*TILE && x-radius<(bx+w)*TILE && y+radius>by*TILE && y-radius<(by+h)*TILE;
     if (flowerBeds[mapId]?.some(inBed)) return false;
+    // Facilities supplied by extensions are live (including edit-mode ignore
+    // and save-slot state). Do not cache these transient provider results.
     if (bedProviders.length && extraBeds(mapId).some(inBed)) return false;
-    return !map.solids.some(r => x + radius > r.x * TILE && x - radius < (r.x + r.w) * TILE && y + radius > r.y * TILE && y - radius < (r.y + r.h) * TILE);
+    return !collisionCandidates(map, x, y, radius).some(r => x + radius > r.x * TILE && x - radius < (r.x + r.w) * TILE && y + radius > r.y * TILE && y - radius < (r.y + r.h) * TILE);
   }
   // 화단 위처럼 설 수 없는 곳에 있으면 가장 가까운 설 수 있는 지점(없으면 null).
   function nearestStand(mapId, x, y, maxTiles = 6) {
@@ -2277,5 +2321,5 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, HEAVY_RP, FISH_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, shippingQuote, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
     opened, owned, levelXp, clearHits, cookBatch, cookMinutes, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
-    autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };
+    autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, invalidateCollision, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };
 })();

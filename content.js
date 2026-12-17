@@ -1017,7 +1017,7 @@
       if (want && doorAt < 0) garden.objects.push(ranchDoors[id]);
       if (!want && doorAt >= 0) garden.objects.splice(doorAt, 1);
     }
-    if (changed) window.GardenScene?.reset?.('garden');
+    if (changed) { F.invalidateCollision(garden); window.GardenScene?.reset?.('garden'); }
     for (const o of animalObjects) { const i = garden.objects.indexOf(o); if (i >= 0) garden.objects.splice(i, 1); }
     animalObjects = r.animals.map((a, i) => animalObject(a, i));
     garden.objects.push(...animalObjects);
