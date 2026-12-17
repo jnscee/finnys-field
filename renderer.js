@@ -102,6 +102,11 @@ class WorldRenderer {
     }
     // Map canvases are much larger than icons. Evict old entries on insert
     // only; never discard the one map currently needed for drawing.
+    cachedCanvas(cache,key){
+      const image=cache.get(key);
+      if(image){cache.delete(key);cache.set(key,image);}
+      return image;
+    }
     cacheCanvas(cache,key,image,limit,megabytes){
       cache.set(key,image);
       const budget=megabytes*1024*1024/(this.presentation?.quality==='low'?2:1);
@@ -281,27 +286,35 @@ class WorldRenderer {
       if(visual.target && Number.isFinite(visual.target.x))this.target(c,visual.target,time);
       if(this.interactionTarget&&!['plot','portal'].includes(this.interactionTarget.kind))this.interactionMarker(c,this.interactionTarget);
       // Telegraphs belong on the floor so actors remain readable inside them.
-      (visual.effects||[]).filter(e=>e.kind==='warning').forEach(e=>this.effect(c,e,time));
+      for(const e of visual.effects||[])if(e.kind==='warning'&&this.effectVisible(e))this.effect(c,e,time);
       const layers=[];
       (map.solids||[]).forEach((o,i)=>{
         if(o.kind==='pond'||o.kind==='wall')return;
+        if(!this.visibleSprite((o.x+o.w/2)*T,(o.y+o.h/2)*T,Math.max(o.w,o.h)*T+240))return;
         layers.push({y:(o.y+o.h)*T,draw:()=>this.solid(c,o,map,state)});
       });
       (map.objects||[]).forEach(o=>{
-        if(o.kind==='npc')return;
+        if(o.kind==='npc'||!this.visibleSprite(o.x*T,o.y*T,300))return;
         if(o.kind==='gather' && (state.gathered?.[map.id+':'+o.id] || state.gathered?.[o.id] || state.flags?.['gather_'+o.id]===state.day))return;
         layers.push({y:o.y*T+12,draw:()=>this.object(c,o,map,state,time)});
       });
       const npcs=visual.entities || [];
-      if(npcs.length){npcs.forEach(e=>layers.push({y:e.y,draw:()=>this.person(c,e,time,state)}));}
+      if(visual.entities){npcs.filter(e=>this.visibleSprite(e.x,e.y,300)).forEach(e=>layers.push({y:e.y,draw:()=>this.person(c,e,time,state)}));}
       else (map.objects||[]).filter(o=>o.kind==='npc').forEach(o=>layers.push({y:o.y*T,draw:()=>this.person(c,{...o,x:o.x*T,y:o.y*T,type:'npc'},time,state)}));
-      (visual.enemies||[]).filter(e=>!e.dead&&e.hp>0).forEach(e=>layers.push({y:e.y,draw:()=>this.enemy(c,e,time)}));
+      (visual.enemies||[]).filter(e=>!e.dead&&e.hp>0&&this.visibleSprite(e.x,e.y,300)).forEach(e=>layers.push({y:e.y,draw:()=>this.enemy(c,e,time)}));
       layers.push({y:state.player.y,draw:()=>this.person(c,{...state.player,id:'finnian',type:'player',running:!!visual.running,moving:visual.moving||state.player.moving,walkTime:visual.walkTime,attackT:visual.attackT||state.player.attackT},time,state)});
       layers.sort((a,b)=>a.y-b.y).forEach(x=>x.draw());
       if(map.id==='camp')this.fire(c,18*T,12.5*T,time,state.weather==='rain');
-      (visual.effects||[]).filter(e=>e.kind!=='warning').forEach(e=>this.effect(c,e,time));
+      for(const e of visual.effects||[])if(e.kind!=='warning'&&this.effectVisible(e))this.effect(c,e,time);
       c.restore();
       this.atmosphere(c,state,map,time);
+    }
+    // Conservative bounds in world pixels. Projected renderers override this
+    // so large sprites and combat circles entering the edge remain visible.
+    visibleSprite(x,y,pad=140) {return this.visible(x,y,pad);}
+    effectVisible(e) {
+      const pad=e.kind==='say'?400:Math.max(240,(e.radius||0)+32);
+      return this.visibleSprite(e.x||0,e.y||0,pad);
     }
     visible(x,y,pad=140) {return x>this.camera.x-pad&&y>this.camera.y-pad&&x<this.camera.x+this.width/this.scale+pad&&y<this.camera.y+this.height/this.scale+pad;}
     waterGlints(c,map,time) {
@@ -1286,3 +1299,4 @@ class WorldRenderer {
   }
   window.WorldRenderer = WorldRenderer;
 })();
+
