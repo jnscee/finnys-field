@@ -876,7 +876,13 @@
   }
   function showSavedStatus(message){clearTimeout(saveStatusTimer);$('saveStatus').textContent=message;$('saveStatus').classList.add('show');saveStatusTimer=setTimeout(()=>$('saveStatus').classList.remove('show'),2000);}
   function applyResult(r,options={}){if(!r)return;if(r.text&&!options.silent)toast(r.text,r.ok?'good':'error');if(r.ok){sfx(options.sound||r.sound||'click');updateHUD();checkQuestNotice();}return r.ok;}
-  function addEffect(kind,x,y,extra={}){if(effects.length>=32){const i=effects.findIndex(e=>e.kind!=='warning');if(i>=0)effects.splice(i,1);else return;}effects.push({kind,x,y,age:0,maxAge:kind==='text'?1.05:.6,...extra});}
+  // Bounded pool: no old follow/attack/radius/text properties survive reuse.
+  const effectPool=[];
+  function recycleEffect(e){for(const k of Object.keys(e))delete e[k];if(effectPool.length<32)effectPool.push(e);}
+  function addEffect(kind,x,y,extra={}){
+    if(effects.length>=32){const i=effects.findIndex(e=>e.kind!=='warning');if(i>=0)recycleEffect(effects.splice(i,1)[0]);else return;}
+    effects.push(Object.assign(effectPool.pop()||{}, {kind,x,y,age:0,maxAge:kind==='text'?1.05:.6},extra));
+  }
   function faceToward(dx,dy){if(Math.abs(dx)>Math.abs(dy))S.player.face=dx>0?'right':'left';else if(dy)S.player.face=dy>0?'down':'up';}
   function movementInput(){
     let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joystick.x,y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joystick.y;
@@ -904,7 +910,7 @@
     buddies=[];
     if(S)window.GardenContent?.applyOutfit?.(S);
     nearbyMap='';lastPaintKey='';movementTiming.last=0;
-    portalArmed=false;portalPush=0;effects=[];projectiles=[];clearInput();miniDirty=true;cooldown=0;dodgeTime=0;invincible=.8;S.player.moving=false;S.player.attackT=0;
+    portalArmed=false;portalPush=0;for(const e of effects)recycleEffect(e);effects.length=0;projectiles=[];clearInput();miniDirty=true;cooldown=0;dodgeTime=0;invincible=.8;S.player.moving=false;S.player.attackT=0;
     selectedSlot=Math.max(0,Math.min(tools.length-1,S.activeSlot||0));syncSelectedTool();
     window.GardenContent?.schedule?.(S);schedulePhase=Math.floor(S.minutes/10);
     const m=map();
@@ -2926,9 +2932,30 @@
     if(dx>half||dy < -height||dy>(portal?Math.max(22,o.h*T/2):18))return Infinity;
     return Math.hypot(dx,dy+height*.35);
   }
+  // Static nearby objects already share a map-change cache. Bucket the same
+  // entries and keep original iteration order for equal-score interactions.
+  let nearbyGrid=new Map();
+  const NEAR_CELL=128;
+  function rebuildNearbyGrid(){
+    nearbyGrid=new Map();
+    nearbyObjects.forEach((o,i)=>{
+      const key=Math.floor(o.x/NEAR_CELL)+','+Math.floor(o.y/NEAR_CELL);
+      let bucket=nearbyGrid.get(key);if(!bucket)nearbyGrid.set(key,bucket=[]);
+      bucket.push(i);
+    });
+  }
+  function nearbyCandidates(x,y){
+    const ids=[];
+    for(let cy=Math.floor((y-80)/NEAR_CELL);cy<=Math.floor((y+80)/NEAR_CELL);cy++)
+      for(let cx=Math.floor((x-80)/NEAR_CELL);cx<=Math.floor((x+80)/NEAR_CELL);cx++){
+        const bucket=nearbyGrid.get(cx+','+cy);if(bucket)for(const i of bucket)ids.push(i);
+      }
+    ids.sort((a,b)=>a-b);
+    return ids;
+  }
   function nearby(cursor=null,pressed=null){
     fixBedSpot();addSeats();
-    if(nearbyMap!==S.mapId){nearbyMap=S.mapId;nearbyObjects=map().objects.filter(o=>o.kind!=='npc'&&!o.live).map(o=>({...o,x:o.x*T,y:o.y*T}));if(S.mapId==='hall3')nearbyObjects.push(...bedroomChests(map()));nearbyPortals=map().portals.map(p=>({...p,left:p.x*T,top:p.y*T,right:(p.x+p.w)*T,bottom:(p.y+p.h)*T,x:(p.x+p.w/2)*T,y:(p.y+p.h/2)*T,kind:'portal'}));}
+    if(nearbyMap!==S.mapId){nearbyMap=S.mapId;nearbyObjects=map().objects.filter(o=>o.kind!=='npc'&&!o.live).map(o=>({...o,x:o.x*T,y:o.y*T}));if(S.mapId==='hall3')nearbyObjects.push(...bedroomChests(map()));nearbyPortals=map().portals.map(p=>({...p,left:p.x*T,top:p.y*T,right:(p.x+p.w)*T,bottom:(p.y+p.h)*T,x:(p.x+p.w/2)*T,y:(p.y+p.h/2)*T,kind:'portal'}));rebuildNearbyGrid();}
     const d=DIR[S.player.face]||DIR.down;let best=null,bestDistance=0,bestScore=Infinity;
     const consider=(o,dist)=>{
       // 안내를 누른 순간에도 거리와 실내 벽을 다시 검사한다.
@@ -2945,7 +2972,7 @@
       const obj={...o,x:o.x*T,y:o.y*T},dist=distance(S.player,obj);
       if(dist<80&&inReach(obj,dist))consider(obj,dist);
     }
-    for(const o of nearbyObjects){if(o.kind==='gather'&&S.gathered[`${S.mapId}:${o.id}`])continue;const dist=distance(S.player,o);if(dist<80&&inReach(o,dist)&&interiorInteractionPath(o))consider(o,dist);}
+    for(const i of nearbyCandidates(S.player.x,S.player.y)){const o=nearbyObjects[i];if(o.kind==='gather'&&S.gathered[`${S.mapId}:${o.id}`])continue;const dist=distance(S.player,o);if(dist<80&&inReach(o,dist)&&interiorInteractionPath(o))consider(o,dist);}
     for(const p of nearbyPortals){const dx=Math.max(p.left-S.player.x,0,S.player.x-p.right),dy=Math.max(p.top-S.player.y,0,S.player.y-p.bottom),dist=Math.hypot(dx,dy);if(dist<52)consider(p,dist+20);}
     return best?{...best,kind:best.kind||(best.type==='npc'?'npc':npcs.includes(best)?'npc':best.kind),distance:bestDistance}:null;
   }
@@ -3606,7 +3633,7 @@
   const REPEAT=/지금 뭐 하고|저녁|함께 시간|동행|물어보기|시식/;
   // 의뢰 칸의 숫자: 지금 할 수 있는 것만 센다(새로 맡을 부탁 · 보고·전달할 수 있는 일 · 새 이야기). 이미 맡아 진행 중인 일은 세지 않는다.
   const taskCount=tasks=>tasks.filter(c=>!REPEAT.test(c.text||'')&&(c.ready||c.fresh||/^부탁 듣기|^일화 ·|· 맡기$/.test(c.text||''))).length;
-  let markAt=0;const markCache={};
+  const markDue=new WeakMap();let markCursor=0;const markCache={};
   function npcMark(id){
     const G=window.GardenContent,H=window.Household,inv=k=>S.inventory[k]||0,enough=w=>Object.entries(w||{}).every(([k,n])=>inv(k)>=n);
     if(!S.quests?.prepare)return '';
@@ -3630,12 +3657,19 @@
     return '';
   }
   function updateMarks(time){
-    if(time-markAt<700)return;markAt=time;
-    for(const n of npcs){if(!n?.id)continue;try{n.mark=npcMark(n.id);}catch(e){n.mark='';}}
+    // Quest checks are expensive. Round-robin at most two per update;
+    // movement, schedules and actual interaction eligibility still run normally.
+    let checked=0,visited=0;
+    while(visited<npcs.length&&checked<2){
+      const n=npcs[markCursor++%npcs.length];visited++;
+      if(!n?.id||time<(markDue.get(n)||0))continue;
+      markDue.set(n,time+700);checked++;
+      try{n.mark=npcMark(n.id);}catch(e){n.mark='';}
+    }
   }
   function updateNPCs(dt,time){
     updateMarks(time||performance.now());
-    for(const n of [...npcs,...buddies])if(n.flinch>0)n.flinch=Math.max(0,n.flinch-dt);
+    for(const group of [npcs,buddies])for(const n of group)if(n.flinch>0)n.flinch=Math.max(0,n.flinch-dt);
     const reschedule = schedulePhase !== Math.floor(S.minutes/10);   // 10분마다 일과표를 본다(바뀐 사람만 움직인다)
     schedulePhase = Math.floor(S.minutes/10);
     const changed = reschedule && window.GardenContent?.schedule?.(S);
@@ -3686,7 +3720,8 @@
         if(d<=(tr.outdoors ? .05 : 4)){tr.i++;tr.stuck=0;if(tr.i>=tr.path.length){n.x=goal.x;n.y=goal.y;n.travel=null;n.destination=null;n.restTime=8;if(n.faceTo)n.face=n.faceTo;if(n.leaving||n.transit){n.gone=true;if(n.transit&&!n.leaving)transitGone.add(n.id);}}}
         else{
           // 앞을 막은 사람이 있으면 잠깐 기다린다(최대 1.5초). 그래도 비키지 않으면 그대로 지나간다.
-          const ahead=[...npcs,S.player].some(o=>o!==n&&!o.gone&&Math.hypot(o.x-n.x,o.y-n.y)<26&&((o.x-n.x)*dx+(o.y-n.y)*dy)/d>8);
+          const blocks=o=>o!==n&&!o.gone&&Math.hypot(o.x-n.x,o.y-n.y)<26&&((o.x-n.x)*dx+(o.y-n.y)*dy)/d>8;
+          const ahead=blocks(S.player)||npcs.some(blocks);
           if(ahead&&(tr.wait=(tr.wait||0)+dt)<1.5){n.moving=false;n.walkTime=0;continue;}
           if(!ahead)tr.wait=0;
           const st=Math.min(d,(PACE[n.id]||72)*dt);
@@ -3914,7 +3949,7 @@
       }
       const isPaused=paused();
       if(isPaused||cutscene)stopFootsteps();
-      if(!isPaused){for(let i=effects.length-1;i>=0;i--){const ef=effects[i];if(ef.follow&&!ef.follow.gone){ef.x=ef.follow.x;ef.y=ef.follow.y-(ef.lift||0);}effects[i].age+=dt;if(effects[i].age>=effects[i].maxAge)effects.splice(i,1);}shake=Math.max(0,shake-dt*30);}
+      if(!isPaused){for(let i=effects.length-1;i>=0;i--){const ef=effects[i];if(ef.follow&&!ef.follow.gone){ef.x=ef.follow.x;ef.y=ef.follow.y-(ef.lift||0);}effects[i].age+=dt;if(ef.age>=ef.maxAge){effects.splice(i,1);recycleEffect(ef);}}shake=Math.max(0,shake-dt*30);}
       const marks=started&&targetMarkers&&!modalType&&!dialogue&&!cutscene,aim=marks?field?.aim():null;
       let target=marks?(field?.pointing?aim:activePlot()):null;
       if(marks&&!target&&!field?.pointing&&tool==='hoe'&&F.MAPS[S.mapId]?.farm){

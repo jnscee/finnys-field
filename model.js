@@ -2183,8 +2183,33 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   // Lamp bases can fall between two adjacent tile centres. Sample a finer
   // grid outdoors, including the first and last steps off the grid. The
   // 16px stride is narrower than a walker's 20px collision diameter.
+  // A path search is synchronous. Snapshot its blockers once, then query
+  // only local cells; regular live movement keeps the authoritative canStand.
+  function pathStandQuery(mapId){
+    const map=MAPS[mapId],cell=TILE*3,grid=new Map();
+    const insert=(x,y,w,h)=>{
+      const r={l:x*TILE,t:y*TILE,r:(x+w)*TILE,b:(y+h)*TILE};
+      for(let cy=Math.floor(r.t/cell);cy<=Math.floor(r.b/cell);cy++)
+        for(let cx=Math.floor(r.l/cell);cx<=Math.floor(r.r/cell);cx++){
+          let row=grid.get(cy);if(!row)grid.set(cy,row=new Map());
+          let bucket=row.get(cx);if(!bucket)row.set(cx,bucket=[]);bucket.push(r);
+        }
+    };
+    for(const r of map.solids)insert(r.x,r.y,r.w,r.h);
+    for(const r of flowerBeds[mapId]||[])insert(...r);
+    for(const r of extraBeds(mapId))insert(...r);
+    return (x,y,radius=10)=>{
+      if(!Number.isFinite(x)||!Number.isFinite(y)||x<TILE*.6||y<TILE*.6||x>map.w*TILE-TILE*.6||y>map.h*TILE-TILE*.6)return false;
+      for(let cy=Math.floor((y-radius)/cell);cy<=Math.floor((y+radius)/cell);cy++)
+        for(let cx=Math.floor((x-radius)/cell);cx<=Math.floor((x+radius)/cell);cx++){
+          const bucket=grid.get(cy)?.get(cx);
+          if(bucket)for(const b of bucket)if(x+radius>b.l&&x-radius<b.r&&y+radius>b.t&&y-radius<b.b)return false;
+        }
+      return true;
+    };
+  }
   function outdoorPath(mapId,from,to,opts){
-    const m=MAPS[mapId],step=TILE/3,W=m.w*3,H=m.h*3;
+    const m=MAPS[mapId],step=TILE/3,W=m.w*3,H=m.h*3,stand=pathStandQuery(mapId);
     const point=k=>({x:k%W*step,y:Math.floor(k/W)*step});
     // 사람(NPC)은 집 벽과 화분 사이 좁은 띠를 지나다니지 않는다(창문에서 나오는 것처럼 보인다). 출발·도착 근처는 예외.
     const avoid=opts?.avoid&&m.npcAvoid||null,nearEnds=(x,y)=>Math.hypot(x-from.x,y-from.y)<TILE*1.6||Math.hypot(x-to.x,y-to.y)<TILE*1.6;
@@ -2192,7 +2217,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     const banned=(x,y)=>(!!block&&!nearEnds(x,y)&&block(x,y))||(!!avoid&&!nearEnds(x,y)&&avoid.some(r=>x>=r.x*TILE&&x<=(r.x+r.w)*TILE&&y>=r.y*TILE&&y<=(r.y+r.h)*TILE));
     const clear=(a,b)=>{
       const dx=b.x-a.x,dy=b.y-a.y,n=Math.ceil(Math.hypot(dx,dy)/4);
-      for(let i=1;i<=n;i++){const x=a.x+i*dx/n,y=a.y+i*dy/n;if(!canStand(mapId,x,y,10)||banned(x,y))return false;}
+      for(let i=1;i<=n;i++){const x=a.x+i*dx/n,y=a.y+i*dy/n;if(!stand(x,y,10)||banned(x,y))return false;}
       return true;
     };
     const end={x:to.x,y:to.y};
@@ -2218,7 +2243,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
         for(const next of [k+1,k-1,k+W,k-W]){
           if(prev[next]===-3)continue;
           const q=point(next);
-          if(prev[next]===-2&&(!canStand(mapId,q.x,q.y,10)||banned(q.x,q.y))){prev[next]=-3;continue;}
+          if(prev[next]===-2&&(!stand(q.x,q.y,10)||banned(q.x,q.y))){prev[next]=-3;continue;}
           const nd=gd+1+cost(q.x,q.y);
           if(nd>=g[next])continue;
           g[next]=nd;prev[next]=k;push(nd+hx(next),next);
@@ -2233,7 +2258,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
         if(prev[next]!==-2)continue;
         const q=point(next);
         // The map rim is wider than a step, so no row can wrap around.
-        if(!canStand(mapId,q.x,q.y,10)||banned(q.x,q.y)){prev[next]=-3;continue;}
+        if(!stand(q.x,q.y,10)||banned(q.x,q.y)){prev[next]=-3;continue;}
         prev[next]=k;queue.push(next);
       }
     }
