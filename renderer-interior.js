@@ -456,7 +456,7 @@
       const phase = lightPhase(this.lastState);
       const glow = this.presentation.lighting && this.presentation.quality !== 'low';
       const key = map.id + ':' + phase + ':' + glow;
-      if (this.iGroundCache.has(key)) return this.iGroundCache.get(key);
+      if (this.iGroundCache.has(key)) return this.cachedCanvas(this.iGroundCache,key);
       const out = makeCanvas(map.w*T/2,map.h*T/2), c=out.getContext('2d');
       c.scale(.5, .5); c.imageSmoothingEnabled = false;
       fill(c, 0, 0, map.w * T, map.h * T, '#414c49');
@@ -1050,8 +1050,8 @@
         const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.interactionMarker(c, t), true);
       }
       const layers = [];
-      const npcs = visual.entities?.length ? visual.entities : (map.objects || []).filter(o => o.kind === 'npc').map(o => ({ ...o, x: o.x * T, y: o.y * T, type: 'npc' }));
-      for (const npc of npcs) if(this.visible(npc.x,npc.y))layers.push({ y: npc.y, draw: () => this.billboard(c, npc.x, npc.y, () => super.person(c, npc, time, state)) });
+      const npcs = visual.entities ?? (map.objects || []).filter(o => o.kind === 'npc').map(o => ({ ...o, x: o.x * T, y: o.y * T, type: 'npc' }));
+      for (const npc of npcs) if(this.visibleSprite(npc.x,npc.y,220))layers.push({ y: npc.y, draw: () => this.billboard(c, npc.x, npc.y, () => super.person(c, npc, time, state)) });
       const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, running: !!visual.running, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
       for (const l of window.GardenContent?.worldLayers?.(state, map) || []) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.anchorY??l.y, () => l.draw(c,this)) });
@@ -1072,7 +1072,7 @@
       if (this.interactionTarget && !['npc', 'portal', 'plot'].includes(this.interactionTarget.kind)) {
         const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.label(c, t.x, t.y - 58, 'X · ' + (t.label || ''), '#fff0c4'));
       }
-      for (const e of visual.effects || []) this.billboard(c, e.x || 0, e.y || 0, () => super.effect(c, e, time), e.kind === 'warning');
+      for (const e of visual.effects || []) if(this.effectVisible(e))this.billboard(c, e.x || 0, e.y || 0, () => super.effect(c, e, time), e.kind === 'warning');
       c.restore(); this.drawLabels(c, state);
       if(measuring){
         const t=this.frameTimings||(this.frameTimings={});
@@ -1113,3 +1113,4 @@
   }
   window.WorldRenderer = ManorRenderer;
 })();
+
