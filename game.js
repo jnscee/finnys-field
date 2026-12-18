@@ -2778,7 +2778,7 @@
     </div>`;
   }
   function questMaterials(costs,goldCost){
-    const materials=Object.entries(costs).map(([id,n])=>questMeter(F.ITEMS[id]?.name||id,S.inventory[id],n,id));
+    const materials=Object.entries(costs).map(([id,n])=>questMeter(F.ITEMS[id]?.name||id,F.owned(S,id),n,id));
     if(goldCost)materials.push(questMeter('수리비',Math.floor(S.gold),goldCost,'',true));
     return materials.join('');
   }
@@ -2814,7 +2814,7 @@
       if(!guestOnly(id))continue;
       const st=G.ensure(S).guests?.[id],rq=st?.asked&&g.requests?.[st.req||0];
       if(!rq)continue;
-      const ready=Object.entries(rq.want).every(([k,n])=>(S.inventory[k]||0)>=n);
+      const ready=Object.entries(rq.want).every(([k,n])=>F.owned(S,k)>=n);
       rows.push(questEntry(g.name,rq.title,questMaterials(rq.want),ready));
     }
     for(const m of G?.missionRows?.(S)||[]){
@@ -3636,7 +3636,7 @@
   const taskCount=tasks=>tasks.filter(c=>!REPEAT.test(c.text||'')&&(c.ready||c.fresh||/^부탁 듣기|^일화 ·|· 맡기$/.test(c.text||''))).length;
   const markDue=new WeakMap();let markCursor=0;const markCache={};
   function npcMark(id){
-    const G=window.GardenContent,H=window.Household,inv=k=>S.inventory[k]||0,enough=w=>Object.entries(w||{}).every(([k,n])=>inv(k)>=n);
+    const G=window.GardenContent,H=window.Household,enough=w=>Object.entries(w||{}).every(([k,n])=>F.owned(S,k)>=n);
     if(!S.quests?.prepare)return '';
     if(window.GardenTutorial?.npcLessonDue?.(S,id))return '!';
     {const pe=pendingEvent(id);if(pe&&(pe.kind==='scene'||pe.kind==='story'||pe.kind==='tale'))return '…';}
@@ -4202,7 +4202,7 @@
     if(d.house&&modalType==='npc'){
       const id=modalTab,r=window.Household.act(S,id,d.house,true),took=r.ok&&(d.house==='accept'||d.house==='change');
       applyResult(r,{sound:took?'talk':r.sound||'talk',silent:took});
-      const after=()=>{if(took)focusWorld();else openNPC(id);if(took){const f=window.Household.favor(S,id);systemNotice('의뢰를 받았습니다',`${F.NPC_NAMES[id]} · ${f.title}`,`${f.label} 0/${f.n} · 오른쪽 패널에서 진행을 볼 수 있습니다`);}};
+      const after=()=>{if(took)focusWorld();else openNPC(id);if(took){const f=window.Household.favor(S,id);systemNotice('의뢰를 받았습니다',`${F.NPC_NAMES[id]} · ${f.title}`,`${f.label} ${f.qty}/${f.n} · 오른쪽 패널에서 진행을 볼 수 있습니다`);}};
       if(r.ok){miniDirty=true;if(r.dialogue){closeModal();showDialogue(id,r.dialogue,after);}else after();}
       return;
     }

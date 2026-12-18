@@ -787,8 +787,11 @@
       const direct = !st.asked, ready = has(s, rq.want);
       choices.push({ text: `부탁 · ${rq.title} ${direct ? '· 바로 전달' : '(' + costText(rq.want) + ')'}`, ready, pending: !ready, start: () => {
         if (g.requests[st.req] !== rq) return fail('부탁 내용이 바뀌었습니다. 다시 확인해 주세요.');
-        if (!has(s, rq.want)) return ok(`필요: ${Object.entries(rq.want).map(([k, n]) => `${I[k].name} ${Math.min(n, num(s.inventory[k]))}/${n}`).join(' · ')}`, { lines: [G.SHORT?.[id] || '이걸로는 부족한데요?'], short: true });
-        spend(s, rq.want); st.req++; st.asked = false;
+        if (!has(s, rq.want)) return ok(`필요: ${Object.entries(rq.want).map(([k, n]) => `${I[k].name} ${Math.min(n, F.owned(s,k))}/${n}`).join(' · ')}`, { lines: [G.SHORT?.[id] || '이걸로는 부족한데요?'], short: true });
+        const variety = window.GardenVariety, deliver = () => spend(s, rq.want);
+        if (variety?.use) variety.use(s, deliver, { high: () => !variety.V(s).opt.useLow }, ['bag']);
+        else deliver();
+        st.req++; st.asked = false;
         const delta = addAffinity(st, F.AFFINITY.favor), got = grant(s, rq.reward);
         remember(s, `${g.name}의 부탁 · ${rq.title}`, `${costText(rq.want)}${josa(costText(rq.want), '을', '를')} 가져다주었다.`); F.save(s);
         const lines = direct ? [rq.ask, '피니안|마침 딱 가지고 있어요!', rq.done] : [rq.done];
