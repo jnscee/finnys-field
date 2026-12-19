@@ -370,7 +370,7 @@
       return ok(`${h === 'coop' ? '달걀과 산물을' : '산물을'} 주웠습니다 · ${F.inventoryText(items)}`, back());
     }
     if (a0 === 'build') {
-      const B = { incubator: ['부화기', 300, { timber: 25, iron: 5 }, 'coop'], waterer: ['자동 급수기', 900, { iron: 10, stone: 20 }, 'coop'], collector: ['자동 수집기', 2400, { iron: 20, timber: 30 }, 'barn'] }[x];
+      const B = RANCH_BUILD[x];
       if (!B) return fail('알 수 없는 시설입니다.'); if (r[x]) return fail('이미 있습니다.'); if (!r[B[3]]) return fail(`${BUILDINGS[B[3]].name}부터 지어 주세요.`);
       if (s.gold < B[1] || !Object.entries(B[2]).every(([k, n]) => num(s.inventory[k]) >= n)) return fail(`${coin(B[1])}과 ${Object.entries(B[2]).map(([k, n]) => `${I[k].name} ${n}개`).join(' · ')}가 필요합니다.`);
       s.gold -= B[1]; for (const [k, n] of Object.entries(B[2])) F.removeItem(s, k, n);
@@ -501,12 +501,21 @@
   }
 
   // ---------- 화면 ----------
-  const bar = (v, col, t) => `<span class="rk-bar" title="${t} ${v}"><i style="width:${v}%;background:${col}"></i><em>${t}</em></span>`;
+  // 목장 설비 값(2026-12-19: 돈이 쉽게 모여 크게 올림. 전: 부화기 300 · 급수기 900 · 수집기 2,400)
+  const RANCH_BUILD = { incubator: ['부화기', 1800, { timber: 40, iron: 10 }, 'coop'], waterer: ['자동 급수기', 6000, { iron: 30, stone: 60 }, 'coop'], collector: ['자동 수집기', 15000, { iron: 50, timber: 80, dark_iron: 5 }, 'barn'] };
+  const buildTag = x => { const B = RANCH_BUILD[x]; return `${B[0]} · ${window.priceTag(B[1])} · ${Object.entries(B[2]).map(([k, n]) => `${I[k].name} ${n}`).join(' · ')}`; };
+  // 막대: 왼쪽에 이름, 오른쪽에 수치. 35 아래로 떨어지면 붉게 바뀐다.
+  const bar = (v, col, t) => { v = Math.max(0, Math.min(100, Math.round(num(v)))); return `<span class="rk-bar${v < 35 ? ' low' : ''}" title="${t} ${v}"><i style="width:${v}%;background:${v < 35 ? '#d9614f' : col}"></i><em>${t}</em><b>${v}</b></span>`; };
+  // 오늘 돌봄 표시: 한 일은 초록 ✓, 남은 일은 붉은 테두리.
+  const todo = (done, t) => `<b class="rk-todo ${done ? 'done' : 'need'}">${done ? '✓' : '!'} ${t}</b>`;
+  const pips = (n, cap) => `<span class="rk-pips" aria-label="${n}/${cap}마리">${Array.from({ length: cap }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const hearts = v => `<span class="animal-hearts">${'♥'.repeat(Math.floor(v / 20))}<i>${'♥'.repeat(5 - Math.floor(v / 20))}</i></span>`;
   function animalCard(s, r, a, icon) {
     const sg = stage(s, a), pl = plan(s, a, r), out = pl && s.minutes >= pl[0] && s.minutes <= pl[1];
     const chips = [a.sick ? '<b class="rk-chip bad">아픔</b>' : '', a.preg ? `<b class="rk-chip">출산 D-${Math.max(0, a.preg.due - s.day)}</b>` : '', a.ready ? '<b class="rk-chip ok">거둘 것 있음</b>' : '', !a.name ? '<b class="rk-chip warn">이름 짓기</b>' : '', a.champ ? '<b class="rk-chip gold">🏆 우승</b>' : '', `<b class="rk-chip ${out ? 'ok' : ''}">${out ? '방목 중' : '축사 안'}</b>`].join('');
-    return `<article class="rk-card"><div class="rk-top"><span class="rk-ico">${icon(A[a.kind].product)}</span><div><b>${esc(label(s, a))}</b><small>${breedOf(a)[0]} · ${COATS[a.coat][0]} 털 · ${PERS[a.pers][0]} · ${STAGE_NAME[a.kind][sg]} ${age(s, a)}일째</small></div>${hearts(a.love)}</div>
+    const care = `<div class="rk-care">${todo(a.fedDay === s.day, '먹이')}${todo(watered(s, r, home(a)), '물')}${todo(a.pettedDay === s.day, '쓰다듬기')}</div>`;
+    return `<article class="rk-card${a.sick ? ' sick' : ''}"><div class="rk-top"><span class="rk-ico">${icon(A[a.kind].product)}</span><div><b>${esc(label(s, a))}</b><small>${breedOf(a)[0]} · ${COATS[a.coat][0]} 털 · ${PERS[a.pers][0]} · ${STAGE_NAME[a.kind][sg]} ${age(s, a)}일째</small></div>${hearts(a.love)}</div>
+      ${care}
       <div class="rk-bars">${bar(a.full, '#c99a5e', '포만')}${bar(a.hap, '#e2b04a', '행복')}${bar(a.hp, '#6fae5a', '건강')}</div>
       <div class="rk-chips">${chips}</div><button class="small-btn" data-content="rch:open:${a.id}">돌보기</button></article>`;
   }
@@ -516,9 +525,12 @@
     const buy = Object.entries(A).filter(([, b]) => b.home === h).map(([kind, b]) => Object.entries(BREEDS[kind] || {}).map(([br, d]) => {
       const lock = d[4] && !r.unlock[`${kind}:${br}`];
       return `<button class="small-btn" data-content="rch:buy:${kind}:${br}" ${lock || room(s, h) <= 0 || s.gold < Math.round(b.price * d[2]) ? 'disabled' : ''} title="${lock ? '번식이나 특수 의뢰로 해금' : ''}">${lock ? '🔒 ' : ''}${d[0]} · ${window.priceTag(b.price * d[2])}</button>`; }).join('')).join('');
-    const inc = h === 'coop' ? (r.hasIncubator ? (r.incubator ? `<p>부화기: ${I[r.incubator.egg]?.name || '알'} · ${Math.max(0, r.incubator.due - s.day)}일 뒤 부화</p>` : `<p>부화기: 비어 있음 ${Object.keys(HATCH).map(e => `<button class="small-btn" data-content="rch:incubate:${e}" ${num(s.inventory[e]) ? '' : 'disabled'}>${I[e].name} 넣기 (${num(s.inventory[e])})</button>`).join('')}</p>`) : `<button class="small-btn" data-content="rch:build:incubator">부화기 설치 · ${window.priceTag(300)} · 목재 25 · 철 5</button>`) : '';
-    return `<div class="rk-house"><div class="rk-row"><b>${BUILDINGS[h].name}</b><small>${list.length}/${CAP[h]}마리${pendingBirths(s, h) ? ` · 곧 태어날 새끼 ${pendingBirths(s, h)}` : ''}</small>
+    const inc = h === 'coop' ? (r.hasIncubator ? (r.incubator ? `<p>부화기: ${I[r.incubator.egg]?.name || '알'} · ${Math.max(0, r.incubator.due - s.day)}일 뒤 부화</p>` : `<p>부화기: 비어 있음 ${Object.keys(HATCH).map(e => `<button class="small-btn" data-content="rch:incubate:${e}" ${num(s.inventory[e]) ? '' : 'disabled'}>${I[e].name} 넣기 (${num(s.inventory[e])})</button>`).join('')}</p>`) : `<button class="small-btn" data-content="rch:build:incubator">${buildTag('incubator').replace('부화기', '부화기 설치')}</button>`) : '';
+    const fedN = list.filter(a => a.fedDay === s.day).length, wet = watered(s, r, h);
+    const tile = (t, v, cls = '') => `<div class="rk-tile ${cls}"><small>${t}</small><b>${v}</b></div>`;
+    return `<div class="rk-house"><div class="rk-row"><b>${BUILDINGS[h].name}</b><small>${list.length}/${CAP[h]}마리${pendingBirths(s, h) ? ` · 곧 태어날 새끼 ${pendingBirths(s, h)}` : ''}</small>${pips(list.length, CAP[h])}
       <button class="small-btn" data-content="rch:door:${h}">${r.doors[h] ? '문 닫기' : '문 열기'}</button></div>
+      <div class="rk-tiles">${tile('먹이', list.length ? `${fedN} / ${list.length}` : '—', list.length && fedN < list.length ? 'need' : 'done')}${tile('물통', wet ? (r.waterer ? '자동' : '가득') : '비었음', wet ? 'done' : 'need')}${tile('거둘 것', loot ? loot + '개' : '없음', loot ? 'ready' : '')}${tile('문', r.doors[h] ? '열림 · 방목' : '닫힘', '')}</div>
       <p class="rk-note">문이 열려 있으면 낮에 울타리 안 목초지로 나와 풀을 뜯습니다(3시간 넘게 방목하면 먹이를 먹은 것으로 칩니다). 비·폭풍이 오면 들어가고 저녁에는 스스로 돌아옵니다.</p>
       <div class="rk-bars">${bar(r.clean[h], '#8fb0c8', '청결')}</div>
       <div class="rk-acts"><button class="small-btn" data-content="rch:clean:${h}" ${r.clean[h] >= 100 ? 'disabled' : ''}>축사 청소 (기력 ${F.ACTION_RP})</button>
@@ -537,8 +549,8 @@
       body = (only ? [only] : ['coop', 'barn']).map(h => housePanel(s, r, h, icon)).join('') +
         `<div class="rk-house"><b>자동화</b><p class="rk-note">반복 일을 줄여 줍니다.</p><div class="rk-acts">
           ${r.feeder ? '<span class="rk-chip ok">자동 먹이통 있음</span>' : '<span class="rk-chip">자동 먹이통 · 일지 목장 탭에서 설치</span>'}
-          ${r.waterer ? '<span class="rk-chip ok">자동 급수기 있음</span>' : `<button class="small-btn" data-content="rch:build:waterer">자동 급수기 · ${window.priceTag(900)} · 철 10 · 돌 20</button>`}
-          ${r.collector ? '<span class="rk-chip ok">자동 수집기 있음</span>' : `<button class="small-btn" data-content="rch:build:collector">자동 수집기 · ${window.priceTag(2400)} · 철 20 · 목재 30</button>`}</div></div>`;
+          ${r.waterer ? '<span class="rk-chip ok">자동 급수기 있음</span>' : `<button class="small-btn" data-content="rch:build:waterer">${buildTag('waterer')}</button>`}
+          ${r.collector ? '<span class="rk-chip ok">자동 수집기 있음</span>' : `<button class="small-btn" data-content="rch:build:collector">${buildTag('collector')}</button>`}</div></div>`;
     } else if (tab === 'family') {
       const preg = r.animals.filter(a => a.preg);
       body = `<p class="rk-note">큰 동물(소·양·염소·돼지·말·토끼)은 애정 60 이상인 어른 둘을 짝지어 줍니다(돌보기 창). 닭·오리는 수정란을 부화기에 넣습니다. 새끼는 부모의 품종·털색·생산 능력 일부를 물려받고, 드물게 희귀한 털색이 나옵니다.</p>

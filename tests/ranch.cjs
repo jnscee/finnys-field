@@ -74,7 +74,7 @@ const q = RP.quality(S, hen, r); assert(q.q >= 1);
 // 굶기면 포만·애정이 준다
 const sad = r.animals.find(a => a.kind === 'cow'); sad.fedDay = 0; sad.recall = S.day; const f0 = sad.full; F.sleep(S); assert(sad.full < f0);
 // 자동 급수기·자동 수집기
-S.inventory = { iron: 40, stone: 40, timber: 40 }; assert(rch('build', 'waterer').ok); assert(rch('build', 'collector').ok);
+S.gold = 99999; S.inventory = { iron: 100, stone: 80, timber: 100, dark_iron: 5 }; assert(rch('build', 'waterer').ok); assert(rch('build', 'collector').ok);
 for (const a of r.animals) { a.fedDay = S.day; a.fedN = 0; } F.sleep(S); assert.equal(r.loot.coop.length, 0, '자동 수집기가 거둔다'); assert(r.water.coop === S.day);
 
 // --- 번식(3-3)·성장(3-2) ---
