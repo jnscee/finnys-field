@@ -636,13 +636,22 @@
   function catAct(s, a, b) {
     const c = ensure(s), cat = c.cat;
     if (a === 'name') {
-      if (cat.adopted || cat.fed < 3 || !CAT_NAMES.includes(b)) return fail('지금은 이름을 지을 수 없습니다.');
-      cat.adopted = s.day; cat.name = b; syncCat(s); say(s, `고양이 ‘${b}’`, `정원에 눌러앉은 검은 고양이에게 ${b}${josa(b, '이라는', '라는')} 이름을 지어 주었다.`); F.save(s);
-      return ok(`검은 고양이의 이름은 이제 ‘${b}’입니다. 정원에서 함께 지냅니다.`, { close: true });
+      // 이름은 직접 적는다(추천 이름을 눌러도 된다). 이미 지은 이름도 다시 고칠 수 있다.
+      const name = String(b || '').replace(/[:<>"'`\\]/g, '').trim().slice(0, 10);
+      if (cat.fed < 3 && !cat.adopted) return fail('지금은 이름을 지을 수 없습니다.');
+      if (!name) return fail('이름을 적어 주세요.');
+      if (cat.adopted) {
+        if (name === cat.name) return fail('지금 이름과 같습니다.');
+        const old = cat.name; cat.name = name; syncCat(s); F.save(s);
+        return ok(`‘${old}’의 이름을 ‘${name}’${josa(name, '으로', '로')} 고쳤습니다.`, { close: true });
+      }
+      cat.adopted = s.day; cat.name = name; syncCat(s); say(s, `고양이 ‘${name}’`, `정원에 눌러앉은 검은 고양이에게 ${name}${josa(name, '이라는', '라는')} 이름을 지어 주었다.`); F.save(s);
+      return ok(`검은 고양이의 이름은 이제 ‘${name}’입니다. 정원에서 함께 지냅니다.`, { close: true });
     }
+    if (a === 'rename') return cat.adopted ? ok('', { panel: 'cat' }) : fail('아직 이름이 없습니다.');
     if (a !== 'touch') return fail('알 수 없는 동작입니다.');
     if (cat.adopted) {
-      if (cat.petDay === s.day) return fail(`오늘은 이미 ‘${cat.name}’${josa(cat.name, '을', '를')} 쓰다듬었습니다.`);
+      if (cat.petDay === s.day) return ok('', { panel: 'cat' });   // 오늘 쓰다듬었으면 이름을 고칠 수 있는 창을 연다
       cat.petDay = s.day; catHearts.push(performance.now()); F.save(s);
       return ok(`‘${cat.name}’${josa(cat.name, '이', '가')} 가르랑거립니다.`);
     }
@@ -654,7 +663,11 @@
     if (cat.fed >= 3) return ok(`${I[fish].name}${josa(I[fish].name, '을', '를')} 주었습니다. 고양이가 다리에 몸을 비빕니다!`, { panel: 'cat' });
     return ok(`${I[fish].name}${josa(I[fish].name, '을', '를')} 주었습니다. 고양이가 조금 가까이 왔습니다. (${cat.fed}/3)`);
   }
-  const catPanel = () => `<div class="notice">검은 고양이가 정원을 떠나지 않습니다. 이름을 지어 주세요.</div><div class="big-actions">${CAT_NAMES.map(n => `<button class="primary" data-content="cat:name:${n}">${n}</button>`).join('')}</div>`;
+  const catPanel = s => { const cat = ensure(s).cat, named = !!cat.adopted;
+    return `<div class="notice">${named ? `‘${cat.name}’${josa(cat.name, '은', '는')} 오늘 이미 쓰다듬었습니다. 이름을 고치려면 새 이름을 적어 주세요.` : '검은 고양이가 정원을 떠나지 않습니다. 이름을 지어 주세요.'}</div>
+      <div class="rk-name cat-name"><input data-cat-name maxlength="10" placeholder="${named ? '새 이름' : '이름을 적어 주세요'}" value="${named ? cat.name : ''}"><button class="primary" data-cat-go>${named ? '이름 고치기' : '이 이름으로 짓기'}</button></div>
+      <p class="cat-hint">추천 이름을 누르면 칸에 적힙니다. 옆의 단추를 눌러야 정해집니다.</p>
+      <div class="big-actions">${CAT_NAMES.map(n => `<button data-cat-pick="${n}">${n}</button>`).join('')}</div>`; };
   function drawCat(c, x, y, p) {
     const im = H.img('cat.webp');
     if (im) {
@@ -765,7 +778,15 @@
   // 정원의 가공 기계(farm-machines.js)가 같은 가공 목록과 재료 계산을 쓴다.
   G.cellar = { PROCESS, canPay, pay, costLabel, fishCount };
   G.panel = (s, id, icon) => { ensure(s); const p = PANELS[id]; return p ? { title: id === 'festgame' && game ? GAMES[game.fest][1] : p[0], html: p[1](s, icon) } : null; };
-  G.panelMounted = (box, s, id, refresh) => { refreshPanel = refresh; if (id === 'festgame' && game && !game.result) mountGame(box, s); };
+  G.panelMounted = (box, s, id, refresh) => { refreshPanel = refresh; if (id === 'festgame' && game && !game.result) mountGame(box, s);
+    if (id === 'cat') {
+      const input = box.querySelector('[data-cat-name]'); if (!input) return;
+      const go = () => { const r = catAct(s, 'name', input.value); window.GardenScene?.toast?.(r.text, r.ok ? 'good' : 'error'); if (r.ok) window.GardenUI?.close?.(); };
+      input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
+      box.querySelector('[data-cat-go]')?.addEventListener('click', go);
+      box.querySelectorAll('[data-cat-pick]').forEach(b => b.addEventListener('click', () => { input.value = b.dataset.catPick; input.focus(); }));
+    }
+  };
   G.panelKey = e => {
     if (!mini) return false;
     if (mini.hit && ['Space', 'Enter', 'KeyX', 'KeyC'].includes(e.code)) { e.preventDefault(); if (!e.repeat) mini.hit(); return true; }

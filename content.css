@@ -1115,3 +1115,4 @@ body.farm-editing #acDock{visibility:hidden}
 .gear-worn li div{flex:1;min-width:0;display:grid}.gear-worn li b{font-size:15px;color:#2f2418}.gear-worn li small{font-size:13px;color:#5f5240}
 .gear-worn li button{flex:none;min-height:0;padding:5px 12px;font-size:14px}
 #modal .gear-worn li button,#modal .gear-worn li button.primary{flex:none;width:auto;min-width:64px;min-height:0;padding:5px 12px;font-size:14px}
+#modal .cat-name{display:flex;gap:8px;margin:12px 0 6px}#modal .cat-name input{flex:1;min-width:0;font-size:18px;padding:8px 12px;border-radius:10px;border:2px solid #c9b78f;background:#fffdf6;color:#2f2418}#modal .cat-hint{margin:0 0 10px;font-size:14px;color:#6a5b45}

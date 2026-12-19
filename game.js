@@ -4053,7 +4053,7 @@
     if(modalType==='settings')openSettings();
   }
   function routeOpen(kind){if(transition)return;if(kind==='shipping'){openShipping();return;}if(kind==='bag')openBag();else if(kind==='seeds')openSeeds();else if(kind==='estate')openEstate();else if(kind==='journal')openJournal();else if(kind==='map')openMap();else if(kind==='settings')openSettings();else if(kind==='view')openViewSettings();else if(kind==='help')openHelp();else if(kind==='shop')openShop();else if(kind==='cook')openCook(false);else if(kind==='workbench')openWorkbench();else if(kind==='saves')openSaveMenu('save');else if(kind==='loads')openSaveMenu('load');else if(String(kind).startsWith('panel:'))openPanel(kind.slice(6));else if(String(kind).startsWith('journal:'))openJournal(kind.slice(8));else if(String(kind).startsWith('gift:'))openGiftPicker(kind.slice(5));else if(String(kind).startsWith('npc:')){const n=kind.slice(4);if(guestOnly(n))openGuest(n);else openNPC(n);}}
-  window.GardenUI={open:k=>routeOpen(k),icon:id=>itemIcon(id),say:(npc,lines,done,choices,extra)=>showDialogue(npc,lines,done||undefined,choices||[],extra||{})};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
+  window.GardenUI={open:k=>routeOpen(k),close:()=>closeModal(),icon:id=>itemIcon(id),say:(npc,lines,done,choices,extra)=>showDialogue(npc,lines,done||undefined,choices||[],extra||{})};/* 동물의숲풍 수첩(ui-ac.js)이 창을 연다 */
   $('newGameBtn').onclick=()=>openSaveMenu('new');
   // The first visit uses the available screen space. An explicit choice wins.
   const questKey='phantomhive-garden-quest-details';
