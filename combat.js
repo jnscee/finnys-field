@@ -30,7 +30,7 @@
   };
 
   /* ================= 1. 옛 수도원 폐허 ================= */
-  const MAX = 20, W = 34, H = 24;
+  const MAX = 20;
   const BOSSES = {
     5: { name: '밀수단 두목 외눈 잭', hp: 900, attack: 24, speed: 60, pattern: 'charge', loot: { dark_iron: 3, old_coin: 3, shade_silk: 4 },
       lines: ['외눈 잭|팬텀하이브의 정원사? 꼬맹이 하나 보내다니, 백작도 사람이 없나 보군.', '피니안|도련님 숲에서 나가 주세요. 안 그러면 던질 거예요.', '외눈 잭|……뭘?', '피니안|아저씨를요!'] },
@@ -46,36 +46,77 @@
   const R = (f, k) => { let h = 2166136261 ^ (f * 7919 + k * 104729); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return ((h >>> 0) % 100000) / 100000; };
   const gateFloor = best => Math.max(1, Math.min(MAX, Math.floor(Math.max(0, best - 1) / 5) * 5 + 1));
   let mazeFrom = 'deepwoods';   // 들어온 입구(뒷숲 지름길 / 깊은 숲). 나갈 때 그쪽으로 돌아간다.
-  function buildFloor(f) {
-    // 왼쪽 입구 → 오른쪽 계단을 잇는 구불구불한 길을 판다. 길이 아닌 칸에는 나무를 심어 벽으로 쓴다.
+  // 방과 복도로 된 층. 가로 4 × 세로 3 구획에 방을 놓고 복도로 이어, 갈림길과 막다른 방이 생긴다.
+  // 깊을수록 넓고 방이 많다. 같은 주(week)의 같은 층은 늘 같은 모습이고, 주가 바뀌면 길이 달라진다.
+  function buildFloor(f, week = 0) {
+    const W = 48 + 2 * Math.min(6, Math.floor(f / 3)), H = 32 + 2 * Math.min(4, Math.floor(f / 5));
+    const fs = f + Math.max(0, Math.floor(week)) * 131, Rf = k => R(fs, k);
     const open = new Set(), key = (x, y) => x + ',' + y;
-    let x = 1, y = 4 + Math.floor(R(f, 1) * (H - 8)); const start = { x, y };
-    const carve = (cx, cy) => { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) open.add(key(cx + dx, cy + dy)); };
-    let k = 2;
-    while (x < W - 3) {
-      carve(x, y);
-      const r = R(f, k++);
-      if (r < .55) x++; else if (r < .78 && y > 3) y--; else if (y < H - 4) y++; else x++;
-      if (R(f, k++) < .08) { const len = 3 + Math.floor(R(f, k++) * 5), dir = R(f, k++) < .5 ? -1 : 1; let by = y; for (let i = 0; i < len; i++) { by = Math.max(3, Math.min(H - 4, by + dir)); carve(x, by); } }
+    const carve = (cx, cy) => { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const x = cx + dx, y = cy + dy; if (x >= 1 && y >= 2 && x <= W - 2 && y <= H - 3) open.add(key(x, y)); } };
+    const COLS = 4, ROWS = 3, sw = Math.floor((W - 4) / COLS), sh = Math.floor((H - 6) / ROWS);
+    const want = Math.min(COLS * ROWS, 6 + Math.min(5, Math.floor(f / 3)));
+    // 구획을 섞어 방을 놓을 자리를 고른다. 왼쪽 줄 하나는 들어오는 방으로 꼭 쓴다.
+    const order = Array.from({ length: COLS * ROWS }, (_, i) => i).sort((p, q) => Rf(40 + p) - Rf(40 + q));
+    const startRow = Math.floor(Rf(1) * ROWS), startCell = startRow * COLS;
+    const cellsUsed = [startCell, ...order.filter(i => i !== startCell)].slice(0, want);
+    const rooms = cellsUsed.map((ci, n) => {
+      const col = ci % COLS, row = Math.floor(ci / COLS);
+      const rw = 5 + Math.floor(Rf(100 + ci) * Math.max(1, sw - 7)), rh = 4 + Math.floor(Rf(120 + ci) * Math.max(1, sh - 6));
+      const x0 = 3 + col * sw + Math.floor(Rf(140 + ci) * Math.max(1, sw - rw - 1)), y0 = 4 + row * sh + Math.floor(Rf(160 + ci) * Math.max(1, sh - rh - 1));
+      return { n, col, row, x0, y0, rw, rh, cx: x0 + Math.floor(rw / 2), cy: y0 + Math.floor(rh / 2), links: [] };
+    });
+    for (const r of rooms) for (let x = r.x0; x < r.x0 + r.rw; x++) for (let y = r.y0; y < r.y0 + r.rh; y++) carve(x, y);
+    const corridor = (p, q, bendFirst) => {
+      let x = p.cx, y = p.cy;
+      const goX = () => { while (x !== q.cx) { x += Math.sign(q.cx - x); carve(x, y); } }, goY = () => { while (y !== q.cy) { y += Math.sign(q.cy - y); carve(x, y); } };
+      carve(x, y); if (bendFirst) { goY(); goX(); } else { goX(); goY(); }
+    };
+    // 가까운 방끼리 이어 모든 방이 닿게 하고(나무 꼴), 한두 군데는 더 이어 돌아가는 길을 만든다.
+    const dist = (p, q) => Math.abs(p.cx - q.cx) + Math.abs(p.cy - q.cy), linked = new Set([0]);
+    while (linked.size < rooms.length) {
+      let best = null;
+      for (const i of linked) for (const r of rooms) if (!linked.has(r.n)) { const d = dist(rooms[i], r); if (!best || d < best[0]) best = [d, i, r.n]; }
+      const [, i, j] = best; rooms[i].links.push(j); rooms[j].links.push(i); corridor(rooms[i], rooms[j], Rf(200 + j) < .5); linked.add(j);
     }
-    carve(x, y); carve(x + 1, y); const end = { x: W - 2, y };
-    for (let i = 0; i < 5; i++) { const cx = 5 + Math.floor(R(f, 300 + i) * (W - 10)), cy = 3 + Math.floor(R(f, 400 + i) * (H - 6)); for (let dx = -2; dx <= 2; dx++) for (let dy = -1; dy <= 1; dy++) if (open.has(key(cx, cy))) open.add(key(cx + dx, cy + dy)); }   // 빈터
+    for (let k = 0, added = 0; k < rooms.length && added < 1 + Math.floor(f / 8); k++) {
+      const p = rooms[Math.floor(Rf(220 + k) * rooms.length)], q = rooms.filter(r => r !== p && !p.links.includes(r.n)).sort((u, v) => dist(p, u) - dist(p, v))[0];
+      if (q) { p.links.push(q.n); q.links.push(p.n); corridor(p, q, Rf(240 + k) < .5); added++; }
+    }
+    // 들어오는 길: 왼쪽 가장자리에서 첫 방까지.
+    const start = { x: 1, y: rooms[0].cy };
+    for (let x = 1; x <= rooms[0].cx; x++) carve(x, start.y);
+    // 계단은 들어온 방에서 가장 먼 방(복도를 따라 센 걸음 수)에 둔다.
+    const depth = new Array(rooms.length).fill(-1); depth[0] = 0;
+    for (const q = [0]; q.length;) { const i = q.shift(); for (const j of rooms[i].links) if (depth[j] < 0) { depth[j] = depth[i] + 1; q.push(j); } }
+    const endRoom = rooms.slice(1).sort((u, v) => depth[v.n] - depth[u.n] || dist(rooms[0], v) - dist(rooms[0], u))[0] || rooms[0];
+    const end = { x: endRoom.cx, y: endRoom.cy };
+    const leaves = rooms.filter(r => r.n && r !== endRoom && r.links.length === 1);
     const solids = [];
     for (let ty = 0; ty < H; ty += 2) for (let tx = 0; tx < W; tx += 2) {
       let blocked = true; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (open.has(key(tx + a, ty + b))) blocked = false;
       if (blocked && !(tx <= 1 && Math.abs(ty - start.y) <= 2)) solids.push({ x: tx + .35 + R(f, tx * 31 + ty) * .3, y: ty + .2 + R(f, ty * 17 + tx) * .3, w: 1.3, h: 1.3, kind: 'tree' });
     }
-    const cells = [...open].map(s0 => s0.split(',').map(Number)).filter(([cx, cy]) => cx > 5 && cx < W - 2 && cy > 1 && cy < H - 2);
+    // 물건과 침입자는 방 안에만 둔다(들어오는 방과 복도는 비운다). 계단 바로 곁도 비운다.
+    const inside = r => { const out = []; for (let x = r.x0 + 1; x < r.x0 + r.rw - 1; x++) for (let y = r.y0 + 1; y < r.y0 + r.rh - 1; y++) if (!(r === endRoom && Math.abs(x - end.x) <= 2 && Math.abs(y - end.y) <= 2)) out.push([x, y]); return out; };
+    const cells = rooms.slice(1).flatMap(inside);
+    const leafCells = (leaves.length ? leaves : rooms.slice(1).filter(r => r !== endRoom)).flatMap(inside);
     // Keep seeded locations stable unless another object already occupies the tile.
     const used = new Set();
     const pick = i => {
-      let at = Math.floor(R(f, 500 + i) * cells.length);
+      let at = Math.floor(R(fs, 500 + i) * cells.length);
       for (let tries = 0; tries < cells.length && used.has(at); tries++) at = (at + 1) % cells.length;
       used.add(at);
       return cells[at] || [W / 2, H / 2];
     };
+    // 막다른 방에서 고른다(상자·모을 거리). 자리가 없으면 아무 방이나.
+    const pickLeaf = i => {
+      if (!leafCells.length) return pick(i);
+      const c = leafCells[Math.floor(R(fs, 500 + i) * leafCells.length)], at = cells.findIndex(q => q[0] === c[0] && q[1] === c[1]);
+      if (at < 0 || used.has(at)) return pick(i);
+      used.add(at); return c;
+    };
     const boss = BOSSES[f];
-    const n = boss ? 2 : Math.min(9, 3 + Math.floor(f / 2));
+    const n = boss ? 2 : Math.min(12, 4 + Math.floor(f / 2));
     const hpK = 1.3 * (1 + f * .4), atk = 14 + f * 3;   // 2026-12-15(2차): 닷새 만에 20층을 다 깨는 일이 없도록 층마다 가파르게   // 2026-12-15: 체력 1.3배, 공격 약 1.3배
     const spawns = Array.from({ length: n }, (_, i) => {
       const [sx, sy] = pick(i), r = R(f, 600 + i), type = r < .45 ? 'scout' : 'raider';
@@ -87,15 +128,15 @@
       if (f >= 4 && R(f, 700 + i) < .25) e.elite = ['tough', 'swift', 'fierce'][i % 3];
       return e;
     });
-    if (boss) { const [bx, by] = pick(99); spawns.push({ id: `mzboss${f}`, x: bx + .5, y: by + .5, type: 'boss', boss: true, bossFlag: 'mazeBoss' + f, pattern: boss.pattern, hp: boss.hp, attack: boss.attack, speed: boss.speed, name: boss.name, mazeFloor: f }); }
+    if (boss) { const bx = end.x - 3, by = end.y; spawns.push({ id: `mzboss${f}`, x: bx + .5, y: by + .5, type: 'boss', boss: true, bossFlag: 'mazeBoss' + f, pattern: boss.pattern, hp: boss.hp, attack: boss.attack, speed: boss.speed, name: boss.name, mazeFloor: f }); }
     const objects = [];
-    for (let i = 0; i < 2 + Math.floor(f / 6); i++) { const [gx, gy] = pick(800 + i), item = f >= 5 && R(f, 810 + i) < .4 ? 'dark_iron' : R(f, 820 + i) < .5 ? 'iron' : 'stone'; objects.push({ id: `mz${f}g${i}`, kind: 'gather', x: gx + .5, y: gy + .5, resource: item, amount: item === 'dark_iron' ? 1 : 3, label: I[item].name + ' 모으기' }); }
-    const [cx, cy] = pick(900);
+    for (let i = 0; i < 2 + Math.floor(f / 6); i++) { const [gx, gy] = pickLeaf(800 + i), item = f >= 5 && R(f, 810 + i) < .4 ? 'dark_iron' : R(f, 820 + i) < .5 ? 'iron' : 'stone'; objects.push({ id: `mz${f}g${i}`, kind: 'gather', x: gx + .5, y: gy + .5, resource: item, amount: item === 'dark_iron' ? 1 : 3, label: I[item].name + ' 모으기' }); }
+    const [cx, cy] = pickLeaf(900);
     objects.push({ id: `mz${f}chest`, kind: 'chest', x: cx + .5, y: cy + .5, label: `수도원 폐허 ${f}층의 상자`, loot: chestLoot(f), requiredFlag: boss ? 'mazeBoss' + f : undefined });
-    const down = f < MAX ? [{ id: 'mazeDown', x: end.x - .3, y: end.y - 1.3, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeFloor: f + 1 }, label: `${f + 1}층으로 내려가기`, requiredFlag: 'mazeClear', lockedText: boss ? `${boss?.name}${josa(boss?.name || '', '이', '가')} 계단을 막고 있습니다.` : '아직 이 층에 침입자가 남아 있습니다. 모두 제압하면 아래로 가는 계단이 열립니다.' }] : [];
+    const down = f < MAX ? [{ id: 'mazeDown', x: end.x - .3, y: end.y - .8, w: 1.6, h: 2.6, to: 'maze', spawn: { x: 2.5 * T, y: 0, mazeFloor: f + 1 }, label: `${f + 1}층으로 내려가기`, requiredFlag: 'mazeClear', lockedText: boss ? `${boss?.name}${josa(boss?.name || '', '이', '가')} 계단을 막고 있습니다.` : '아직 이 층에 침입자가 남아 있습니다. 모두 제압하면 아래로 가는 계단이 열립니다.' }] : [];
     return {
       id: 'maze', name: `옛 수도원 폐허 · ${f}층`, shortName: `수도원 폐허 ${f}층`, w: W, h: H, ground: 'forest', wild: true, mazeFloor: f,
-      trails: [[[[0, start.y + .5], [W, end.y + .5]], .1]], solids, objects,
+      trails: [[[[0, start.y + .5], [rooms[0].cx, start.y + .5]], .1]], solids, objects,
       portals: [mazeFrom === 'woods' ? { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'woods', spawn: { x: 35.4 * T, y: 20 * T }, label: '뒷숲으로 나가기' } : { id: 'mazeUp', x: .2, y: start.y - .8, w: 1.6, h: 2.6, to: 'deepwoods', spawn: { x: 41 * T, y: 22.5 * T }, label: '깊은 숲으로 나가기' }, ...down],
       spawns, entry: { x: 2.5 * T, y: (start.y + .5) * T }
     };
@@ -110,7 +151,7 @@
   }
   function setFloor(s, f) {
     const b = st(s); b.maze.floor = f; mazeFrom = b.maze.from === 'woods' ? 'woods' : 'deepwoods';
-    F.MAPS.maze = buildFloor(f);
+    F.MAPS.maze = buildFloor(f, Math.floor((Math.max(1, num(s.day, 1)) - 1) / 7));
     try { window.GardenScene?.reset?.('maze'); } catch (_) {}
     return F.MAPS.maze;
   }
