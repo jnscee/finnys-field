@@ -2141,6 +2141,8 @@
       if(map.id==='forecourt')this.forecourtRoof(c);
       this.forestApron(c,map);
       this.companionEffects(c,npcs);
+      // 폐허의 돌계단처럼 그림으로 그리는 출입구는 세상의 물건이므로 햇빛·밤빛을 입히기 전에 그린다(전에는 밤에도 혼자 밝았다).
+      for (const p of map.portals || []) if (p.stairs) this.billboard(c, (p.x + p.w / 2) * T, (p.y + p.h / 2) * T, () => super.portal(c,p,map,time), false);
       this.sunlight(c, state);
       this.colorBalance(c);
       // 초점 효과에서 전경을 투명 캔버스로 분리하기 전에 배경과 직접 합성한다.
@@ -2154,6 +2156,7 @@
       const otherStart=measuring?performance.now():0;
       for (const e of visual.effects || []) if ((e.kind === 'warning' || e.kind === 'shockwave') && this.effectVisible(e)) this.billboard(c, e.x, e.y, () => super.effect(c, e, time), true);
       for (const p of map.portals || []) {
+        if (p.stairs) continue;
         const x = (p.x + p.w / 2) * T, y = (p.y + p.h / 2) * T;
         this.billboard(c, x, y, () => {
           super.portal(c,p,map,time);

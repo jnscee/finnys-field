@@ -1893,7 +1893,6 @@
   function frontHint(obj,plot){
     const key=(k,text)=>`<kbd>${k}</kbd> ${text}`;
     if(isPickup(obj))return key('C / 좌클릭',esc(obj.label||'줍기'));
-    if(obj?.kind==='npc'&&heldGift()&&canGift(obj.id))return key('X / 우클릭',esc(obj.label||obj.name)+' 선물');
     if(!plot&&tool==='water'&&facingWater())return key('C / 좌클릭',`물 긷기 (${Math.round(+S.can||0)}/${F.canCapacity?.(S)||''})`);
     if(obj?.kind==='greenhouse'&&S.flags.greenhouseRestored)return key('X / 우클릭','온실 들어가기');
     if(obj?.kind==='orchard'){const t=F.treeStatus(S,obj.id);return key('X / 우클릭',t.ready?t.name+' 열매 수확':t.tree?t.name+' 돌보기':'과수 자리 살피기');}
@@ -3230,9 +3229,7 @@
       interactionCooldown=.16;lastInteractionTarget=targetKey;
       faceToward(obj.x-S.player.x,obj.y-S.player.y);
       if(obj.kind==='npc'){
-        const item=heldGift();
-        if(item&&canGift(obj.id)&&giveHeld(obj.id,item))return;
-        talkNPC(obj.id);return;
+        talkNPC(obj.id);return;   // 물건을 들고 있어도 바로 건네지 않는다. 선물은 대화 메뉴의 「선물하기」로만(2026-12-19).
       }
       if(obj.kind==='portal'){if(obj.requiredFlag&&!S.flags[obj.requiredFlag])lockedPath(obj);else if(!portalChoice(obj))switchMap(obj.to,obj.spawn);return;}
       if(obj.kind==='shop')return openShop();if(obj.kind==='ship')return openShipping();if(obj.kind==='workbench')return openWorkbench();if(obj.kind==='stove')return openCook(true);if(obj.kind==='bed')return openBed();

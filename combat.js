@@ -140,7 +140,7 @@
         if (m.kind === 'depth' && tracked(s, m) && !m.done) { m.got = f; m.done = f >= m.n; }
       }
     }
-    F.advanceMinutes?.(s, spawn?.mazeFloor ? 40 : 20);   // 한 층 내려가는 데 40분. 하루에 내려갈 수 있는 층수가 시간으로 묶인다.
+    // 층을 오르내리는 데 따로 시간이 들지 않는다(2026-12-19: 층당 40분을 없앰).
     return { spawn: { ...m.entry, face: 'right' } };
   };
 
