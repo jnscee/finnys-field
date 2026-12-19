@@ -211,7 +211,40 @@
     food('egg_soup', '달걀 수프', '🥣', '#f5cc78', 60, 25, 40, '바르도가 피니 몫으로 따로 담아 놓은 아침 수프입니다.'),
     food('chai', '짜이', '☕', '#bc8056', 0, 15, 35, '향신료와 우유를 넣어 끓인 달콤한 홍차입니다.'),
     food('ginger_tea', '생강차', '🍵', '#d8ab65', 50, 15, 35, '비에 젖은 피니를 위해 아그니가 끓여 준 차입니다.'),
-    food('fig_pudding', '무화과 푸딩', '🍮', '#6d4660', 380, 55, 90, '무화과를 우유와 달걀로 부드럽게 굳힌 푸딩입니다.')
+    food('fig_pudding', '무화과 푸딩', '🍮', '#6d4660', 380, 55, 90, '무화과를 우유와 달걀로 부드럽게 굳힌 푸딩입니다.'),
+    // 2026-12-19: 조리법 32가지 추가(그림은 아직 없어 그림문자로 보인다)
+    food('bubble_squeak', '버블 앤드 스퀵', '🥘', '#b7a05a', 260, 55, 60, '남은 감자와 방울양배추를 눌러 지졌습니다.'),
+    food('leek_potato_soup', '리크 감자 수프', '🥣', '#cfd8a0', 230, 50, 60, '리크와 감자를 뭉근하게 끓인 수프입니다.'),
+    food('scotch_egg', '스카치 에그', '🥚', '#c98a4a', 240, 60, 50, '삶은 달걀에 허브 반죽을 입혀 튀겼습니다.'),
+    food('pease_pudding', '피즈 푸딩', '🫛', '#b8c060', 220, 45, 55, '완두콩을 푹 삶아 버터와 으깼습니다.'),
+    food('corn_fritters', '옥수수 튀김', '🌽', '#e8c050', 280, 45, 60, '옥수수 알을 반죽에 섞어 한 숟갈씩 튀겼습니다.'),
+    food('stuffed_pumpkin', '속 채운 호박구이', '🎃', '#d8843a', 720, 80, 95, '호박 속에 버섯과 치즈를 채워 통째로 구웠습니다.'),
+    food('snail_garlic', '달팽이 마늘버터구이', '🐌', '#8a9a5a', 300, 40, 65, '달팽이를 마늘버터에 구운 프랑스식 요리입니다.'),
+    food('mussel_ale', '홍합 에일찜', '🦪', '#5a6a8a', 520, 65, 80, '홍합을 에일과 리크에 쪄 냈습니다.'),
+    food('victoria_sponge', '빅토리아 스펀지', '🍰', '#f0c8a0', 620, 45, 110, '잼을 사이에 바른, 여왕 폐하의 이름이 붙은 케이크입니다.'),
+    food('bakewell_tart', '베이크웰 타르트', '🥧', '#d89a6a', 420, 40, 90, '산딸기를 깔고 구운 타르트입니다.'),
+    food('eton_mess', '이튼 메스', '🍓', '#f2b0b8', 380, 30, 95, '딸기와 머랭과 크림을 마구 섞은 디저트입니다.'),
+    food('shortbread', '쇼트브레드', '🍪', '#e8cf90', 340, 30, 75, '밀가루와 버터만으로 구운 스코틀랜드 과자입니다.'),
+    food('fig_roll', '무화과 롤', '🥮', '#8a5a70', 400, 40, 80, '졸인 무화과를 반죽에 말아 구웠습니다.'),
+    food('apple_charlotte', '애플 샬럿', '🍎', '#d8a050', 360, 45, 85, '버터 바른 빵 틀에 사과를 채워 구웠습니다.'),
+    food('pear_tart', '배 타르트', '🍐', '#d8c070', 380, 40, 85, '배를 얇게 저며 부채꼴로 올린 타르트입니다.'),
+    food('chestnut_soup', '밤 수프', '🌰', '#b08a5a', 360, 55, 70, '밤을 우유에 곱게 갈아 끓인 수프입니다.'),
+    food('pickled_cucumber', '오이 절임', '🥒', '#8ab060', 180, 15, 45, '오이를 허브와 함께 소금물에 절였습니다.'),
+    food('spinach_salad', '시금치 무침', '🥬', '#4f8a4a', 150, 30, 40, '데친 시금치를 꼭 짜서 무쳤습니다.'),
+    food('grilled_eggplant', '가지 구이', '🍆', '#6a4a8a', 170, 35, 45, '가지를 통째로 구워 껍질을 벗겼습니다.'),
+    food('sweet_potato_dumpling', '고구마 경단', '🍡', '#c88a50', 240, 40, 60, '고구마를 으깨 동글게 빚어 쪘습니다.'),
+    food('acorn_cookie', '도토리 과자', '🍪', '#9a7a4a', 260, 25, 65, '도토리 가루에 꿀을 넣어 구운 과자입니다.'),
+    food('rose_honey_tea', '장미꿀차', '🍵', '#e8a0a8', 420, 15, 90, '장미 꿀을 탄 홍차입니다.'),
+    food('duck_egg_custard', '오리알 커스터드', '🍮', '#f0d890', 460, 50, 90, '오리알로 진하게 굳힌 커스터드입니다.'),
+    food('pike_quenelle', '강꼬치고기 크넬', '🐟', '#c8d0c0', 680, 75, 85, '강꼬치고기 살을 곱게 갈아 빚어 익혔습니다.'),
+    food('gateau_chocolat', '가토 쇼콜라', '🍫', '#4a2a20', 760, 45, 125, '카카오를 아낌없이 넣은 초콜릿 케이크입니다.'),
+    food('hot_chocolate', '핫 초콜릿', '☕', '#6a3a28', 320, 20, 80, '카카오를 우유에 녹인 따뜻한 음료입니다.'),
+    food('goat_cheese_tart', '염소 치즈 타르트', '🥧', '#e8e0c0', 640, 60, 90, '염소 치즈와 리크를 얹어 구운 타르트입니다.'),
+    food('stuffed_tomato', '속 채운 토마토', '🍅', '#d84a3a', 520, 50, 75, '토마토 속을 파내고 치즈와 허브를 채웠습니다.'),
+    food('peach_in_wine', '복숭아 와인조림', '🍑', '#c85a6a', 680, 30, 105, '복숭아를 와인에 뭉근하게 조렸습니다.'),
+    food('grape_jelly', '포도 젤리', '🍇', '#6a3a8a', 300, 20, 70, '포도즙을 꿀과 함께 굳혔습니다.'),
+    food('milk_tea', '밀크티', '🍵', '#c8a080', 260, 15, 70, '찻잎을 진하게 우려 우유를 부었습니다.'),
+    food('summer_pudding', '서머 푸딩', '🍮', '#a8305a', 420, 40, 90, '빵 틀에 산딸기와 블랙베리를 채워 하룻밤 눌렀습니다.')
   ]);
 
   /* ---------------- 조리법 ----------------
@@ -377,7 +410,72 @@
     ['plum_pudding', { plum: 2, flour: 1, egg: 1 }, 4, 'bard', ['plum', 'flour'], null, '자두 수확 · 밀가루 만들기',
       '푸딩은 천에 싸서 몇 시간이고 쪄야 해. 네가 밭에 가 있는 동안엔 내가 봐 줄게.'],
     ['fig_pudding', { fig: 2, milk: 1, egg: 1 }, 4, 'tanaka', ['fig', 'milk'], null, '무화과 수확 · 우유 수확',
-      '호호호. 크리스마스에는 무화과 푸딩이지요. 노래에도 나오지 않습니까, 무화과 푸딩을 가져오라고요.']
+      '호호호. 크리스마스에는 무화과 푸딩이지요. 노래에도 나오지 않습니까, 무화과 푸딩을 가져오라고요.'],
+    // 2026-12-19: 조리법 32가지 추가. 가르치는 사람: 바르도 8, 메이린 7, 타나카 7, 세바스찬 10
+    ['bubble_squeak', { potato: 2, sprouts: 1, butter: 1 }, 3, 'bard', ['sprouts', 'butter'], null, '방울양배추 수확 · 버터 만들기',
+      '팬에 꾹꾹 눌러서 지져. 지글지글 소리가 나서 이름이 그 모양이지. 넌 누르지 말고 보기만 해.'],
+    ['leek_potato_soup', { leek: 2, potato: 1 }, 2, 'bard', ['leek'], null, '리크 수확',
+      '리크는 겹 사이에 흙이 끼어 있거든. 반 갈라서 물에 흔들어 씻어. 대충 씻으면 수프가 서걱거려.'],
+    ['scotch_egg', { egg: 2, flour: 1, herb: 1 }, 3, 'bard', ['egg', 'flour'], null, '달걀 수확 · 밀가루 만들기',
+      '달걀은 반숙으로 삶아서 반죽을 입혀. 소풍 갈 때 이만한 게 없지. 껍데기는 내가 깔게.'],
+    ['pease_pudding', { pea: 3, butter: 1 }, 2, 'bard', ['pea', 'butter'], null, '완두콩 수확 · 버터 만들기',
+      '완두콩은 천에 싸서 뭉개질 때까지 삶는 거야. 뜨거울 때도 먹고 식혀서도 먹어. 옛날 노래에도 나오잖아.'],
+    ['corn_fritters', { corn: 2, flour: 1, egg: 1 }, 3, 'bard', ['corn'], null, '옥수수 수확',
+      '미국에서는 옥수수를 이렇게 먹어. 알만 훑어서 반죽에 넣고 한 숟갈씩 떠 넣으면 끝이야.'],
+    ['stuffed_pumpkin', { pumpkin: 1, mushroom: 2, aged_cheese: 1 }, 5, 'bard', ['pumpkin', 'aged_cheese'], null, '호박 수확 · 숙성 치즈 만들기',
+      '호박 뚜껑을 따고 속을 긁어내. 거기에 버섯이랑 치즈를 채워서 화덕에 통째로 넣는 거지. 화염방사기는 안 쓸게. 아마도.'],
+    ['snail_garlic', { snail: 3, garlic: 1, butter: 1 }, 3, 'bard', ['snail'], null, '달팽이 채집',
+      '달팽이는 하루 굶겨서 속을 비워야 해. 그다음엔 마늘버터가 다 알아서 하지.'],
+    ['mussel_ale', { mussel: 4, ale: 1, leek: 1 }, 4, 'bard', ['mussel', 'ale'], null, '홍합 채집 · 에일 빚기',
+      '입 벌린 놈은 버리고 꽉 다문 놈만 넣어. 에일을 붓고 뚜껑 덮으면 금방이야.'],
+    ['victoria_sponge', { flour: 2, egg: 2, butter: 1, rhubarb_jam: 1 }, 5, 'meyrin', ['rhubarb_jam', 'butter'], null, '루바브 잼 만들기 · 버터 만들기',
+      '여왕 폐하께서 오후 차에 드신다는 케이크입니다요! 두 장을 구워서 사이에 잼을 바르는 겁니다요. 저는 오븐에서 멀리 있겠습니다요.'],
+    ['bakewell_tart', { flour: 1, butter: 1, egg: 1, raspberry: 2 }, 4, 'meyrin', ['raspberry', 'butter'], null, '산딸기 채집 · 버터 만들기',
+      '바닥에 산딸기를 깔고 위에 반죽을 붓는 겁니다요! 순서가 바뀌면 큰일 납니다요. 제가 해 봐서 압니다요.'],
+    ['eton_mess', { strawberry: 3, egg: 1, milk: 1 }, 3, 'meyrin', ['strawberry', 'milk'], null, '딸기 수확 · 우유 수확',
+      '이건 부서져도 되는 디저트입니다요! 머랭을 떨어뜨려도 실패가 아닙니다요. 저한테 딱 맞는 요리입니다요!'],
+    ['shortbread', { flour: 2, butter: 2 }, 3, 'meyrin', ['butter', 'flour'], null, '버터 만들기 · 밀가루 만들기',
+      '밀가루와 버터뿐이라서 속일 수가 없습니다요. 포크로 구멍을 콕콕 내 주시면 됩니다요. 살살입니다요, 피니!'],
+    ['fig_roll', { fig: 2, flour: 1, butter: 1 }, 4, 'meyrin', ['fig', 'butter'], null, '무화과 수확 · 버터 만들기',
+      '무화과를 졸여서 반죽에 돌돌 마는 겁니다요! 끝을 꼭 눌러 붙이지 않으면 굽다가 풀립니다요.'],
+    ['apple_charlotte', { apple: 3, bread: 1, butter: 1 }, 3, 'meyrin', ['apple', 'butter'], null, '사과 수확 · 버터 만들기',
+      '빵에 버터를 발라 틀 안쪽에 빙 둘러 붙이는 겁니다요. 그 안에 사과를 꽉꽉 채웁니다요!'],
+    ['pear_tart', { pear: 2, flour: 1, butter: 1 }, 4, 'meyrin', ['pear', 'butter'], null, '배 수확 · 버터 만들기',
+      '배를 얇게 저며서 부채처럼 펴 올리는 겁니다요. 안경을 올려 쓰면 저도 가지런히 놓을 수 있습니다요!'],
+    ['chestnut_soup', { chestnut: 3, milk: 1 }, 3, 'tanaka', ['chestnut', 'milk'], null, '밤 채집 · 우유 수확',
+      '호호호. 밤은 속껍질까지 벗겨야 떫지 않습니다. 손이 많이 가지만 가을에 한 번은 끓일 만합니다.'],
+    ['pickled_cucumber', { cucumber: 3, herb: 1 }, 2, 'tanaka', ['cucumber'], null, '오이 수확',
+      '호호호. 오이는 소금에 굴려서 하룻밤 눌러 두십시오. 누름돌은 피니 군이 들면 너무 무거우니 작은 것으로 하십시오.'],
+    ['spinach_salad', { spinach: 2 }, 1, 'tanaka', ['spinach'], null, '시금치 수확',
+      '호호호. 시금치는 뿌리 쪽부터 넣어 잠깐만 데치십시오. 찬물에 헹궈 꼭 짜면 됩니다. 살살 짜십시오, 피니 군.'],
+    ['grilled_eggplant', { eggplant: 2 }, 1, 'tanaka', ['eggplant'], null, '가지 수확',
+      '호호호. 가지는 껍질이 까맣게 될 때까지 굽습니다. 탄 것이 아니라 익은 것이니 놀라지 마십시오.'],
+    ['sweet_potato_dumpling', { sweet_potato: 2, flour: 1 }, 2, 'tanaka', ['sweet_potato', 'flour'], null, '고구마 수확 · 밀가루 만들기',
+      '호호호. 고구마는 뜨거울 때 으깨야 곱습니다. 동글게 빚는 것은 피니 군이 저보다 잘하겠습니다.'],
+    ['acorn_cookie', { acorn: 3, flour: 1, honey: 1 }, 3, 'tanaka', ['acorn', 'honey'], null, '도토리 채집 · 야생 꿀 채집',
+      '호호호. 도토리는 며칠 물에 담가 떫은맛을 빼야 합니다. 기다리는 것도 요리의 한 부분이지요.'],
+    ['rose_honey_tea', { rose_honey: 1, tea_leaf: 1 }, 3, 'tanaka', ['rose_honey', 'tea_leaf'], null, '장미 꿀 얻기 · 찻잎 얻기',
+      '호호호. 꿀은 차가 한 김 식은 뒤에 넣으십시오. 끓는 물에 넣으면 향이 달아납니다.'],
+    ['duck_egg_custard', { duck_egg: 2, milk: 1, honey: 1 }, 4, 'sebastian', ['duck_egg', 'milk'], null, '오리알 수확 · 우유 수확',
+      '오리알은 노른자가 크고 진해서 커스터드에 제격입니다. 중탕 물이 끓어오르면 안 됩니다. 피니, 불 앞에서는 숨을 죽이세요.'],
+    ['pike_quenelle', { pike: 1, egg: 1, butter: 1, flour: 1 }, 5, 'sebastian', ['pike'], null, '강꼬치고기 낚기',
+      '강꼬치고기는 잔가시가 많으니 살을 갈아 체에 내립니다. 숟가락 두 개로 빚어 끓는 물에 띄우세요. 리옹의 요리입니다.'],
+    ['gateau_chocolat', { cacao: 2, egg: 2, butter: 1, flour: 1 }, 5, 'sebastian', ['cacao', 'butter'], null, '카카오 얻기 · 버터 만들기',
+      '도련님이 가장 자주 찾으시는 디저트입니다. 흰자는 뿔이 설 때까지 올리세요. 피니가 저으면 그릇이 깨지니, 거품기는 제가 잡겠습니다.'],
+    ['hot_chocolate', { cacao: 1, milk: 1 }, 2, 'sebastian', ['cacao', 'milk'], null, '카카오 얻기 · 우유 수확',
+      '우유는 가장자리에 김이 오를 때까지만 데웁니다. 끓이면 막이 생기고, 도련님은 그 막을 싫어하십니다.'],
+    ['goat_cheese_tart', { goat_cheese: 1, flour: 1, egg: 1, leek: 1 }, 5, 'sebastian', ['goat_cheese', 'leek'], null, '염소 치즈 만들기 · 리크 수확',
+      '반죽은 먼저 한 번 구워 두어야 바닥이 눅눅해지지 않습니다. 누름돌 대신 콩을 올리세요. 피니의 손바닥은 올리지 마시고요.'],
+    ['stuffed_tomato', { tomato: 2, aged_cheese: 1, herb: 1 }, 4, 'sebastian', ['tomato', 'aged_cheese'], null, '토마토 수확 · 숙성 치즈 만들기',
+      '토마토는 뚜껑을 따고 속을 파낸 뒤 엎어 물기를 빼세요. 파낸 속은 버리지 말고 소스에 씁니다.'],
+    ['peach_in_wine', { peach: 2, wine: 1 }, 5, 'sebastian', ['peach', 'wine'], null, '복숭아 수확 · 와인 빚기',
+      '와인은 끓여서 알코올을 날립니다. 도련님께 올릴 것이니까요. 복숭아는 뜨거운 물에 잠깐 담그면 껍질이 저절로 벗겨집니다.'],
+    ['grape_jelly', { grape: 3, honey: 1 }, 3, 'sebastian', ['grape', 'honey'], null, '포도 수확 · 야생 꿀 채집',
+      '포도는 으깨어 천에 걸러 즙만 씁니다. 짜지 말고 떨어지기를 기다리세요. 짜면 젤리가 흐려집니다.'],
+    ['milk_tea', { tea_leaf: 1, milk: 1 }, 2, 'sebastian', ['tea_leaf', 'milk'], null, '찻잎 얻기 · 우유 수확',
+      '찻잔은 먼저 데워 두세요. 우유를 먼저 붓느냐 차를 먼저 붓느냐로 사람들이 다투지만, 이 저택에서는 차가 먼저입니다.'],
+    ['summer_pudding', { raspberry: 2, blackberry: 2, bread: 1 }, 3, 'sebastian', ['raspberry', 'blackberry'], null, '산딸기 채집 · 블랙베리 채집',
+      '빵을 틀에 두르고 열매를 채운 뒤 접시로 눌러 하룻밤 둡니다. 누르는 것은 접시가 합니다. 피니가 아니라요.']
   ];
   const FISH_DISHES = new Set(['fish_soup', 'fish_cake', 'carp_stew', 'loach_soup', 'fish_and_chips', 'fish_chowder', 'kedgeree', 'trout_meuniere', 'smoked_trout', 'catfish_fry', 'jellied_eel', 'eel_pie']);
   const TEACHERS = { sebastian: '세바스찬', tanaka: '타나카', meyrin: '메이린', bard: '바르도' };
@@ -390,10 +488,13 @@
     'fried_smelt', 'crayfish_bisque', 'char_meuniere', 'violet_sugar', 'raspberry_trifle', 'mint_tea', 'truffle_omelet', 'bracken_saute', 'blackberry_crumble', 'honey_cake', 'roast_parsnip',
     'kale_soup', 'green_bean_saute', 'radish_butter', 'red_cabbage_braise', 'squash_fritters', 'artichoke_dip', 'broccoli_soup', 'cucumber_sandwich', 'asparagus_soup', 'cherry_pie',
     'apricot_jam', 'peach_melba', 'plum_pudding', 'fig_pudding']);
-  const phase = id => NEW18.has(id) ? 3 : FISH_DISHES.has(id) ? 2 : LATE.has(id) ? 1 : 0;
+  // 2026-12-19에 더한 조리법: 사람마다 친밀도 20부터 8씩 올라 최대 80.
+  const NEW32 = new Set(['bubble_squeak', 'leek_potato_soup', 'scotch_egg', 'pease_pudding', 'corn_fritters', 'stuffed_pumpkin', 'snail_garlic', 'mussel_ale', 'victoria_sponge', 'bakewell_tart', 'eton_mess', 'shortbread', 'fig_roll', 'apple_charlotte', 'pear_tart', 'chestnut_soup', 'pickled_cucumber', 'spinach_salad', 'grilled_eggplant', 'sweet_potato_dumpling', 'acorn_cookie', 'rose_honey_tea', 'duck_egg_custard', 'pike_quenelle', 'gateau_chocolat', 'hot_chocolate', 'goat_cheese_tart', 'stuffed_tomato', 'peach_in_wine', 'grape_jelly', 'milk_tea', 'summer_pudding']);
+  const phase = id => NEW32.has(id) ? 4 : NEW18.has(id) ? 3 : FISH_DISHES.has(id) ? 2 : LATE.has(id) ? 1 : 0;
   for (const ph of [0, 1, 2]) for (const [id, , , teacher] of RECIPES) if (phase(id) === ph) { const nth = TEACH_N[teacher] = (TEACH_N[teacher] ?? -1) + 1; HEART[id] = Math.min(60, 5 + nth * 5); }
   // 1.8에 더한 조리법은 기존 순서와 따로 센다: 사람마다 친밀도 10부터 6씩 올라 최대 50. 재료를 한 번 얻는 것이 먼저다.
   { const n = {}; for (const [id, , , teacher] of RECIPES) if (phase(id) === 3) { n[teacher] = (n[teacher] ?? -1) + 1; HEART[id] = Math.min(50, 10 + n[teacher] * 6); } }
+  { const n = {}; for (const [id, , , teacher] of RECIPES) if (phase(id) === 4) { n[teacher] = (n[teacher] ?? -1) + 1; HEART[id] = Math.min(80, 20 + n[teacher] * 8); } }
   for (let [id, ingredients, priceWeight, teacher, need, when, hint, line] of RECIPES) {
     const old = /친밀도 (\d+)/.exec(hint || ''), heart = Math.max(HEART[id], old ? +old[1] : 0);
     hint = (hint || '').split(' · ').filter(x => !/친밀도 \d+/.test(x)).join(' · ');
