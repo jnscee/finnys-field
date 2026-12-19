@@ -747,8 +747,8 @@
   const FESTIVALS = [
     { id: 'flowerShow', name: '응접실 꽃 품평회', season: 0, day: 9, host: 'meyrin', cost: { rose: 1 }, reward: { gold: 200, items: { rose_seed: 4, violet: 1 } },
       lines: ['피니, 오늘은 꽃 품평회 날입니다요! 저택 사람들이 한 송이씩 꽃을 내서 응접실에 올립니다요.',
-        '피니안|그럼 제 장미도 내도 돼요? 오늘 아침에 딴 거예요!',
-        '물론입니다요! 와, 꽃잎 끝까지 말짱합니다요. 올해 응접실 첫 자리는 피니의 장미입니다요!'] },
+        '피니안|그럼 제 꽃도 내도 돼요? 오늘 아침에 딴 거예요!',
+        '물론입니다요! 와, 꽃잎 끝까지 말짱합니다요. 올해 응접실 첫 자리는 피니의 꽃입니다요!'] },
     { id: 'summerTasting', name: '여름 과일 시식회', season: 1, day: 11, host: 'bard', cost: { blueberry: 2 }, reward: { gold: 250, items: { blueberry_seed: 4 } },
       lines: ['어이 피니, 오늘이 여름 과일 시식회야. 그런데 접시가 비어서 큰일이야.',
         '피니안|블루베리 가져왔어요! 아침 이슬이 맺혔을 때 딴 거라 아직 차가워요.',
@@ -766,6 +766,21 @@
   // 1.9 축제 장식: 파일이 있을 때만 정원에 놓는다.
   if (typeof Image !== 'undefined') for (const [id, file] of [['eggRoll', 'festival-eggs.webp'], ['pondDerby', 'festival-trophy.webp'], ['grapeStomp', 'festival-cask.webp'], ['snowman', 'festival-snowman.webp']]) {
     const im = new Image(); im.onload = () => { if (im.naturalWidth) DECOR[id] = file; }; im.src = 'assets/' + file + '?v=1'; }
+  // 축제 장식을 놓을 자리: 원래 자리(14.7, 20.86)에서 가까운 곳 가운데 밭 칸·시설과 겹치지 않고 설 수 있는 곳.
+  // 밭을 넓히면 원래 자리가 밭 한가운데가 되어, 장식이 작물 위에 놓였다.
+  let decorAt = null, decorKey = '';
+  function decorSpot(s) {
+    const plots = F.allPlots(s).filter(p => !p.greenhouse && !p.land), key = plots.length + ':' + (F.MAPS.garden.objects || []).length;
+    if (decorAt && decorKey === key) return decorAt;
+    const HOME = [14.7, 20.86], objs = F.MAPS.garden.objects || [];
+    const free = (x, y) => F.canStand('garden', x * T, y * T, 20) && !plots.some(p => Math.abs(p.x + .5 - x) < 1.3 && Math.abs(p.y + .5 - y) < 1.3) && !objs.some(o => Math.hypot(o.x - x, o.y - y) < 1.5);
+    let best = HOME;
+    search: for (let d = 0; d < 14; d += .5) for (let k = 0; k < 24; k++) { const x = HOME[0] + Math.cos(k * Math.PI / 12) * d, y = HOME[1] + Math.sin(k * Math.PI / 12) * d; if (free(x, y)) { best = [x, y]; break search; } }
+    decorKey = key; return (decorAt = best);
+  }
+  // 여러 가지 가운데 하나만 내면 되는 축제(f.any): 가진 것 중 앞에 적힌 것부터 낸다.
+  const festCost = (s, f) => f.any ? { [f.any.find(k => F.owned(s, k) >= 1) || f.any[0]]: 1 } : f.cost;
+  const festLabel = f => f.any ? `${f.any.map(k => I[k]?.name || k).join('·')} 가운데 한 송이` : costText(f.cost);
   const festivalToday = s => { const d = season(s); return FESTIVALS.find(f => f.season === d.index && f.day === d.day) || null; };
   const festivalKey = (s, f) => f.id + ':' + season(s).year;
 
@@ -904,12 +919,13 @@
     const c = ensure(s), out = [];
     const f = festivalToday(s);
     if (f && f.host === npc && !c.festivals[festivalKey(s, f)])
-      out.push({ title: `축제 · ${f.name} (${costText(f.cost)})`, start: () => {
-        if (!has(s, f.cost)) return fail(`${f.name}에는 ${costText(f.cost)}${josa(costText(f.cost), '이', '가')} 필요합니다.`);
-        spend(s, f.cost); c.festivals[festivalKey(s, f)] = s.day;
+      out.push({ title: `축제 · ${f.name} (${festLabel(f)})`, start: () => {
+        const cost = festCost(s, f);
+        if (!has(s, cost)) return fail(`${f.name}에는 ${festLabel(f)}${josa(festLabel(f), '이', '가')} 필요합니다.`);
+        spend(s, cost); c.festivals[festivalKey(s, f)] = s.day;
         for (const id of Object.keys(F.NPC_NAMES)) { window.GardenContent?.relBonus?.(s, id, 1); s.relationships[id] = (+s.relationships[id] || 0) + 1; }
         const got = grant(s, f.reward);
-        remember(s, f.name, `${SEASONS[f.season]} ${f.day}일, ${f.name}에 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 냈다.`);
+        remember(s, f.name, `${SEASONS[f.season]} ${f.day}일, ${f.name}에 ${costText(cost)}${josa(costText(cost), '을', '를')} 냈다.`);
         F.save(s);
         return ok(`${f.name} 참가 · 모두의 친밀도가 올랐습니다 · ${got}`, { lines: festLines(s, f), sceneTitle: f.name });
       } });
@@ -1202,7 +1218,7 @@
     if (r.shipBonus) notes.push(`출하 대금에 품종 보너스 ${window.coin(r.shipBonus)}을 포함했습니다.`);
     if (Object.keys(got).length) { const d = F.receiveItems(s, got); notes.push(`목장 산물을 거뒀습니다 · ${F.inventoryText(got)}.${d.text ? ' ' + d.text : ''}`); }
     if (hungry.length) notes.push(`먹이를 받지 못한 ${hungry.join(', ')}의 애정이 줄었습니다.`);
-    const f = festivalToday(s); if (f) notes.push(`오늘은 「${f.name}」 날입니다. ${F.NPC_NAMES[f.host]}에게 ${costText(f.cost)}${josa(costText(f.cost), '을', '를')} 가져가 보세요.`);
+    const f = festivalToday(s); if (f) notes.push(`오늘은 「${f.name}」 날입니다. ${F.NPC_NAMES[f.host]}에게 ${festLabel(f)}${josa(festLabel(f), '을', '를')} 가져가 보세요.`);
     for (const id of Object.keys(BIRTHDAYS)) if (birthdayToday(s, id)) notes.push(`오늘은 ${F.NPC_NAMES[id]}의 생일입니다. 주간 한도와 관계없이 오늘 한 번 선물할 수 있습니다. 친밀도 변화는 평소의 ${BIRTHDAY_MULTIPLIER}배입니다.`);
     for (const x of EXT) x.sleep?.(s, notes, yesterday);
     const d = season(s);
@@ -1241,7 +1257,7 @@
         } });
       });
       const f = festivalToday(s), decor = f && DECOR[f.id] && !c0.festivals[festivalKey(s, f)] ? img(DECOR[f.id]) : null;
-      if (decor) out.push({ x: 14.7 * T, y: 20.86 * T, draw: c => { c.imageSmoothingEnabled = false; c.drawImage(decor, 14.7 * T - 30, 20.86 * T - 52 - 14, 60, 60); } });
+      if (decor) { const [dx, dy] = decorSpot(s); out.push({ x: dx * T, y: dy * T, draw: c => { c.imageSmoothingEnabled = false; c.drawImage(decor, dx * T - 30, dy * T - 52 - 14, 60, 60); } }); }
     }
     const ff = fishFrame(now);
     if (ff && pose.mapId === map.id && ff.stage !== 0) {

@@ -13,10 +13,10 @@
   const F = window.FarmModel, G = window.GardenContent;
   if (!F || !G?.FESTIVALS || !G.GAMES) return;
   const FEST = {
-    flowerShow: { name: '저택 꽃 박람회', season: 0, day: 9, host: 'meyrin', cost: { rose: 1 },
+    flowerShow: { name: '저택 꽃 박람회', season: 0, day: 9, host: 'meyrin', cost: { rose: 1 }, any: ['rose', 'tulip', 'violet'],   // 장미는 12일이 걸려 첫해에는 낼 수 없었다. 튤립이나 뒷숲의 제비꽃도 받는다.
       playLine: '피니, 제가 꽃을 꽂는 순서대로 따라 하시면 됩니다요! ……꽃병을 깨는 건 따라 하지 마십시오요!',
       lines: ['피니! 켄싱턴의 왕립 원예 협회 봄 박람회를 흉내 내서, 오늘은 응접실에서 저택 꽃 박람회를 엽니다요!',
-        '피니안|장미 한 송이 가져왔어요! 아침에 딴 거라 이슬도 그대로예요!',
+        '피니안|꽃 한 송이 가져왔어요! 아침에 딴 거라 이슬도 그대로예요!',
         '와아, 출품작 1번입니다요! ……2번은 제 꽃병이었는데, 방금 깨졌습니다요. 그러니까 피니가 1등입니다요!'] },
     eggRoll: { name: '부활절 달걀 찾기', season: 0, day: 23, host: 'ciel', cost: { violet: 2 },
       playLine: '메이린이 덤불에 숨긴 달걀은 다섯 개야. ……그 뱀이 품고 있는 건 빼고.',

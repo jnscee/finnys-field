@@ -2876,7 +2876,8 @@
     const p=S.player,d=DIR[p.face]||DIR.down,tx=Math.floor(p.x/T)+d.x,ty=Math.floor(p.y/T)+d.y;
     let i=plots.findIndex(q=>q.x===tx&&q.y===ty);
     // 개간지의 경작 전 칸은 잔디로 다룬다(괭이질은 useTool에서 새로 연다).
-    if(i>=0&&F.MAPS[S.mapId]?.farm&&!plots[i].tilled&&!plots[i].crop)i=-1;
+    // 스프링클러가 놓인 칸은 갈지 않은 칸이어도 밭으로 다뤄야 괭이로 거둘 수 있다(전에는 잔디로 쳐서 철거가 안 됐다).
+    if(i>=0&&F.MAPS[S.mapId]?.farm&&!plots[i].tilled&&!plots[i].crop&&!S.content?.sprinklers?.['ld:'+i])i=-1;
     // Keyboard and mobile controls work from the edge, nearest unfinished tile first.
     if(S.mapId==='garden' && (i<0 || plots[i].zone==='flowers')){
       const [x,y,w,h]=F.GARDEN_BEDS.flowers;
