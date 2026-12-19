@@ -1372,10 +1372,11 @@
       return `<button data-content="ranch:buy:${id}" ${n>=a.max||s.gold<a.price?'disabled':''}>${image(id)}<b>${a.name}</b>${window.priceTag(a.price)} <small>${n}/${a.max}</small></button>`;
     }).join('');
     const cards=animals.map((a,i)=>`<article><header>${image(a.kind)}<div><h3>${esc(R?.label(s,a)||a.name)}</h3><span>${ANIMALS[a.kind].name}</span><div class="fp-flags"><em class="${a.fedDay===s.day?'done':'need'}">${a.fedDay===s.day?'✓ 먹이':'! 먹이'}</em><em class="${a.pettedDay===s.day?'done':'need'}">${a.pettedDay===s.day?'✓ 쓰다듬기':'! 쓰다듬기'}</em></div></div><strong class="fp-hearts" title="애정 ${num(a.love)}">${'♥'.repeat(Math.min(5,Math.floor(num(a.love)/20)))}<i>${'♥'.repeat(5-Math.min(5,Math.floor(num(a.love)/20)))}</i></strong></header>
-      <footer><button class="small-btn" data-content="ranch:pet:${i}" ${a.pettedDay===s.day?'disabled':''}>${a.pettedDay===s.day?'쓰다듬음':'쓰다듬기'}</button></footer></article>`).join('');
-    return `<div class="fp fp-ranch"><div class="fp-row"><h3>오늘의 돌봄 <small>${animals.length}마리</small></h3><span>${window.priceTag(s.gold)}</span>${R?'<button class="fp-btn" data-open="panel:ranch">목장 관리 ›</button>':''}</div>
+</article>`).join('');   // 2026-12-19: 수첩에서는 상태만 본다. 쓰다듬기·먹이는 목장에 가서 직접 한다.
+    return `<div class="fp fp-ranch"><div class="fp-row"><h3>오늘의 돌봄 <small>${animals.length}마리</small></h3><span>${window.priceTag(s.gold)}</span></div>
+      <p class="fp-ranch-note">돌봄은 뒤뜰 목장에서 직접 합니다 · 먹이통에 식물 섬유 붓기 · 물통에 물 붓기 · 바닥의 달걀 줍기 · 치우기 · 동물 쓰다듬기</p>
       <div class="fp-houses">${buildings}</div>
-      ${animals.length?`<div class="fp-feeding"><div class="fp-meter"><small>${icon('fiber')}먹이</small><div class="fp-line"><i style="width:${fed/animals.length*100}%"></i></div><b>${fed}/${animals.length}</b></div><div class="fp-meter"><small>쓰다듬기</small><div class="fp-line pink"><i style="width:${pet/animals.length*100}%"></i></div><b>${pet}/${animals.length}</b></div><button class="fp-btn warm" data-content="ranch:feed" ${fed===animals.length?'disabled':''}>모두 먹이 주기</button></div><div class="fp-pets">${cards}</div>`:''}
+      ${animals.length?`<div class="fp-feeding"><div class="fp-meter"><small>${icon('fiber')}먹이</small><div class="fp-line"><i style="width:${fed/animals.length*100}%"></i></div><b>${fed}/${animals.length}</b></div><div class="fp-meter"><small>쓰다듬기</small><div class="fp-line pink"><i style="width:${pet/animals.length*100}%"></i></div><b>${pet}/${animals.length}</b></div></div><div class="fp-pets">${cards}</div>`:''}
       ${shop?`<details ${animals.length?'':'open'}><summary>동물 들이기</summary><div class="fp-shop">${shop}</div></details>`:''}</div>`;
   }
   function tab(s, id, icon) {

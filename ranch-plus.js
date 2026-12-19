@@ -251,6 +251,7 @@
     if (p.act === 'sleep') mark('z', '#5b6a8a', -Math.abs(Math.sin(now / 600)) * 6);
     else if (a.sick) mark('✚', '#c0504d');
     else if (!a.name) mark('?', '#c2742c');
+    else if (sg > 0 && a.fedDay !== s.day && p.act !== 'sleep') mark('배고파', '#b0561c', -Math.abs(Math.sin(now / 420)) * 3);   // 오늘 못 먹은 동물
     else if (a.ready) mark('●', '#4f7a2e');
     for (const e of ev) if (e.id === a.id && now - e.t < 1400) { const k = (now - e.t) / 1400; g.save(); g.globalAlpha = 1 - k; g.fillStyle = e.c; g.font = 'bold 18px sans-serif'; g.textAlign = 'center'; g.fillText(e.m, x, y - h - 10 - k * 16); g.restore(); }
   }
@@ -533,9 +534,7 @@
       <div class="rk-tiles">${tile('먹이', list.length ? `${fedN} / ${list.length}` : '—', list.length && fedN < list.length ? 'need' : 'done')}${tile('물통', wet ? (r.waterer ? '자동' : '가득') : '비었음', wet ? 'done' : 'need')}${tile('거둘 것', loot ? loot + '개' : '없음', loot ? 'ready' : '')}${tile('문', r.doors[h] ? '열림 · 방목' : '닫힘', '')}</div>
       <p class="rk-note">문이 열려 있으면 낮에 울타리 안 목초지로 나와 풀을 뜯습니다(3시간 넘게 방목하면 먹이를 먹은 것으로 칩니다). 비·폭풍이 오면 들어가고 저녁에는 스스로 돌아옵니다.</p>
       <div class="rk-bars">${bar(r.clean[h], '#8fb0c8', '청결')}</div>
-      <div class="rk-acts"><button class="small-btn" data-content="rch:clean:${h}" ${r.clean[h] >= 100 ? 'disabled' : ''}>축사 청소 (기력 ${F.ACTION_RP})</button>
-        <button class="small-btn" data-content="rch:water:${h}" ${watered(s, r, h) ? 'disabled' : ''}>${watered(s, r, h) ? (r.waterer ? '자동 급수 중' : '물통 가득') : '물통 채우기'}</button>
-        <button class="small-btn" data-content="rch:collect:${h}" ${loot ? '' : 'disabled'}>${h === 'coop' ? '달걀 줍기' : '산물 줍기'} (${loot})</button></div>
+      <p class="rk-note rk-hand">먹이통·물통 채우기, 달걀 줍기, 치우기는 울타리 안에서 직접 합니다.</p>
       ${inc}<div class="rk-buy"><small>동물 들이기</small>${buy}</div></div>`;
   }
   function ranchPanel(s, icon, only) {
@@ -615,7 +614,7 @@
     actions: { rch: (s, a, b, c) => a === 'open' ? (byId(s, b) ? ok('', { panel: 'animal-' + b }) : fail('동물을 찾을 수 없습니다.')) : act(s, a, b, c) }
   });
 
-  window.GardenRanch = { pose, draw, overnight, beforeSleep, st, stage, plan, poseAt, quality, child, BREEDS, PERS, COATS, CAP, label, fairScore, REQS, isFair, FAIR_DAY, act };
+  window.GardenRanch = { pop, home, pose, draw, overnight, beforeSleep, st, stage, plan, poseAt, quality, child, BREEDS, PERS, COATS, CAP, label, fairScore, REQS, isFair, FAIR_DAY, act };
 })();
 
 // 닭장과 외양간은 스네이크가 지어 준다: 돈과 재료를 스네이크에게 건네면 그 자리에서 짓는다(일지의 목장 화면에는 필요한 것만 보인다).
