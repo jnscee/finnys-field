@@ -194,7 +194,9 @@
   }
   function hit(s, target) {
     const st = fresh(s), d = st.list.find(x => x.id === target.id); if (!d) return { ok: false, text: '이미 치웠습니다.' };
-    const k = KIND[d.k], rp = mapOf(d) !== MAP && !['rock', 'ore'].includes(d.k) ? 0 : k.rp;   // 숲에서는 큰 바위를 치울 때만 기력이 든다
+    // 숲(뒷숲·깊은 숲·숲속 폐허)에서는 큰 바위를 치울 때만 기력이 든다. 뒤뜰과 남쪽 개간지는 돌·통나무도 기력이 든다
+    // (전에는 개간지도 숲으로 쳐서 돌을 공짜로 캘 수 있었다).
+    const k = KIND[d.k], wild = !(mapOf(d) === MAP || AREA[mapOf(d)]?.field), rp = wild && !['rock', 'ore'].includes(d.k) ? 0 : k.rp;
     if (!F.payRP(s, rp)) return { ok: false, text: '치울 기력이 부족합니다.' };
     d.n = num(d.n) + 1;
     const need = k.hard ? Math.max(k.hits, F.clearHits(s, k.hard)) : k.hits;   // 무거운 것은 장갑·숙련에 따라 횟수가 준다(가장 줄면 예전 횟수)
