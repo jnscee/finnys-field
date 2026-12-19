@@ -1,7 +1,7 @@
 /* 1-5 꽃밭과 화단 직접 조성.
  * - 편집 모드(B)에서 '화단'을 골라 테두리(흙·나무·벽돌·석재)와 크기를 정하고 남쪽 개간지 원하는 곳에 만든다.
  *   화단은 안으로 들어갈 수 있고, 옮길 수 없다(비운 뒤 철거하면 재료 절반을 돌려받는다).
- * - 화단 앞에서 X: 꽃 씨앗(장미·튤립·해바라기)을 칸에 심는다. 화단 꽃은 물을 주지 않아도 밤마다 자란다.
+ * - 화단 앞에서 X: 꽃 씨앗(장미·튤립·해바라기)을 칸에 심는다. 화단 꽃도 물을 준 날(또는 비 온 날)에만 자란다(2026-12-19).
  * - 다년생: 피어난 꽃을 따도 포기는 남아 며칠 뒤 다시 핀다. '장식으로 두기'를 한 꽃은 따지 않고 늘 피어 있다.
  * - 겨울에는 쉬었다가 봄에 다시 자란다.
  * - 색: 씨앗에서는 기본 색이 나오고, 같은 꽃 두 포기가 핀 곁의 빈 칸에는 밤사이 새 포기가 돋을 수 있다(교배).
@@ -71,7 +71,7 @@
         f.g = Math.max(0, Math.floor(num(f.g))); f.keep = !!f.keep; f.again = Math.max(0, Math.floor(num(f.again)));
       }
     }
-    if (!['plant', 'pick', 'keep', 'dig'].includes(b.mode)) b.mode = 'plant';
+    if (!['plant', 'water', 'pick', 'keep', 'dig'].includes(b.mode)) b.mode = 'plant';
     if (b.sel && !Object.values(KINDS).some(k => k.seed === b.sel)) b.sel = '';
     return b;
   }
@@ -93,11 +93,17 @@
     if (mixed && rnd(s, key + 'r') < (RARE[mixed] ?? 1)) return mixed;
     return rnd(s, key + 'p') < .5 ? a : b;
   }
+  let rainBeforeSleep = false;
+  { const baseSleep = F.sleep; F.sleep = (s, ...rest) => { rainBeforeSleep = s?.weather === 'rain'; return baseSleep(s, ...rest); }; }
   function overnight(s, notes) {
     const winter = F.getSeason?.(s)?.index === 3;
     let bloomedNow = 0, sprouts = [], fresh = [];
+    const rained = rainBeforeSleep;   // 이 함수는 날이 넘어간 뒤에 불리므로, 잠들기 직전의 날씨를 따로 잡아 둔다
     for (const b of st(s).list) for (const f of b.cells) {
       if (!f || winter) continue;
+      // 물을 준 날이나 비가 온 날에만 자란다. 장식으로 둔 꽃과 이미 핀 꽃은 물이 없어도 그대로다.
+      const wet = f.w || rained; f.w = false;
+      if (!wet) continue;
       if (f.again) { f.again--; if (!f.again) bloomedNow++; continue; }
       if (f.g < KINDS[f.k].days) { f.g++; if (f.g === KINDS[f.k].days) { bloomedNow++; if (learn(s, f.k, f.c)) fresh.push(`${COL[f.c][0]} ${KINDS[f.k].name}`); } }
     }
@@ -128,7 +134,7 @@
   // ---------- 화단 창 ----------
   function act(s, a, id, b) {
     const B = st(s);
-    if (a === 'mode') { if (['plant', 'pick', 'keep', 'dig'].includes(id)) B.mode = id; return ok('', { panel: B.open ? 'bed-' + B.open : null }); }
+    if (a === 'mode') { if (['plant', 'water', 'pick', 'keep', 'dig'].includes(id)) B.mode = id; return ok('', { panel: B.open ? 'bed-' + B.open : null }); }
     if (a === 'sel') { if (!Object.values(KINDS).some(k => k.seed === id)) return fail('꽃 씨앗을 골라 주세요.'); B.sel = id; B.mode = 'plant'; return ok('', { panel: B.open ? 'bed-' + B.open : null }); }
     const x = byId(s, id); if (!x) return fail('화단을 찾지 못했습니다.');
     const panel = 'bed-' + x.id, i = Math.floor(num(b)), f = x.cells[i];
@@ -145,6 +151,15 @@
     }
     if (!f) return fail('빈 칸입니다.');
     const K = KINDS[f.k];
+    if (B.mode === 'water') {
+      if (stage(s, f) === 9) return fail('겨울잠을 자고 있습니다. 봄까지는 물이 필요 없습니다.');
+      if (f.w || s.weather === 'rain') return fail(s.weather === 'rain' ? '비가 물을 주고 있습니다.' : '오늘은 물을 충분히 주었습니다.');
+      if (bloomed(f)) return fail('활짝 핀 꽃은 물을 주지 않아도 됩니다.');
+      if (num(s.can) <= 0) return fail('물뿌리개가 비었습니다. 연못이나 물받이에서 물을 길어 오세요.');
+      if (!F.payRP(s)) return fail('기력이 부족합니다.');
+      f.w = true; s.can = num(s.can) - 1; s.stats.watered = num(s.stats.watered) + 1; F.save(s);
+      return ok(`${K.name}에 물을 주었습니다. (남은 물 ${s.can})`, { panel });
+    }
     if (B.mode === 'pick') {
       if (f.keep) return fail('장식으로 두기로 한 꽃입니다. 따려면 먼저 장식 표시를 풀어 주세요.');
       if (stage(s, f) === 9) return fail('겨울잠을 자고 있습니다. 봄에 다시 핍니다.');
@@ -178,15 +193,16 @@
     const B = st(s); B.open = x.id;
     const seeds = Object.entries(KINDS).map(([k, K]) => `<button class="fb-seed${B.sel === K.seed ? ' on' : ''}" data-content="bed:sel:${K.seed}" ${num(s.inventory[K.seed]) > 0 ? '' : 'disabled'}>${icon(K.seed)}<span>${K.name}</span><em>${num(s.inventory[K.seed])}</em></button>`).join('');
     const mode = (m, t) => `<button class="fe-tool${B.mode === m ? ' on' : ''}" data-content="bed:mode:${m}">${t}</button>`;
+    const dry = f => !!f && stage(s, f) !== 9 && !bloomed(f) && !f.w && s.weather !== 'rain';
     const cells = x.cells.map((f, i) => {
-      const sg = stage(s, f), t = f ? `${COL[f.c][0]} ${KINDS[f.k].name} · ${sg === 9 ? '겨울잠' : bloomed(f) ? '활짝 핌' : f.again ? `다시 피기까지 ${f.again}일` : `피기까지 ${KINDS[f.k].days - f.g}일`}${f.keep ? ' · 장식' : ''}` : '빈 칸';
-      return `<button class="fb-cell${f ? '' : ' empty'}${f?.keep ? ' keep' : ''}" data-content="bed:cell:${x.id}:${i}" title="${t}">${f ? flowerImg(f.k, f.c, sg) : '<span>＋</span>'}<small>${f ? (bloomed(f) && sg !== 9 ? COL[f.c][0] : sg === 9 ? '겨울잠' : f.again ? `${f.again}일` : `${KINDS[f.k].days - f.g}일`) : ''}</small>${f?.keep ? '<i>♥</i>' : ''}</button>`;
+      const sg = stage(s, f), t = f ? `${COL[f.c][0]} ${KINDS[f.k].name} · ${sg === 9 ? '겨울잠' : bloomed(f) ? '활짝 핌' : f.again ? `다시 피기까지 ${f.again}일` : `피기까지 ${KINDS[f.k].days - f.g}일`}${f.keep ? ' · 장식' : ''}${dry(f) ? ' · 물이 필요함' : ''}` : '빈 칸';
+      return `<button class="fb-cell${f ? '' : ' empty'}${f?.keep ? ' keep' : ''}" data-content="bed:cell:${x.id}:${i}" title="${t}">${f ? flowerImg(f.k, f.c, sg) : '<span>＋</span>'}<small>${f ? (bloomed(f) && sg !== 9 ? COL[f.c][0] : sg === 9 ? '겨울잠' : f.again ? `${f.again}일` : `${KINDS[f.k].days - f.g}일`) : ''}</small>${f?.keep ? '<i>♥</i>' : ''}${f && dry(f) ? '<b class="fb-dry" aria-label="물이 필요함">마름</b>' : ''}</button>`;
     }).join('');
     const book = Object.entries(KINDS).map(([k, K]) => `<div class="fb-book-row"><b>${K.name}</b><span>${K.all.map(c => B.book[k].includes(c) ? `<i class="fb-dot" style="--c:${COL[c][1]}" title="${COL[c][0]}"></i>` : '<i class="fb-dot unknown" title="아직 모름">?</i>').join('')}</span><small>${B.book[k].length}/${K.all.length}</small></div>`).join('');
     return `<div class="fb-wrap">
-      <p class="fb-note">${BORDERS[x.border].name} 테두리 화단 · ${x.w}×${x.h}칸 · 물을 주지 않아도 밤마다 자랍니다. 같은 꽃 두 포기가 핀 곁의 빈 칸에는 새 포기가 돋기도 합니다.</p>
+      <p class="fb-note">${BORDERS[x.border].name} 테두리 화단 · ${x.w}×${x.h}칸 · 물을 준 날에만 자랍니다(비 오는 날은 비가 대신 줍니다). 같은 꽃 두 포기가 핀 곁의 빈 칸에는 새 포기가 돋기도 합니다.</p>
       <div class="fb-seeds">${seeds}</div>
-      <div class="fb-modes">${mode('plant', '심기')}${mode('pick', '꽃 따기')}${mode('keep', '장식으로 두기')}${mode('dig', '캐내기')}</div>
+      <div class="fb-modes">${mode('plant', '심기')}${mode('water', `물 주기 (${num(s.can)})`)}${mode('pick', '꽃 따기')}${mode('keep', '장식으로 두기')}${mode('dig', '캐내기')}</div>
       <div class="fb-grid" style="--w:${x.w}">${cells}</div>
       <h3 class="book-heading">꽃 도감</h3><div class="fb-book">${book}</div></div>`;
   }

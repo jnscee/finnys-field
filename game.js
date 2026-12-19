@@ -1149,6 +1149,8 @@
       toast('온실에서는 사계절 내내 재배할 수 있어요. 비가 와도 물을 주세요.','good');
     }
     if(id==='woods'&&!S.flags.firstForestSeen){S.flags.firstForestSeen=true;toast(touchUI()?'‘공격’과 ‘괴력’으로 싸우고, 바닥에 표시가 뜨면 ‘회피’를 누르세요.':'순찰 · 4 맨손 선택 후 좌클릭 / C 공격 · K 괴력 충격 · Space 회피','good');toast(touchUI()?'수첩에서 가방을 열어 음식을 드세요.':'E로 가방을 열어 음식을 사용할 수 있습니다.');}
+    // 남쪽 개간지: 밭을 하나도 만들지 않은 동안에는 들어올 때마다 괭이질을 알려 준다(잔디에 괭이질해야 하는 것을 모르는 분이 많았다).
+    if(id==='farmland'&&!(window.GardenLand?.tilledCount?.(S)>0))toast(touchUI()?'괭이를 골라 빈 잔디를 누르면 밭이 됩니다. 잡초와 돌이 있는 자리는 먼저 치우세요.':'1번 괭이를 들고 빈 잔디에 좌클릭 / C를 하면 밭이 됩니다. 잡초와 돌이 있는 자리는 먼저 치우세요.','good');
     if(id==='camp'&&!S.flags.firstCampSeen){S.flags.firstCampSeen=true;showDialogue('finnian',['이 안쪽에 숨어 있었구나. 저택 쪽으로는 못 가게 해야겠어.']);}
   }
   function showDialogue(npc,lines,done,choices=[],extra={}){

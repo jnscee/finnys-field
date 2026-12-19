@@ -40,7 +40,10 @@ assert.equal(bed('cell', b.id, 0).ok, true); assert.equal(bed('cell', b.id, 2).o
 assert.equal(S.inventory.rose_seed, 4);
 assert.equal(bed('cell', b.id, 0).ok, false, '이미 심은 칸');
 // 물 없이 밤마다 자람 → 6일 뒤 핌
-for (let d = 0; d < 6; d++) F.sleep(S);
+// 물을 준 날(또는 비 온 날)에만 자란다.
+const wet = () => { for (const x of S.content.beds.list) for (const f of x.cells) if (f) f.w = true; };
+{ const g0 = b.cells[0].g; S.weather = 'sunny'; F.sleep(S); if (S.weather !== 'rain') {} assert.equal(b.cells[0].g, g0, '물을 안 주면 자라지 않는다'); }
+for (let d = 0; d < 6; d++) (wet(), F.sleep(S));
 assert(FL.bloomed(b.cells[0]) && FL.bloomed(b.cells[2]));
 assert(FL.st(S).book.rose.length >= 1, '핀 색은 도감에');
 // 꽃 따기(다년생): 포기 남고 3일 뒤 다시 핌
@@ -54,7 +57,7 @@ S.content.beds.mode = 'keep'; bed('cell', b.id, 2);
 S.content.beds.mode = 'pick'; assert.equal(bed('cell', b.id, 2).ok, false);
 // 교배: 같은 꽃 두 포기가 핀 곁의 빈 칸(1번)에 새 포기
 b.cells[0] = { k: 'rose', c: 'red', g: 6, keep: false, again: 0 }; b.cells[2] = { k: 'rose', c: 'white', g: 6, keep: true, again: 0 };
-let sprouted = false; for (let d = 0; d < 20 && !sprouted; d++) { F.sleep(S); sprouted = b.cells.some((f, i) => f && ![0, 2].includes(i)); }
+let sprouted = false; for (let d = 0; d < 20 && !sprouted; d++) { (wet(), F.sleep(S)); sprouted = b.cells.some((f, i) => f && ![0, 2].includes(i)); }
 assert(sprouted, '빈 칸에 새 포기가 돋아야 합니다');
 // 색 조합: 빨강+하양 → 분홍
 assert.equal(FL.child(S, 'rose', 'red', 'white', 'x'), 'pink');
