@@ -33,4 +33,19 @@
      고치기 전 600~800파딩(12~17실링)은 기성복 값이었다. */
   const OUTFIT_PRICE = { spring_coat: 12000, summer_sailor: 9600, autumn_tweed: 14400, winter_cape: 19200 };
   for (const [k, v] of Object.entries(OUTFIT_PRICE)) if (window.GardenContent?.OUTFITS?.[k]) window.GardenContent.OUTFITS[k][1] = v;
+  /* 니나의 옷 재료(2026-12-19): 옷감 1~2장에 꽃 두 송이로 백작의 맞춤옷이 나오던 것을, 한 벌에 한 계절의 농사가 들어가게.
+     옷감 한 장은 털실 3타래(양털 3뭉치)라서 옷감 수가 곧 목장 규모다. */
+  const OUTFIT_COST = {
+    spring_coat: { cloth: 4, rose: 12, fiber: 30 },
+    summer_sailor: { cloth: 4, blueberry: 20, fiber: 40 },
+    autumn_tweed: { cloth: 6, chestnut: 20, yarn: 4, amber: 2 },
+    winter_cape: { cloth: 6, wool: 8, holly: 15, amber: 3 },
+  };
+  const OUTFIT_IDEA = {
+    spring_coat: '이 장미를 봐! 모자에도 달고, 옷깃에도 단마다 수놓을까? 한 아름은 있어야 해!',
+    autumn_tweed: '밤 껍질로 물들인 갈색 체크에 같은 천으로 모자까지! 단추는 호박석으로 달자. 아, 벌써 어울려!',
+    winter_cape: '양털을 목깃에 풍성하게 두르고 호랑가시 열매를 본떠 붉은 자수를 놓자! 여밈에는 호박석 단추를 달고!',
+  };
+  for (const [k, v] of Object.entries(OUTFIT_COST)) if (window.GardenContent?.OUTFITS?.[k]) window.GardenContent.OUTFITS[k][3] = v;
+  for (const [k, v] of Object.entries(OUTFIT_IDEA)) if (window.GardenContent?.OUTFITS?.[k]) window.GardenContent.OUTFITS[k][4] = v;
 })();
