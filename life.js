@@ -641,8 +641,9 @@
       if (cat.fed < 3 && !cat.adopted) return fail('지금은 이름을 지을 수 없습니다.');
       if (!name) return fail('이름을 적어 주세요.');
       if (cat.adopted) {
+        if (cat.renamed) return fail('이름은 한 번만 고칠 수 있습니다.');
         if (name === cat.name) return fail('지금 이름과 같습니다.');
-        const old = cat.name; cat.name = name; syncCat(s); F.save(s);
+        const old = cat.name; cat.name = name; cat.renamed = s.day; syncCat(s); F.save(s);
         return ok(`‘${old}’의 이름을 ‘${name}’${josa(name, '으로', '로')} 고쳤습니다.`, { close: true });
       }
       cat.adopted = s.day; cat.name = name; syncCat(s); say(s, `고양이 ‘${name}’`, `정원에 눌러앉은 검은 고양이에게 ${name}${josa(name, '이라는', '라는')} 이름을 지어 주었다.`); F.save(s);
@@ -651,7 +652,7 @@
     if (a === 'rename') return cat.adopted ? ok('', { panel: 'cat' }) : fail('아직 이름이 없습니다.');
     if (a !== 'touch') return fail('알 수 없는 동작입니다.');
     if (cat.adopted) {
-      if (cat.petDay === s.day) return ok('', { panel: 'cat' });   // 오늘 쓰다듬었으면 이름을 고칠 수 있는 창을 연다
+      if (cat.petDay === s.day) return cat.renamed ? fail(`오늘은 이미 ‘${cat.name}’${josa(cat.name, '을', '를')} 쓰다듬었습니다.`) : ok('', { panel: 'cat' });   // 오늘 쓰다듬었으면 이름을 고칠 수 있는 창을 연다(이름은 한 번만 고칠 수 있다)
       cat.petDay = s.day; catHearts.push(performance.now()); F.save(s);
       return ok(`‘${cat.name}’${josa(cat.name, '이', '가')} 가르랑거립니다.`);
     }
@@ -664,7 +665,7 @@
     return ok(`${I[fish].name}${josa(I[fish].name, '을', '를')} 주었습니다. 고양이가 조금 가까이 왔습니다. (${cat.fed}/3)`);
   }
   const catPanel = s => { const cat = ensure(s).cat, named = !!cat.adopted;
-    return `<div class="notice">${named ? `‘${cat.name}’${josa(cat.name, '은', '는')} 오늘 이미 쓰다듬었습니다. 이름을 고치려면 새 이름을 적어 주세요.` : '검은 고양이가 정원을 떠나지 않습니다. 이름을 지어 주세요.'}</div>
+    return `<div class="notice">${named ? `‘${cat.name}’${josa(cat.name, '은', '는')} 오늘 이미 쓰다듬었습니다. 이름은 한 번만 고칠 수 있습니다. 고치려면 새 이름을 적어 주세요.` : '검은 고양이가 정원을 떠나지 않습니다. 이름을 지어 주세요.'}</div>
       <div class="rk-name cat-name"><input data-cat-name maxlength="10" placeholder="${named ? '새 이름' : '이름을 적어 주세요'}" value="${named ? cat.name : ''}"><button class="primary" data-cat-go>${named ? '이름 고치기' : '이 이름으로 짓기'}</button></div>
       <p class="cat-hint">추천 이름을 누르면 칸에 적힙니다. 옆의 단추를 눌러야 정해집니다.</p>
       <div class="big-actions">${CAT_NAMES.map(n => `<button data-cat-pick="${n}">${n}</button>`).join('')}</div>`; };
