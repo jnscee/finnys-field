@@ -4,19 +4,65 @@
   const installed=location.protocol==='finny:';
   if(!installed && new URLSearchParams(location.search).get('preview')!=='windows')return;
   window.FinnyDesktop=true;
-  // 새 버전을 다 받았다는 알림이 떴을 때 아직 시작 화면이면(저장할 것이 없다) 묻지 않고 바로 새 버전으로 다시 시작한다.
-  // 게임을 하는 중이면 알림을 그대로 두어 「지금 다시 시작」을 고르게 한다.
+  // 구 설치판은 알림을 먼저 붙일 수도 있다. 이미 있는 알림과 나중에 추가된 알림을 모두 처리한다.
   if(installed){
-    const tryRestart=()=>{
-      const box=document.getElementById('finnyUpdate'),title=document.getElementById('startScreen');
-      if(!box||box.dataset.auto||!title||title.classList.contains('hidden'))return;
-      box.dataset.auto='1';
-      const text=box.querySelector('span');if(text)text.textContent='새 버전을 받았습니다. 바로 다시 시작합니다…';
-      for(const b of box.querySelectorAll('button'))b.remove();
-      setTimeout(()=>{if(!title.classList.contains('hidden'))location.href='finny://garden/__restart';else box.remove();},1200);
+    const watch=()=>{
+      const title=document.getElementById('startScreen'),modal=document.getElementById('modal'),loading=document.getElementById('loading');
+      const hidden=el=>el?.classList.contains('hidden');
+      const ready=()=>document.readyState==='complete' && window.GardenScene && hidden(loading);
+      // 슬롯 선택과 지도 준비 중에도 타이틀이 뒤에 남아 있다.
+      const idle=()=>ready() && title && !hidden(title) && hidden(modal) && !document.hidden;
+      const observer=new MutationObserver(check);
+      let timer,box;
+      function finish(){
+        clearTimeout(timer);
+        observer.disconnect();
+        window.removeEventListener('load',check);
+        document.removeEventListener('visibilitychange',check);
+        title?.removeEventListener('pointerdown',manual,true);
+      }
+      function manual(){
+        finish();
+        const text=box.querySelector('span');
+        if(text)text.textContent='새 버전을 받았습니다. 다시 시작하면 적용됩니다.';
+        for(const b of box.querySelectorAll('button'))b.style.display='';
+      }
+      function check(){
+        box ??= document.getElementById('finnyUpdate');
+        if(!box)return;
+        if(!box.isConnected)return finish();
+        // 최소화된 동안에는 자동 재시작을 보류하고, 다시 보일 때 1.2초를 온전히 준다.
+        if(document.hidden){clearTimeout(timer);timer=0;return;}
+        if(timer){
+          if(!idle())manual();
+          return;
+        }
+        if(!ready()){box.style.display='none';return;}
+        box.style.display='flex';
+        if(!idle())return manual();
+        const text=box.querySelector('span');
+        if(text)text.textContent='새 버전을 받았습니다. 바로 다시 시작합니다…';
+        // 버튼과 저장 핸들러를 그대로 보관해 시작 직전 입력에도 선택권을 남긴다.
+        for(const b of box.querySelectorAll('button'))b.style.display='none';
+        title.addEventListener('pointerdown',manual,true);
+        timer=setTimeout(()=>{
+          if(document.hidden)return check();
+          if(!box.isConnected || !idle())return manual();
+          const request=new CustomEvent('finny-save-before-update',{cancelable:true,detail:{auto:true,ready:false}});
+          if(!window.dispatchEvent(request) || !request.detail.ready)return manual();
+          finish();
+          title.inert=true;
+          location.href='finny://garden/__restart';
+        },1200);
+      }
+      observer.observe(document.body,{childList:true});
+      for(const el of [title,modal,loading])if(el)observer.observe(el,{attributes:true,attributeFilter:['class']});
+      if(document.readyState!=='complete')window.addEventListener('load',check,{once:true});
+      document.addEventListener('visibilitychange',check);
+      check();
     };
-    const watch=()=>new MutationObserver(tryRestart).observe(document.body,{childList:true});
-    if(document.body)watch();else document.addEventListener('DOMContentLoaded',watch);
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});
+    else watch();
   }
   if(!installed){
     const link=document.getElementById('pcDownload');

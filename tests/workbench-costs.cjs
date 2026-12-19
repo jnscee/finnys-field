@@ -179,6 +179,9 @@ test('borrow a rod, place a trap, reload and collect the next morning', () => {
   assert.ok(G.action(s, 'trap', 'build', 'garden').ok);
   // 만들기만 해서는 아무것도 걸리지 않는다. 낚시터에 가서 놓아야 하고, 걸린 것도 가서 걷어야 한다.
   assert.ok(!s.content.trapSet.garden);
+  const unplaced = F.loadSlot('auto');
+  assert.doesNotMatch(F.sleep(unplaced).text, /통발/);
+  assert.ok(!unplaced.content.trapCatch.garden);
   assert.match(G.action(s, 'trap', 'use', 'garden').text, /통발을 놓았습니다/);
   assert.ok(!G.action(s, 'trap', 'use', 'garden').ok, '하룻밤은 지나야 한다');
   const t = F.loadSlot('auto');
@@ -193,6 +196,122 @@ test('borrow a rod, place a trap, reload and collect the next morning', () => {
   assert.equal(t.gold, 0);
   assert.equal(t.content.rod, 4);
   assert.equal(t.content.traps.garden, 4);
+});
+
+function readyTrap(catchItems, free, inventory = {}) {
+  const env = boot(), { F, G } = env, s = F.newGame();
+  s.day = 7;
+  s.quests.prepare = true;
+  const c = G.ensure(s);
+  c.traps.garden = 6;
+  c.trapSet.garden = true;
+  c.trapCatch.garden = catchItems;
+  Object.assign(s.inventory, inventory);
+  s.inventory.stone = (F.bagCapacity(s) - F.bagUsed(s) - free) * F.stackSize('stone');
+  assert.equal(F.bagCapacity(s) - F.bagUsed(s), free);
+  G.ensure(s);
+  return { ...env, s, collect: state => G.action(state, 'trap', 'use', 'garden') };
+}
+
+function trapSnapshot(s) {
+  const c = s.content;
+  return JSON.parse(JSON.stringify([
+    s.inventory, s.storage, s.quickSlots, s.slotOverrides, s.hotbarOrder, s.activeSlot,
+    s.selectedSeed, s.selectedFood, c.collection, c.lastNew, c.book, c.fishLog,
+    c.feats, c.featSeen, c.title, c.traps, c.trapSet, c.trapCatch
+  ]));
+}
+
+test('trap: one free slot for two new items never starts a grant, even on retry', t => {
+  const { F, G, s, data, collect } = readyTrap({ crucian: 1, mussel: 1 }, 1);
+  F.clearHotbarSlot(s, 0); // 첫 획득이 기존 단축칸에도 자동 등록될 수 있다.
+  assert.ok(F.saveSlot(s, 1).ok && F.save(s).ok);
+  const before = trapSnapshot(s), saved = new Map(data);
+  const add = t.mock.method(F, 'addItem'), obtain = t.mock.method(F.hooks, 'obtain');
+  for (let i = 0; i < 2; i++) {
+    const r = collect(s);
+    assert.equal(r.ok, false);
+    assert.match(r.text, /가방/);
+    assert.equal(add.mock.callCount(), 0);
+    assert.equal(obtain.mock.callCount(), 0);
+    assert.deepEqual(trapSnapshot(s), before);
+    assert.deepEqual(data, saved);
+  }
+  assert.ok(F.deposit(s, 'stone', F.stackSize('stone')).ok);
+  assert.ok(collect(s).ok);
+  assert.equal(add.mock.callCount(), 2);
+  assert.equal(obtain.mock.callCount(), 2);
+  assert.equal(s.inventory.crucian, 1);
+  assert.equal(s.inventory.mussel, 1);
+  assert.equal(F.hotbarItem(s, 0), 'crucian');
+  assert.ok(s.quickSlots.includes('mussel'));
+  assert.equal(s.content.collection.crucian, s.day);
+  assert.equal(s.content.collection.mussel, s.day);
+  assert.equal(s.content.lastNew, 'mussel');
+  assert.equal(s.content.trapCatch.garden, undefined);
+  assert.equal(s.content.trapSet.garden, true);
+  const loaded = F.loadSlot('auto');
+  assert.deepEqual(trapSnapshot(loaded), trapSnapshot(s));
+  assert.deepEqual(trapSnapshot(F.loadSlot(1)), before);
+  assert.equal(collect(loaded).ok, false);
+  assert.equal(add.mock.callCount(), 2);
+  assert.equal(G._.count(loaded), G._.count(s));
+});
+
+test('trap: a rejected catch cannot unlock the 40-entry feat or leak into a later save', () => {
+  const { F, G, s, collect } = readyTrap({ crucian: 1, mussel: 1 }, 1);
+  for (const id of Object.keys(F.ITEMS)) {
+    if (G._.count(s) === 39) break;
+    if (G._.tracked(id) && !Object.hasOwn(s.content.trapCatch.garden, id)) s.content.collection[id] = 1;
+  }
+  assert.equal(G._.count(s), 39);
+  assert.equal(G.featNotice(s), null);
+  assert.equal(collect(s).ok, false);
+  assert.equal(G._.count(s), 39);
+  assert.equal(G.featsReady(s), 0);
+  assert.equal(G.featNotice(s), null);
+  assert.equal(G.action(s, 'feat', 'book30').ok, false);
+  assert.ok(F.save(s).ok);
+  const loaded = F.loadSlot('auto');
+  assert.equal(G._.count(loaded), 39);
+  assert.equal(G.featNotice(loaded), null);
+  assert.ok(F.deposit(loaded, 'stone', F.stackSize('stone')).ok);
+  assert.ok(collect(loaded).ok);
+  assert.equal(G._.count(loaded), 41);
+  assert.equal(G.featsReady(loaded), 1);
+  assert.equal(G.featNotice(loaded).id, 'book30');
+  assert.equal(G.featNotice(loaded), null);
+  assert.ok(!loaded.content.feats.book30); // 알림과 보상 수령은 별개다.
+  assert.ok(F.save(loaded).ok);
+  assert.equal(G.featNotice(F.loadSlot('auto')), null);
+});
+
+test('trap: a full bag can accept both catches into partial stacks', () => {
+  const { F, s, collect } = readyTrap({ crucian: 1, mussel: 1 }, 0, { crucian: 98, mussel: 98 });
+  assert.ok(collect(s).ok);
+  assert.equal(s.inventory.crucian, 99);
+  assert.equal(s.inventory.mussel, 99);
+  assert.equal(F.bagUsed(s), F.bagCapacity(s));
+  assert.deepEqual(trapSnapshot(F.loadSlot('auto')), trapSnapshot(s));
+});
+
+test('trap: two of one kind need room for both, including a stack split', () => {
+  const { F, s, collect } = readyTrap({ snail: 2 }, 0, { snail: 98 });
+  const before = trapSnapshot(s);
+  assert.equal(collect(s).ok, false);
+  assert.deepEqual(trapSnapshot(s), before);
+  assert.ok(F.deposit(s, 'stone', F.stackSize('stone')).ok);
+  assert.ok(collect(s).ok);
+  assert.equal(s.inventory.snail, 100);
+  assert.equal(F.bagUsed(s), F.bagCapacity(s));
+});
+
+test('trap: invalid second quantity cannot grant the first item', t => {
+  const { F, s, collect } = readyTrap({ crucian: 1, mussel: 0 }, 2);
+  const before = trapSnapshot(s), add = t.mock.method(F, 'addItem');
+  assert.equal(collect(s).ok, false);
+  assert.equal(add.mock.callCount(), 0);
+  assert.deepEqual(trapSnapshot(s), before);
 });
 
 test('Victorian prices preserve saved purchasing power, sale proceeds and quest targets', () => {

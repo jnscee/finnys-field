@@ -57,7 +57,7 @@
     }
     return cx > 0;
   }
-  function apply(piece, dx, dy) { piece.x += dx; piece.y += dy; piece.furnitureBase.x += dx; piece.furnitureBase.y += dy; piece.facing = 'down'; }
+  function apply(map, piece, dx, dy) { piece.x += dx; piece.y += dy; piece.furnitureBase.x += dx; piece.furnitureBase.y += dy; piece.facing = 'down'; F.invalidateCollision(map); }
   // 같은 방의 위쪽 벽(뒷벽)을 따라 빈자리를 찾는다. 가까운 곳부터.
   function relocate(map, piece) {
     const b = piece.furnitureBase, room = roomOf(map, b); if (!room || CORRIDOR.test(room.id)) return false;
@@ -70,7 +70,7 @@
       for (let x = x0; x <= x1; x += .2) spots.push([x - b.x, top - b.y]);
     }
     spots.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
-    for (const [dx, dy] of spots) if (fits(map, piece, dx, dy, room)) { apply(piece, dx, dy); return true; }
+    for (const [dx, dy] of spots) if (fits(map, piece, dx, dy, room)) { apply(map, piece, dx, dy); return true; }
     return false;
   }
   // 겹친 만큼만 옆(또는 앞)으로 밀어 본다
@@ -78,7 +78,7 @@
     const b = piece.furnitureBase, o = other.furnitureBase, room = roomOf(map, b); if (!room) return false;
     const left = o.x - (b.x + b.w) - .04, right = o.x + o.w - b.x + .04, down = o.y + o.h - b.y + .04;
     for (const [dx, dy] of [[left, 0], [right, 0], [0, down]].sort((p, q) => Math.hypot(...p) - Math.hypot(...q)))
-      if (Math.hypot(dx, dy) < 1.2 && fits(map, piece, dx, dy, room)) { apply(piece, dx, dy); return true; }
+      if (Math.hypot(dx, dy) < 1.2 && fits(map, piece, dx, dy, room)) { apply(map, piece, dx, dy); return true; }
     return false;
   }
   function remove(map, piece, why) { map.solids.splice(map.solids.indexOf(piece), 1); log.removed.push(`${map.id}:${piece.kind} (${why})`); }
@@ -158,13 +158,13 @@
       const b = piece.furnitureBase, room = roomOf(map, b);
       const shifts = room ? [z.x - (b.x + b.w) - .05, z.x + z.w - b.x + .05].map(dx => [dx, 0]).concat([[0, z.y - (b.y + b.h) - .05], [0, z.y + z.h - b.y + .05]]) : [];
       const ok = shifts.sort((p, q) => Math.hypot(...p) - Math.hypot(...q)).find(([dx, dy]) => Math.hypot(dx, dy) < 2.2 && fits(map, piece, dx, dy, room) && !zones.some(o => hit({ x: b.x + dx, y: b.y + dy, w: b.w, h: b.h }, o, .12)));
-      if (ok) { apply(piece, ok[0], ok[1]); log.moved.push(`${map.id}:${piece.kind} (문 앞)`); }
+      if (ok) { apply(map, piece, ok[0], ok[1]); log.moved.push(`${map.id}:${piece.kind} (문 앞)`); }
       else if ((() => {   // 짧게 위아래로만 비켜 본다(다른 가구·벽과 겹치지 않으면)
         for (const dy of [-.3, -.45, -.6, .3, .45]) {
           const nb = { x: b.x, y: b.y + dy, w: b.w, h: b.h }, nf = { x: piece.x, y: piece.y + dy, w: piece.w, h: piece.h };
           if (zones.some(o => hit(nb, o, .12))) continue;
           if (map.solids.some(o => o !== piece && (o.furnitureBase ? hit(nb, o.furnitureBase, .06) : hit(nf, o, .04)))) continue;
-          apply(piece, 0, dy); return true;
+          apply(map, piece, 0, dy); return true;
         }
         return false;
       })()) log.moved.push(`${map.id}:${piece.kind} (문 앞 · 조금)`);
@@ -183,7 +183,7 @@
       if (zones.some(z => hit(nb, z, .12))) return false;
       if ((map.objects || []).some(o => o.kind !== 'npc' && o.x > nf.x - .35 && o.x < nf.x + nf.w + .35 && o.y > nf.y - .35 && o.y < nf.y + nf.h + .35)) return false;   // 말 거는 자리(휴식 소파 등)
       if (map.solids.some(o => o !== piece && o !== ignore && (o.furnitureBase ? hit(nb, o.furnitureBase, .06) : hit(nf, o, .02)))) return false;
-      piece.x += dx; piece.y += dy; b.x += dx; b.y += dy; return true;
+      piece.x += dx; piece.y += dy; b.x += dx; b.y += dy; F.invalidateCollision(map); return true;
     };
     for (const c of furniture(map)) {
       const b = c.furnitureBase, cx = b.x + b.w / 2, cy = b.y + b.h;

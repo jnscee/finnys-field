@@ -168,6 +168,12 @@
       const p = project(this.bView, x, y);
       return p.x > -pad && p.x < this.width + pad && p.y > -pad && p.y < this.height + pad;
     }
+    visibleSprite(x,y,pad=140) {
+      if(this.bakingGround)return true;
+      if(!this.bOutdoor||!this.bView)return super.visibleSprite(x,y,pad);
+      const p=project(this.bView,x,y), margin=pad*Math.max(1,p.scale)+32;
+      return p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin;
+    }
     bFrame(key, index = 0) {
       const id = key + ':' + index;
       if (this.bFrames.has(id)) return this.bFrames.get(id);
@@ -214,7 +220,7 @@
     ground(map) {
       const ruinFloor = map.id === 'maze' ? window.GardenAssets?.img('maze-floor') : null;   // 옛 수도원 폐허: 돌바닥
       const frost = this.presentation.atmosphere === 'frost', key = map.id + ':' + map.w + 'x' + map.h + ':' + frost + (ruinFloor ? ':ruin' : '');
-      if (this.bGroundCache.has(key)) return this.bGroundCache.get(key);
+      if (this.bGroundCache.has(key)) return this.cachedCanvas(this.bGroundCache,key);
       const out = canvas(map.w * 24, map.h * 24);
       const c = out.getContext('2d', { alpha: false, willReadFrequently: true });
       c.scale(.5, .5);
@@ -1077,8 +1083,21 @@
       if (map.id !== 'garden' && !map.farm) return this.ground(map);
       // 남쪽 개간지(farm-land.js)는 자기 밭 목록을 쓰고, 경작 전 칸은 잔디로 둔다.
       const fieldPlots = map.farm ? (state.landPlots || []) : state.plots;
-      const stamp = map.id + ':' + map.w + 'x' + map.h + ':' + this.presentation.atmosphere + ':' + (state.weather === 'rain') + ':' + (state.flags?.gardenExpanded ? 1 : 0) + ':' + (state.quests?.gardenExtension ? 1 : 0) + ':' + fieldPlots.map(p => `${p.x},${p.y},${p.tilled ? 1 : 0},${p.watered ? 1 : 0},${p.crop && !(p.growth > 0) ? 1 : 0}`).join(';');
-      if (stamp === this.bPlotStamp && this.bPlotGround) return this.bPlotGround;
+      const stamp = map.id + ':' + map.w + 'x' + map.h + ':' + this.presentation.atmosphere + ':' + (state.weather === 'rain') + ':' + (state.flags?.gardenExpanded ? 1 : 0) + ':' + (state.quests?.gardenExtension ? 1 : 0);
+      // Compare the actual visual fields, including in-place edits by modules.
+      // No per-frame string/array allocation; rebuild only on a dirty tile.
+      const snapshot=this.bPlotSnapshot;
+      const bits=p=>(p.tilled?1:0)|(p.watered?2:0)|(p.crop&&!(p.growth>0)?4:0);
+      if(stamp===this.bPlotStamp&&this.bPlotGround&&snapshot?.length===fieldPlots.length*3){
+        let dirty=false;
+        for(let i=0;i<fieldPlots.length;i++){
+          const p=fieldPlots[i],j=i*3;
+          if(snapshot[j]!==p.x||snapshot[j+1]!==p.y||snapshot[j+2]!==bits(p)){dirty=true;break;}
+        }
+        if(!dirty)return this.bPlotGround;
+      }
+      this.bPlotSnapshot=new Float64Array(fieldPlots.length*3);
+      for(let i=0;i<fieldPlots.length;i++){const p=fieldPlots[i],j=i*3;this.bPlotSnapshot[j]=p.x;this.bPlotSnapshot[j+1]=p.y;this.bPlotSnapshot[j+2]=bits(p);}
       const base = this.ground(map), out = this.bPlotGround || canvas(base.width, base.height);
       if(out.width!==base.width||out.height!==base.height){out.width=base.width;out.height=base.height;}
       const c = out.getContext('2d', { willReadFrequently: true });
@@ -1151,7 +1170,12 @@
       for (let y = Math.floor(top / step) * step; y < bottom; y += step) {
         const y2 = Math.min(worldH, y + step), a = project(view, 0, y), b = project(view, worldW, y2), mid = project(view, 0, (y + y2) / 2);
         const left = mid.x, width = worldW * mid.scale;
-        c.drawImage(image, 0, y * .5, image.width, (y2 - y) * .5, left, a.y, width, Math.max(.5, b.y - a.y) + .7);
+        // Clip source columns before submitting the perspective strip.
+        const pixelScale=width/image.width;
+        if(!(pixelScale>0))continue;
+        const sx=clamp(Math.floor((-left-32)/pixelScale),0,image.width);
+        const ex=clamp(Math.ceil((this.width-left+32)/pixelScale),0,image.width);
+        if(ex>sx)c.drawImage(image,sx,y*.5,ex-sx,(y2-y)*.5,left+sx*pixelScale,a.y,(ex-sx)*pixelScale,Math.max(.5,b.y-a.y)+.7);
       }
     }
     scene(map) {
@@ -1665,6 +1689,7 @@
       c.restore();
     }
     actorShade(c, actor, dx, dy) {
+      if(!this.visibleSprite(actor.x,actor.y,300))return;
       const p = project(this.bView, actor.x, actor.y), s = p.scale;
       const h = actor.id === 'sebastian' ? 74 : 61;
       c.save();
@@ -2079,7 +2104,7 @@
       const layers = [];
       const cropPlots = map.id === 'garden' ? state.plots : map.farm ? (state.landPlots || []) : null;
       if (cropPlots) for (const p of cropPlots) if (p.crop && p.tilled && this.visible((p.x+.5)*T,(p.y+.5)*T,T)) layers.push({ y: p.y * T + this.cropBaseOffset(p), draw: () => this.drawCrop(c,p,state,visual.cropMarks) });
-      for(const o of map.objects||[])if(o.kind==='orchard')layers.push({y:o.y*T,draw:()=>this.orchardTree(c,o,state)});   // 1-6: 개간지에 심은 나무도
+      for(const o of map.objects||[])if(o.kind==='orchard'&&this.visibleSprite(o.x*T,o.y*T,320))layers.push({y:o.y*T,draw:()=>this.orchardTree(c,o,state)});   // 1-6: 개간지에 심은 나무도
       if(map.id==='garden'){
         const annex=!!state.quests?.gardenExtension;
         for(const [x,y,text,kind,muted] of [
@@ -2106,9 +2131,9 @@
         const x=18*T,y=12.5*T;
         layers.push({y,draw:()=>this.billboard(c,x,y,()=>this.campHearth(c,x,y,time,state))});
       }
-      const npcs = visual.entities?.length ? visual.entities : (map.objects || []).filter(o => o.kind === 'npc').map(o => ({ ...o, x: o.x * T, y: o.y * T, type: 'npc' }));
-      for (const p of npcs) if(this.visible(p.x,p.y))layers.push({ y: p.y, draw: () => this.billboard(c, p.x, p.y, () => super.person(c, p, time, state)) });
-      for (const e of visual.enemies || []) if (!e.dead && e.hp > 0&&this.visible(e.x,e.y)) layers.push({ y: e.y, draw: () => this.billboard(c, e.x, e.y, () => super.enemy(c, e, time)) });
+      const npcs = visual.entities ?? (map.objects || []).filter(o => o.kind === 'npc').map(o => ({ ...o, x: o.x * T, y: o.y * T, type: 'npc' }));
+      for (const p of npcs) if(this.visibleSprite(p.x,p.y,220))layers.push({ y: p.y, draw: () => this.billboard(c, p.x, p.y, () => super.person(c, p, time, state)) });
+      for (const e of visual.enemies || []) if (!e.dead && e.hp > 0&&this.visibleSprite(e.x,e.y,260)) layers.push({ y: e.y, draw: () => this.billboard(c, e.x, e.y, () => super.enemy(c, e, time)) });
       const player = { ...state.player, id: 'finnian', type: 'player', moving: visual.moving || state.player.moving, running: !!visual.running, walkTime: visual.walkTime, attackT: visual.attackT || state.player.attackT };
       layers.push({ y: player.y, draw: () => this.billboard(c, player.x, player.y, () => super.person(c, player, time, state)) });
       for (const l of window.GardenContent?.worldLayers?.(state, map) || []) if (this.visible(l.x, l.y, 260)) layers.push({ y: l.y, draw: () => this.billboard(c, l.x, l.y, () => l.draw(c,this)) });
@@ -2127,7 +2152,7 @@
       this.edgeFocus(c,visual,player,npcs);
       c=this.focusForeground(c);
       const otherStart=measuring?performance.now():0;
-      for (const e of visual.effects || []) if (e.kind === 'warning' || e.kind === 'shockwave') this.billboard(c, e.x, e.y, () => super.effect(c, e, time), true);
+      for (const e of visual.effects || []) if ((e.kind === 'warning' || e.kind === 'shockwave') && this.effectVisible(e)) this.billboard(c, e.x, e.y, () => super.effect(c, e, time), true);
       for (const p of map.portals || []) {
         const x = (p.x + p.w / 2) * T, y = (p.y + p.h / 2) * T;
         this.billboard(c, x, y, () => {
@@ -2135,7 +2160,7 @@
           if (p.id === 'frontEntry' && this.interactionTarget?.to !== p.to) this.label(c,x,y-26,'대현관 ↓','#f6e7c0');
         }, false);
       }
-      for (const e of visual.effects || []) if (!['warning', 'shockwave'].includes(e.kind)) this.billboard(c, e.x || 0, e.y || 0, () => super.effect(c, e, time));
+      for (const e of visual.effects || []) if (e.kind!=='warning'&&e.kind!=='shockwave'&&this.effectVisible(e)) this.billboard(c, e.x || 0, e.y || 0, () => super.effect(c, e, time));
       if (this.interactionTarget && (['shop', 'greenhouse', 'inspect', 'orchard'].includes(this.interactionTarget.kind) || (map.id==='garden' && this.bArt.pavilions && this.interactionTarget.kind==='workbench'))) {
         const t = this.interactionTarget; this.billboard(c, t.x, t.y, () => this.label(c, t.x, t.y - 65, 'X · ' + (t.label || ''), '#fff0c4'));
       }
@@ -2175,3 +2200,4 @@
   window.GardenProjectionB = { project, unproject };
   window.WorldRenderer = GardenRendererB;
 })();
+

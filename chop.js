@@ -39,6 +39,7 @@
       if (!list.some(r => !r.garden && m.solids.includes(r) === isDown(s, r.chopId))) continue;
       m.solids = m.solids.filter(r => !r.chopId);
       for (const r of list) if (!r.garden && !isDown(s, r.chopId)) m.solids.push(r);
+      F.invalidateCollision(mapId);
       window.GardenScene?.reset(mapId);
     }
     let changed = false;

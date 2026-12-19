@@ -276,7 +276,7 @@
       }
     }
     const [title,desc,key,n,end]=all[index],it=F.ITEMS[key];
-    const has=it?num(s.inventory[key]):key==='coop'?(s.content?.ranch?.coop?1:0):active?Math.max(0,num(s.stats[key])-num(d.start)):0;   // 닭장은 지어져 있으면 완료
+    const has=it?F.owned(s,key):key==='coop'?(s.content?.ranch?.coop?1:0):active?Math.max(0,num(s.stats[key])-num(d.start)):0;   // 닭장은 지어져 있으면 완료
     const reward=key==='coop'?300:it?it.sell*n+12:10+n*6;
     const label=it?it.name+' 전달':labels[key];
     const direct=!active&&!done&&(!!it||key==='coop')&&has>=n;   // 맡지 않았어도 물건이 다 있으면 바로 건넬 수 있다
@@ -350,7 +350,12 @@
       if(!q)return fail('지금은 맡은 부탁이 없습니다.');
       if(q.active&&!q.ready&&!q.done)return finish(`${q.label} ${q.qty}/${q.n}`,window.GardenContent?.SHORT?.[id]||'이걸로는 부족한데요?');
       if(!q.ready||q.done)return fail('부탁을 먼저 마쳐 주세요.');
-      if(q.it&&!F.removeItem(s,q.key,q.n))return fail('건넬 물건이 부족합니다.');
+      if(q.it){
+        // 품질 차감은 모델에 맡기고, 저장 전에 차감된 품질별 품종 장부를 맞춘다.
+        const variety=window.GardenVariety,remove=()=>F.removeItem(s,q.key,q.n);
+        const removed=variety?.use?variety.use(s,remove,{high:()=>!variety.V(s).opt.useLow},['bag']).r:remove();
+        if(!removed)return fail('건넬 물건이 부족합니다.');
+      }
       const gain=affinity.award(s,id,affinity.favor);
       s.gold+=q.reward;
       d.lastFavorGain=gain;
