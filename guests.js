@@ -642,7 +642,7 @@
         c.outfits[k]='made';
         remember(s, `니나의 의상실 · ${name}`, `니나 씨에게 ${name}${josa(name,'을','를')} 맞췄다. 도련님께 직접 드려야지!`);
         F.save(s);
-        return ok(name+' 완성 · 시엘에게 선물할 수 있습니다.', {lines:['마지막 단추까지 달았어! 자, 정원사 소년. 백작님이 뭐라고 하셨는지 꼭 들려줘!']});
+        return ok(name+' 완성 · 도련님(시엘)께 말을 걸어 「옷 선물하기」를 고르세요. 옷은 가방에 들어오지 않고 니나가 맡아 둡니다.', {lines:['마지막 단추까지 달았어! 자, 정원사 소년. 백작님이 뭐라고 하셨는지 꼭 들려줘!']});
       }}] };
   }
   function wardrobe(s,c) {
@@ -859,7 +859,7 @@
         const change=wardrobe(s,c);
         if (change) out.push(change);
       }
-      if (npc === 'ciel') for (const [k, o] of Object.entries(OUTFITS)) if (c.outfits[k] === 'made') out.push({ title: `옷 선물하기 · ${o[0]}`, start: () => {
+      if (npc === 'ciel') for (const [k, o] of Object.entries(OUTFITS)) if (c.outfits[k] === 'made') out.push({ title: `옷 선물하기 · ${o[0]}`, mark: '!', start: () => {   // 지어 둔 옷이 있으면 시엘 머리 위에 느낌표가 뜬다
         if (c.outfits[k] !== 'made') return fail('이미 선물한 옷입니다.');
         c.outfits[k] = 'given'; c.cielOutfit = k; applyOutfit(s); const gain = F.AFFINITY.award(s, 'ciel', 10);
         remember(s, `도련님께 드린 옷 · ${o[0]}`, '니나 씨에게 맞춘 옷을 도련님께 드렸다.'); F.save(s);
