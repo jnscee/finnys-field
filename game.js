@@ -1807,7 +1807,7 @@
     const html=`<div class="satchel"><section><div class="pocket-top"><span class="${used===cap?'packed':''}">${stored?`보관 중 ${total}개`:`가방 ${used} / ${cap}칸`} · ${window.priceTag(S.gold)}</span><button data-reorder="next" title="종류순, 많은 순, 출하 단가순으로 전환">${sortNames[bagOrder]} <span aria-hidden="true">↕</span></button></div>
     <div class="pockets">${pockets}${extras}${!extras&&!pockets?'<span class="pack-none">'+(stored?'보관 중인 물건이 없습니다.':itemGroups[tab]+' 없음')+'</span>':''}</div>
     ${stored?'<p class="modal-footer-note">보관한 물건은 가방으로 꺼낸 뒤 사용할 수 있습니다.</p>':pocketRack()}</section>
-    <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}${stored?`<div class="bag-note">가방 ${used} / ${cap}칸</div>`:''}</section></div>`;
+    <section class="pack-right"><section id="pocketDetail" aria-live="polite">${bagDetail(bagItem)}</section>${bagTip()}${!stored?(window.GardenContent?.gearBag?.(S,itemIcon)||''):''}${stored?`<div class="bag-note">가방 ${used} / ${cap}칸</div>`:''}</section></div>`;
     openModal('bag','피니안의 가방',html,[{id:'all',name:'전체'},...Object.entries(itemGroups).map(([id,name])=>({id,name})),{id:'storage',name:`보관함${total?' · '+total:''}`}]);
     if(samePage)pocketHost.scrollTop=scroll;
     if(bagPos>0){const el=$('modalContent').querySelector(`[data-index="${bagPos}"]`),box=el?.closest('.pockets');if(el&&box)box.scrollTop=Math.max(0,el.offsetTop-box.offsetTop-8);}   // 가방 칸 목록 안에서만 스크롤
@@ -4106,12 +4106,12 @@
       },250);
       return;
     }
-    if(d.content&&['journal','ranch','panel','workbench'].includes(modalType)){
+    if(d.content&&['journal','ranch','panel','workbench','bag'].includes(modalType)){
       const [key,a,c,x]=d.content.split(':'),r=window.GardenContent.action(S,key,a,c,x);if(r.improved){for(let k=0;k<4;k++)setTimeout(()=>burst(innerWidth/2+(Math.random()-.5)*360,innerHeight/2+(Math.random()-.5)*200,'golden'),k*140);sfx('quest');}/* 2-2 품종 개량 성공 연출 */
       if(key==='weapon'&&r.ok){selectGloves();}   // 장갑이 등록된 위치로 전환한다
       if(r.text)applyResult(r,{sound:key==='ranch'&&a==='pet'?S.content.ranch.animals[c]?.kind:key==='cat'?'cat':'quest'});updateHUD(true);miniDirty=true;
       if((key==='biz'||key==='missions')&&r.lines?.length){closeModal();showDialogue(r.speaker||'finnian',r.lines,r.panel?()=>openPanel(r.panel):null,[],{sceneTitle:r.sceneTitle});return;}/* 5단계 시식회·보고 대사 */
-      if(r.close)closeModal();else if(r.panel)openPanel(r.panel);else if(modalType==='panel')openPanel(panelId);else if(modalType==='ranch')openRanch();else if(modalType==='workbench')openWorkbench();else openJournal(r.tab||modalTab);return;
+      if(r.close)closeModal();else if(r.panel)openPanel(r.panel);else if(modalType==='panel')openPanel(panelId);else if(modalType==='ranch')openRanch();else if(modalType==='workbench')openWorkbench();else if(modalType==='bag')openBag(modalTab);else openJournal(r.tab||modalTab);return;
     }
     if(d.leafTab!=null && (modalType==='journal'||modalType==='wardrobe')){
       const folio=b.closest('[data-folio]');if(!folio)return;

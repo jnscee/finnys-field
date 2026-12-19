@@ -1105,3 +1105,13 @@ body.farm-editing #acDock{visibility:hidden}
 .sb-bin .sb-undo:hover{background:#ffe9a8}
 .sb-top:has(.sb-undo){margin-bottom:14px}
 #modal .fb-grid .fb-cell .fb-dry{position:absolute;top:2px;left:2px;padding:1px 5px;border-radius:6px;background:#fff3d6;color:#9a4a1c;font:700 11px/1.3 inherit}
+/* 가방의 착용 장비 */
+.gear-worn{margin-top:12px;padding:10px 12px;border-radius:12px;background:#f6ecd4;border:2px solid #e2d2ac}
+.gear-worn h4{margin:0 0 8px;font-size:16px;color:#3d2f1f}.gear-worn h4 small{font-weight:400;color:#7a6a52;margin-left:6px}
+.gear-worn ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gear-worn li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#fffaf0}
+.gear-worn li.on{background:#e3f0d8;box-shadow:inset 0 0 0 2px #7fae5a}
+.gear-worn li .item-art,.gear-worn li .emoji-icon{width:32px;height:32px;flex:none}
+.gear-worn li div{flex:1;min-width:0;display:grid}.gear-worn li b{font-size:15px;color:#2f2418}.gear-worn li small{font-size:13px;color:#5f5240}
+.gear-worn li button{flex:none;min-height:0;padding:5px 12px;font-size:14px}
+#modal .gear-worn li button,#modal .gear-worn li button.primary{flex:none;width:auto;min-width:64px;min-height:0;padding:5px 12px;font-size:14px}

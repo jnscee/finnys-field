@@ -83,6 +83,14 @@
     return (baseBench?.(s, icon) || '') + `<section class="weapon-bench gear-bench"><h3>장비 <small>옷 한 벌과 장신구 하나를 착용합니다 · 그림자 비단은 수도원 폐허의 침입자와 상자에서</small></h3><div class="wb-list">${GEAR.map(row).join('')}</div></section>`;
   };
 
+  // 가방 화면에 보이는 착용 장비: 만든 장비를 여기서도 입고 벗는다(작업대에서만 바꿀 수 있어 '입을 곳이 없다'는 말이 나왔다).
+  G.gearBag = (s, icon) => {
+    const b = st(s).gear, mine = GEAR.filter(g => b.own[g[0]]); if (!mine.length) return '';
+    const row = g => { const on = b[g[2]] === g[0];
+      return `<li class="${on ? 'on' : ''}">${icon(G.ART?.[g[0]] ? g[0] : Object.keys(g[4])[0])}<div><b>${g[1]}</b><small>${g[2] === 'body' ? '옷' : '장신구'} · ${g[5]}</small></div><button class="${on ? '' : 'primary'}" data-content="gear:wear:${g[0]}">${on ? '벗기' : '착용'}</button></li>`; };
+    return `<section class="gear-worn"><h4>장비 <small>옷 한 벌 · 장신구 하나</small></h4><ul>${mine.map(row).join('')}</ul></section>`;
+  };
+
   /* ================= 3. 특수 침입자 ================= */
   const TRAITS = {
     slinger: { from: 2, rate: 14, name: '돌팔매꾼', hp: .8, speed: 1 },
