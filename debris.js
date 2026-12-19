@@ -34,6 +34,8 @@
   ];
   const sites = { extension: F.GARDEN_BEDS.extension };
   for (const [id, site] of Object.entries(G._.SITES || {})) sites[id] = site.solid;
+  // 통과 바닥 산물 위에는 무작위 잔해가 생기지 않게 한다.
+  const inPen = (x, y) => x > 23.8 && x < 37.4 && y > 33.4 && y < 37.4;
   const KEEP_OUT = [ // [x, y, w, h] 타일 단위
     [8.3, 10.3, 9.5, 6.4], [21.4, 10.4, 6.2, 7.2], [29.3, 10.4, 6.8, 3.1], [9.1, 17.9, 9.8, 7.5], ...Object.values(sites),
     [1.7, 21.8, 3.2, 1.4], [7.5, 22.8, 11.4, 2.8], [23.3, 23.6, 8.6, 2.6], [23.3, 28.3, 7.4, 5.4], [7.3, 28.3, 9.4, 8.4]
@@ -81,7 +83,7 @@
       const cx = x + .5, cy = y + .5;
       if (!F.canStand(MAP, cx * T, cy * T, 14)) continue;
       if (ROUTES.some(([pts, w]) => pts.slice(1).some((p, i) => segDist(cx, cy, pts[i], p) < w / 2 + .7))) continue;
-      if (KEEP_OUT.some(([rx, ry, rw, rh]) => cx > rx && cx < rx + rw && cy > ry && cy < ry + rh)) continue;
+      if (inPen(cx, cy) || KEEP_OUT.some(([rx, ry, rw, rh]) => cx > rx && cx < rx + rw && cy > ry && cy < ry + rh)) continue;
       if ((m.objects || []).some(o => Math.hypot(o.x - cx, o.y - cy) < 1.6)) continue;
       if ((m.portals || []).some(p => Math.hypot((p.x ?? 0) + (p.w ?? 0) / 2 - cx, (p.y ?? 0) + (p.h ?? 0) / 2 - cy) < 2.2)) continue;
       SPOTS.push([cx, cy]);
@@ -163,6 +165,10 @@
     const st = state(s);
     if (!st.seeded) { st.seeded = s.day || 1; spawn(s, START, 'seed'); }
     if (!st.lotsSeeded) seedLots(s,st);
+    if (!st.pensCleared) {
+      relocateDebris(st.list.filter(d => !d.site && mapOf(d) === MAP), MAP, d => inPen(d.x, d.y));
+      st.pensCleared = true;
+    }
     if (!rec(st.wild)) st.wild = {};
     if (st.wild.ruins && !st.ruinsTreesUpdated) {
       const margin=14/T;

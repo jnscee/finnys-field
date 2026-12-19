@@ -1113,24 +1113,29 @@
   // 닭장과 외양간은 뒤뜰 남동쪽 목장에 놓인다. 건물과 그림자는 정원 렌더러가 같은 충돌 영역을 기준으로 그린다.
   const T = 48;
   const SITES = {
-    coop: { solid: [25.1, 30.65, 2.8, 1.3], door: [26.5, 32.6], pen: [24.2, 33.5, 28.9, 36.8] },
-    barn: { solid: [31.9, 30.45, 4.4, 1.6], door: [34.1, 32.6], pen: [31.6, 33.5, 37.0, 37.1] }
+    coop: { solid: [25.1, 30.65, 2.8, 1.3], door: [26.5, 32.6], pen: [24.2, 33.5, 28.9, 36.8], troughs: [25.15, 29.05], straw: 29.35 },
+    barn: { solid: [31.9, 30.45, 4.4, 1.6], door: [34.1, 32.6], pen: [31.6, 33.5, 37.0, 37.1], troughs: [31.55, 33.25], straw: 32.4 }
   };
   const garden = F.MAPS.garden;
   const ranchSolids = {}, ranchDoors = {};
   for (const [id, site] of Object.entries(SITES)) {
     const [x, y, w, h] = site.solid;
-    ranchSolids[id] = { x, y, w, h, kind: 'ranch', ranch: id };
+    ranchSolids[id] = [{ x, y, w, h, kind: 'ranch', ranch: id },
+      ...site.troughs.map(cx => ({ x: cx - .62, y: site.pen[1] + .54, w: 1.24, h: .4, kind: 'trough' }))];
     ranchDoors[id] = { id: id + 'Door', kind: 'inspect', live: true, ranchHouse: id, x: site.door[0], y: site.door[1], label: id === 'coop' ? '닭장 · 돌보기' : '외양간 · 돌보기' };
   }
   let animalObjects = [];
   function syncRanchMap(r) {
     let changed=false;
     for (const id of Object.keys(SITES)) {
-      const want = !!r[id], solidAt = garden.solids.indexOf(ranchSolids[id]), doorAt = garden.objects.indexOf(ranchDoors[id]);
-      if (want !== (solidAt >= 0)) changed=true;
-      if (want && solidAt < 0) garden.solids.push(ranchSolids[id]);
-      if (!want && solidAt >= 0) garden.solids.splice(solidAt, 1);
+      const want = !!r[id], doorAt = garden.objects.indexOf(ranchDoors[id]);
+      for (const solid of ranchSolids[id]) {
+        const i = garden.solids.indexOf(solid);
+        if (want === (i >= 0)) continue;
+        if (want) garden.solids.push(solid);
+        else garden.solids.splice(i, 1);
+        changed = true;
+      }
       if (want && doorAt < 0) garden.objects.push(ranchDoors[id]);
       if (!want && doorAt >= 0) garden.objects.splice(doorAt, 1);
     }
@@ -1188,7 +1193,7 @@
       if (!hungry.length) return fail('오늘은 모두 먹이를 먹었습니다.');
       const need = hungry.length;
       if (num(s.inventory.fiber) < need) return fail(`먹이로 쓸 식물 섬유가 ${need}개 필요합니다.`);
-      F.removeItem(s, 'fiber', need); hungry.forEach(a => { a.fedDay = s.day; }); F.save(s);
+      F.removeItem(s, 'fiber', need); hungry.forEach(a => { a.fedDay = s.day; a.full = Math.min(100, num(a.full) + 50); }); F.save(s);
       return ok(`${need}마리에게 먹이를 주었습니다. 식물 섬유 −${need}`);
     }
     if (key === 'pet') {

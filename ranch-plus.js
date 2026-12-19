@@ -126,12 +126,65 @@
   };
   const watered = (s, r, h) => !!r.waterer || num(r.water[h]) === num(s.day);
 
+  // 뒤뜰은 일지와 같은 기록을 읽는다. 저장하거나 맵을 옮길 때 별도의 바닥 아이템을 만들지 않는다.
+  const lootFrames = { egg: 4, large_egg: 4, fertile_egg: 4, duck_egg: 5, fertile_duck_egg: 5, duck_feather: 6 };
+  function careSpots(s) {
+    const r = s.content?.ranch, out = [];
+    if (s.mapId !== 'garden' || !r) return out;
+    for (const house of ['coop', 'barn']) {
+      if (!r[house]) continue;
+      const { pen, troughs, straw } = SITES[house];
+      const addSpot = (care, frame, x, dy, size, label, item) => out.push({
+        kind: 'inspect', id: 'ranch-' + house + '-' + (item ? frame : care), care, house, item,
+        x: x * T, y: (pen[1] + dy) * T, size, frame, label
+      });
+      const herd = r.animals.filter(a => home(a) === house);
+      const need = herd.filter(a => a.fedDay !== s.day).length, wet = watered(s, r, house);
+      const fed = herd.length > 0 && !need;
+      addSpot('feedHome', fed ? 1 : 0, troughs[0], .95, 68,
+        fed ? '오늘 먹이 완료' : need ? '먹이 주기 · 식물 섬유 ' + need + '개' : '빈 먹이통');
+      addSpot('water', wet ? 3 : 2, troughs[1], .95, 68,
+        r.waterer ? '자동 급수 중' : wet ? '물통 가득' : '물통 채우기');
+      if (r.clean[house] < 100) addSpot('clean', 7, straw, 2.7, 36, BUILDINGS[house].name + ' 청소');
+      // 같은 그림끼리 한곳에 쌓되, 주울 때는 원래 아이템의 등급과 수정란 여부를 유지한다.
+      const piles = new Map();
+      for (const item of r.loot[house]) {
+        if (typeof item !== 'string') continue;
+        const frame = lootFrames[item.replace(/_(prime|gold)$/, '')];
+        if (!frame || !I[item]) continue;
+        if (!piles.has(frame)) piles.set(frame, { item, count: 0 });
+        piles.get(frame).count++;
+      }
+      for (const [frame, { item, count }] of piles) {
+        addSpot('pickup', frame, (pen[0] + pen[2]) / 2 + (frame - 5) * 1.06, 2.6, 32,
+          I[item].name + ' 줍기' + (count > 1 ? ' · ' + count + '개 남음' : ''), item);
+      }
+    }
+    return out;
+  }
+  function careLayers(s, map) {
+    if (map.id !== 'garden') return [];
+    const spots = careSpots(s);
+    if (!spots.length) return [];
+    const sheet = G.RANCH.img('ranch-care.webp');
+    if (!sheet) return [];
+    return spots.map(o => ({ x: o.x, y: o.y, draw(g) {
+      g.save();
+      g.imageSmoothingEnabled = false;
+      G.RANCH.cell(g, sheet, 4, 2, o.frame, o.x, o.y, o.size, .94);
+      g.restore();
+    } }));
+  }
+
   // ---------- 방목: 시각만으로 정해지는 위치(3-4, 3-7) ----------
   const pens = {}, grass = {};
   function penPoints(h) {
     if (pens[h]) return pens[h];
     const [x0, y0, x1, y1] = SITES[h].pen, out = [];
-    for (let y = y0 + .4; y <= y1 - .3; y += .5) for (let x = x0 + .4; x <= x1 - .4; x += .5) if (F.canStand('garden', x * T, y * T, 14)) out.push([+x.toFixed(2), +y.toFixed(2)]);
+    for (let y = y0 + .4; y <= y1 - .3; y += .5) for (let x = x0 + .4; x <= x1 - .4; x += .5) {
+      if (y < y0 + 1.55 && SITES[h].troughs.some(cx => Math.abs(x - cx) < 1)) continue;
+      if (F.canStand('garden', x * T, y * T, 14)) out.push([+x.toFixed(2), +y.toFixed(2)]);
+    }
     const g = (F.GARDEN_PLANTINGS || []).filter(p => p[4] === 'pasture' && p[0] >= x0 - 1 && p[0] <= x1);
     grass[h] = out.filter(([x, y]) => g.some(([gx, gy, gw, gh]) => x >= gx && x <= gx + gw && y >= gy && y <= gy + gh));
     if (!grass[h].length) grass[h] = out;
@@ -163,7 +216,7 @@
     if (k < 0) return gate(h);
     const act = activity(a, day, k);
     if (act === 'rest' || act === 'sleep') return endPoint(a, day, k - 1, h);
-    if (act === 'graze') { const g = grass[h] || penPoints(h); return g[hash(a.id, day, k, 'g') % g.length]; }
+    if (act === 'graze') { if (!grass[h]) penPoints(h); const g = grass[h]; return g[hash(a.id, day, k, 'g') % g.length]; }
     return spot(a, day, k, h);
   }
   const dirOf = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
@@ -353,19 +406,41 @@
   // ---------- 돌보기 동작(3-6) ----------
   const tool = (s, id) => num(s.inventory[id]) > 0;
   const TREATS = ['carrot', 'turnip', 'potato', 'pumpkin', 'kale', 'beet', 'corn', 'apple'];
+  function serveFeed(s, hungry) {
+    F.removeItem(s, 'fiber', hungry.length);
+    for (const a of hungry) { a.fedDay = s.day; a.full = clamp(a.full + 50); }
+    F.save(s);
+  }
   function act(s, a0, x, y) {
     const r = st(s), at = s.mapId === 'garden' || !!F.MAPS[s.mapId]?.interior;
     if (!at && !['tab', 'name'].includes(a0)) return fail('저택이나 뒤뜰로 돌아오세요.');
     const back = id => ({ panel: id || r.openPanel || 'ranch' });
     if (a0 === 'tab') { r.tab = x; return ok('', back()); }
-    if (['door', 'clean', 'water', 'collect'].includes(a0)) {
+    if (['door', 'clean', 'water', 'collect', 'feedHome', 'pickup'].includes(a0)) {
       const h = x; if (!r[h]) return fail('아직 짓지 않았습니다.');
+      if (a0 === 'feedHome') {
+        const herd = r.animals.filter(a => home(a) === h);
+        if (!herd.length) return fail('아직 기르는 동물이 없습니다.');
+        const hungry = herd.filter(a => a.fedDay !== s.day);
+        if (!hungry.length) return fail('오늘은 모두 먹이를 먹었습니다.');
+        if (num(s.inventory.fiber) < hungry.length) return fail('먹이로 쓸 식물 섬유가 ' + hungry.length + '개 필요합니다.');
+        serveFeed(s, hungry);
+        return ok(`${BUILDINGS[h].name} · ${hungry.length}마리에게 먹이를 주었습니다. 식물 섬유 −${hungry.length}`, back());
+      }
+      if (a0 === 'pickup') {
+        const i = r.loot[h].indexOf(y);
+        if (i < 0) return fail('주울 것이 없습니다.');
+        if (!F.stow(s, y, 1)) return fail('가방에 자리가 없습니다.');
+        r.loot[h].splice(i, 1);
+        F.save(s);
+        return ok(I[y].name + ' +1', back());
+      }
       if (a0 === 'door') { r.doors[h] = !r.doors[h]; F.save(s); return ok(r.doors[h] ? `${BUILDINGS[h].name} 문을 열었습니다. 낮에는 동물들이 목초지로 나옵니다.` : `${BUILDINGS[h].name} 문을 닫았습니다. 동물들이 안에서 지냅니다.`, back()); }
       if (a0 === 'clean') { if (r.clean[h] >= 100) return fail('이미 깨끗합니다.'); if (!F.payRP(s)) return fail('기력이 부족합니다.'); r.clean[h] = 100; F.save(s); return ok(`${BUILDINGS[h].name}${josa(BUILDINGS[h].name, '을', '를')} 청소했습니다. 동물들이 더 건강하고 행복해집니다.`, back()); }
       if (a0 === 'water') { if (watered(s, r, h)) return fail('오늘은 물통이 가득합니다.'); r.water[h] = s.day; F.save(s); return ok(`${BUILDINGS[h].name} 물통을 채웠습니다.`, back()); }
       const items = {}; for (const id of r.loot[h]) items[id] = num(items[id]) + 1;
       if (!Object.keys(items).length) return fail('주울 것이 없습니다.');
-      if (Object.entries(items).some(([id, n]) => !F.canStow(s, id, n))) return fail('가방에 자리가 없습니다.');
+      if ((!s.estate?.cart && !F.canFit(s, items)) || Object.entries(items).some(([id, n]) => !F.canStow(s, id, n))) return fail('가방에 자리가 없습니다.');
       for (const [id, n] of Object.entries(items)) F.stow(s, id, n); r.loot[h] = []; F.save(s);
       return ok(`${h === 'coop' ? '달걀과 산물을' : '산물을'} 주웠습니다 · ${F.inventoryText(items)}`, back());
     }
@@ -423,7 +498,7 @@
     if (a0 === 'feed') {
       if (a.fedDay === s.day) return fail('오늘은 이미 먹이를 먹었습니다.');
       if (!num(s.inventory.fiber)) return fail('먹이로 쓸 식물 섬유가 없습니다.');
-      F.removeItem(s, 'fiber', 1); a.fedDay = s.day; a.full = clamp(a.full + 50); F.save(s);
+      serveFeed(s, [a]);
       return ok(`${nm}에게 먹이를 주었습니다.`, back(me));
     }
     if (a0 === 'treat') {
@@ -531,6 +606,7 @@
     return `<div class="rk-house"><div class="rk-row"><b>${BUILDINGS[h].name}</b><small>${list.length}/${CAP[h]}마리${pendingBirths(s, h) ? ` · 곧 태어날 새끼 ${pendingBirths(s, h)}` : ''}</small>${pips(list.length, CAP[h])}
       <button class="small-btn" data-content="rch:door:${h}">${r.doors[h] ? '문 닫기' : '문 열기'}</button></div>
       <div class="rk-tiles">${tile('먹이', list.length ? `${fedN} / ${list.length}` : '—', list.length && fedN < list.length ? 'need' : 'done')}${tile('물통', wet ? (r.waterer ? '자동' : '가득') : '비었음', wet ? 'done' : 'need')}${tile('거둘 것', loot ? loot + '개' : '없음', loot ? 'ready' : '')}${tile('문', r.doors[h] ? '열림 · 방목' : '닫힘', '')}</div>
+      <p class="rk-note">뒤뜰 울타리 안에서 먹이통·물통·묵은 짚은 우클릭(X), 알과 깃털은 좌클릭(C)으로 돌보세요. 터치 화면에서는 대상을 누르세요.</p>
       <p class="rk-note">문이 열려 있으면 낮에 울타리 안 목초지로 나와 풀을 뜯습니다(3시간 넘게 방목하면 먹이를 먹은 것으로 칩니다). 비·폭풍이 오면 들어가고 저녁에는 스스로 돌아옵니다.</p>
       <div class="rk-bars">${bar(r.clean[h], '#8fb0c8', '청결')}</div>
       <div class="rk-acts"><button class="small-btn" data-content="rch:clean:${h}" ${r.clean[h] >= 100 ? 'disabled' : ''}>축사 청소 (기력 ${F.ACTION_RP})</button>
@@ -612,10 +688,11 @@
   G.ranchAct = (s, key, arg) => { const r = baseRanchAct(s, key, arg); if (r.ok && key === 'pet') { const a = st(s).animals[num(arg)]; if (a) pop(a); } return r; };
   G.extend({
     ensure(c, s) { if (s) st(s); },
+    layers: careLayers,
     actions: { rch: (s, a, b, c) => a === 'open' ? (byId(s, b) ? ok('', { panel: 'animal-' + b }) : fail('동물을 찾을 수 없습니다.')) : act(s, a, b, c) }
   });
 
-  window.GardenRanch = { pose, draw, overnight, beforeSleep, st, stage, plan, poseAt, quality, child, BREEDS, PERS, COATS, CAP, label, fairScore, REQS, isFair, FAIR_DAY, act };
+  window.GardenRanch = { careSpots, pose, draw, overnight, beforeSleep, st, stage, plan, poseAt, quality, child, BREEDS, PERS, COATS, CAP, label, fairScore, REQS, isFair, FAIR_DAY, act };
 })();
 
 // 닭장과 외양간은 스네이크가 지어 준다: 돈과 재료를 스네이크에게 건네면 그 자리에서 짓는다(일지의 목장 화면에는 필요한 것만 보인다).

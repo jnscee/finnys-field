@@ -2944,6 +2944,10 @@
     const p=renderer.worldToScreen(o.x,o.y),z=p.scale||renderer.scale||1;
     const dx=Math.abs(cursor.x-(renderer.iActive?0:renderer.bShiftX||0)-p.x)/z;
     const dy=(cursor.y-(renderer.iActive?0:renderer.bShiftY||0)-p.y)/z;
+    if(o.care){
+      const height=o.size>40?35:23;
+      return dx<=o.size/2+3&&dy>=-height-4&&dy<=6?Math.hypot(dx,dy+height/2):Infinity;
+    }
     const portal=o.kind==='portal',npc=o.kind==='npc'||o.type==='npc',bush=o.act?.[0]==='forage';
     const half=portal?Math.max(40,o.w*T/2):o.id==='diningTable'?110:npc?28:bush?25:36;
     const height=portal||npc?90:bush?42:68;
@@ -2978,12 +2982,19 @@
     const consider=(o,dist)=>{
       // 안내를 누른 순간에도 거리와 실내 벽을 다시 검사한다.
       if(pressed && (pressed.id!=null ? pressed.id!==o.id : pressed.kind!==o.kind||pressed.x!==o.x||pressed.y!==o.y))return;
-      const score=pressed?0:cursor?pointerScore(cursor,o):dist-((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)*.35;
+      const ahead=(o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y;
+      // 정면 한 칸의 돌봄 대상은 발밑을 지나는 동물에 가려지지 않는다.
+      const facingCare=o.care&&dist<60&&ahead>dist*.8;
+      const score=pressed?0:cursor?pointerScore(cursor,o):dist-ahead*.35-(facingCare?40:0);
       if(score<bestScore){best=o;bestDistance=dist;bestScore=score;}
     };
     const inReach=(o,dist)=>!!cursor||dist<=34||((o.x-S.player.x)*d.x+(o.y-S.player.y)*d.y)/(dist||1)>=-.1;
     for(const n of npcs){const dist=distance(S.player,n);   // 막 도착했거나 떠나는 길인 손님에게도 말을 걸 수 있다
      if(dist<87&&inReach(n,dist)&&interiorInteractionPath(n))consider(n,dist);}
+    for(const o of ranchSpots()){
+      const dist=distance(S.player,o);
+      if(dist<80&&inReach(o,dist))consider(o,dist);
+    }
     // Objects added at runtime (ranch doors, wandering animals) are read fresh because they move or appear after the cache.
     for(const o of map().objects){
       if(!o.live || (o.act?.[0]==='forage' && S.content?.foraged?.[o.act[1]]===S.day))continue;
@@ -3094,7 +3105,7 @@
     toolBundle.style.top=p.y/renderer.height*100+'%';
   }
   // 바닥 물건과 채집물은 도구 입력으로만 처리한다. 상자는 열기 동작이다.
-  function isPickup(obj){return obj?.kind==='gather'||obj?.act?.[0]==='forage';}
+  function isPickup(obj){return obj?.care==='pickup'||obj?.kind==='gather'||obj?.act?.[0]==='forage';}
   function stopWorkInput(){delete keys.KeyC;mouseHeld=false;pendingTool=null;pendingInteraction=null;}
   function commonWork(pointer=false){
     if(!pointer){
@@ -3178,11 +3189,25 @@
     updateHUD(true);
     if(r.panel)openPanel(r.panel);
   }
+  function ranchSpots(){
+    return S.mapId==='garden'&&window.GardenRanch?.careSpots?window.GardenRanch.careSpots(S):[];
+  }
+  function careAt(obj){
+    const r=window.GardenRanch.act(S,obj.care,obj.house,obj.item);
+    const sound=({feedHome:'seed',water:'water',clean:'hoe',pickup:'harvest'})[obj.care];
+    if(r.ok){
+      startWork(sound);
+      addEffect(sound==='water'?'water':sound==='hoe'?'dust':'sparkle',obj.x,obj.y-10);
+    }
+    applyResult(r,{sound});
+  }
   function animalAtPointer(e){
     if(S.mapId!=='garden')return null;
     const box=$('world').getBoundingClientRect();
     const px=(e.clientX-box.left)*renderer.width/box.width-(renderer.bShiftX||0);
     const py=(e.clientY-box.top)*renderer.height/box.height-(renderer.bShiftY||0);
+    const cursor={x:px+(renderer.bShiftX||0),y:py+(renderer.bShiftY||0)};
+    if(ranchSpots().some(o=>Number.isFinite(pointerScore(cursor,o))))return null;
     let match=null,front=-Infinity;
     for(const o of map().objects){
       if(o.animal==null&&o.id!=='gardenCat')continue;
@@ -3201,6 +3226,7 @@
   function collect(obj){
     stopWorkInput();
     faceToward(obj.x-S.player.x,obj.y-S.player.y);
+    if(obj.care)return careAt(obj);
     if(obj.act?.[0]==='forage'){
       const r=window.GardenContent.action(S,...obj.act);
       if(r.ok){startWork('harvest');addEffect('sparkle',obj.x,obj.y-14);}
@@ -3231,6 +3257,7 @@
     if(obj){
       interactionCooldown=.16;lastInteractionTarget=targetKey;
       faceToward(obj.x-S.player.x,obj.y-S.player.y);
+      if(obj.care)return careAt(obj);
       if(obj.kind==='npc'){
         talkNPC(obj.id);return;   // 물건을 들고 있어도 바로 건네지 않는다. 선물은 대화 메뉴의 「선물하기」로만(2026-12-19).
       }
@@ -4294,7 +4321,17 @@
     }catch(_){if(token===importReadToken){pendingImport=null;toast('올바른 놀러와요 피니의 밭 저장 파일을 선택해 주세요.','error');}}
   });
   function pointerAction(cursor,point,pressed,button,touch){
-    const action=button===2, obj=nearby(cursor,pressed);
+    const action=button===2;
+    // 통이나 산물을 정확히 누르면 주위를 걷는 동물이나 들고 있는 도구보다 우선한다.
+    const spot=!pressed&&ranchSpots().find(o=>Number.isFinite(pointerScore(cursor,o)));
+    if(spot&&distance(S.player,spot)>=80){toast('조금 더 가까이 가세요.');return true;}
+    const obj=spot||nearby(cursor,pressed);
+    if(obj?.care){
+      if(isPickup(obj)){if(!action||touch)collect(obj);else toast('좌클릭으로 주우세요.');}
+      else if(action||touch)interact(false,obj);
+      else toast('우클릭으로 돌보세요.');
+      return true;
+    }
     // 누른 대상이 다른 버튼용이라도 그 뒤의 대상이나 음식으로 넘어가지 않는다.
     if(obj){
       if(isPickup(obj)){if(!action)collect(obj);}

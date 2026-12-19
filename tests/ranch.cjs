@@ -140,3 +140,46 @@ console.log('ranch: ok');
   assert(Math.max(...Object.keys(V.dist(S, 'bag', out)).map(Number)) >= 2, '최상 재료로 만든 요리는 레벨이 더 붙는다');
   console.log('ranch(요리 품질): ok');
 }
+
+// 뒤뜰과 일지는 같은 축사 기록을 쓰고 가방에 넣지 못한 산물은 돌려놓는다.
+{
+  S = F.newGame(); F.normalize(S); G.ensure(S);
+  const yard = RP.st(S);
+  assert.deepEqual(RP.careSpots(S), []);
+  yard.coop = 1;
+  yard.animals.push({kind:'hen'}, {kind:'duck'});
+  G.ensure(S);
+  const frames = () => RP.careSpots(S).map(o => o.frame);
+  assert.deepEqual(frames(), [0,2,7]);
+  S.inventory = {fiber:1};
+  assert(!rch('feedHome','coop').ok);
+  assert.equal(S.inventory.fiber, 1);
+  assert(rch('feed', yard.animals[0].id).ok);
+  S.inventory.fiber = 1;
+  assert(rch('feedHome','coop').ok);
+  assert(!S.inventory.fiber);
+  assert(!rch('feedHome','coop').ok);
+  yard.waterer = 1;
+  assert(!rch('water','coop').ok);
+  S.player.rp = 0;
+  assert(!rch('clean','coop').ok);
+  assert.deepEqual(frames(), [1,3,7]);
+  yard.loot.coop.push('egg_gold', 'fertile_duck_egg');
+  const pile = [...yard.loot.coop];
+  S.inventory = { fiber: F.stackSize('fiber') * (F.bagCapacity(S)-1) };
+  assert(!rch('collect','coop').ok);
+  assert.deepEqual(yard.loot.coop, pile);
+  assert(!S.inventory.egg_gold);
+  assert(rch('pickup','coop','egg_gold').ok);
+  assert.equal(S.inventory.egg_gold, 1);
+  assert(!rch('pickup','coop','egg_gold').ok);
+  assert(!rch('pickup','coop','fertile_duck_egg').ok);
+  assert.deepEqual(yard.loot.coop, ['fertile_duck_egg']);
+  assert.deepEqual(frames(), [1,3,7,5]);
+  assert(F.saveSlot(S,2).ok);
+  S = F.loadSlot(2);
+  assert.deepEqual(frames(), [1,3,7,5]);
+  S.mapId = 'hall';
+  assert.deepEqual(frames(), []);
+  console.log('ranch(뒤뜰 돌봄): ok');
+}
