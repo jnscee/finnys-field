@@ -2747,8 +2747,8 @@
     if(!it)return {...base,item:null,name:'빈 칸',iconHTML:'',count:null,empty:true,desc:'가방에서 원하는 물건을 등록하세요.'};
     if(it.type==='weapon')return {...base,item,name:it.name,iconHTML:itemIcon(item),count:null,empty:false,desc:`좌클릭 / C · ${it.name}로 공격 (공격력 +${it.attack||0}) | 우클릭 / X · 수확`};
     const desc=it.starter?tools[it.slot].desc:item==='fishing_rod'?'낚시터 앞에서 좌클릭 / C · 낚시':
-      it.type==='seed'?'좌클릭 / C · 씨앗 심기':it.type==='food'?'우클릭 / X · 먹기 · 인물 앞에서는 선물':
-      giftable(item)?'인물 앞에서 우클릭 / X · 선물':it.description;
+      it.type==='seed'?'좌클릭 / C · 씨앗 심기':it.type==='food'?'우클릭 / X · 먹기':
+      giftable(item)?'선물은 인물에게 말을 걸어 「선물하기」에서':it.description;
     return {...base,item,name:it.name,iconHTML:itemIcon(item),count:item==='water'?S.can:it.type==='tool'||it.type==='weapon'?null:S.inventory[item],empty:false,desc};
   }
   function giftMenuLabel(npc){
@@ -3909,7 +3909,7 @@
       $('contextHint').classList.toggle('hidden',hideHint);$('toolLabel').classList.toggle('hidden',!hideHint);
       hudCache.hintHidden=hideHint;
     }
-    hudHTML('toolLabel',`${esc(tl.name)}${tl.empty?'<span>E · 가방에서 등록</span>':tool==='food'?'<span>우클릭 / X · 먹기 · 인물 앞에서는 선물</span>':tool==='gift'?'<span>인물 앞에서 우클릭 / X · 선물</span>':tool==='hand'?'<span>C · 공격</span>':''}`);
+    hudHTML('toolLabel',`${esc(tl.name)}${tl.empty?'<span>E · 가방에서 등록</span>':tool==='food'?'<span>우클릭 / X · 먹기</span>':tool==='gift'?'<span>선물은 말을 걸어 「선물하기」에서</span>':tool==='hand'?'<span>C · 공격</span>':''}`);
     const pickID=tool==='seed'?seed:S.selectedSeed;
     hudHTML('seedPicker',`${pickID?itemIcon(pickID):artIcon('seed')}<span>${esc(F.ITEMS[pickID]?.name||'씨앗 선택')}</span> <b>${S.inventory[pickID]||0}</b>`);
     $('seedPicker').classList.toggle('hidden',!F.activePlots(S).length||(!plot&&tool!=='seed')||!!(plot?.plot.crop&&tool!=='seed'));

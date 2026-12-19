@@ -14,7 +14,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   // 힘쓰는 일은 기력이 더 든다: 괭이질·바위·통나무·나무 2, 낚시 3. 물 주기·채집·요리는 1.
   const HEAVY_RP = 2, FISH_RP = 3;
   // (17시 출하 수거는 없앴다. 그때 따로 담아 둔 s.content.shipLate는 잠잘 때 상자로 옮겨 정산한다.)
-  // 인물에게 건넬 수 있는 물건. 퀵슬롯에 들고 인물에게 X를 누르면 바로 선물한다.
+  // 인물에게 건넬 수 있는 물건. 선물은 대화 메뉴의 「선물하기」로만 한다(들고 X·우클릭으로는 건네지 않는다).
   const GIFT_TYPES = ['food','crop','forage','fish','goods','animal'];
   const STACK_SIZE = 99;   // 한 칸에 같은 물건 99개
   const MATERIAL_STACK = 999;   // 목재·돌·철·식물 섬유 같은 재료는 한 칸에 999개까지

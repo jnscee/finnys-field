@@ -765,3 +765,18 @@ fully transparent background, no shadow on the ground, every object centered in 
 items in order: a chunk of ruined stone wall with an unevenly broken top and ivy on one side; a ruined wall chunk with half of a pointed gothic window frame, no glass; a broken round stone column on a square base; a heap of fallen stone blocks with a toppled column drum; the stub of a collapsed gothic arch with carved stones; a weathered headless stone saint statue on a plinth; a ruined wall chunk almost covered in ivy and brambles; a cracked stone altar block with a fallen iron candlestick
 ```
 
+
+## 19. 목장 돌봄 물건 8종 (목장을 직접 돌보기)
+
+| 항목 | 값 |
+|---|---|
+| 파일명 | `ranch-care.webp` |
+| 저장 경로 | `assets/ranch-care.webp` |
+| 실제 사용 크기 | 통은 맵에서 가로 약 75px, 달걀·깃털·치울 것은 약 25~35px |
+| 권장 원본 해상도 | 512 × 256 (칸 128 × 128) |
+| 스프라이트 시트 구조 | 4열 × 2행 |
+| 애니메이션 프레임 수 | 없음(정지 그림) |
+| 쓰는 곳 | `ranch-care.js` (에셋 슬롯이 아니라 `G.RANCH.img`로 직접 읽는다) |
+
+칸 순서: 1 빈 먹이통 · 2 찬 먹이통 · 3 빈 물통 · 4 찬 물통 · 5 바닥의 달걀 · 6 바닥의 오리알 · 7 바닥의 깃털 · 8 치울 것.
+1·2칸과 3·4칸은 같은 통이어야 한다(안쪽만 다르게). 시트를 읽지 못하면 코드로 그린 임시 그림이 나온다.

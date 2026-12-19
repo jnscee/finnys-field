@@ -5,7 +5,7 @@
  * - 달걀·산물: 울타리 안 바닥에 놓이고, 하나씩 걸어가 줍는다.
  * - 치울 것: 밤마다 울타리 안에 생기고, 하나씩 다가가 치운다(기력 1). 치울수록 청결이 오른다.
  * 자동 먹이통·급수기·수집기가 있으면 그 일은 지금처럼 저절로 된다.
- * 그림이 아직 없어 통·달걀·치울 것은 코드로 그린 임시 그림이다. */
+ * 그림: assets/ranch-care.webp(4×2: 빈 먹이통·찬 먹이통·빈 물통·찬 물통 / 달걀·오리알·깃털·치울 것). 아직 못 읽었으면 코드로 그린 임시 그림. */
 (() => {
   'use strict';
   const F = window.FarmModel, G = window.GardenContent, R = window.GardenRanch;
@@ -84,10 +84,15 @@
     return fail('알 수 없는 동작입니다.');
   }
 
-  // ---------- 임시 그림 ----------
+  // ---------- 그림 ----------
+  const sheet = () => G.RANCH.img('ranch-care.webp');
+  const art = (g, i, x, y, h, foot) => { const im = sheet(); if (!im) return false; g.imageSmoothingEnabled = false; G.RANCH.cell(g, im, 4, 2, i, x, y, h, foot); return true; };
+  const bang = (g, x, y) => { g.save(); g.fillStyle = '#c0463a'; g.strokeStyle = '#fff9e8'; g.lineWidth = 3; g.font = 'bold 18px sans-serif'; g.textAlign = 'center'; g.strokeText('!', x, y); g.fillText('!', x, y); g.restore(); };
+  // ---------- 임시 그림(시트를 못 읽었을 때) ----------
   const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const shade = (g, x, y, w) => { g.save(); g.globalAlpha = .2; g.fillStyle = '#2d3b22'; g.beginPath(); g.ellipse(x, y, w, w * .3, 0, 0, Math.PI * 2); g.fill(); g.restore(); };
   function trough(g, x, y, full, kind) {
+    if (art(g, (kind === 'water' ? 2 : 0) + (full ? 1 : 0), x, y + 6, 80, .94)) { if (!full) bang(g, x, y - 40); return; }
     shade(g, x, y + 2, 26);
     const wood = kind === 'water' ? '#8d9096' : '#9a6a3c', dark = kind === 'water' ? '#5f6268' : '#6e4826';
     px(g, x - 22, y - 16, 44, 16, dark); px(g, x - 20, y - 14, 40, 12, wood); px(g, x - 18, y - 12, 36, 8, '#3a2a1c');
@@ -98,12 +103,13 @@
     if (!full) { g.save(); g.fillStyle = '#c0463a'; g.strokeStyle = '#fff9e8'; g.lineWidth = 3; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.strokeText('!', x, y - 22); g.fillText('!', x, y - 22); g.restore(); }
   }
   function lootDot(g, x, y, id) {
+    { const i = /feather/.test(id) ? 6 : /duck/.test(id) ? 5 : /egg/.test(id) ? 4 : -1; if (i >= 0 && art(g, i, x, y + 3, 34, .91)) return; }
     shade(g, x, y + 1, 8);
     if (/egg/.test(id)) { const c = /duck/.test(id) ? '#dfe8e6' : /fertile/.test(id) ? '#f2c98a' : '#fbf1dc'; g.fillStyle = '#8a6a44'; g.beginPath(); g.ellipse(x, y - 6, 6.5, 8.5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(x, y - 6, 5, 7, 0, 0, Math.PI * 2); g.fill(); px(g, x - 3, y - 11, 2, 3, '#ffffffaa'); }
     else if (/feather/.test(id)) { px(g, x - 6, y - 5, 12, 3, '#f4f1e8'); px(g, x - 2, y - 8, 8, 3, '#e2ddcf'); px(g, x - 7, y - 3, 3, 2, '#b9b3a2'); }
     else { px(g, x - 7, y - 10, 14, 10, '#8a6a44'); px(g, x - 5, y - 12, 10, 3, '#a8855a'); px(g, x - 2, y - 14, 4, 3, '#6e4826'); }
   }
-  function messDot(g, x, y) { shade(g, x, y + 1, 9); px(g, x - 7, y - 4, 8, 5, '#6b4a2c'); px(g, x - 1, y - 7, 8, 8, '#7a5634'); px(g, x + 3, y - 3, 6, 4, '#5a3d24'); px(g, x - 5, y - 6, 3, 2, '#8a6642'); }
+  function messDot(g, x, y) { if (art(g, 7, x, y + 4, 40, .94)) return; shade(g, x, y + 1, 9); px(g, x - 7, y - 4, 8, 5, '#6b4a2c'); px(g, x - 1, y - 7, 8, 8, '#7a5634'); px(g, x + 3, y - 3, 6, 4, '#5a3d24'); px(g, x - 5, y - 6, 3, 2, '#8a6642'); }
 
   G.extend({
     ensure(c, s) { if (s && !sync.busy) { sync.busy = true; try { sync(s); } catch (_) {} sync.busy = false; } },
