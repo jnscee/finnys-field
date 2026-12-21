@@ -212,7 +212,7 @@
     food('chai', '짜이', '☕', '#bc8056', 0, 15, 35, '향신료와 우유를 넣어 끓인 달콤한 홍차입니다.'),
     food('ginger_tea', '생강차', '🍵', '#d8ab65', 50, 15, 35, '비에 젖은 피니를 위해 아그니가 끓여 준 차입니다.'),
     food('fig_pudding', '무화과 푸딩', '🍮', '#6d4660', 380, 55, 90, '무화과를 우유와 달걀로 부드럽게 굳힌 푸딩입니다.'),
-    // 2026-12-19: 조리법 32가지 추가(그림은 아직 없어 그림문자로 보인다)
+    // 2026-12-19: 조리법 32가지 추가
     food('bubble_squeak', '버블 앤드 스퀵', '🥘', '#b7a05a', 260, 55, 60, '남은 감자와 방울양배추를 눌러 지졌습니다.'),
     food('leek_potato_soup', '리크 감자 수프', '🥣', '#cfd8a0', 230, 50, 60, '리크와 감자를 뭉근하게 끓인 수프입니다.'),
     food('scotch_egg', '스카치 에그', '🥚', '#c98a4a', 240, 60, 50, '삶은 달걀에 허브 반죽을 입혀 튀겼습니다.'),
@@ -551,6 +551,10 @@
     ['weapons.webp', 3, 'w_rake w_club w_spade w_pestle w_cane']]) { const im = new Image(); im.onload = () => { if (im.naturalWidth) registerSheet(file, n, ids); }; im.src = 'assets/' + file + '?v=1'; }
   // 생선 요리 12개(32×32 도트 시트). 파일이 올라와 있을 때만 쓰고, 그 전에는 도트 대체 아이콘을 쓴다.
   if (typeof Image !== 'undefined') { const im = new Image(); im.onload = () => { if (im.naturalWidth) registerSheet('kitchen-goods-3.webp', 4, 'fish_soup fish_cake carp_stew loach_soup fish_and_chips fish_chowder kedgeree trout_meuniere smoked_trout catfish_fry jellied_eel eel_pie'); }; im.src = 'assets/kitchen-goods-3.webp?v=1'; }
+  // 12월 19일 요리 32종. NEW32의 순서대로 한 줄에 8개씩 배치한다.
+  [...NEW32].forEach((id, i) => {
+    ART[id] = { file: 'kitchen-goods-4.webp', size: '800% 400%', pos: `${(i % 8) * 100 / 7}% ${Math.floor(i / 8) * 100 / 3}%` };
+  });
   // 그림 시트가 아직 없는 아이템과 화면 아이콘은 도트 아이콘 시트(tools/pixel_icons.py로 생성)를 쓴다.
   // 이미 그림이 있는 아이템은 건드리지 않는다(지금은 옛 생선 요리 12개와 화면 아이콘).
   { const n = 10, step = 100 / (n - 1);
