@@ -13,6 +13,15 @@ let S; window.GardenScene = { state: () => S, toast() {}, busy: () => false, ite
 const F = window.FarmModel, G = window.GardenContent, RP = window.GardenRanch, I = F.ITEMS;
 const rch = (...a) => G.action(S, 'rch', ...a);
 
+// 슬롯을 처음 열 때는 목장 초기화보다 가방·보관함·출하함 정리가 먼저다.
+{
+  const cold = F.newGame();
+  cold.inventory.milk_prime = 2; cold.storage.horse_hair_gold = 1; cold.shipping.large_goat_milk_prime = 3;
+  assert(F.saveSlot(cold, 3).ok);
+  const loaded = F.loadSlot(3);
+  assert.deepEqual([loaded.inventory.milk_prime, loaded.storage.horse_hair_gold, loaded.shipping.large_goat_milk_prime], [2, 1, 3]);
+}
+
 // --- 예전 저장: 동물은 그대로, 개체 정보가 채워지고, 아침 자동 수거는 유지 ---
 S = F.newGame(); F.normalize(S); G.ensure(S); S.day = 40;
 S.content.ranch = { coop: 1, barn: 1, animals: [{ kind: 'hen', name: '단추', love: 70, fedDay: 0, pettedDay: 0, since: 3 }, { kind: 'cow', name: '구름', love: 50, fedDay: 0, since: 5 }] };
@@ -67,7 +76,7 @@ S.minutes = 1200; F.sleep(S);
 const hen = r.animals.find(a => a.name === '단추');
 assert(r.loot.coop.some(id => /egg/.test(id)), '달걀은 닭장 바닥에(줍기)');
 assert(r.loot.coop.some(id => /_(prime|gold)$/.test(id)), '애정·행복·건강이 높으면 특상 이상');
-assert(sheep.ready && /wool/.test(sheep.ready.id), '양털은 털깎기로');
+assert(sheep.ready?.length && sheep.ready.every(id => /wool/.test(id)), '양털은 털깎기로');
 const eggs = r.loot.coop.length; assert(rch('collect', 'coop').ok); assert.equal(r.loot.coop.length, 0);
 assert(rch('take', sheep.id).ok); assert(!sheep.ready);
 const q = RP.quality(S, hen, r); assert(q.q >= 1);
@@ -182,4 +191,111 @@ console.log('ranch: ok');
   S.mapId = 'hall';
   assert.deepEqual(frames(), []);
   console.log('ranch(뒤뜰 돌봄): ok');
+}
+
+// --- 미수거 산물: 등급·크기가 달라도 개체마다 먼저 생산한 3개만 남긴다. ---
+{
+  function barn(kind, ready) {
+    S = F.newGame(); F.normalize(S); G.ensure(S); S.day = 40;
+    S.inventory = { milk_pail: 1, shears: 1, animal_brush: 1 };
+    const yard = RP.st(S);
+    yard.barn = 1; yard.collector = null; yard.waterer = 1; yard.doors.barn = false;
+    const a = { kind, name: '구름', born: 1, pers: 'active', ab: 1, love: 49, hap: 89, hp: 100, ready };
+    yard.animals.push(a);
+    return a;
+  }
+  function sleepFed(a) {
+    a.fedDay = S.day; S.minutes = 1200; RP.st(S).clean.barn = 100;
+    return F.sleep(S);
+  }
+  function reload() {
+    assert(F.saveSlot(S, 1).ok); S = F.loadSlot(1); G.ensure(S);
+    return RP.st(S).animals[0];
+  }
+  function fillBag(free) {
+    delete S.inventory.fiber; // 앞선 밤에 얻은 섬유는 빈칸을 계산하기 전에 비운다.
+    S.inventory.fiber = F.stackSize('fiber') * (F.bagCapacity(S) - F.bagUsed(S) - free);
+    assert.equal(F.bagCapacity(S) - F.bagUsed(S), free);
+  }
+
+  // 구버전 단일 묶음 → 실제 하루 경과 → 새 슬롯 왕복 → 직접 수거
+  barn('cow', { id: 'milk', n: 2 });
+  let a = reload();
+  const mixed = ['milk', 'milk', 'milk_prime'];
+  assert.match(sleepFed(a).text, /목장에 거둘 산물이 3개/);
+  a = reload();
+  assert.deepEqual(a.ready, mixed);
+  assert(G.panel(S, 'animal-' + a.id, () => '').html.includes('우유 2 · 특상 우유 1'));
+  a.love = 80; sleepFed(a);
+  assert.deepEqual(a.ready, mixed, '가득 차면 새로 나온 진한 우유로 덮어쓰지 않음');
+  const love = a.love;
+  delete S.inventory.milk_pail;
+  assert(!rch('take', a.id).ok); S.inventory.milk_pail = 1;
+  fillBag(1);
+  const before = { ...S.inventory };
+  assert(!rch('take', a.id).ok, '빈칸 하나로 서로 다른 두 묶음을 받을 수 없음');
+  assert.deepEqual(S.inventory, before); assert.deepEqual(a.ready, mixed); assert.equal(a.love, love);
+  S.inventory.milk = 1; // 빈칸이 없어도 기존 우유 묶음에만 공간이 있다.
+  assert(!rch('take', a.id).ok); assert.equal(S.inventory.milk, 1);
+  F.removeItem(S, 'fiber', F.stackSize('fiber'));
+  assert(rch('take', a.id).ok);
+  assert.deepEqual([S.inventory.milk, S.inventory.milk_prime, a.love], [3, 1, love + 1]);
+  assert(!a.ready && !rch('take', a.id).ok);
+  assert(!reload().ready && S.inventory.milk_prime === 1);
+  console.log('ranch(기존 저장·직접 수거·빈칸/묶음·3개 상한): ok');
+
+  // 염소젖에서 진한 염소젖으로 바뀌어도 기존 품질 유지. 수레는 초과분만 보관함으로.
+  a = barn('goat', { id: 'goat_milk_gold', n: 1 }); a.love = 58;
+  sleepFed(a); assert.deepEqual(a.ready, ['goat_milk_gold']);
+  sleepFed(a); assert.deepEqual(a.ready, ['goat_milk_gold', 'large_goat_milk_prime']);
+  S.estate = { ...S.estate, cart: true }; fillBag(1);
+  assert(rch('take', a.id).ok);
+  assert.equal(S.inventory.goat_milk_gold, 1); assert.equal(S.storage.large_goat_milk_prime, 1);
+  assert(!a.ready && !S.inventory.large_goat_milk_prime && !S.storage.goat_milk_gold);
+  F.takeCartNote();
+
+  // 말은 빗질과 말총 수거를 함께 시도한다. 보관 실패 시 돌봄만 적용하고 다시 거둘 수 있다.
+  for (const tight of [false, true]) {
+    a = barn('horse', { id: 'horse_hair', n: 2 }); a.fedN = 2; sleepFed(a);
+    const affection = a.love;
+    if (tight) fillBag(1);
+    assert(rch('brush', a.id).ok); assert.equal(a.love, affection + 3);
+    assert(!rch('brush', a.id).ok);
+    if (tight) {
+      assert(!S.inventory.horse_hair && !S.inventory.horse_hair_prime);
+      a = reload();
+      assert.deepEqual(a.ready, ['horse_hair', 'horse_hair', 'horse_hair_prime']);
+      delete S.inventory.fiber; assert(rch('take', a.id).ok);
+    }
+    assert.deepEqual([S.inventory.horse_hair, S.inventory.horse_hair_prime], [2, 1]);
+    assert(!a.ready && !rch('take', a.id).ok);
+  }
+  console.log('ranch(산물 전환·수레·빗질·재수거): ok');
+
+  // 양털 3등급과 다른 개체·바닥의 산물을 합쳐 가방이 가득 차면 보관함으로 한 번만 보낸다.
+  a = barn('sheep', { id: 'wool_gold', n: 1 });
+  a.hap = 20; a.fedN = 2; sleepFed(a);
+  a.hap = 89; sleepFed(a); sleepFed(a);
+  assert.deepEqual(a.ready, ['wool_gold', 'wool']);
+  sleepFed(a);
+  assert.deepEqual(a.ready, ['wool_gold', 'wool', 'wool_prime']);
+  const yard = RP.st(S);
+  yard.animals.push({ kind: 'sheep', born: 1, ready: { id: 'wool', n: 2 } });
+  yard.loot.coop.push('egg_prime'); yard.collector = 1; fillBag(0);
+  F.sleep(S);
+  const collected = () => ['wool_gold', 'wool', 'wool_prime', 'egg_prime'].map(id => S.storage[id]);
+  assert.deepEqual(collected(), [1, 3, 1, 1]);
+  assert(yard.animals.every(animal => !animal.ready) && !yard.loot.coop.length);
+  F.sleep(S); assert.deepEqual(collected(), [1, 3, 1, 1]);
+  assert(!S.inventory.wool && !S.inventory.wool_gold && !S.inventory.wool_prime && !S.inventory.egg_prime);
+
+  for (const [kind, period] of Object.entries({ cow: 1, goat: 2, sheep: 3, horse: 3 })) {
+    const animal = G.ANIMALS[kind];
+    assert.equal(animal.every || 1, period);
+    for (const id of [animal.product, animal.large]) {
+      assert.equal(I[id + '_prime'].sell, Math.round(I[id].sell * 1.25));
+      assert.equal(I[id + '_gold'].sell, Math.round(I[id].sell * 1.5));
+    }
+  }
+  console.log('ranch(세 등급·자동 수집기·가득 찬 가방·생산 주기·가격): ok');
 }

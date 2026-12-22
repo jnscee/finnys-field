@@ -39,8 +39,8 @@
     if (!I[id + '_prime']) I[id + '_prime'] = { ...b, id: id + '_prime', name: '특상 ' + b.name, prime: id, sell: Math.round(b.sell * 1.25), description: `${b.name} 가운데 좋은 것입니다. 보통보다 25% 비싸게 팔립니다.` };
     if (!I[id + '_gold']) I[id + '_gold'] = { ...b, id: id + '_gold', name: '최상 ' + b.name, prime: id, gold: true, sell: Math.round(b.sell * 1.5), description: `${b.name} 가운데 가장 좋은 것입니다. 보통보다 50% 비싸게 팔립니다.` };
   };
-  let qInit = false;
-  const initQ = () => { if (qInit) return; qInit = !!window.GardenScene; for (const a of Object.values(A)) { ensureQ(a.product); ensureQ(a.large); } };
+  // 첫 슬롯을 읽을 때도 가방·보관함의 등급 아이템을 알아보도록 미리 등록한다.
+  for (const a of Object.values(A)) { ensureQ(a.product); ensureQ(a.large); }
 
   // ---------- 품종·털색·성격 ----------
   const BREEDS = {
@@ -77,10 +77,17 @@
   const TOOL = { cow: 'milk_pail', goat: 'milk_pail', sheep: 'shears', horse: 'animal_brush' };
   const TOOL_VERB = { milk_pail: '우유 짜기', shears: '털 깎기', animal_brush: '말총 모으기' };
   const LOOT_KINDS = new Set(['hen', 'duck', 'rabbit', 'pig']);   // 축사 바닥에 떨어지는 산물(줍기)
+  const READY_LIMIT = 3;   // 품질·크기를 합친 개체당 미수거 수량
+  const validProduct = id => typeof id === 'string' && Object.hasOwn(I, id);
+
+  // 바닥 산물처럼 한 개당 ID 하나를 기록하고, 수거·표시할 때만 같은 ID를 합친다.
+  function countProducts(ids, items = {}) {
+    for (const id of ids) items[id] = num(items[id]) + 1;
+    return items;
+  }
 
   // ---------- 저장 정리 ----------
   function st(s) {
-    initQ();
     const r = rec(s.content?.ranch) && Array.isArray(s.content.ranch.animals) ? s.content.ranch : ensure(s).ranch;   // ensure 안에서 다시 ensure를 부르지 않게
     if (!rec(r.doors)) r.doors = { coop: true, barn: true };
     if (!rec(r.clean)) r.clean = { coop: 80, barn: 80 };
@@ -105,7 +112,13 @@
     if (!Array.isArray(a.par)) a.par = []; if (!Array.isArray(a.kids)) a.kids = [];
     a.ribbons = Math.max(0, Math.floor(num(a.ribbons)));
     if (a.preg && !(rec(a.preg) && num(a.preg.due) > 0)) delete a.preg;
-    if (a.ready && !(rec(a.ready) && I[a.ready.id])) delete a.ready;
+    if (a.ready) {
+      // 예전 저장의 {id, n}은 최초 한 번만 변환한다.
+      if (rec(a.ready)) a.ready = Array(Math.min(READY_LIMIT, num(a.ready.n))).fill(a.ready.id);
+      if (Array.isArray(a.ready) && !a.ready.every(validProduct)) a.ready = a.ready.filter(validProduct);
+      if (!Array.isArray(a.ready) || !a.ready.length) delete a.ready;
+      else if (a.ready.length > READY_LIMIT) a.ready.length = READY_LIMIT;
+    }
     if (typeof a.name !== 'string') a.name = '';
   }
   const age = (s, a) => Math.max(0, num(s.day) - num(a.born));
@@ -362,7 +375,10 @@
           let qq = q; if (a.champ && qq < 2 && R01(a.id, s.day, 'ch') < .3) qq++;
           const id = I[id0 + QS[qq]] ? id0 + QS[qq] : id0, n = 1 + (a.love >= 90 && R01(a.id, s.day, 'x') < .15 ? 1 : 0) + (a.ab >= 1.3 && R01(a.id, s.day, 'ab2') < (a.ab - 1.2) ? 1 : 0);
           if (LOOT_KINDS.has(a.kind)) for (let k = 0; k < n; k++) r.loot[h].push(id);
-          else a.ready = { id, n: Math.min(3, num(a.ready?.id === id ? a.ready.n : 0) + n) };
+          else {
+            const ready = a.ready ||= [];
+            for (let k = 0; k < n && ready.length < READY_LIMIT; k++) ready.push(id);
+          }
         }
         // 수정란(닭·오리)
         if ((a.kind === 'hen' || a.kind === 'duck') && a.love >= 50 && a.hap >= 50 && R01(a.id, s.day, 'fe') < .12) r.loot[h].push(a.kind === 'hen' ? 'fertile_egg' : 'fertile_duck_egg');
@@ -391,12 +407,17 @@
     if (r.waterer) for (const h of ['coop', 'barn']) r.water[h] = s.day;
     // 자동 수집기
     if (r.collector) {
-      for (const h of ['coop', 'barn']) { for (const id of r.loot[h]) got[id] = num(got[id]) + 1; r.loot[h] = []; }
-      for (const a of r.animals) if (a.ready) { got[a.ready.id] = num(got[a.ready.id]) + a.ready.n; delete a.ready; }
-      if (Object.keys(got).length) { const d = F.receiveItems(s, got); notes.push(`자동 수집기가 목장 산물을 거뒀습니다 · ${F.inventoryText(got)}.${d.text ? ' ' + d.text : ''}`); }
+      for (const h of ['coop', 'barn']) countProducts(r.loot[h], got);
+      for (const a of r.animals) if (a.ready) countProducts(a.ready, got);
+      if (Object.keys(got).length) {
+        const d = F.receiveItems(s, got);
+        r.loot.coop = []; r.loot.barn = [];
+        for (const a of r.animals) delete a.ready;
+        notes.push(`자동 수집기가 목장 산물을 거뒀습니다 · ${F.inventoryText(got)}.${d.text ? ' ' + d.text : ''}`);
+      }
     } else {
-      const n = r.loot.coop.length + r.loot.barn.length + r.animals.filter(a => a.ready).length;
-      if (n) notes.push(`목장에 거둘 산물이 ${n}가지 있습니다(달걀 줍기·우유 짜기·털 깎기).`);
+      const n = r.loot.coop.length + r.loot.barn.length + r.animals.reduce((sum, a) => sum + (a.ready?.length || 0), 0);
+      if (n) notes.push(`목장에 거둘 산물이 ${n}개 있습니다(달걀 줍기·우유 짜기·털 깎기·말총 모으기).`);
     }
     if (hungry.length) notes.push(`먹이를 받지 못한 ${hungry.join(', ')}의 애정이 줄었습니다.`);
     if (sick.length) notes.push(`${sick.join(', ')}${josa(sick.at(-1), '이', '가')} 아픕니다. 동물 약을 먹여 주세요.`);
@@ -405,6 +426,18 @@
 
   // ---------- 돌보기 동작(3-6) ----------
   const tool = (s, id) => num(s.inventory[id]) > 0;
+  function packProducts(s, items, bagOnly = false) {
+    // 빈칸 하나를 여러 품질이 중복으로 쓰지 않도록 넣기 전에 전체를 검사한다.
+    const entries = Object.entries(items);
+    if (bagOnly || !s.estate?.cart) {
+      if (!F.canFit(s, items)) return false;
+    } else if (entries.some(([id, n]) => !F.canStow(s, id, n))) return false;
+    for (const [id, n] of entries) {
+      if (bagOnly) F.addItem(s, id, n);
+      else F.stow(s, id, n);
+    }
+    return true;
+  }
   const TREATS = ['carrot', 'turnip', 'potato', 'pumpkin', 'kale', 'beet', 'corn', 'apple'];
   function serveFeed(s, hungry) {
     F.removeItem(s, 'fiber', hungry.length);
@@ -438,10 +471,10 @@
       if (a0 === 'door') { r.doors[h] = !r.doors[h]; F.save(s); return ok(r.doors[h] ? `${BUILDINGS[h].name} 문을 열었습니다. 낮에는 동물들이 목초지로 나옵니다.` : `${BUILDINGS[h].name} 문을 닫았습니다. 동물들이 안에서 지냅니다.`, back()); }
       if (a0 === 'clean') { if (r.clean[h] >= 100) return fail('이미 깨끗합니다.'); if (!F.payRP(s)) return fail('기력이 부족합니다.'); r.clean[h] = 100; F.save(s); return ok(`${BUILDINGS[h].name}${josa(BUILDINGS[h].name, '을', '를')} 청소했습니다. 동물들이 더 건강하고 행복해집니다.`, back()); }
       if (a0 === 'water') { if (watered(s, r, h)) return fail('오늘은 물통이 가득합니다.'); r.water[h] = s.day; F.save(s); return ok(`${BUILDINGS[h].name} 물통을 채웠습니다.`, back()); }
-      const items = {}; for (const id of r.loot[h]) items[id] = num(items[id]) + 1;
+      const items = countProducts(r.loot[h]);
       if (!Object.keys(items).length) return fail('주울 것이 없습니다.');
-      if ((!s.estate?.cart && !F.canFit(s, items)) || Object.entries(items).some(([id, n]) => !F.canStow(s, id, n))) return fail('가방에 자리가 없습니다.');
-      for (const [id, n] of Object.entries(items)) F.stow(s, id, n); r.loot[h] = []; F.save(s);
+      if (!packProducts(s, items)) return fail('가방에 자리가 없습니다.');
+      r.loot[h] = []; F.save(s);
       return ok(`${h === 'coop' ? '달걀과 산물을' : '산물을'} 주웠습니다 · ${F.inventoryText(items)}`, back());
     }
     if (a0 === 'build') {
@@ -492,7 +525,11 @@
       if (a.brushDay === s.day) return fail('오늘은 이미 빗질했습니다.');
       a.brushDay = s.day; a.love = clamp(a.love + (a.pers === 'smart' ? 5 : 3)); a.hap = clamp(a.hap + 8); pop(a, '✦', '#d9a441');
       let t = `${nm}${josa(nm, '을', '를')} 빗질했습니다. 애정 +${a.pers === 'smart' ? 5 : 3} · 행복 +8`;
-      if (a.ready && TOOL[a.kind] === 'animal_brush') { const got = { [a.ready.id]: a.ready.n }; if (F.roomFor(s, a.ready.id) >= a.ready.n) { F.addItem(s, a.ready.id, a.ready.n); delete a.ready; t += ` · ${F.inventoryText(got)}`; } }
+      if (a.ready && TOOL[a.kind] === 'animal_brush') {
+        const got = countProducts(a.ready);
+        if (packProducts(s, got, true)) { delete a.ready; t += ` · ${F.inventoryText(got)}`; }
+        else t += ' · 가방에 자리가 부족해 말총은 남겨 두었습니다.';
+      }
       F.save(s); return ok(t, back(me));
     }
     if (a0 === 'feed') {
@@ -510,8 +547,9 @@
     if (a0 === 'take') {
       if (!a.ready) return fail('아직 거둘 것이 없습니다.');
       const need = TOOL[a.kind]; if (need && !tool(s, need)) return fail(`${I[need].name}${josa(I[need].name, '이', '가')} 필요합니다.`);
-      if (!F.canStow(s, a.ready.id, a.ready.n)) return fail('가방에 자리가 없습니다.');
-      const got = { [a.ready.id]: a.ready.n }; F.stow(s, a.ready.id, a.ready.n); delete a.ready; a.love = clamp(a.love + 1); F.save(s);
+      const got = countProducts(a.ready);
+      if (!packProducts(s, got)) return fail('가방에 자리가 없습니다.');
+      delete a.ready; a.love = clamp(a.love + 1); F.save(s);
       return ok(`${TOOL_VERB[need] || '거두기'} · ${F.inventoryText(got)}`, back(me));
     }
     if (a0 === 'heal') {
@@ -661,7 +699,7 @@
         <button class="small-btn" data-content="rch:brush:${a.id}" ${a.brushDay === s.day ? 'disabled' : ''}>빗질하기${num(s.inventory.animal_brush) ? '' : ' (빗 필요)'}</button>
         <button class="small-btn" data-content="rch:feed:${a.id}" ${a.fedDay === s.day ? 'disabled' : ''}>먹이 주기 (식물 섬유)</button>
         <button class="small-btn" data-content="rch:treat:${a.id}" ${a.treatDay === s.day ? 'disabled' : ''}>간식 주기</button>
-        ${a.ready && !LOOT_KINDS.has(a.kind) ? `<button class="primary" data-content="rch:take:${a.id}">${TOOL_VERB[need] || '거두기'} · ${I[a.ready.id].name} ${a.ready.n}</button>` : ''}
+        ${a.ready && !LOOT_KINDS.has(a.kind) ? `<button class="primary" data-content="rch:take:${a.id}">${TOOL_VERB[need] || '거두기'} · ${F.inventoryText(countProducts(a.ready))}</button>` : ''}
         ${a.sick || a.hp < 80 ? `<button class="small-btn" data-content="rch:heal:${a.id}">약 먹이기 (${num(s.inventory.animal_medicine)})</button>` : ''}
         <button class="small-btn" data-content="rch:call:${a.id}">${a.recall === s.day ? '다시 내보내기' : '축사로 불러들이기'}</button></div>
       ${mates.length ? `<div class="rk-acts"><small>짝짓기(애정 60 이상)</small>${mates.map(b => `<button class="small-btn" data-content="rch:breed:${a.id}:${b.id}" ${a.love >= 60 && b.love >= 60 ? '' : 'disabled'}>${esc(label(s, b))}와</button>`).join('')}</div>` : ''}
