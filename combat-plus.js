@@ -57,8 +57,14 @@
   const GM = Object.fromEntries(GEAR.map(g => [g[0], g]));
   const worn = s => { const g = st(s).gear; return [GM[g.body], GM[g.charm]].filter(Boolean); };
   const gearSum = (s, k) => worn(s).reduce((n, g) => n + num(g[6][k]), 0);
-  // 최대 체력 장신구: 낀 만큼만 더해 두고, 벗으면 되돌린다.
-  function syncHp(s) { const g = st(s).gear, want = gearSum(s, 'hp'), had = num(g.hp); if (want === had) return; s.player.maxHp += want - had; s.player.hp = Math.max(1, Math.min(s.player.maxHp, s.player.hp + Math.max(0, want - had))); g.hp = want; }
+  // 장비는 최대 체력만 바꾼다. 해제·교체로 상한이 내려가면 초과분만 줄인다.
+  function syncHp(s) {
+    const g = st(s).gear, want = gearSum(s, 'hp'), had = num(g.hp);
+    if (want === had) return;
+    s.player.maxHp += want - had;
+    s.player.hp = Math.min(s.player.hp, s.player.maxHp);
+    g.hp = want;
+  }
   function gearAct(s, a, id) {
     const g = GM[id], b = st(s).gear; if (!g) return fail('장비를 다시 골라 주세요.');
     if (a === 'make') {
