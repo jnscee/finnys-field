@@ -2764,7 +2764,8 @@
   function openGiftPicker(npc){
     const guest=guestOnly(npc)&&window.GardenContent.GUESTS[npc],name=guest?guest.name:F.NPC_NAMES[npc];
     const known=window.GardenContent.knownTastes?.(S,npc)||{},TN=window.GardenContent.TIER_NAME||{},rank={love:0,like:1,neutral:2,dislike:3},likes=Object.keys(known).filter(k=>known[k]==='love'||known[k]==='like');   // 직접 건네 본 것만 안다
-    const items=Object.entries(S.inventory).filter(([k,q])=>q>0&&giftable(k)).sort((a,b)=>((rank[known[a[0]]]??1.5)-(rank[known[b[0]]]??1.5))||F.ITEMS[a[0]].name.localeCompare(F.ITEMS[b[0]].name,'ko'));
+    const knownTier=k=>known[window.GardenContent.tasteItem(k)];
+    const items=Object.entries(S.inventory).filter(([k,q])=>q>0&&giftable(k)).sort((a,b)=>((rank[knownTier(a[0])]??1.5)-(rank[knownTier(b[0])]??1.5))||F.ITEMS[a[0]].name.localeCompare(F.ITEMS[b[0]].name,'ko'));
     giftTarget=npc;
     const G=window.GardenContent,status=G.giftStatus(S,npc),done=!status.allowed;
     const next=done?G.nextGiftDay(S,npc):null;
@@ -2777,7 +2778,7 @@
     let face=`<i class="gift-face blank">${esc((name||'?').slice(0,1))}</i>`;
     if(f){const [src,w,h,cx,cy,size]=f,k=D/size;face=`<i class="gift-face" style="background-image:url('${src}');background-size:${(w*k).toFixed(1)}px ${(h*k).toFixed(1)}px;background-position:${(D/2-cx*k).toFixed(1)}px ${(D/2-cy*k).toFixed(1)}px"></i>`;}
     const TAG={love:'♥♥ 아주 좋아함',like:'♥ 좋아함',neutral:'보통',dislike:'싫어함'};
-    const card=([k,q])=>`<button class="gift-card ${known[k]?'t-'+known[k]:''}" data-gift-pick="${esc(k)}" ${done?'disabled':''}><span class="gift-bow" aria-hidden="true"></span><span class="gift-art">${itemIcon(k)}</span><b>${esc(F.ITEMS[k].name)}</b><small>${q}개 있음</small>${known[k]?`<em>${TAG[known[k]]||TN[known[k]]}</em>`:''}</button>`;
+    const card=([k,q])=>`<button class="gift-card ${knownTier(k)?'t-'+knownTier(k):''}" data-gift-pick="${esc(k)}" ${done?'disabled':''}><span class="gift-bow" aria-hidden="true"></span><span class="gift-art">${itemIcon(k)}</span><b>${esc(F.ITEMS[k].name)}</b><small>${q}개 있음</small>${knownTier(k)?`<em>${TAG[knownTier(k)]||TN[knownTier(k)]}</em>`:''}</button>`;
     const body=items.length?`<div class="gift-grid">${items.map(card).join('')}</div>`:'<p class="gift-empty">건넬 수 있는 물건이 없습니다. 작물이나 음식, 꽃을 가방에 넣어 오세요.</p>';
     const head=`<div class="gift-head">${face}<div class="gift-who"><b>${esc(name)}</b>${score!=null&&window.heartRow?window.heartRow(score):''}</div><span class="gift-status ${done?'done':''}">${label}</span></div>`;
     openModal('gift',`${name}에게 선물하기`,`${head}<p class="gift-note">${note}${!done&&likes.length?' 좋아하는 물건이 앞에 있습니다.':''}</p>${body}`);

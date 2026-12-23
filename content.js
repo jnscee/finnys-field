@@ -629,11 +629,33 @@
   // 선물 취향 도감: 미리 알려 주지 않는다. 실제로 건넸을 때의 반응만 기록하고, 모으는 재미를 준다.
   const TIER_NAME = { love: '아주 좋아함', like: '좋아함', neutral: '보통', dislike: '싫어함' };
   function tasteBook(s) { const c = ensure(s); if (!rec(c.tastes)) c.tastes = {}; return c.tastes; }
+  // 품질은 취향 식별에만 합친다. 실제 ID·수량·품종 장부는 그대로 둔다.
+  function tasteItem(item) {
+    const base = I[item]?.prime;
+    return typeof base === 'string' && I[base] && (item === base + '_prime' || item === base + '_gold') ? base : item;
+  }
+  function tasteTier(npc, item, liked = false) {
+    const t = TASTES[npc] || window.GardenContent?.GUESTS?.[npc] || {};
+    const k = tasteItem(item);
+    return t.love?.includes(k) ? 'love' : (t.like?.includes(k) || liked) ? 'like' : t.dislike?.includes(k) ? 'dislike' : 'neutral';
+  }
+  function knownTastes(s, npc) {
+    const b = tasteBook(s), k = b[npc];
+    if (!rec(k)) return {};
+    // 예전 저장의 품질별 기록도 실제 선물했던 종류만 복구한다. 친밀도는 소급하지 않는다.
+    for (const item of Object.keys(k)) {
+      const base = tasteItem(item);
+      if (base === item) continue;
+      if (!Object.hasOwn(k, base)) k[base] = tasteTier(npc, base);
+      delete k[item];
+    }
+    return k;
+  }
   function learnTaste(s, npc, item, tier) {
     const b = tasteBook(s); if (!rec(b[npc])) b[npc] = {};
-    const first = !b[npc][item]; b[npc][item] = tier; return first;
+    const k = knownTastes(s, npc), base = tasteItem(item);
+    const first = !Object.hasOwn(k, base); k[base] = tier; return first;
   }
-  const knownTastes = (s, npc) => tasteBook(s)[npc] || {};
   function tasteTargets(npc) {   // 도감에 채울 수 있는 칸(아주 좋아함·좋아함·싫어함)
     const t = TASTES[npc] || window.GardenContent?.GUESTS?.[npc] || {};
     return [...new Set([...(t.love || []), ...(t.like || []), ...(t.dislike || [])])].filter(k => I[k]);
@@ -711,10 +733,11 @@
     const cw = ensure(s), status = giftStatus(s, npc);
     if (status.today) return fail('오늘은 이미 선물을 건넸습니다.');
     if (status.weekly) return { ok: false, text: '이번 주에는 이미 두 번 선물했습니다.', refuse: (GIFT_NO[npc] || GIFT_NO.sebastian)[s.day % 2] };
+    // removeItem은 납품용으로 일반품 부족 시 고급품도 꺼낸다. 선물은 선택한 품질만 허용한다.
+    if (!I[item] || !num(s.inventory?.[item])) return fail('이 물품을 가지고 있지 않습니다.');
     const r = gift(s, npc, item);
     if (!r.ok) return r;
-    const t = TASTES[npc] || { love: [], like: [], dislike: [] };
-    const tier = t.love.includes(item) ? 'love' : (t.like.includes(item) || r.liked) ? 'like' : t.dislike.includes(item) ? 'dislike' : 'neutral';
+    const tier = tasteTier(npc, item, r.liked);
     const newTaste = learnTaste(s, npc, item, tier);
     const { week, birthday } = status;
     const amount = ({ love: 2, like: 1.1, dislike: -.5, neutral: .5 })[tier] * (birthday ? BIRTHDAY_MULTIPLIER : 1);   // 스타듀밸리: 80·45·20·-20점, 생일 8배
@@ -1418,7 +1441,7 @@
     return fail('알 수 없는 동작입니다.');
   }
 
-  window.GardenContent = { giftStatus, nextGiftDay, BIRTHDAY_MULTIPLIER, learnTaste, knownTastes, tasteLine, tasteBookHtml, TIER_NAME, BUILDINGS, ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
+  window.GardenContent = { giftStatus, nextGiftDay, BIRTHDAY_MULTIPLIER, tasteItem, tasteTier, learnTaste, knownTastes, tasteLine, tasteBookHtml, TIER_NAME, BUILDINGS, ensure, tab, action, npcScenes, fishingUI, fishReel: reel, hook, stopFishing, TASTES, REACT, BIRTHDAYS, FESTIVALS, BONDS, ANIMALS,
     fishingActive: () => !!fishing, cast, reel, count, festivalToday, birthdayToday, ranchAct, known, ART, worldLayers, worldShadows, fishFrame, ranchTab: (s, icon) => ranchTab(s, icon), RANCH: RANCH_API,
     extend: x => EXT.push(x), _: { I, C, R, num, rec, ok, fail, josa, add, ensure, grant, remember, has, spend, costText, season, hash, esc, img, cell, count, tracked, SEASONS, T, FORAGE, FISH, SITES, festivalKey, nextBond, animalPose, seen, known } };
 })();

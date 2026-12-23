@@ -585,7 +585,7 @@
     if (!F.removeItem(s, k, 1)) return fail('선물할 수 없는 물건입니다.');
     if (!st.met) st.met = s.day;
     st.gift = s.day; st.giftWeek = status.week; st.giftN = status.count + 1;
-    const tier = g.love.includes(k) ? 2 : g.like.includes(k) ? 1.1 : .5; const tierName = tier === 2 ? 'love' : tier > 1 ? 'like' : 'neutral', newTaste = G.learnTaste?.(s, id, k, tierName); const delta = addAffinity(st, tier); F.save(s);
+    const tierName = G.tasteTier(id, k), tier = ({ love: 2, like: 1.1, neutral: .5 })[tierName] ?? .5; const newTaste = G.learnTaste(s, id, k, tierName); const delta = addAffinity(st, tier); F.save(s);
     return ok(`${g.name}에게 ${I[k].name}${josa(I[k].name, '을', '를')} 건넸습니다. ${affinityText(delta)}${newTaste && tierName !== 'neutral' ? ` · 취향 발견: ${G.TIER_NAME?.[tierName] || ''}` : ''}`, { dialogue: [g.thanks], liked: tier > 1 });
   }
   G.arrivalPose = (s,id,fraction=0) => GUESTS[id]?.resident ? null : present(s,id,s.minutes+fraction,true);

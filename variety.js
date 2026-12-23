@@ -197,8 +197,20 @@
   // 의뢰·선물: 낮은 레벨부터(설정으로 바꿀 수 있음)
   for (const fn of ['claimQuest', 'gift']) {
     const base = F[fn]; if (typeof base !== 'function') continue;
-    F[fn] = (...a) => use(a[0], () => base(...a), mode(a[0])).r;
+    F[fn] = (...a) => {
+      const { r } = use(a[0], () => base(...a), mode(a[0]));
+      if (fn === 'gift' && r?.ok) F.save(a[0]); // 내부 저장 이후 정리한 품종 장부도 자동 저장
+      return r;
+    };
   }
+  // 방문객은 F.gift를 거치지 않는다. 저택 식구(스네이크) 위임에는 중복 적용하지 않는다.
+  const baseGuestGift = G.guestGift;
+  if (typeof baseGuestGift === 'function') G.guestGift = (s, id, item) => {
+    if (G.GUESTS[id]?.resident) return baseGuestGift(s, id, item);
+    const { r } = use(s, () => baseGuestGift(s, id, item), mode(s));
+    if (r?.ok) F.save(s);
+    return r;
+  };
   // 가방↔첫 보관 상자
   for (const [fn, from, to] of [['deposit', 'bag', 'c0'], ['withdraw', 'c0', 'bag']]) {
     const base = F[fn];
