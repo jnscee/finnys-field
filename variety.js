@@ -217,28 +217,9 @@
   const baseAction = G.action;
   const SELF = new Set(['chest', 'machine', 'cellar', 'bed', 'seedbook', 'bundle']);
   G.action = (s, key, ...rest) => {
-    if (SELF.has(key) || !s?.inventory) {
-      if (key !== 'cellar') return baseAction(s, key, ...rest);
-      return cellar(s, key, rest);
-    }
+    if (SELF.has(key) || !s?.inventory) return baseAction(s, key, ...rest);
     return use(s, () => baseAction(s, key, ...rest), mode(s)).r;
   };
-  // 저장실: 맡길 때 재료 레벨을 기억했다가, 꺼낼 때 완성품에 붙인다.
-  function cellar(s, key, rest) {
-    const [a] = rest, c = s.content?.cellar;
-    if (a === 'start') {
-      const n0 = c?.jobs?.length || 0;
-      const { r, taken } = use(s, () => baseAction(s, key, ...rest), mode(s));
-      if (r?.ok && c?.jobs?.length > n0) c.jobs[c.jobs.length - 1].lv = Math.round(avg(taken));
-      return r;
-    }
-    if (a === 'collect') {
-      const done = (c?.jobs || []).filter(j => j.ready <= s.day), PROCESS = G.cellar?.PROCESS || [];
-      const lvFor = {}; for (const j of done) { const p = PROCESS.find(x => x[0] === j.p); if (!p) continue; for (const [id, n] of Object.entries(p[4])) { const e = (lvFor[id] ||= [0, 0]); e[0] += n * (j.lv || 1); e[1] += n; } }
-      return use(s, () => baseAction(s, key, ...rest), { level: id => lvFor[id] ? lvFor[id][0] / lvFor[id][1] : 1 }).r;
-    }
-    return baseAction(s, key, ...rest);
-  }
 
   // 밭: 심기(높은 레벨부터)·수확(레벨 이어받기, 추가 수확·특상 전환)·도감 기록
   const baseFarm = F.farmAction;

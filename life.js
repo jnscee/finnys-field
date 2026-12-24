@@ -275,7 +275,8 @@
   ];
   const fishOwned = s => Object.keys(s.inventory).filter(id => I[id]?.type === 'fish' && num(s.inventory[id]) > 0).sort((a, b) => I[a].sell - I[b].sell);
   const fishCount = s => fishOwned(s).reduce((n, id) => n + num(s.inventory[id]), 0);
-  const canPay = (s, cost) => Object.entries(cost).every(([id, n]) => id === 'fish' ? fishCount(s) >= n : F.owned(s, id) >= n);
+  const ingredientCount = (s, id) => id === 'fish' ? fishCount(s) : F.owned(s, id);
+  const canPay = (s, cost) => Object.entries(cost).every(([id, n]) => ingredientCount(s, id) >= n);
   function pay(s, cost) {
     for (const [id, n] of Object.entries(cost)) {
       if (id !== 'fish') { F.removeItem(s, id, n); continue; }
@@ -286,7 +287,6 @@
   // 저장실: 위에는 선반(병이 놓인 칸), 아래에는 맡길 수 있는 일을 작은 타일로.
   function cellarPanel(s, icon) {
     const c = ensure(s).cellar, free = c.slots - c.jobs.length, ready = c.jobs.some(j => j.ready <= s.day);
-    const have = id => id === 'fish' ? fishCount(s) : num(s.inventory[id]);
     const shelf = [];
     for (let i = 0, n = c.slots + (c.slots < 5 ? 1 : 0); i < n; i++) {
       const j = c.jobs[i];
@@ -296,12 +296,42 @@
       else shelf.push(`<div class="cl-jar locked"><span class="cl-ico">🔒</span><small>${window.priceTag(1000)} · 목재 ${num(s.inventory.timber)}/10</small><button class="small-btn" data-content="cellar:expand" ${s.gold >= 1000 && num(s.inventory.timber) >= 10 ? '' : 'disabled'}>칸 늘리기</button></div>`);
     }
     const tiles = PROCESS.map(p => { const out = Object.keys(p[4])[0], okPay = canPay(s, p[3]);
-      const ings = Object.entries(p[3]).map(([id, n]) => `<span class="cl-ing ${have(id) >= n ? 'ok' : ''}">${id === 'fish' ? '<span class="emoji-icon">🐟</span>' : icon(id)}<em>${Math.min(99, have(id))}/${n}</em></span>`).join('');
+      const ings = Object.entries(p[3]).map(([id, n]) => {
+        const have = ingredientCount(s, id);
+        return `<span class="cl-ing ${have >= n ? 'ok' : ''}">${id === 'fish' ? '<span class="emoji-icon">🐟</span>' : icon(id)}<em>${have}/${n}</em></span>`;
+      }).join('');
       return `<article class="cl-tile ${okPay && free > 0 ? 'can' : ''}"><div class="cl-head"><span class="cl-out">${icon(out)}<em>×${p[4][out]}</em></span><span class="cl-days">${p[2]}일</span></div><h4>${p[1]}</h4><div class="cl-ings">${ings}</div>
         <button class="small-btn" data-content="cellar:start:${p[0]}" ${free > 0 && okPay ? '' : 'disabled'}>${free > 0 ? (okPay ? '맡기기' : '재료 부족') : '선반이 가득'}</button></article>`; }).join('');
     return `<div class="cl-wrap"><div class="cl-top"><div><b>저장실 선반</b><small>기력 없이 며칠 뒤 더 많이 완성 · ${c.jobs.length}/${c.slots}칸 사용 중</small></div>${ready ? '<button class="primary" data-content="cellar:collect">완성품 꺼내기</button>' : ''}</div>
       <div class="cl-shelf">${shelf.join('')}</div>
       <h3 class="book-heading">맡길 수 있는 일</h3><div class="cl-grid">${tiles}</div></div>`;
+  }
+  // 수량은 한 번에 지급하되 같은 품목도 선반별 레벨을 유지한다.
+  function receiveCellar(s, done) {
+    const V = window.GardenVariety, got = {}, levels = {};
+    for (const j of done) {
+      const output = PROCESS.find(p => p[0] === j.p)[4];
+      for (const [id, n] of Object.entries(output)) {
+        got[id] = num(got[id]) + n;
+        if (!V) continue;
+        const entry = levels[id] ||= { bag: V.dist(s, 'bag', id), storage: V.dist(s, 'c0', id), batches: [] };
+        entry.batches.push([clamp(num(j.lv), 1, V.MAX), n]);
+      }
+    }
+    const delivery = F.receiveItems(s, got);
+    for (const [id, { bag, storage, batches }] of Object.entries(levels)) {
+      // 실제 가방에 들어간 수량까지 선반 순으로 채우고 나머지는 첫 보관함에 기록한다.
+      let left = num(delivery.packed[id]);
+      for (const [lv, n] of batches) {
+        const packed = Math.min(left, n);
+        bag[lv] = num(bag[lv]) + packed;
+        storage[lv] = num(storage[lv]) + n - packed;
+        left -= packed;
+      }
+      V.setDist(s, 'bag', id, bag);
+      V.setDist(s, 'c0', id, storage);
+    }
+    return { got, text: delivery.text };
   }
   function cellarAct(s, a, b) {
     const c = ensure(s).cellar;
@@ -309,14 +339,21 @@
       const p = PROCESS.find(x => x[0] === b); if (!p) return fail('알 수 없는 작업입니다.');
       if (c.jobs.length >= c.slots) return fail('선반이 가득 찼습니다.');
       if (!canPay(s, p[3])) return fail(`${costLabel(p[3])}${josa(costLabel(p[3]), '이', '가')} 필요합니다.`);
-      pay(s, p[3]); c.jobs.push({ p: p[0], ready: s.day + p[2] }); F.save(s);
+      const V = window.GardenVariety, job = { p: p[0], ready: s.day + p[2] };
+      if (V) {
+        const { taken } = V.use(s, () => pay(s, p[3]), { high: () => !V.V(s).opt.useLow }, ['bag']);
+        job.lv = Math.round(V.avg(taken));
+      } else pay(s, p[3]);
+      c.jobs.push(job);
+      F.save(s);
       return ok(`${p[1]}${josa(p[1], '을', '를')} 시작했습니다. ${p[2]}일 뒤에 완성됩니다.`, { panel: 'cellar' });
     }
     if (a === 'collect') {
       const done = c.jobs.filter(j => j.ready <= s.day); if (!done.length) return fail('아직 완성된 것이 없습니다.');
-      const got = {}; for (const j of done) for (const [id, n] of Object.entries(PROCESS.find(x => x[0] === j.p)[4])) got[id] = num(got[id]) + n;
-      c.jobs = c.jobs.filter(j => j.ready > s.day); const d = F.receiveItems(s, got); F.save(s);
-      return ok(`저장실에서 꺼냈습니다 · ${F.inventoryText(got)}${d.text ? ' ' + d.text : ''}`, { panel: 'cellar' });
+      c.jobs = c.jobs.filter(j => j.ready > s.day);
+      const { got, text } = receiveCellar(s, done);
+      F.save(s);
+      return ok(`저장실에서 꺼냈습니다 · ${F.inventoryText(got)}${text ? ' ' + text : ''}`, { panel: 'cellar' });
     }
     if (a === 'expand') {
       if (c.slots >= 5) return fail('더 늘릴 수 없습니다.');
