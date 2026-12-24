@@ -213,9 +213,9 @@
     if (r?.ok) F.save(s);
     return r;
   };
-  // 콘텐츠 동작(의뢰·납품 등): 낮은 레벨부터. 상자·기계·저장실·화단은 각자 처리한다.
+  // 콘텐츠 동작(의뢰·납품 등): 낮은 레벨부터. 상자·기계·저장실·화단·납품은 각자 처리한다.
   const baseAction = G.action;
-  const SELF = new Set(['chest', 'machine', 'cellar', 'bed', 'seedbook']);
+  const SELF = new Set(['chest', 'machine', 'cellar', 'bed', 'seedbook', 'bundle']);
   G.action = (s, key, ...rest) => {
     if (SELF.has(key) || !s?.inventory) {
       if (key !== 'cellar') return baseAction(s, key, ...rest);
