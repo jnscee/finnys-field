@@ -56,18 +56,12 @@
   const itemsOf = (s, b) => b.id === 'c0' ? s.storage : b.items;
   const room = (s, b, id) => { const items = itemsOf(s, b), part = num(items[id]) % F.stackSize(id); return Math.max(0, b.cap - stackCount(items)) * F.stackSize(id) + (part ? F.stackSize(id) - part : 0); };
   function moveIn(s, b, id, n) {   // 가방 → 상자
-    const k = Math.min(n, room(s, b, id)); if (k <= 0) return 0;
-    if (b.id === 'c0') return F.deposit(s, id, k).ok ? k : 0;
-    // 품종 레벨 장부(variety.js)도 같은 수만큼 함께 옮긴다
-    const go = () => { if (!F.removeItem(s, id, k)) return 0; b.items[id] = num(b.items[id]) + k; return k; };
-    return window.GardenVariety ? window.GardenVariety.transfer(s, 'bag', b.id, id, go) : go();
+    const k = Math.min(n, room(s, b, id));
+    return k > 0 && F.moveStack(s, id, k, false, b).ok ? k : 0;
   }
   function moveOut(s, b, id, n) {  // 상자 → 가방
-    const k = Math.min(n, F.roomFor(s, id)); if (k <= 0) return 0;
-    if (b.id === 'c0') return F.withdraw(s, id, k).ok ? k : 0;
-    if (num(b.items[id]) < k) return 0;
-    const go = () => { b.items[id] -= k; if (!b.items[id]) delete b.items[id]; const fresh = !num(s.inventory[id]); s.inventory[id] = num(s.inventory[id]) + k; if (fresh) F.autoQuick?.(s, id); return k; };
-    return window.GardenVariety ? window.GardenVariety.transfer(s, b.id, 'bag', id, go) : go();
+    const k = Math.min(n, F.roomFor(s, id));
+    return k > 0 && F.moveStack(s, id, k, true, b).ok ? k : 0;
   }
   function sortItems(items) {
     const order = SORTS.map(([k]) => k);
@@ -154,7 +148,7 @@
         if (a === 'stack') {   // 이 상자에 이미 있는 물건을 가방에서 모두 채워 넣기
           let moved = 0;
           for (const k of Object.keys(s.inventory)) if (num(itemsOf(s, b)[k]) > 0 && num(s.inventory[k]) > 0) moved += moveIn(s, b, k, num(s.inventory[k]));
-          F.save(s);
+          if (moved) F.save(s);
           return moved ? ok(`같은 물건 ${moved}개를 상자에 채워 넣었습니다.`, { panel }) : fail('상자에 같은 물건이 없습니다.');
         }
         if (a === 'sortall') {  // 종류별 자동 분류: 이 맵에서 분류를 정해 둔 상자로 가방 물건을 나눠 담기
@@ -162,7 +156,7 @@
           const targets = ch.list.filter(x => x.map === b.map && x.sort);
           if (!targets.length) return fail('먼저 상자마다 담을 종류를 정해 주세요.');
           for (const k of Object.keys(s.inventory)) for (const t of targets) if (catOf(k) === t.sort && num(s.inventory[k]) > 0) moved += moveIn(s, t, k, num(s.inventory[k]));
-          F.save(s);
+          if (moved) F.save(s);
           return moved ? ok(`종류별로 ${moved}개를 나눠 담았습니다.`, { panel }) : fail('나눠 담을 물건이 없습니다.');
         }
         if (a === 'order') { if (b.id === 'c0') s.storage = sortItems(s.storage); else b.items = sortItems(b.items); F.save(s); return ok('상자를 종류별로 정리했습니다.', { panel }); }

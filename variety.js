@@ -213,11 +213,6 @@
     if (r?.ok) F.save(s);
     return r;
   };
-  // 가방↔첫 보관 상자
-  for (const [fn, from, to] of [['deposit', 'bag', 'c0'], ['withdraw', 'c0', 'bag']]) {
-    const base = F[fn];
-    F[fn] = (s, id, q) => transfer(s, from, to, id, () => base(s, id, q));
-  }
   // 콘텐츠 동작(의뢰·납품 등): 낮은 레벨부터. 상자·기계·저장실·화단은 각자 처리한다.
   const baseAction = G.action;
   const SELF = new Set(['chest', 'machine', 'cellar', 'bed', 'seedbook']);

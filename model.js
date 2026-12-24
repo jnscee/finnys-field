@@ -1661,25 +1661,37 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
     receiveItems(s, first);
     receiveItems(s, rest);
   }
-  function moveStack(s, id, qty, intoBag) {
-    const from = intoBag ? s.storage : s.inventory;
-    const to = intoBag ? s.inventory : s.storage;
+  // 수량과 품종을 함께 옮긴다. 저장은 호출자가 한 동작(일괄 이동 포함)을 끝낸 뒤 한 번만 한다.
+  function moveStack(s, id, qty, intoBag, chest) {
+    const key = chest?.id ?? 'c0';
+    const stored = key === 'c0' ? s.storage : chest.items;
+    const from = intoBag ? stored : s.inventory;
+    const to = intoBag ? s.inventory : stored;
     if (!validItem(id) || !Number.isSafeInteger(qty) || qty <= 0 || num(from[id]) < qty) {
       return result(false, '옮길 물건의 수량을 확인해 주세요.');
     }
     if (intoBag && qty > roomFor(s, id)) return bagFull();
     if (!Number.isSafeInteger(num(to[id]) + qty)) return result(false, '한 번에 옮길 수 있는 수량을 초과했습니다.');
-    from[id] -= qty;
-    if (!from[id]) delete from[id];
     const fresh = intoBag && !num(to[id]);
-    to[id] = num(to[id]) + qty;
+    const move = () => {
+      from[id] -= qty;
+      if (!from[id]) delete from[id];
+      to[id] = num(to[id]) + qty;
+    };
+    const variety = window.GardenVariety;
+    if (variety) variety.transfer(s, intoBag ? key : 'bag', intoBag ? 'bag' : key, id, move);
+    else move();
     if (fresh) autoQuick(s, id);
     cleanHotbar(s);
-    save(s);
     return result(true, (intoBag ? '가방으로 이동 · ' : '보관함으로 이동 · ') + ITEMS[id].name + ' ' + qty + '개');
   }
-  function deposit(s, id, qty = 1) { return moveStack(s, id, qty, false); }
-  function withdraw(s, id, qty = 1) { return moveStack(s, id, qty, true); }
+  function moveAndSave(s, id, qty, intoBag) {
+    const r = moveStack(s, id, qty, intoBag);
+    if (r.ok) save(s);
+    return r;
+  }
+  function deposit(s, id, qty = 1) { return moveAndSave(s, id, qty, false); }
+  function withdraw(s, id, qty = 1) { return moveAndSave(s, id, qty, true); }
   function hasItems(s, costs) { return Object.entries(costs || {}).every(([id, n]) => owned(s, id) >= n); }
   function spendItems(s, costs) { for (const [id, n] of Object.entries(costs || {})) removeItem(s, id, n); }
   function inventoryText(items) { return Object.entries(items || {}).map(([id, n]) => `${ITEMS[id]?.name || id} ${n}`).join(' · '); }
@@ -2344,7 +2356,7 @@ window.priceTag = n => `<span class="farthing-price"><i class="coin" role="img" 
   function getMap(s) { return MAPS[typeof s === 'string' ? s : s.mapId] || MAPS.garden; }
   function getRoom(s) { const x = s.player.x / TILE, y = s.player.y / TILE; return getMap(s).rooms?.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) || null; }
   window.FarmModel = { START_BUDGET: 500, STARTER_TOOLS, dropItem, pickUpItem, sameGround, nearestGroundItem, canReachTools, pickUpTools, AFFINITY, ACTION_RP, HEAVY_RP, FISH_RP, payRP, talkedToday, dailyTopic, IMPORT_BYTES, saveSnapshot, registerBeds, extraBeds, nearestStand, canCapacity, nearWater, refillCan, hallAt, gardenPaths, GARDEN_BEDS, GARDEN_PLANTINGS, FORECOURT_BORDERS, canReachPlot, GARDEN_REVISION, SAVE_VERSION, HOUSE_WIDTH, HOUSE_AXIS, GIFT_TYPES, hooks, cropInSeason, greenhousePlot, boxTrial, duskLight, estateCredit, patrolSupply, reportTrail, tastingStatus, deliverTasting, featuredCrop, shippingPrice, shippingQuote, TILE, QUICK_COUNT, SAVE_KEY, SAVE_SLOT_COUNT, MANOR_FURNITURE_SCALE, CROPS, TREES, ITEMS, MAPS, QUESTS, RECIPES, UPGRADES, NPC_NAMES,
-    opened, owned, levelXp, clearHits, cookBatch, cookMinutes, cookCapacity, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
+    opened, owned, levelXp, clearHits, cookBatch, cookMinutes, cookCapacity, STACK_SIZE, stackSize, bagCapacity, bagUsed, bagStacks, bagLayout, defaultHotbarOrder, canFit, roomFor, receiveItems, moveStack, deposit, withdraw, cleanHotbar, clearHotbarSlot, hotbarItem, setHotbarSlot,
     newGame, normalize, load, save, getSaveSlots, saveSlot, loadSlot, migrateLegacySave, addItem, removeItem, advanceMinutes, sleep, benchRestStatus, restAtBench,
     autoQuick, stow, canStow, takeCartNote, syncGardenPlots, bedKey, hoeSize, hoeArea, activePlots, allPlots, plotWet, farmAction, treeStatus, plantTree, harvestTree, gardenBudget, itemUnlocked, sell, ship, buy, consume, craft, upgrade, claimQuest, interactNPC, gift, gather, openChest, canStand, invalidateCollision, outdoorPath, getMap, getRoom, getQuestStatus, getSeason, gainSkill, SKILL_XP, skillLevel, inventoryText };
 })();
