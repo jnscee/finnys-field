@@ -343,8 +343,11 @@
     return `<div class="notice">완료 ${bundleDone(s)} / ${BUNDLES.length}</div>` +
       BUNDLES.map(([id, name, place, need, reward]) => {
         const done = !!c.done[id], got = c.given[id] || {};
-        const rows = Object.entries(need).map(([item, n]) => got[item] ? `<span class="bundle-item given">${icon(item)} ${I[item].name} ${n}개 ✓</span>`
-          : `<button class="small-btn bundle-item" data-content="bundle:${id}:${item}" ${F.owned(s, item) >= n ? '' : 'disabled'}>${icon(item)} ${I[item].name} ${num(s.inventory[item])}/${n}</button>`).join('');
+        const rows = Object.entries(need).map(([item, n]) => {
+          if (done || got[item]) return `<span class="bundle-item given">${icon(item)} ${I[item].name} ${n}개 ✓</span>`;
+          const owned = F.owned(s, item);
+          return `<button class="small-btn bundle-item" data-content="bundle:${id}:${item}" ${owned >= n ? '' : 'disabled'}>${icon(item)} ${I[item].name} ${owned}/${n}</button>`;
+        }).join('');
         const prize = [coin(reward.gold), reward.items ? F.inventoryText(reward.items) : '', reward.rod ? '낚싯대 손질(초록 구간 넓어짐)' : '', reward.slot ? '저장실 선반 +1칸' : '', reward.decor ? '기념품 ‘' + DECO[reward.decor][0] + '’' : ''].filter(Boolean).join(' · ');
         return `<div class="list-card ${done ? 'completed' : ''}"><div class="row"><h3>${name} <small>${place}</small></h3><span class="tag ${done ? 'complete' : ''}">${done ? '완료' : Object.keys(got).length + '/' + Object.keys(need).length}</span></div>
           <div class="bundle-row">${rows}</div><p class="progress-copy">보상 · ${prize}</p></div>`;
@@ -352,10 +355,21 @@
   }
   function bundleAct(s, id, item) {
     const c = ensure(s), b = BUNDLES.find(x => x[0] === id); if (!b || c.bundles.done[id]) return fail('이미 끝난 목록입니다.');
-    const n = b[3][item], given = (c.bundles.given[id] ||= {});
-    if (!n || given[item]) return fail('이미 납품한 물품입니다.');
-    if (num(s.inventory[item]) < n) return fail(`${I[item].name} ${n}개가 필요합니다.`);
-    F.removeItem(s, item, n); given[item] = s.day;
+    if (!Object.hasOwn(b[3], item)) return fail('납품 목록에 없는 물품입니다.');
+    const n = b[3][item];
+    if (c.bundles.given[id]?.[item]) return fail('이미 납품한 물품입니다.');
+    if (F.owned(s, item) < n) return fail(`${I[item].name} ${n}개가 필요합니다.`);
+    // 품종 장부까지 갱신된 상태로 한 번만 자동 저장한다.
+    const V = window.GardenVariety;
+    const deliver = () => bundleDeliver(s, c, b, item, n);
+    const r = V ? V.use(s, deliver, { high: () => !V.V(s).opt.useLow }).r : deliver();
+    if (r.ok) F.save(s);
+    return r;
+  }
+  function bundleDeliver(s, c, b, item, n) {
+    const id = b[0];
+    if (!F.removeItem(s, item, n)) return fail(`${I[item].name} ${n}개가 필요합니다.`);
+    const given = (c.bundles.given[id] ||= {}); given[item] = s.day;
     let text = `${b[1]}에 ${I[item].name} ${n}개를 납품했습니다.`;
     if (Object.keys(given).length === Object.keys(b[3]).length) {
       c.bundles.done[id] = s.day; const r = b[4], got = [grant(s, r)];
@@ -371,7 +385,7 @@
         text += ` · 모든 목록 완료! ${window.coin(2500)}과 기념품 ‘정원 인증패’를 받았습니다.`;
       }
     }
-    F.save(s); return ok(text, { tab: 'bundles' });
+    return ok(text, { tab: 'bundles' });
   }
 
   /* ================= 5. 연간 감사 ================= */
