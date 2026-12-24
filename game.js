@@ -2022,8 +2022,11 @@
   const cookMinutes=r=>F.cookMinutes(S,r);
   const clockText=m=>{m=Math.max(0,Math.min(1440,m));const h=Math.floor(m/60),mm=String(m%60).padStart(2,'0');return `${h}:${mm}`;};
   let cookSel='';
-  // 가방 + 근처 보관 상자(chest-pull.js). 요리·작업대 화면의 재료 수.
-  const owned=k=>(S.inventory[k]||0)+(window.GardenContent?.chestPull?.nearCount(S,k)||0);
+  // 작업대는 지정한 물품만, 요리는 가방 속 특상·최상까지 센다.
+  const nearbyCount=k=>window.GardenContent?.chestPull?.nearCount(S,k)||0;
+  const owned=k=>(S.inventory[k]||0)+nearbyCount(k);
+  const ingredientCount=k=>F.owned(S,k)+nearbyCount(k);
+  const hasIngredients=r=>Object.entries(r.ingredients).every(([k,n])=>ingredientCount(k)>=n);
   // 요리는 주방 화덕 앞에서만 한다(수첩이나 다른 곳에서는 조리법만 본다).
   let cookAtStove=false;
   const nearStove=()=>map().objects.some(o=>o.kind==='stove'&&Math.hypot(o.x*T-S.player.x,o.y*T-S.player.y)<T*3.2);
@@ -2034,8 +2037,9 @@
     const tab=COOK_TABS.some(t=>t[0]===modalTab)?modalTab:'all';
     const all=Object.values(F.RECIPES),known=all.filter(r=>F.recipeVisible(S,r)),locked=all.filter(r=>!F.recipeVisible(S,r)&&r.learn).sort((a,b)=>(a.learn.heart||0)-(b.learn.heart||0));
     const lateFor=r=>S.minutes+cookMinutes(r)>=1440;
-    const has=r=>Object.entries(r.ingredients).every(([k,n])=>owned(k)>=n);
-    const can=r=>has(r)&&S.player.rp>=r.rp&&!lateFor(r);
+    // 재료 부족이면 항목이 없고, 재료는 충분하지만 완성품을 담을 수 없으면 0회다.
+    const capacity=new Map(known.filter(hasIngredients).map(r=>[r,F.cookCapacity(S,r)]));
+    const can=r=>capacity.get(r)>0&&S.player.rp>=r.rp&&!lateFor(r);
     const inTab=r=>tab==='all'||(tab==='can'?can(r):COOK_KIND(r)===tab);
     const list=tab==='locked'?[]:known.filter(inTab).sort((a,b)=>can(b)-can(a)||a.name.localeCompare(b.name,'ko'));
     const shadows=tab==='locked'||tab==='all'?locked:[];
@@ -2044,16 +2048,15 @@
     const TEACH={sebastian:'세바스찬',tanaka:'타나카',meyrin:'메이린',bard:'바르도'};
     const josaWa=w=>((w.charCodeAt(w.length-1)-0xac00)%28)?'과':'와';
     const close=r=>(S.relationships?.[r.learn?.teacher]||0)>=(r.learn?.heart||0);
-    const tile=r=>{const k=F.recipeVisible(S,r);const st=!k?'shadow':can(r)?'ready':has(r)?'tired':'short';
+    const tile=r=>{const k=F.recipeVisible(S,r);const st=!k?'shadow':can(r)?'ready':capacity.has(r)?'tired':'short';
       return `<button class="cw-tile ${st} ${r.id===cookSel?'on':''}" data-cooksel="${r.id}" title="${k?esc(r.name):'？？？'}">${k?itemIcon(r.id):`<span class="cw-q">${px('ui_question')}</span>`}${st==='ready'?`<i class="cw-ok">${px('ui_check')}</i>`:''}<span class="cw-name">${k?esc(r.name):'？？？'}</span></button>`;};
     const r=F.RECIPES[cookSel];
     let detail='<div class="cw-empty">왼쪽에서 조리법을 고르세요.</div>';
     if(r&&F.recipeVisible(S,r)){
       const it=F.ITEMS[r.id]||{},mins=cookMinutes(r),late=lateFor(r);
-      const rows=Object.entries(r.ingredients).map(([k,n])=>{const have=owned(k),ok=have>=n;return `<li class="${ok?'ok':'no'}">${itemIcon(k)}<span>${esc(F.ITEMS[k]?.name||k)}</span><b>${Math.min(have,99)} / ${n}</b><i>${px(ok?'ui_check':'ui_cross')}</i></li>`;}).join('');
-      const why=!stoveOK?'주방 화덕에서 요리할 수 있어요':!has(r)?'재료가 모자랍니다':S.player.rp<r.rp?'기력이 모자랍니다':late?'오늘은 너무 늦었습니다':'';
-      const count=Math.min(5, Math.floor((1439-S.minutes)/mins), r.rp?Math.floor(S.player.rp/r.rp):5,
-        ...Object.entries(r.ingredients).map(([k,n])=>Math.floor((S.inventory[k]||0)/n)));
+      const rows=Object.entries(r.ingredients).map(([k,n])=>{const have=ingredientCount(k),ok=have>=n;return `<li class="${ok?'ok':'no'}">${itemIcon(k)}<span>${esc(F.ITEMS[k]?.name||k)}</span><b>${Math.min(have,99)} / ${n}</b><i>${px(ok?'ui_check':'ui_cross')}</i></li>`;}).join('');
+      const why=!stoveOK?'주방 화덕에서 요리할 수 있어요':!capacity.has(r)?'재료가 모자랍니다':!capacity.get(r)?'가방에 자리가 부족합니다':S.player.rp<r.rp?'기력이 모자랍니다':late?'오늘은 너무 늦었습니다':'';
+      const count=Math.min(capacity.get(r)||0, Math.floor((1439-S.minutes)/mins), r.rp?Math.floor(S.player.rp/r.rp):Infinity);
       const batch=stoveOK&&count>=2?`<button class="small-btn cw-batch" data-craft="${r.id}" data-servings="${count}" data-cw-end="${clockText(S.minutes+mins*count)}">${count}회 연속 · ${mins*count}분 · 기력 ${r.rp*count}</button>`:'';
       detail=`<div class="cw-hero">${itemIcon(r.id)}<div><h3>${esc(r.name)}</h3><p>${esc((it.description||'').replace(/^체력 \d+ · 기력 \d+ 회복\.\s*/,''))}</p></div></div>
         <div class="cw-stats">${it.hp?`<span class="hp">${px('ui_heart')}체력 +${it.hp}</span>`:''}${it.rp?`<span class="rp">${px('ui_energy')}기력 +${it.rp}</span>`:''}${it.type==='goods'?'<span class="gd">선물·출하용</span>':''}<span class="cost">${px('ui_energy')}기력 −${r.rp}</span><span class="time">${px('ui_clock')}${mins}분</span></div>
@@ -2076,9 +2079,8 @@
   let cooking=false;
   function cookingFx(id,count=1){
     const r=F.RECIPES[id];if(cooking||!r)return;
-    const can=Object.entries(r.ingredients).every(([k,n])=>owned(k)>=n)&&S.player.rp>=r.rp;
     if(S.minutes+cookMinutes(r)>=1440){toast('오늘은 너무 늦었습니다. 내일 요리하세요.','error');return;}
-    if(!can){applyResult(F.craft(S,id),{sound:'cook'});openCook();return;}
+    if(S.player.rp<r.rp||!F.cookCapacity(S,r)){openCook();return;}
     const session=gameSession,minutes=cookMinutes(r);
     cooking=true;const box=document.querySelector('#modal .modal-card')||$('modal');
     const el=document.createElement('div');el.className='cooking-fx';
@@ -2584,7 +2586,7 @@
     if(obj.id==='pantry'){
       {const got=window.EstateLife?.collect?.(S);if(got){toast(got.text,got.ok?'good':'error');if(got.ok){sfx('harvest');updateHUD(true);}}}   // 공용 찬장(저택 기여)에 놓인 오늘 몫
       const ingredients=[...new Set(Object.values(F.RECIPES).filter(r=>F.recipeVisible(S,r)).flatMap(r=>Object.keys(r.ingredients)))];
-      content=`<p class="notice">현재 가지고 있는 요리 재료입니다. 재료와 기력을 사용해 주방 레인지에서 요리할 수 있습니다.</p><div class="inventory-grid">${ingredients.map(id=>itemCard(id,String(S.inventory[id]||0))).join('')}</div><div class="big-actions"><button data-open="cook">요리 목록</button></div>`;
+      content=`<p class="notice">현재 가지고 있는 요리 재료입니다. 재료와 기력을 사용해 주방 레인지에서 요리할 수 있습니다.</p><div class="inventory-grid">${ingredients.map(id=>itemCard(id,String(F.owned(S,id)))).join('')}</div><div class="big-actions"><button data-open="cook">요리 목록</button></div>`;
     }else if(obj.id==='bookshelf'){
       content=`<p class="notice">물을 준 날에 작물이 자랍니다. 비가 오는 날에는 자동으로 물이 공급됩니다.</p>${Object.values(F.CROPS).map(c=>`<div class="list-card"><div class="row"><h3>${c.name}</h3><span class="tag">성장 ${c.days}일</span></div><p>씨앗 ${coin(c.price)} · 기본 출하가 ${coin(c.sell)}${c.regrow?` · 수확 후 ${c.regrow}일마다 다시 수확`:''}</p></div>`).join('')}`;
     }else if(obj.id==='studyLedger'){

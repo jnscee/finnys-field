@@ -178,6 +178,8 @@
   F.craft = (s, id) => {
     // 3-8: 특상·최상 재료(작물·축산물)를 쓰면 요리 레벨이 +1·+2 더 붙어 회복이 오른다
     const { r } = use(s, () => baseCraft(s, id), { ...mode(s), level: (gid, taken) => avg(taken) + Math.max(0, ...Object.keys(taken).map(qOf)) });
+    // 모델의 자동 저장 이후에 재료와 완성품 장부가 바뀐다. 단건 제작도 이 결과를 남긴다.
+    if (r?.ok) F.save(s);
     return r;
   };
   // 먹기: 높은 레벨 요리일수록 더 회복

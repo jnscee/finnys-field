@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const F = window.FarmModel, G = window.GardenContent, H = G._;
-  const { I, C, R, num, rec, ok, fail, josa, ensure, season, hash, T, FORAGE, FISH, SEASONS } = H;
+  const { I, C, num, rec, ok, fail, josa, ensure, season, hash, T, FORAGE, FISH, SEASONS } = H;
   const point = (x, y) => ({ x: x * T, y: y * T }), rect = (x, y, w, h, kind) => ({ x, y, w, h, kind });
   const resource = (id, x, y, item, amount = 3) => ({ id, kind: 'gather', x, y, resource: item, amount, label: I[item].name + ' 모으기' });
 
@@ -53,17 +53,6 @@
       // 양옆 칸도 물 주기 한 번에 포함된다.
       plots.forEach((q, j) => { if (q.y === p.y && Math.abs(q.x - p.x) === 1 && !c.sprinklers[bedKey(q, j)]) farm(s, j, tool, seedId, true); });
     }
-    return r;
-  };
-  const craft = F.craft;
-  F.craft = (s, id) => {
-    const r0 = R[id], moved = [];
-    if (r0) {
-      const short = Object.entries(r0.ingredients).map(([k, n]) => [k, n - num(s.inventory[k])]).filter(([, n]) => n > 0);
-      if (short.every(([k, n]) => num(s.inventory[k + '_prime']) >= n)) for (const [k, n] of short) { F.removeItem(s, k + '_prime', n); F.addItem(s, k, n); moved.push([k, n]); }
-    }
-    const r = craft(s, id);
-    if (!r.ok) for (const [k, n] of moved) { F.removeItem(s, k, n); F.addItem(s, k + '_prime', n); }
     return r;
   };
 

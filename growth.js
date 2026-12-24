@@ -79,19 +79,6 @@
     F.save(s);
     return { ...r, text };
   };
-  // 최상품도 요리 재료가 모자랄 때 보통 작물 대신 쓴다(특상품과 같은 규칙).
-  const craft = F.craft;
-  F.craft = (s, id) => {
-    const r0 = F.RECIPES[id], moved = [];
-    if (r0) for (const [k, n] of Object.entries(r0.ingredients)) {
-      const short = n - num(s.inventory[k]) - num(s.inventory[k + '_prime']);
-      const take = Math.min(Math.max(0, short), num(s.inventory[k + '_gold']));
-      if (take > 0) { F.removeItem(s, k + '_gold', take); F.addItem(s, k + '_prime', take); moved.push([k, take]); }
-    }
-    const r = craft(s, id);
-    if (!r.ok) for (const [k, n] of moved) { F.removeItem(s, k + '_prime', n); F.addItem(s, k + '_gold', n); }
-    return r;
-  };
 
   /* ================= 3. 레벨·특기 효과 ================= */
   // 판매가
